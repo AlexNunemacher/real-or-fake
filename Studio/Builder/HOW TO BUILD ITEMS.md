@@ -90,6 +90,8 @@ end
 
 - **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
 - No random numbers and no clock in a drawing, it must come out the same every time.
+- **A flat piece that is open at the back** (a label, a print, a white outline) must be drawn at z = 0 or in front of it, then moved with `at`. Drawn behind z = 0 the kit takes its front for its back, and it is invisible from the front.
+- **Studs on a flat shape look like long bars?** The box around it is far from a cube. Use `s:studded`, or add one tiny triangle inside the item that makes the box a cube (`speck` in `Items.crown`).
 
 **Several colors in one shape.** A shape may bring its own color for every triangle. `G.tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes, a whole cockpit. Instead of a color you may give a `function(point)`. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. (The older `tint` in `Items.card`, `Items.handheld` and `Items.crown` does the same.)
 
@@ -107,7 +109,7 @@ end
 |---|---|
 | `Items.card` (`ItemsCards.luau`) | `smooth` soft outline through a few points, `puff` cushion with this outline (creatures, petals, clouds), `patch` colored field that lies on a cushion (belly, mouth, pupil), `cap` piece of a ball (eyes, lids), `band` flat line with sharp corners, `letters` raised letters and numbers |
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
-| `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter` |
+| `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter`. **Rich gold and stones:** draw a piece flat, `tint` gives it its tones and bends it onto the ring (`ringAt`) or the cap (`capAt`); `gold`, `gilt`, `jewel`, `pearl`, `pea`, `rope`, `layers`, `strip`. The header of the file explains it |
 | `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`, and at the top of the file tools for real cabins: `rounded` and `holed` plates, `plate`, `wire`, `net`, `bumper` |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
