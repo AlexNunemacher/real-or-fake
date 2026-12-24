@@ -749,7 +749,7 @@ return function(Items)
 	-- HASSELBLAST: the silver motor camera from the Moon. Film box, body and lens in a row (lens at -X), motor below, orange sticker on top.
 	-- The viewer (+Z) sees the side with the name, see side.jpg
 	Items.add("hasselblast", { name = "Hasselblast", family = "Cameras", level = "Legendary", yaw = 36 }, function(s)
-		local SILVER, EDGE, METAL, CONE = c(158, 153, 145), c(134, 130, 124), c(158, 153, 143), c(120, 119, 120) -- paint with studs, smooth edges, bare metal
+		local SILVER, EDGE, METAL, CONE = c(158, 153, 145), c(134, 130, 124), c(158, 153, 143), c(146, 138, 122) -- paint with studs, smooth edges, bare metal
 		local COAL, HOLE, PRINT, CLOTH = c(43, 40, 39), c(20, 19, 21), c(222, 222, 218), c(150, 146, 136)
 		local STICKER = s:check("color", c(186, 90, 38), c(212, 170, 24))
 		local BAND = STICKER:Lerp(c(90, 40, 16), 0.34)
@@ -773,6 +773,7 @@ return function(Items)
 			local list = { G.loft(rows), G.move(G.extrude(G.roundRect(7.9, 8.7, 0.6, 4), 7.5, { bevel = 0.15 }), CF(-0.55, 8.7, 0) * ry(90)), G.extrude(soften(MOTOR, { 0.25, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.1 }, 3), 7.9, { bevel = 0.2 }) }
 			for _, z in { -3.18, 3.18 } do table.insert(list, at(G.frame(filmbox(-0.2), filmbox(0.12), 0.32, { bevel = 0.1 }), 0, 0, z)) end -- beads around the film box
 			table.insert(list, at(slab(1.9, 3.7, 0.3, 0.2, 0.07), -3.35, 2.2, 4.05)); table.insert(list, at(slab(7, 2.1, 0.24, 0.1, 0.05), -0.5, 10.6, 4.08)); table.insert(list, right(slab(5.2, 2.2, 0.36, 0.3, 0.08), -1, 2.95)) -- plates at the motor
+			table.insert(list, G.move(slab(1.7, 3.4, 0.24, 0.15, 0.05), CF(-4.36, 2.2, 2.4) * ry(-90))) -- hinge plate at the front of the motor
 			table.insert(list, right(plateZ({ { 2.3, -0.1 }, { 2.3, 0.2 }, { 2.2, 0.28 }, { 2.05, 0.28 }, { 2.0, 0.2 }, { 0, 0.2 } }, 44), -1.5, 10.1)) -- big round lid
 			table.insert(list, right(plateZ({ { 1.62, -0.1 }, { 1.62, 0.2 }, { 1.52, 0.28 }, { 1, 0.28 }, { 0.95, 0.1 }, { 0, 0.1 } }, 36), 5, 1.95)) -- socket
 			return join(list)
@@ -785,16 +786,16 @@ return function(Items)
 			local function sheet(x0, x1, y0, y1, r) return soften({ { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r, 4) end
 			local small = { 0.2, 0.2, 0.2, 0.2 }
 			-- side with the name
-			add(at(G.extrude(sheet(-4, 3, 4.6, 12.6, small), 0.24, { bevel = 0.06 }), 0, 0, 4.03)); add(at(G.extrude(sheet(4, 11.95, 4.6, 12.6, { 0.2, 1.5, 1.5, 0.2 }), 0.24, { bevel = 0.06 }), 0, 0, 4.03))
+			add(at(G.extrude(sheet(-4, 3, 4.6, 12.6, small), 0.24, { bevel = 0.06 }), 0, 0, 4.03)); add(at(G.extrude(sheet(4, 11.95, 4.6, 12.6, { 0.2, 0.9, 0.9, 0.2 }), 0.24, { bevel = 0.06 }), 0, 0, 4.03))
 			add(at(G.extrude(sheet(-2, 4, 0.6, 3.6, small), 0.24, { bevel = 0.06 }), 0, 0, 4.03))
 			-- other side, with a second plate that has a step
-			add(at(G.extrude(sheet(-4, 3, 4.6, 12.6, small), 0.24, { bevel = 0.06 }), 0, 0, -4.03)); add(at(G.extrude(sheet(4, 11.95, 4.6, 12.6, { 0.2, 1.5, 1.5, 0.2 }), 0.24, { bevel = 0.06 }), 0, 0, -4.03))
+			add(at(G.extrude(sheet(-4, 3, 4.6, 12.6, small), 0.24, { bevel = 0.06 }), 0, 0, -4.03)); add(at(G.extrude(sheet(4, 11.95, 4.6, 12.6, { 0.2, 0.9, 0.9, 0.2 }), 0.24, { bevel = 0.06 }), 0, 0, -4.03))
 			add(right(G.extrude(soften({ { -2, 4.6 }, { 4, 4.6 }, { 4, 8.6 }, { 3.55, 8.6 }, { 3.3, 7.85 }, { 2.5, 7.6 }, { -1.1, 7.6 }, { -2, 6.7 } }, { 0.2, 0.2, 0.15, 0.15, 0.5, 0.5, 0.6, 0.6 }, 4), 0.24, { bevel = 0.07 }), 0, 0, 4.23))
 			add(at(G.extrude(sheet(-4, 3, 0.6, 1.6, small), 0.24, { bevel = 0.06 }), 0, 0, -4.03))
 			-- top, front, sheet around the back
 			add(at(G.move(G.extrude(sheet(-4, 3, -3, 3, small), 0.24, { bevel = 0.06 }), rx(-90)), 0, 13.08)); add(at(G.move(G.extrude(sheet(4, 5, -3, 3, { 0.1, 0.1, 0.1, 0.1 }), 0.24, { bevel = 0.05 }), rx(-90)), 0, 13.08))
 			add(G.move(G.extrude(sheet(-3, 3, 4.6, 12.6, small), 0.24, { bevel = 0.06 }), CF(-4.33, 0, 0) * ry(-90)))
-			add(G.extrude(soften({ { 8.2, 4.2 }, { 12.45, 4.2 }, { 12.45, 13.2 }, { 8.2, 13.2 }, { 8.2, 12.95 }, { 12.2, 12.95 }, { 12.2, 4.45 }, { 8.2, 4.45 } }, { 0.05, 2.08, 2.08, 0.05, 0.05, 1.85, 1.85, 0.05 }, 6), 6, { bevel = 0.05 }))
+			add(G.extrude(soften({ { 8.2, 4.2 }, { 12.45, 4.2 }, { 12.45, 13.2 }, { 8.2, 13.2 }, { 8.2, 12.95 }, { 12.2, 12.95 }, { 12.2, 4.45 }, { 8.2, 4.45 } }, { 0.05, 2.08, 2.08, 0.05, 0.05, 1.85, 1.85, 0.05 }, 6), 6, { bevel = 0.11 }))
 			return join(list)
 		end, SILVER, "Stud", { reflect = 0.03 })
 
@@ -816,6 +817,9 @@ return function(Items)
 			-- handle at the back
 			add(behind(slab(2.3, 1.3, 0.9, 0.12, 0.1), 0, 9.05, 12.8)); for i = -2, 2 do add(behind(G.cube(2.1, 0.13, 0.14), 0, 9.05 + i * 0.25, 13.28)) end
 			for _, z in { -1.36, 1.36 } do add(behind(slab(0.42, 1, 0.9, 0.1, 0.06), z, 8.45, 12.85)) end
+			-- below: thread for the tripod, four feet
+			add(G.lathe({ { 0.42, 0.08 }, { 0.42, -0.04 }, { 1.04, -0.04 }, { 1.1, 0.02 }, { 1.1, 0.08 } }, { n = 14, closed = true }))
+			for _, x in { -3.6, 3.6 } do for _, z in { -3.2, 3.2 } do add(turned({ { 0.3, -0.05 }, { 0.36, 0 }, { 0.36, 0.1 } }, x, z, 12)) end end
 			return join(list)
 		end, COAL, "Smooth", { crease = 30 })
 
@@ -829,6 +833,7 @@ return function(Items)
 			local function add(m) table.insert(list, m) end
 			for _, y in { 1, 2.2, 3.4 } do for _, x in { -4, -2.7 } do add(at(G.extrude(G.circle(0.17, 10), 0.12), x, y, 4.24)) end end
 			for _, x in { -3.74, 2.74 } do for _, y in { 10, 11.2 } do add(at(G.extrude(G.circle(0.15, 10), 0.1), x, y, 4.22)) end end
+			for _, y in { 1, 3.4 } do add(G.move(G.extrude(G.circle(0.22, 12), 0.12, { bevel = 0.03 }), CF(-4.5, y, 2.4) * ry(-90))) end
 			for i = 0, 2 do add(turned({ { 0, 0.6 + i * 1.15 }, { 0.24, 0.6 + i * 1.15 }, { 0.24, 1.6 + i * 1.15 }, { 0, 1.6 + i * 1.15 } }, -4.5, 3.6, 10)) end
 			-- back: frame, rod, loop
 			add(behind(G.frame(G.roundRect(4.1, 3.9, 0.55, 4), G.roundRect(3.6, 3.4, 0.35, 4), 0.26, { bevel = 0.08 }), 0, 7.95, 12.5))
@@ -872,11 +877,12 @@ return function(Items)
 		-- worn edges: the paint is off, dark metal below. { where, width, height, turn }
 		s:mesh("hasselblast.wear", function()
 			local list = {}
-			for _, q in { { CF(-2.9, 4.47, 3.96), 1.5, 1, 0 }, { CF(1.5, 4.47, 3.96), 1.1, 0.9, 180 }, { CF(3.08, 11.4, 3.96), 1.7, 0.9, 90 }, { CF(3.08, 6.3, 3.96), 0.9, 0.9, -90 }, { CF(3.82, 12, 3.97), 1.3, 1, 90 }, { CF(3.82, 5.6, 3.97), 0.9, 0.9, -90 }, { CF(-4.13, 9.6, 3.96), 1.2, 0.8, 90 },
+			for i, q in { { CF(-2.9, 4.47, 3.96), 1.5, 1, 0 }, { CF(1.5, 4.47, 3.96), 1.1, 0.9, 180 }, { CF(3.08, 11.4, 3.96), 1.7, 0.9, 90 }, { CF(3.08, 6.3, 3.96), 0.9, 0.9, -90 }, { CF(3.82, 12, 3.97), 1.3, 1, 90 }, { CF(3.82, 5.6, 3.97), 0.9, 0.9, -90 }, { CF(-4.13, 9.6, 3.96), 1.2, 0.8, 90 },
 				{ CF(-2.2, 12.874, 3.724) * rx(-45), 1.6, 1.3, 0 }, { CF(2.2, 12.874, 3.724) * rx(-45), 1.7, 1.5, 180 }, { CF(0.4, 12.874, -3.724) * rx(-135), 1.5, 1.4, 0 }, { CF(2.4, 12.874, -3.724) * rx(-135), 1.3, 1.6, 180 },
 				{ CF(3.08, 11.7, -3.96) * ry(180), 1.6, 1, 90 }, { CF(3.82, 11.2, -3.97) * ry(180), 1.4, 1, -90 }, { CF(3.08, 5.8, -3.96) * ry(180), 1, 0.9, 90 }, { CF(-1.5, 4.47, -3.96) * ry(180), 1.4, 0.9, 0 }, { CF(1, 1.78, -4.33) * ry(180), 1.3, 0.7, 180 },
 				{ CF(0.5, 0.32, 3.96), 1.5, 0.9, 0 }, { CF(-0.8, 0.32, -3.96) * ry(180), 1.3, 0.9, 180 } } do
-				table.insert(list, G.move(G.scale(G.extrude({ { -0.5, 0 }, { -0.3, 0.12 }, { -0.12, 0.05 }, { 0.14, 0.14 }, { 0.34, 0.05 }, { 0.5, 0 }, { 0.2, -0.07 }, { -0.18, -0.1 } }, 0.05), q[2], q[3], 1), q[1] * rz(q[4])))
+				local chip = i % 2 == 0 and { { -0.5, 0 }, { -0.38, 0.07 }, { -0.1, 0.03 }, { 0.02, 0.1 }, { 0.12, 0.03 }, { 0.5, 0 }, { 0.1, -0.03 }, { -0.3, -0.04 } } or { { -0.5, 0 }, { -0.1, 0.03 }, { 0.16, 0.03 }, { 0.26, 0.11 }, { 0.36, 0.05 }, { 0.5, 0 }, { 0.3, -0.05 }, { -0.2, -0.02 } }
+				table.insert(list, G.move(G.scale(G.extrude(chip, 0.05), q[2] * 1.5, q[3], 1), q[1] * rz(q[4])))
 			end
 			-- long scratches
 			for _, q in { { CF(-2.6, 6.2, 4.155), 1.6, 34 }, { CF(1.6, 8.6, 4.155), 1.2, -58 }, { CF(8.6, 6.1, 4.155), 1.5, 24 }, { CF(1, 2.7, 4.155), 1.3, -18 }, { CF(7.3, 9, -4.155), 1.6, 40 }, { CF(0.6, 11.7, -4.155), 1.2, -30 } } do table.insert(list, G.move(G.extrude({ { -0.5 * q[2], 0 }, { 0, 0.035 }, { 0.5 * q[2], 0 }, { 0.1, -0.035 } }, 0.03), q[1] * rz(q[3]))) end
@@ -913,9 +919,9 @@ return function(Items)
 		-- lens
 		local lens = s:turn(LENS)
 		lens:mesh("hasselblast.barrel", function()
-			return G.join(ringZ({ { 2.4, -0.1 }, { 3.55, -0.1 }, { 3.55, 0.5 }, { 3.42, 0.66 }, { 2.8, 0.66 }, { 2.8, 3 }, { 2.4, 3 } }, 48), ringZ({ { 2.45, 6 }, { 2.9, 6 }, { 2.9, 7.4 }, { 3.52, 7.4 }, { 3.54, 7.48 }, { 3.54, 7.92 }, { 3.46, 8 }, { 3.24, 8 }, { 3.12, 7.72 }, { 2.62, 7.12 }, { 2.45, 6.9 } }, 48))
+			return G.join(ringZ({ { 2.4, -0.1 }, { 3.55, -0.1 }, { 3.55, 0.5 }, { 3.42, 0.66 }, { 2.8, 0.66 }, { 2.8, 3 }, { 2.4, 3 } }, 48), ringZ({ { 2.15, 6 }, { 2.9, 6 }, { 2.9, 7.4 }, { 3.52, 7.4 }, { 3.54, 7.48 }, { 3.54, 7.92 }, { 3.46, 8 }, { 3.24, 8 }, { 3.12, 7.72 }, { 2.32, 6.76 }, { 2.15, 6.6 } }, 48))
 		end, COAL, "Smooth")
-		lens:mesh("hasselblast.cone", function() return ringZ({ { 2.5, 2.94 }, { 2.84, 2.94 }, { 2.9, 3.06 }, { 3.02, 4.4 }, { 3.4, 7.2 }, { 3.4, 7.44 }, { 3.08, 7.44 } }, 48) end, CONE, "Chrome", { reflect = 0.12 })
+		lens:mesh("hasselblast.cone", function() return ringZ({ { 2.5, 2.94 }, { 2.84, 2.94 }, { 2.9, 3.06 }, { 3.02, 4.4 }, { 3.4, 7.2 }, { 3.4, 7.44 }, { 3.08, 7.44 } }, 48) end, CONE, "Chrome", { reflect = 0.07 })
 		lens:mesh("hasselblast.rim", function() return ringZ({ { 3.32, 7.94 }, { 3.5, 7.9 }, { 3.46, 8.04 }, { 3.3, 8.05 } }, 48) end, METAL, "Chrome", { reflect = 0.08 })
 		local ring = lens:limb("Ring", CF(), "turn z 30 8 hold")
 		local LEVER = fromV(V(), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)) -- drawn: x = along the lens, y = away from its middle
@@ -924,7 +930,7 @@ return function(Items)
 			for _, q in { { 74, 2.2 }, { -106, 1.1 } } do table.insert(list, G.move(G.join(G.extrude(soften({ { -0.65, 0 }, { 0.6, 0 }, { 0.72, 0.5 }, { 1.35, 1.2 }, { 0.6, 1.85 }, { 0, 0.85 } }, { 0.05, 0.05, 0.35, 0.05, 0.05, 0.5 }, 3), 0.4, { bevel = 0.07 }), at(G.extrude(G.circle(0.6, 20), 0.46, { bevel = 0.1 }), 1.05, 1.62)), rz(q[1]) * CF(2.9, 0, q[2]) * LEVER)) end
 			return join(list)
 		end, COAL, "Smooth", { crease = 30 })
-		local function around(str, h, a, r, z) return G.move(word(str, h, { w = 0.66, t = 0.2, gap = 0.22, d = 0.08 }), rz(a) * fromV(V(r, 0, z), V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))) end
+		local function around(str, h, a, r, z) return G.move(word(str, h, { w = 0.66, t = 0.2, gap = 0.22, d = 0 }), rz(a) * fromV(V(r + 0.03, 0, z), V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))) end
 		ring:mesh("hasselblast.numbers", function()
 			local list = {}
 			for i, w in { "5", "8", "11", "16", "22", "32", "45" } do table.insert(list, around(w, 0.5, -78 + i * 17, 3.09, 1.74)) end
@@ -932,22 +938,34 @@ return function(Items)
 			return join(list)
 		end, PRINT, "Smooth")
 		lens:mesh("hasselblast.red", function() local list = {}; for _, a in { 8, 188 } do local t = G.arc(0, 0, 3.02, a - 20, a + 20, 10); for _, p in G.arc(0, 0, 2.7, a + 20, a - 20, 10) do t[#t + 1] = p end; table.insert(list, at(G.extrude(t, 0.24), 0, 0, 3.06)) end; return join(list) end, c(190, 34, 28), "Smooth")
-		lens:mesh("hasselblast.marks", function() -- black arrow on the silver cone
+		lens:mesh("hasselblast.marks", function() -- black arrow painted on the silver cone, on both sides: u = around the cone, z = along the lens
 			local list = {}
-			local M = fromV(V(3.16, 0, 5.4), V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)) * rx(7.6)
-			for _, q in { { 0, 0, 0.14, 2.5, 0 }, { 0.36, -0.72, 0.14, 1.25, 35 }, { -0.36, -0.72, 0.14, 1.25, -35 } } do table.insert(list, G.move(G.cube(q[3], q[4], 0.2), M * CF(q[1], q[2], -0.04) * rz(q[5]))) end
+			local function stroke(u0, z0, u1, z1, w, side, n)
+				local m, l = { v = {}, f = {} }, sqrt((u1 - u0) ^ 2 + (z1 - z0) ^ 2)
+				local nu, nz = -(z1 - z0) / l * w / 2, (u1 - u0) / l * w / 2
+				n = n or 5
+				for i = 0, n do for _, q in { -1, 1 } do
+					local u, z = lerp(u0, u1, i / n) + q * nu, lerp(z0, z1, i / n) + q * nz
+					local r, a = (z < 4.4 and lerp(2.9, 3.02, (z - 3.06) / 1.34) or lerp(3.02, 3.4, (z - 4.4) / 2.8)) + 0.025, u / 3.2 + side
+					table.insert(m.v, V(cos(a) * r, sin(a) * r, z))
+				end end
+				for i = 0, n - 1 do local k = i * 2; table.insert(m.f, { k + 1, k + 3, k + 4 }); table.insert(m.f, { k + 1, k + 4, k + 2 }) end
+				table.insert(list, m)
+			end
+			stroke(-3.2 * pi, 6.4, 3.2 * pi, 6.4, 0.05, 0, 48) -- edge of the front part
+			for _, side in { 0, pi } do stroke(0, 3.9, 0, 7.05, 0.17, side); stroke(0, 3.95, 0.95, 5.6, 0.17, side); stroke(0, 3.95, -0.95, 5.6, 0.17, side) end
 			return join(list)
 		end, HOLE, "Smooth")
-		lens:mesh("hasselblast.dashes", function() local list = {}; for i = 0, 47 do if i % 12 < 8 then table.insert(list, G.move(G.cube(0.09, i % 4 == 0 and 0.34 or 0.24, 0.06), rz(i * 7.5) * CF(0, 2.86, 7.41) * rx(50))) end end; return join(list) end, PRINT, "Smooth")
+		lens:mesh("hasselblast.dashes", function() local list = {}; for i = 0, 47 do if i % 12 < 8 then table.insert(list, G.move(line({ { 0, i % 4 == 0 and -0.17 or -0.12 }, { 0, i % 4 == 0 and 0.17 or 0.12 } }, 0.09, 0), rz(i * 7.5) * CF(0, 2.86, 7.44) * rx(50))) end end; return join(list) end, PRINT, "Smooth")
 		-- glass: dark violet blue with five thin crosses on it
-		local R = 2.5
+		local R = 2.2
 		local function z(x, y) return 6.1 + max(0.9 * sqrt(max(0, 1 - (x * x + y * y) / (R * R))), 0.63 + 0.31 * sqrt(max(0, 1 - ((x - 0.05 * R) ^ 2 + (y + 0.06 * R) ^ 2) / (0.68 * R) ^ 2))) end
 		local function dome(cf, w, h, d, color) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d) / 5, reflect = 0.02 }) end
-		dome(CF(0, 0, 6.1), R * 2, 0.9, R * 2, c(24, 23, 42)); dome(CF(0.05 * R, -0.06 * R, 6.73), R * 1.36, 0.31, R * 1.36, c(38, 34, 76)); dome(CF(0.15 * R, -0.14 * R, 6.95), R * 0.62, 0.12, R * 0.62, c(54, 48, 110))
+		dome(CF(0, 0, 6.1), R * 2, 0.9, R * 2, c(23, 22, 37)); dome(CF(0.05 * R, -0.06 * R, 6.73), R * 1.36, 0.31, R * 1.36, c(33, 30, 60)); dome(CF(0.15 * R, -0.14 * R, 6.95), R * 0.5, 0.11, R * 0.5, c(46, 42, 88))
 		if s:check("seams", true, false) then
 			lens:mesh("hasselblast.crosses", function()
 				local list = {}
-				for _, p in { { 0, 0 }, { 1.05, 1.05 }, { -1.05, 1.05 }, { 1.05, -1.05 }, { -1.05, -1.05 } } do
+				for _, p in { { 0, 0 }, { 0.92, 0.92 }, { -0.92, 0.92 }, { 0.92, -0.92 }, { -0.92, -0.92 } } do
 					local x, y, e = p[1], p[2], 0.05
 					local X, Y = V(2 * e, 0, z(x + e, y) - z(x - e, y)).Unit, V(0, 2 * e, z(x, y + e) - z(x, y - e)).Unit
 					local f = fromV(V(x, y, z(x, y) + (x == 0 and 0.06 or 0.02)), X, Y, X:Cross(Y))
