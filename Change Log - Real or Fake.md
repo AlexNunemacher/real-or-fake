@@ -71,7 +71,7 @@ Roblox version 4. The game is private: only you can open it.
 ### Saved
 | Where | What |
 |---|---|
-| **GitHub** (private) | This whole folder: plans, scripts, art, pictures, the place file → GITHUB_LINK |
+| **GitHub** (private) | This whole folder: plans, scripts, art, pictures, the place file → [AlexNunemacher/real-or-fake](https://github.com/AlexNunemacher/real-or-fake) |
 | **Roblox** (private game "Real or Fake") | The map, version 4 |
 | **This PC** | `Real or Fake/Studio/Real or Fake.rbxl`, the same map |
 

@@ -34,7 +34,9 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 | `Roof` | Sloped roofs |
 | `Stone` | Paths, bases, steps |
 | `Leaf` | Trees, hedges, hills |
-| `PlainBig`, `BrickBig`, `StoneBig`, `LeafBig`, `TileBig` | Same pictures at double size, only for far-away or very large things |
+| `Snow` | White studs for a Christmas version. Not used yet |
+| `PlainMid` | `Plain` at 1.5 size, for letters built from big blocks (REAL and FAKE at the gate) |
+| `PlainBig`, `BrickBig`, `RoofBig`, `StoneBig`, `LeafBig`, `TileBig` | Same pictures at double size, only for far-away or very large things |
 | `Smooth` | Trims, cloth tips, small details |
 | `Neon` | Lamps and screens only |
 | `Glass` | Windows, used sparingly |

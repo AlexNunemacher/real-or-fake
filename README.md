@@ -20,7 +20,7 @@ A Roblox game for 8 players. Run a collectibles shop, inspect every item, catch 
 | `Studio/Tools` | Local file server for Studio, test copy of the map |
 | `Art` | Our own textures, skies and the scripts that draw them |
 | `Map Pictures` | 25 pictures of the map |
-| `References` | Research on other studded maps |
+| `References` | Research: which markets grow, and how the best studded maps are built |
 
 ## Open it
 - Open `Studio/Real or Fake.rbxl` in Roblox Studio and press Play.

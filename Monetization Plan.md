@@ -88,9 +88,9 @@ Roblox bans "betting, wagering, or casino-style mechanics", and simulated gambli
 
 1. **Coins can't be bought.** Nothing bought with Robux can be auctioned or traded.
 2. **Calling REAL or FAKE is always free.** Eye Points can't be bought or bid.
-3. **Change: two tool tests before bidding, with any tool,** and plain white light on the item. The Game Plan has one test. Against a Perfect fake that is mostly luck.
-4. **Change: a busted fake goes back to its owner as a trophy.** It can't be auctioned or sold again. The Game Plan has them lose it, which looks like a stake.
-5. **Change: two limits on bids.** A bid stops at twice the normal price in the Guidebook, so it is harder to pass coins to a friend or sell them outside the game. Factory Errors get the same limit, because a higher one would give the answer away. And in one auction you can spend at most half the coins you had at the bell.
+3. **Two tool tests before bidding, with any tool,** and plain white light on the item. With one test, finding a Perfect fake would be mostly luck.
+4. **A busted fake goes back to its owner as a trophy.** It can't be auctioned or sold again. If they lost it, it would look like a stake.
+5. **Two limits on bids.** A bid stops at twice the normal price in the Guidebook, so it is harder to pass coins to a friend or sell them outside the game. Factory Errors get the same limit, because a higher one would give the answer away. And in one auction you can spend at most half the coins you had at the bell.
 6. **No betting words or pictures.** No chips, dice, playing cards or jackpots. Say "bid" and "call".
 7. **Some players aren't allowed to trade paid items** (Roblox tells the game who). Its pages disagree on whether that includes items bought with earned coins. Until Roblox answers, these players watch and call every lot, but don't bid or send items in.
 8. **Second accounts:** in private markets nothing changes hands. A fake counts each person it fooled only once.
@@ -151,7 +151,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 ---
 
 ## 9. Before anything goes on sale
-- [ ] Rules 3, 4 and 5 from section 6 are in the Game Plan too
+- [x] Rules 3, 4 and 5 from section 6 are in the Game Plan too (2026-12-23)
 - [ ] The game checks each player's Roblox policy settings: trading, ads, subscriptions (`PolicyService`)
 - [ ] Prices are read live, because Roblox lowers them in some countries and for Plus members
 - [ ] Every purchase is given exactly once, even after a crash

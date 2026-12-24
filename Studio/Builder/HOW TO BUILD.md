@@ -37,7 +37,7 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
 | Roblox version (private game, Team Create) | The tool may not read `localhost` there. Put the changed text straight into the scripts in `ServerStorage.MapBuilder` (new ModuleScripts, because Studio remembers old ones), then `require(Build).run(names)`, `require(Install).run()`, `save_place` |
 
-- Order: file on disk, local place, Roblox place, commit and push.
+- Order: file on disk, local place, Roblox place, then GitHub: `git add -A`, `git commit`, `git -c credential.helper=manager push` in the folder `Real or Fake`.
 - `Install` cannot load the game scripts without the server. It then keeps the ones in the place and says so. Changed a file in `Studio/Scripts`? Put it into the Roblox version by hand too.
 - Changing only looks? Never publish by accident: saving is enough while the game is private.
 
