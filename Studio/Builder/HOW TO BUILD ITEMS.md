@@ -9,7 +9,7 @@ Every item is one Luau function that builds the thing from studded parts, after 
 | `ItemKit.luau` | The builder `s` and the materials. Read the header and the function names |
 | `Shapes.luau` | Ready shapes and generators for own shapes. Read the header |
 | `Items<Family>.luau` | The items, one file per family |
-| `Bake.luau` | Makes the light copy for shelves by itself: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces. The shelf copy in the lab is this one |
+| `Bake.luau`, `Thin.luau`, `Hidden.luau` | Make two lighter versions of every item by themselves. The light copy for shelves: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces (the shelf copy in the lab is this one). The far copy: `{ far = true }` adds one more invisible part `Far`, the whole item in about 1,500 triangles. The client script `ItemIdle` shows it instead of the rest when a player is far away (a watch on a shelf from 35 studs, a car on a roof from 100) |
 | `../Scripts/ItemMotion.luau` | The small movements. Read the header |
 | `../Tools/ItemLab.luau` | Your workbench: builds items far away from the map and reports problems |
 | `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |

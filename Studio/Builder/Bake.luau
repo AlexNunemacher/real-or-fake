@@ -3,15 +3,20 @@
 	A full item has 40 to 140 parts. That is fine for the one in your hand, but not for a street full of shops.
 	This file draws the item once, melts everything that does not move into one shape per material (each triangle keeps its color)
 	and does the same for every moving piece. The movements stay. 4 to 20 parts are left, with about a third of the triangles.
+	Triangles that nobody can ever see, because another part of the same piece covers them, are left out (Hidden.luau).
 
 	Items.build(id, parent, cframe, unit, { low = true })       that is all you need. With fake = { color = true } the mistakes are melted in too
 	The shapes are called "low.<item>.<piece>.<material>" and are uploaded like the others (Shapes.publish). Pieces that look the same
 	(two wheels, everything a fake has right) share one shape.
+
+	Bake.far(id, fake) is the whole item in ONE shape, for looking at it from far away: no studs, no movement, about 1500 triangles ("far.<item>").
+	Items.build(..., { far = true }) puts it in as the invisible part "Far", and the client script ItemIdle swaps it with the rest.
 ]]
 local Kit = require(script.Parent.Kit)
 local Shapes = require(script.Parent.Shapes)
 local Items = require(script.Parent.ItemKit)
 local Thin = require(script.Parent.Thin)
+local Hidden = require(script.Parent.Hidden)
 local V, CF, rad, sin, cos, pi = Vector3.new, CFrame.new, math.rad, math.sin, math.cos, math.pi
 local Bake = {}
 local WHITE = Color3.new(1, 1, 1)
@@ -83,20 +88,24 @@ local function corner(s) -- the tall edge stands at +X -Z
 end
 
 local function allowed(size) return Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1) end
+-- thins a surface and gives it new normals. Shapes that carry their own colors keep them: each face is found again by the sum of its three points
+local function lean(points, faces, tones, may, crease)
+	local v, f, from = Thin.mesh(points, faces, may, tones)
+	local n, c
+	local tone = {}
+	local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) .. " " .. math.round(q.Y) .. " " .. math.round(q.Z) end
+	if tones then for i, t in f do tone[key(v, t)] = tones[from[i]] end end
+	v, f, n = Shapes.prepare({ v = v, f = f }, crease)
+	if tones then c = {}; for i, t in f do c[i] = tone[key(v, t)] or WHITE end end
+	return v, f, n, c
+end
 local WORDS = { "name", "title", "word", "letter", "number", "oneof", "hundred", "sign", "plates", "hit", "power" } -- shapes with raised letters have one of these in their name
 local function fine() return 0.05 end -- letters are as thin as the thinning is coarse: with the normal value FARNEL turns into HARNEL
 local function lettered(name) for _, w in WORDS do if string.find(string.lower(name), w, 1, true) then return true end end return false end
 local thinned = {}
 local function thin(d, name) -- the same shape with as few triangles as possible
 	if not thinned[d] then
-		local v, f, from = Thin.mesh(d.v, d.f, lettered(name) and fine or allowed, d.c)
-		local n, c
-		-- shapes that carry their own colors keep them. Each face is found again by the sum of its three points
-		local tone = {}
-		local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) .. " " .. math.round(q.Y) .. " " .. math.round(q.Z) end
-		if d.c then for i, t in f do tone[key(v, t)] = d.c[from[i]] end end
-		v, f, n = Shapes.prepare({ v = v, f = f }, 55)
-		if d.c then c = {}; for i, t in f do c[i] = tone[key(v, t)] or WHITE end end
+		local v, f, n, c = lean(d.v, d.f, d.c, lettered(name) and fine or allowed, 55)
 		thinned[d] = { v = v, f = f, n = n, c = c, mid = d.mid, size = d.size }
 	end
 	return thinned[d]
@@ -112,6 +121,30 @@ local function class(r)
 	if (mat == "Stud" or mat == "Paint") and not small then return mat, mat end
 	if mat == "Chrome" then return "Chrome", "Chrome" end
 	return "Smooth", "Smooth"
+end
+
+-- takes out the triangles that nobody can ever see. list = pieces that always move together
+local function strip(list)
+	local v, f = {}, {}
+	for _, b in list do
+		local k = #v
+		table.move(b.v, 1, #b.v, k + 1, v)
+		for _, t in b.f do table.insert(f, { t[1] + k, t[2] + k, t[3] + k }) end
+	end
+	local seen, at = Hidden.faces(v, f), 0
+	for _, b in list do
+		local new, P, F, N, C = {}, {}, {}, {}, b.c and {}
+		local function keep(i) if not new[i] then table.insert(P, b.v[i]); new[i] = #P end return new[i] end
+		for i, t in b.f do
+			if seen[at + i] then
+				table.insert(F, { keep(t[1]), keep(t[2]), keep(t[3]) })
+				table.insert(N, b.n[i])
+				if C then table.insert(C, b.c[i]) end
+			end
+		end
+		at += #b.f
+		b.v, b.f, b.n, b.c = P, F, N, C
+	end
 end
 
 local recipes = {}
@@ -170,6 +203,10 @@ function Bake.recipe(id, fake)
 			end
 		end
 	end
+	local solid = {} -- see-through pieces cover nothing
+	for _, b in order do if not b.t then solid[b.limb] = solid[b.limb] or {}; table.insert(solid[b.limb], b) end end
+	for _, l in solid do strip(l) end
+	for i = #order, 1, -1 do if #order[i].f == 0 then table.remove(order, i) end end
 	local used, tris, twins = {}, 0, {}
 	for _, b in real and real.pieces or {} do twins[b.sum] = b.name end
 	for _, b in order do
@@ -185,6 +222,55 @@ function Bake.recipe(id, fake)
 	for _, t in rec.texts do t.at = joint[t.limb]:ToObjectSpace(t.cf) end
 	recipes[full] = { limbs = rec.limbs, pieces = order, texts = rec.texts, triangles = tris }
 	return recipes[full]
+end
+
+-- the whole item in ONE part, for looking at it from far away: only outline and colors, no studs, no movement. ItemIdle swaps it in.
+-- A fake looks like the real one from there, only a wrong color can be seen
+Bake.FAR = { most = 1500, steps = { { 0.2, 0.6 }, { 0.3, 0.9 }, { 0.45, 1 }, { 0.6, 1.2 }, { 0.8, 1.6 } } } -- triangles, and what may be tried: { how far off the surface may be, loose pieces under this size are left out }
+function Bake.far(id, fake)
+	local r = Bake.recipe(id, fake and fake.color and { color = true } or nil)
+	if r.far then return r.far end
+	local at, hidden = { [0] = CF() }, {}
+	for i, l in r.limbs do
+		local nr = string.match(l.idle or "", "frame%s+(%d+)")
+		at[i], hidden[i] = at[l.up] * l.rel, hidden[l.up] or nr ~= nil and nr ~= "1"
+	end
+	local v, f, c = {}, {}, {}
+	for _, b in r.pieces do
+		if b.t or hidden[b.limb] then continue end
+		local cf, ids, new = at[b.limb], {}, {}
+		for i, p in b.v do -- the same place = the same point, otherwise nothing hangs together
+			local q = cf * p
+			local k = string.format("%d,%d,%d", math.round(q.X * 500), math.round(q.Y * 500), math.round(q.Z * 500))
+			if not ids[k] then table.insert(v, q); ids[k] = #v end
+			new[i] = ids[k]
+		end
+		for i, t in b.f do
+			local x, y, z = new[t[1]], new[t[2]], new[t[3]]
+			if x ~= y and y ~= z and x ~= z then table.insert(f, { x, y, z }); table.insert(c, b.c and b.c[i] or b.color) end
+		end
+	end
+	-- loose little pieces (rivets, letters) are only dots from there
+	local up, lo, hi = table.create(#v, 0), {}, {}
+	for i = 1, #v do up[i] = i end
+	local function find(i) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
+	for _, t in f do local a = find(t[1]); up[find(t[2])] = a; up[find(t[3])] = a end
+	for i, p in v do local a = find(i); lo[a], hi[a] = lo[a] and lo[a]:Min(p) or p, hi[a] and hi[a]:Max(p) or p end
+	local best
+	for _, step in Bake.FAR.steps do
+		local f2, c2 = {}, {}
+		for i, t in f do
+			local a = find(t[1])
+			local s = hi[a] - lo[a]
+			if math.max(s.X, s.Y, s.Z) >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) end
+		end
+		best = { name = "far." .. id .. (fake and fake.color and "-co" or ""), raw = true, step = step }
+		best.v, best.f, best.n, best.c = lean(v, f2, c2, function(size) return math.min(step[1], size * 0.17) end, 50) -- small pieces (ears, wheels) keep their form
+		strip({ best })
+		if #best.f <= Bake.FAR.most then break end
+	end
+	r.far = best
+	return best
 end
 
 -- called by Items.build

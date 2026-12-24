@@ -9,7 +9,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
 | `Items<Family>` (11 files) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
 | `ItemKit`, `Shapes` | The builder for collectibles, and the curved shapes they are made of |
-| `Bake`, `Thin` | Make the light copy of an item for shelves: fewer parts, fewer triangles, looks the same |
+| `Bake`, `Thin`, `Hidden` | Make the light copy of an item for shelves (fewer parts, fewer triangles, looks the same) and the one-part copy for players who are far away. `Hidden` finds the triangles that nobody can ever see |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
 | `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
 | `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |

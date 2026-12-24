@@ -129,7 +129,7 @@ function Install.shadows()
 		for _, p in root:GetDescendants() do
 			if p:IsA("BasePart") and p.CastShadow then
 				local s = p.Size
-				if s.X * s.Y * s.Z < 2.1 or p.Transparency > 0.9 or p.Position.Y + s.Y / 2 < 0.8 then p.CastShadow = false; off += 1
+				if s.X * s.Y * s.Z < 2.1 or p.Transparency > 0.9 and p.Name ~= "Far" or p.Position.Y + s.Y / 2 < 0.8 then p.CastShadow = false; off += 1
 				elseif root == workspace.Map then left += 1 end
 			end
 		end

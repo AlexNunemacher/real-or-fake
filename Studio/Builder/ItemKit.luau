@@ -8,6 +8,7 @@
 		unit    studs per design unit. 1 = big enough to look at every detail, on a shelf about 0.2
 		opts    { fake = { count = true, color = true, label = true, seams = true } } builds the mistakes in
 		        { low = true } the light copy for shelves: the same item melted into a few pieces (Bake.luau)
+		        { far = true } with one more, invisible part "Far" that takes the place of all others when the player is far away (ItemIdle)
 	Items.fit("mustank", w, h, d)   -> the unit that makes it fit into this box
 
 	SPACE  x = right, y = up, z = towards the viewer. y = 0 is where it stands. LEFT and RIGHT are what the viewer sees.
@@ -229,6 +230,12 @@ function Items.build(id, parent, cf, unit, o)
 			end
 		end
 	end
+	if o.far and not o.record then -- one single part for looking at it from far away. It waits invisible until ItemIdle swaps it in
+		local q = require(script.Parent.Bake).far(id, s.fake)
+		local p = s:mesh(q.name, function() return q end, Color3.new(1, 1, 1), "Smooth", { name = "Far" })
+		p.Transparency, p.CastShadow = 1, s.shadow
+	end
+	b.model:SetAttribute("Unit", unit)
 	b.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- arrives in one piece on the player's device
 	b.model:SetAttribute("Item", id)
 	b.model:SetAttribute("Family", info.family)

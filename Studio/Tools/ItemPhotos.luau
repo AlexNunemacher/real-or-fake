@@ -32,7 +32,7 @@ return function(o)
 		m.Name, m.Source, m.Parent = name, src, lab
 		return true
 	end
-	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Bake", "Check", "Layout" } do load("Builder/" .. n, n) end
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Check", "Layout" } do load("Builder/" .. n, n) end
 	load("Scripts/ItemMotion", "ItemMotion")
 	local Kit, Items, Motion, Shapes = require(lab.Kit), require(lab.ItemKit), require(lab.ItemMotion), require(lab.Shapes)
 	shared.rofLab[key] = Shapes.live

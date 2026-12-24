@@ -6,6 +6,7 @@
 		cf      BOTTOM CENTRE of the free room, the front faces +Z
 		o       turn = degrees (nothing = the nicest side of the item), max = biggest size of one design unit in studs,
 		        full = true: with every part (big ones), otherwise the light copy.  fake = { ... } as in Items.build.  still = true: never moves
+		Every placed item also gets the one-part copy "Far" for players who are far away (Bake.far), ItemIdle swaps it in
 	Where the items stand is written in Layout (SHOPS: roof, shelf, stand. STALLS: top, goods. MYTHICS).
 
 	Items.library()     puts one finished copy of every item into ServerStorage.Collectibles, sorted by family. Runs at the end of a full Build.run()
@@ -38,7 +39,7 @@ function Items.place(b, id, cf, w, h, d, o)
 	o = o or {}
 	local turn = o.turn or Items.info[id].yaw or 0
 	local unit = math.min(Items.room(id, w, h, d, turn), o.max or 1)
-	return Items.build(id, b, cf * CFrame.Angles(0, math.rad(turn), 0), unit, { low = not o.full, fake = o.fake, still = o.still }).model
+	return Items.build(id, b, cf * CFrame.Angles(0, math.rad(turn), 0), unit, { low = not o.full, far = not o.still, fake = o.fake, still = o.still }).model
 end
 
 function Items.library()
@@ -54,7 +55,7 @@ function Items.library()
 			local b = Kit.new("Workbench", f, CFrame.new())
 			for _, id in ids do
 				local low = kind == "Shelf"
-				Items.build(id, b, CFrame.new(), low and Items.fit(id, 3.4, 3.2, 2.9) or 0.3, { low = low }).model.Parent = f
+				Items.build(id, b, CFrame.new(), low and Items.fit(id, 3.4, 3.2, 2.9) or 0.3, { low = low, far = true }).model.Parent = f
 				n += 1
 			end
 			b.model:Destroy()

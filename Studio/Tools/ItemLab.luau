@@ -82,7 +82,7 @@ return function(o)
 		m.Parent = lab
 		return m
 	end
-	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Bake", "Check" } do local ok, err = pcall(load, "Builder/" .. n, n); if not ok and n ~= "ShapeIds" then error(n .. ": " .. err) end end
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Check" } do local ok, err = pcall(load, "Builder/" .. n, n); if not ok and n ~= "ShapeIds" then error(n .. ": " .. err) end end
 	load("Scripts/ItemMotion", "ItemMotion")
 	if not lab:FindFirstChild("Layout") then pcall(load, "Builder/Layout", "Layout") end
 	for _, n in o.files or {} do load("Builder/" .. n, n) end

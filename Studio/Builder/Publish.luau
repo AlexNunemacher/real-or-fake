@@ -50,8 +50,11 @@ function Publish.collect()
 		local before = #order
 		look(id, 15)
 		if #order > before then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(id, mask) end end -- a shape that hangs on two mistakes at once: look at every mixture
-		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light fake)", 1) end end end
-		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light)", 1) end
+		local function melted(p, who) keep(p.name, Shapes.data(p.name, function() return p end), id .. who, 1) end
+		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do melted(p, " (light fake)") end end end
+		for _, p in Bake.recipe(id).pieces do melted(p, " (light)") end
+		melted(Bake.far(id), " (far)")
+		melted(Bake.far(id, { color = true }), " (far fake)") -- from far away only a wrong color can be seen
 		task.wait()
 	end
 	f:Destroy()
