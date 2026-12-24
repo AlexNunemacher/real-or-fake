@@ -70,8 +70,8 @@ local function flat(points, tris) -- every triangle with its own normal, turned 
 	for _, t in tris do
 		local a, b, c = points[t[1]], points[t[2]], points[t[3]]
 		local n = (b - a):Cross(c - a)
-		if n:Dot((a + b + c) / 3) < 0 then b, c, n = c, b, -n end
 		n = n.Unit
+		if n:Dot((a + b + c) / 3) < -1e-4 then b, c, n = c, b, -n end -- a slope runs right through the middle: there the order of the points in the list below decides
 		local k = #v
 		table.insert(v, a); table.insert(v, b); table.insert(v, c)
 		table.insert(f, { k + 1, k + 2, k + 3, n, n, n })
@@ -80,11 +80,11 @@ local function flat(points, tris) -- every triangle with its own normal, turned 
 end
 local function wedge(s) -- low in front (-Z), tall at the back (+Z)
 	local x, y, z = s.X / 2, s.Y / 2, s.Z / 2
-	return flat({ V(-x, -y, -z), V(x, -y, -z), V(x, -y, z), V(-x, -y, z), V(-x, y, z), V(x, y, z) }, { { 1, 2, 3 }, { 1, 3, 4 }, { 4, 3, 6 }, { 4, 6, 5 }, { 1, 2, 6 }, { 1, 6, 5 }, { 1, 4, 5 }, { 2, 3, 6 } })
+	return flat({ V(-x, -y, -z), V(x, -y, -z), V(x, -y, z), V(-x, -y, z), V(-x, y, z), V(x, y, z) }, { { 1, 2, 3 }, { 1, 3, 4 }, { 4, 3, 6 }, { 4, 6, 5 }, { 1, 6, 2 }, { 1, 5, 6 }, { 1, 4, 5 }, { 2, 3, 6 } })
 end
 local function corner(s) -- the tall edge stands at +X -Z
 	local x, y, z = s.X / 2, s.Y / 2, s.Z / 2
-	return flat({ V(-x, -y, -z), V(x, -y, -z), V(x, -y, z), V(-x, -y, z), V(x, y, -z) }, { { 1, 2, 3 }, { 1, 3, 4 }, { 1, 2, 5 }, { 2, 3, 5 }, { 3, 4, 5 }, { 1, 4, 5 } })
+	return flat({ V(-x, -y, -z), V(x, -y, -z), V(x, -y, z), V(-x, -y, z), V(x, y, -z) }, { { 1, 2, 3 }, { 1, 3, 4 }, { 1, 2, 5 }, { 2, 3, 5 }, { 3, 5, 4 }, { 1, 4, 5 } })
 end
 
 local function allowed(size) return Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1) end
