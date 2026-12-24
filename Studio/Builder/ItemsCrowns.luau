@@ -1397,7 +1397,8 @@ return function(Items)
 		local function hang(where, a) -- where = place on the cap, seen from its middle
 			count += 1
 			local place = CF(where) * ry(a)
-			local b = plain and cap:turn(place) or cap:limb("Drop" .. count, place, "turn z 5 3 sine " .. (count * 0.13) % 1 .. "; turn x 3 4.4 sine " .. (count * 0.29) % 1)
+			local b = plain and count > 6 and cap:turn(place) or cap:limb("Drop" .. count, place, -- on the shelf only the six at the birds swing
+				"turn z 5 3 sine " .. (count * 0.13) % 1 .. "; turn x 3 4.4 sine " .. (count * 0.29) % 1)
 			b:mesh("nine.drop", cord, ALL, "Gloss")
 		end
 		local beak = over(V(1.31, Y - 1.72, 1.43)).Position
@@ -1522,7 +1523,7 @@ return function(Items)
 		for _, q in { 1, -1 } do
 			for k = 0, 1 do
 				local place = ry(q * (166 - k * 20)) * CF(0, 3.2, 6.5)
-				local b = plain and cap:turn(place) or cap:limb("Flap" .. q .. k, place, "turn x -2 5 up " .. (k * 0.15 + (q > 0 and 0 or 0.1)))
+				local b = cap:limb("Flap" .. q .. k, place, "turn x -2 5 up " .. (k * 0.15 + (q > 0 and 0 or 0.1)))
 				b:mesh((k == 1 and "nine.flap" or "nine.flapinside") .. (q > 0 and "right" or "left"), function() return flap(k == 1, q) end, ALL, "Gloss")
 			end
 		end

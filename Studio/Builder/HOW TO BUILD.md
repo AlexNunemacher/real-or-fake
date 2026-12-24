@@ -26,6 +26,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Install` | Outer walls, scripts, streaming, light, camera-proof plates (`solids`), fewer shadows (`shadows`), then the flicker repair |
 | `Check` | Finds flickering faces and cut studs, repairs flicker, finds holes in the outer walls and places where players get stuck, measures walking times |
 | `Reload` | Loads all files from disk into Studio and rebuilds the pieces you name |
+| `Film` | Films the collectibles while they move, in the running game, one family after the other, also before their shapes are uploaded. It also counts which moving pieces really move. The steps stand at the top of the file |
 
 **Rebuild (lead only), with the Studio tool `execute_luau` (Edit):**
 ```lua
@@ -71,7 +72,8 @@ return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 
    The first line of `run` says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
 3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
 4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
-- Forgot the upload? The collectibles look right in Studio but are plain blocks or missing when you press play.
+- **Not uploaded yet?** The collectibles look right while you build. When you press play, and after closing and opening the place, their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes a minute and a half and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
+- To see them move in the running game before the upload: `Film.luau`.
 - The uploads belong to the owner of the game and cost nothing.
 
 ## Scripts (`Studio/Scripts`)
@@ -138,7 +140,7 @@ print(Check.ways())                             -- walking times. Only in a runn
 | `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
-| `Parade.luau` | The showcase: all collectibles with their names on two long steps, to look at them in a row or to film them while they move |
+
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 
 ## Try a change without touching the real map
@@ -180,6 +182,7 @@ return "parts: " .. (Kit.made - before)
 5. "did not complete within 15000 ms" means another helper is taking a picture. Try again. The first picture right after a rebuild can miss painted texts: take it again.
    In a running playtest a capture with a camera position jumps there for one frame, so signs can be empty or old. For a true picture hold the camera there and capture without a position:
    `_G.view = CFrame.lookAt(from, to); game:GetService("RunService"):BindToRenderStep("HoldView", Enum.RenderPriority.Last.Value, function() workspace.CurrentCamera.CFrame = _G.view end)`, wait 2 seconds, capture.
+   **Sharp pictures for the notes** (1473 x 875 instead of 866 x 582), in building mode: `local s = game:GetService("StudioDeviceSimulatorService"); s:SetDeviceAsync("xbox"); s:SetResolutionAsync(1286, 764)`, afterwards `s:StopSimulationAsync()`. It also sets the graphics level to 12, so never measure the speed with it. Thin white lines come from Studio's hover box: `settings().Studio["Show Hover Over"] = false`, afterwards `true`.
 6. Fix what looks wrong and repeat. At least three rounds. Be your own harshest critic.
 7. Do not save the place, do not press play, do not change Lighting, MaterialService or other people's files. The lead does that.
 

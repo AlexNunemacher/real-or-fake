@@ -1,14 +1,75 @@
 ---
 tags: [tracking]
 game: "Real or Fake"
-date: 2026-12-23
+date: 2026-12-24
 ---
 # Real or Fake: Change Log
 Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
 
 _Newest first. One entry per session. "Left to do" at the bottom is always the current list._
 
-> **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
+> **Where it stands:** the plan, the look, the whole map and the models of all 47 collectibles are finished. Their curved parts still have to be uploaded to Roblox, that needs one OK from you (see the newest entry). **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
+
+## 2026-12-24: 47 real collectibles, built from photos
+You sent two pictures (a two-blue hypercar and a watch with a wave dial) and asked for real photos, studded but half realistic models, and small movements.
+
+![[All items in motion.mp4]]
+
+All of them in one picture: ![[All Items.jpg]]
+
+### One step is missing
+The curved parts of the models (a car body, a duck, a crown) are drawn by code. **Only Roblox can store them, so all 1,988 have to be uploaded to your account once.**
+- **Until then:** in the running game, and after closing and opening the place, those parts are plain blocks. Your private Roblox version still shows the simple goods from before
+- **Why it is not done yet:** the upload only works in the private Roblox version. The building scripts get there with Edit > Copy and Paste, and that needs a real mouse. You were away, so nobody could allow me to take the screen
+- **What it needs from you:** one "OK" that I may use the screen for about 2 minutes. The rest (upload, 15 to 40 minutes, then the final build in both copies) runs by itself. It costs nothing
+- [ ] Upload the shapes, build both copies, test the running game with the real shapes
+
+### The models
+- [x] **All 47 items are built, each one from photos of the real thing.** 2 to 7 photos per item, measured first, then built
+- [x] **The two from your pictures are new in the list:** Bugnotti Charon (Cars, Legendary) and Grand Sekai (Watches, Epic)
+- [x] **Studs on most of the surface,** smooth glass, dials, lamps and edges, so you know at once which real thing it is
+- [x] **Every item moves a little:** watch hands glide, wheels steer, teddies nod, wings flap, lamps glow. 397 moving pieces in all, the list is in the [[Item List]], section 3
+- [x] **Every item has a fake** with four mistakes you can see: count, color, name, print or seams. Three more (weight, UV, serial) come with the game code → [[Item List]]
+- [x] **Checked by fresh eyes:** somebody who had not built the model put it beside the photo and wrote down every difference. 512 points, nearly all are fixed. About 40 were solved in another way or stay on purpose, for example screws bigger than on the photo, so that you can count them
+- [x] **No real logos, brand names or characters.** Signs, prints and creatures are our own
+
+| Pictures | |
+|---|---|
+| ![[Items Robots.jpg\|400]] | ![[Items Cards.jpg\|400]] |
+| ![[Items Sneakers.jpg\|400]] | ![[Items Ducks.jpg\|400]] |
+| ![[Items Teddies.jpg\|400]] | ![[Items Cameras.jpg\|400]] |
+| ![[Items Handheld games.jpg\|400]] | ![[Items Watches.jpg\|400]] |
+| ![[Items Crowns.jpg\|400]] | |
+
+### In the market
+- [x] **Shops, stalls and roofs show the real items** instead of simple stand-ins. Every shop has the family of its theme, and a car or a watch on the stand. Every one of the 47 stands somewhere in the market
+- [x] **Four stalls show a real one beside its fake:** Boltbot, Sky Hoopster 1, Theodore 1902 and Bleepo. See if you find the mistakes
+- [x] **Six show windows beside the stage** hold the six Mythics
+
+![[30 Show windows with the Mythics.jpg|400]] ![[32 All eight shops inside.jpg|400]]
+- [x] **The fountain statue** is now a Golden Boltbot, still only painted
+- [x] **Fake of the Day** is Captain Duckworth, with two mistakes
+- [x] **Light for phones:** from far away every item turns into one simple piece. You don't see the change, but the device has less than half the work
+- [x] `ServerStorage.Collectibles` holds one finished copy of every item, to look at or to drag into the map
+
+### Tests
+| Check | Result |
+|---|---|
+| Items on the map that move, in the running game | 106 of 106 |
+| Moving pieces of the 47 big models, each one watched | 397 of 397 |
+| Items that turn into the simple copy from far away | 105 of 105 |
+| Ways out of the map, places to get stuck, things in the way, flickering faces | 0, 0, 0 and 0 |
+| Speed on this PC | a steady 60 pictures a second in the running game, in eight places, day and night. With the real shapes in building mode: 57 to 60 |
+| Load | at most 333 draw calls and about 410,000 triangles, put together from two measurements. Our limits are 500 and 500,000 |
+| Error messages in play tests | none |
+| The running game with the uploaded shapes | **not tested yet,** see above |
+| Real phone, several real players | **not tested** |
+
+### Good to know
+- After the upload your Roblox account holds about 2,000 small shapes named "RoF ...". **Please do not delete them,** the items would lose their form
+- In the running game a copy on a shelf always looks like a real one. Mistakes show on the big model on the inspection table. Only the pairs at the stalls show them in small
+- The photos belong to other people, so they stay on this PC only: `References/Item Photos`. Which real thing an item comes from is in `Item Sources.md`, also only here
+- The new names are **not checked by a lawyer.** The closest to a real brand are Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag and Rollo Submarino
 
 ## 2026-12-23, late evening: rare items in the plan
 You asked if there will be rarer items, and who picks the items for the auction.
@@ -142,6 +203,7 @@ Roblox version 7. The game is private: only you can open it.
 
 # Left to do
 ## Only you can do these
+- [ ] **Say OK to 2 minutes of screen control,** so that the shapes of the collectibles can be uploaded (newest entry, "One step is missing")
 - [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, so do it first
 - [ ] **Server size from 50 to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
@@ -153,7 +215,7 @@ Roblox version 7. The game is private: only you can open it.
 ## The game, in this order
 Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium, large.
 
-- [ ] **1. Item rules** (S): robot, card, sneaker, every real and fake part written down. First version → [[Item List]], still to do: check the names and play it on paper
+- [ ] **1. Item rules** (S): written down for all 47 items → [[Item List]]. Still to do: check the names and play it on paper
 - [ ] **2. Inspection prototype** (M): table, magnifier, scale, stamps
 - [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, change the items and tools once and test again. Still not fun? Then stop
 - [ ] **3. Auction prototype** (M): first close the four holes that are left in the rules, and change board, clock and stage screen from 4 to 5 items
@@ -162,12 +224,12 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **4b. Your shop** (M): every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it
 - [ ] **5. Economy** (S): prices and fake rates, run through a simulation
 - [x] **6. Day clock and map**
-- [ ] **7. Art test** (M): one finished item, one finished shop corner, on a phone. The shops are ready, the close-up item is missing
+- [ ] **7. Art test** (M): one finished item, one finished shop corner, on a phone. Items and shops are ready, only the look on a real phone is missing
 - [ ] **8. UI** (L): all screens in the studded style
 - [ ] **9. First 5 minutes** (M), with computer bidders for the practice auction and for empty servers
 - [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards
 - [ ] **11. Saving and safety** (L)
-- [ ] **12. 21 items for launch** (L): robots, cards, sneakers, cars → [[Item List]]. Every item has at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
+- [ ] **12. 22 items for launch** (S now): robots, cards, sneakers, cars. The models with four visible mistakes each are **done**, weight, UV mark and serial number come from the game code. The last two tools must be ready by then: UV lamp and serial book
 - [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
 - [ ] **14. Robux shop** (S). Before anything goes on sale, finish the 7 points in the [[Monetization Plan]], section 9
 - [ ] **15. Playtest and launch to 16+** (M): icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8. Needs Roblox's content questionnaire, only you can fill it in
@@ -175,7 +237,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 ## After launch
 - [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the paint shop gets its job)
 - [ ] **Month 2:** gifts, private markets
-- [ ] **Weekly drops:** 24 more items are already in the [[Item List]]
+- [ ] **Weekly drops:** 25 more items are built and waiting → [[Item List]]
 - [ ] **Later:** Fake Files, Wanted board, restoring items, seasons
 
 ## The map, later

@@ -80,7 +80,7 @@ The last two columns show how often a customer brings one to a shop of that size
 - **Where they come from:** customers (a better shop gets rarer items), and **one special place at the market stalls each day**, a different one every time. First come, first served: do you check it slowly or grab it fast?
 - **What you do with one:** sell it for a lot, send it to the auction, or keep it on your favorites shelf, where everybody sees it.
 - **Mythic items come only from the special item at the auction** (section 6). No customer and no stall ever has one. After that, the only way to get one is from the player who owns it.
-- **47 items in 10 families** are planned, 6 of them Mythic → [[Item List]]. 22 are for launch: robots, cards, sneakers and cars, with 4 Mythics. The other 25 come as weekly drops. The golden Boltbot from the fountain is the Legendary robot.
+- **47 items in 10 families** are built as models, 6 of them Mythic → [[Item List]]. 22 are for launch: robots, cards, sneakers and cars, with 4 Mythics. The other 25 come as weekly drops. The golden Boltbot from the fountain is the Legendary robot.
 - **Factory Errors happen only on Common and Rare items.** At 20x, a Common one is worth more than an Epic, and a Rare one more than a Legendary. So cheap items stay exciting.
 - **No green level.** Green means REAL in this game.
 - **Never for Robux:** no luck, no better customers ([[Monetization Plan]], section 3).
@@ -272,7 +272,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
 | 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards (Fake Files later) | M | There is always a next goal on screen |
 | 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
-| 12 | **Items for launch:** 22 items in 4 families (robots, cards, sneakers, cars), 4 Mythics among them → [[Item List]]. 25 more are ready as weekly drops. **The models of all 47 are being built since 2026-12-24.** Left for this step: price, texts and serial numbers in the game. The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
+| 12 | **Items for launch:** 22 items in 4 families (robots, cards, sneakers, cars), 4 Mythics among them → [[Item List]]. 25 more are ready as weekly drops. ✅ **The models of all 47 are finished** (2026-12-24), each with a real and a fake version. Left for this step: price, texts and serial numbers in the game. The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
 | 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
 | 15 | **Playtest, then launch to 16+.** Also icon, pictures and text for the Roblox page, and counting the numbers from the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |

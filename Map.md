@@ -1,8 +1,8 @@
 ---
 tags: [design, map]
 game: "Real or Fake"
-date: 2026-12-23
-status: built, second version (wider)
+date: 2026-12-24
+status: built, third version (with the real collectibles)
 ---
 # Real or Fake: Map
 Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2026-12-23 Studded Maps Research]]
@@ -12,6 +12,8 @@ Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2
 ![[01 Arrival view - day.jpg]]
 
 **Open it:** on Roblox it is your private game **Real or Fake** (Studio, start page). The same map is in the file `Real or Fake/Studio/Real or Fake.rbxl`. It has nothing to do with the Yoink place.
+
+> **One step is missing (2026-12-24):** the curved parts of the collectibles still have to be uploaded to Roblox. Until then they turn into plain blocks when you press Play or open the file again, and the Roblox version still shows the simple goods from before. → [[Change Log - Real or Fake]]
 
 **What changed and what is left** → [[Change Log - Real or Fake]]
 
@@ -46,13 +48,13 @@ Numbers are studs. A player is about 5 high. North is the stage, south is the ga
 | **Guidebook and market map** | between the stairs and the first stalls | What a real one looks like, and "you are here". There is something to read on the back of both |
 | **Shops** (8) | 4 on each side | One per player. Each has its own color, giant item and a big prop in front. There are 4 roof shapes and 3 awning shapes |
 | **Gardens** (6) | in the gaps between the shops | Jump on a bench and you sit down. In every garden something is not what it seems |
-| **Market stalls** (6) | the square | Pick your own stock: 6 item spots per stall |
+| **Market stalls** (6) | the square | Pick your own stock: 6 item spots per stall. In four of them a real item stands beside its fake: TOYS, LOST & FOUND, ANTIQUES, GADGETS |
 | **Chalk games** | between the stalls | Hopscotch, and two robots: "FIND 3 MISTAKES". The left one is right, like in the Guidebook |
-| **Wishing fountain** | middle | "Solid gold" robot, stamped FAKE. From behind, through the magnifier, you see it is made of paint |
+| **Wishing fountain** | middle | "Solid gold" robot (a painted Golden Boltbot), stamped FAKE. From behind, through the magnifier, you see it is made of paint |
 | **Auction yard** | north | 8 bid stands in shop colors, 6 benches in one row |
 | **THROW STUFF!** | stand left of the yard | Later sells Host the Next Auction and Crowd Throws: roses, confetti, tomatoes ([[Monetization Plan]]). Until then it says SOON! |
 | **NEXT 4 ITEMS** | board right of the yard | The four items of the next auction. Question marks until the game fills them in |
-| **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock |
+| **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock. **Six show windows** in the two wings hold the Mythics, they can only be won here |
 | **Fake moon** | north-east sky, right of the stage | Comes down on ropes at night. Price tag: $5 |
 | **Fake of the Day** | south-east | Round tent with the daily item and two big buttons |
 | **Paint shop** | south-west | Paint your shop. Paint splashes on the street lead to it |
@@ -62,16 +64,20 @@ Numbers are studs. A player is about 5 high. North is the stage, south is the ga
 | **Cave and waterfall** | cliffs | Boarded up, "coming soon", for later events |
 
 ### Shops
-| # | Side | Name | Color | On the roof | In front |
-|---|---|---|---|---|---|
-| 1 | west | ROBO | red | robot | wind-up key |
-| 2 | west | CARDS | orange | card | card boxes |
-| 3 | west | DUCKY | teal | duck | ducks in a tub |
-| 4 | west | CROWN | purple | crown | crown on a cushion |
-| 5 | east | KICKS | blue | sneaker | shoe boxes |
-| 6 | east | TEDDY | pink | teddy | toy chest |
-| 7 | east | SNAP | yellow | camera | camera on legs |
-| 8 | east | PIXEL | green | handheld game | arcade machine |
+| # | Side | Name | Color | On the roof | On the shelves | On the stand | In front |
+|---|---|---|---|---|---|---|---|
+| 1 | west | ROBO | red | Boltbot | robots | Seagull 300 | wind-up key |
+| 2 | west | CARDS | orange | Winklo | cards | Bugnotti Charon | card boxes |
+| 3 | west | DUCKY | teal | Ruba Duck | ducks | Mustank | ducks in a tub |
+| 4 | west | CROWN | purple | Empress Eugenia | crowns, Royal Acorn | Velocari 250 | crown on a cushion |
+| 5 | east | KICKS | blue | Sky Hoopster 1 | sneakers | Manxter | shoe boxes |
+| 6 | east | TEDDY | pink | Theodore 1902 | teddies | Bugnotti Noir | toy chest |
+| 7 | east | SNAP | yellow | Snappo | cameras | Grand Sekai | camera on legs |
+| 8 | east | PIXEL | green | Bleepo | handheld games | Rollo Submarino | arcade machine |
+
+All items are real models from the [[Item List]], with their small movements. They are examples until a player moves in.
+
+![[32 All eight shops inside.jpg]]
 
 **Every shop has two buildings, so players see it grow:**
 
@@ -121,7 +127,7 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 
 ## 3. What moves
 - **Always:** market clock (one turn per market day), bulbs around the auction sign, countdown on the stage and the signpost, waterfall, 3 balloons, the cat's tail, robots on the factory belt.
-- **When you come close:** pigeons fly off, shopkeepers look at you, wave and say a line.
+- **When you come close:** pigeons fly off, shopkeepers look at you, wave and say a line. **The items move a little:** watch hands glide, wheels roll, heads turn, lamps glow.
 - **Bell:** the rooster crows, arrows roll out until you reach the stage, visitors run to the auction.
 - **Night:** the moon comes down, visitors cheer, cardboard guests turn their paddles, the rooster swings his gavel.
 - **Reveal:** the round sign behind the item is quiet purple. It lights up green or red when the game says what the item was.
@@ -154,17 +160,21 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 ## 5. Speed
 Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe.
 
-| Where you stand | Day | Night |
+| Where you stand | Draw calls | Triangles |
 |---|---|---|
-| Spawn | 293 / 299,000 | 278 / 295,000 |
-| Spawn, zoomed out | 259 / 198,000 | 228 / 191,000 |
-| On the stage, looking back | 243 / 297,000 | 248 / 296,000 |
-| Top corner of the map | 205 / 169,000 | 199 / 167,000 |
-| Shop street | 207 / 269,000 | 214 / 269,000 |
-| Bid stand 5 | 148 / 145,000 | 127 / 144,000 |
+| Spawn | 319 | 410,000 |
+| Spawn, zoomed out | 333 | 365,000 |
+| On the stage, looking back | 299 | 381,000 |
+| Top corner of the map | 279 | 328,000 |
+| Shop street | 309 | 375,000 |
+| Bid stand 5 | 157 | 151,000 |
+| At the stalls | 200 | 202,000 |
+| Inside a shop | 188 | 106,000 |
 
-- This PC: a steady 60 pictures a second everywhere, also at the highest graphics level. The slowest single picture took 19 ms.
-- 13,157 parts, 2,599 of them cast a shadow. The old map had 10,826 and 1,986.
+- **These numbers are put together from two measurements,** because the running game cannot show the real shapes before the upload: the picture in building mode at the highest graphics level, plus the shadows in the running game at the automatic level. They belong to the night, the day is a little lighter. After the upload they have to be measured again in one go.
+- **From far away every collectible turns into one simple piece** without studs and movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
+- This PC: a steady 60 pictures a second in the running game, in all eight places, day and night. With the real shapes in building mode at the highest graphics level: 57 to 60.
+- 13,966 parts, 2,503 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
 - **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 
@@ -176,7 +186,8 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 **Pieces that can be rebuilt one by one:** `Ground`, `Shops`, `Gardens`, `Stage`, `Yard`, `Landmark`, `Stalls`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon`, `Arrows`, `Folk`, `Visitors`
 
-- Shared parts are in `Kit`, positions and walking routes in `Layout`, collectibles in `Items...` (see `HOW TO BUILD ITEMS.md`).
+- Shared parts are in `Kit`, positions and walking routes in `Layout`, collectibles in `Items...` (see `HOW TO BUILD ITEMS.md`). **Which item stands where** is one line per shop and stall in `Layout`.
+- **Collectibles have curved shapes that must be uploaded once** after every change of a model (`HOW TO BUILD.md`, "Shapes"). Without that they look right in Studio, but not in the running game.
 - `Install` puts back the outer walls, scripts, light and settings, and repairs flickering faces.
 - The technical guide is `Studio/Builder/HOW TO BUILD.md`. It also has the checks: holes in the walls, traps, flicker, blocked ways, camera views and walking times.
 - To try something first, `Studio/Tools/Lab.luau` builds a second market far away from the real one.
@@ -193,6 +204,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `StarterPlayerScripts.MarketLife` | Light, clock, moon, arrows and everything that moves |
 | `StarterPlayerScripts.MarketFolk` | Shopkeepers, visitors, cardboard guests |
 | `StarterPlayerScripts.ShopCamera` | Camera distance at the start, and closer inside shops |
+| `StarterPlayerScripts.ItemIdle`, `ReplicatedStorage.ItemMotion` | The small movements of the collectibles. Every model with the tag `Item` moves by itself, also new ones |
 | `ReplicatedStorage.MarketLight` | The three looks |
 | `ReplicatedStorage.MarketTools`, `MarketLayout` | Helpers and positions |
 
@@ -228,7 +240,9 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - **Stalls:** the goods on `PickSlot_1..6` are examples too. They are the child models of `Front` and `Back` in each stall.
 - **Fake of the Day:** delete the model `Sample` before you put your own item on `DailyItem`. The 81% is in `FooledText.SurfaceGui.Label`.
 - **Colors on the stage:** a red and an orange robot eye can be told apart, at night and at every graphics level (tested).
-- **How big an item is there:** every item spot has the attribute `Scale` (shelf 0.2, inspection 0.3, stage 0.6).
+- **Finished items to clone:** `ServerStorage.Collectibles`, folders `Full` (all parts, for the table and the stage) and `Shelf` (light copy). Put one somewhere with `item:PivotTo(marker.CFrame)`, its front then looks the way the marker looks. Attributes: `Item`, `Family`, `Level`.
+- **Real and fake versions** come from `Items.build(id, parent, cframe, size, { fake = { count = true, label = true } })` in `MapBuilder.Collection`. Kinds: `count`, `color`, `label`, `seams`.
+- **How big an item is there:** every item spot has the attribute `Scale` (shelf 0.2, inspection 0.3, stage 0.6). The items are 14 to 29 units long, so use `Items.fit`.
 - **Path finder:** leave `AgentCanJump` on (Roblox's normal). Without it, a computer walker finds no way up to the stage. Players walk up without jumping.
 - **Shop colors for sale later:** tags `Theme_Wall`, `Theme_InnerWall`, `Theme_Floor`, `Theme_Counter`, `Theme_Sign`, `Theme_Awning`. Change `Color` only, the studs stay.
 - **Leaderboards:** `List` holds `Row1..Row8`, each with `Rank`, `PlayerName`, `Value`.
@@ -256,3 +270,6 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 ![[14 Waterfall.jpg|400]] ![[20 Cave.jpg|400]]
 ![[15 Gate.jpg|400]] ![[23 Whole map at night.jpg|400]]
 ![[24 Shop street at night.jpg|400]] ![[25 Fountain at night.jpg|400]]
+![[30 Show windows with the Mythics.jpg|400]] ![[31 Real and fake at the stalls.jpg|400]]
+
+The phone pictures 21, 22 and 29 are from the day before, with the first simple goods.

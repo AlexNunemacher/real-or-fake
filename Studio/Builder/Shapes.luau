@@ -790,6 +790,7 @@ Shapes.editable = editable
 
 local cache = {} -- name -> { part, size, mid, uploaded }
 Shapes.live = {} -- the meshes that only exist in this Studio session. The lab destroys them on its next run, they take a lot of memory
+Shapes.small = false -- Film.luau turns this on in the running game
 Shapes.used = {} -- name -> { data, hash, uploaded }: every shape that was built
 local IDS = script.Parent:FindFirstChild("ShapeIds") and require(script.Parent.ShapeIds) or {}
 Shapes.IDS = IDS
@@ -853,6 +854,11 @@ function Shapes.get(name, make, crease)
 	end
 	if not e.part then
 		local em = editable(d)
+		if Shapes.small then -- on a player's device only 8 open drawings fit into the memory. A closed one only needs what is in it, so about 140 thousand triangles fit
+			local open = em
+			em = AssetService:CreateEditableMeshAsync(Content.fromObject(open), { FixedSize = true })
+			open:Destroy()
+		end
 		table.insert(Shapes.live, em)
 		e.part = template(Content.fromObject(em))
 	end

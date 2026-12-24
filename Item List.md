@@ -1,27 +1,27 @@
 ---
 tags: [design, items]
 game: "Real or Fake"
-date: 2026-12-23
-status: first version, not built
+date: 2026-12-24
+status: all 47 models built, not playable yet
 ---
 # Real or Fake: Item List
 Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change Log - Real or Fake]]
 
-**45 items in 10 families,** each based on a real collectible, with its own name and its own design. 21 are for launch (robots, cards, sneakers, cars), the other 24 come as weekly drops.
+**47 items in 10 families,** each built from photos of a real collectible, with its own name and its own signs. Every model has studs, moves a little and has a fake version. 22 are for launch (robots, cards, sneakers, cars), the other 25 come as weekly drops.
 
 | Family | Common | Rare | Epic | Legendary | Mythic | Total | When |
 |---|---|---|---|---|---|---|---|
 | Robots | 1 | 1 | 1 | 1 | 1 | 5 | launch |
 | Cards | 1 | 1 | 1 | 1 | 1 | 5 | launch |
 | Sneakers | 1 | 1 | 1 | 1 | 1 | 5 | launch |
-| **Cars** | - | - | 2 | 3 | 1 | 6 | launch |
+| Cars | - | - | 2 | 4 | 1 | 7 | launch |
 | Ducks | 2 | 1 | 1 | - | - | 4 | weekly drops |
 | Teddies | 1 | 1 | 1 | 1 | - | 4 | weekly drops |
 | Cameras | 1 | 1 | 1 | 1 | - | 4 | weekly drops |
 | Handheld games | 2 | 1 | 1 | - | - | 4 | weekly drops |
-| Watches | - | 1 | 1 | 1 | 1 | 4 | weekly drops |
+| Watches | - | 1 | 2 | 1 | 1 | 5 | weekly drops |
 | Crowns | - | 1 | 1 | 1 | 1 | 4 | weekly drops |
-| **All** | **9** | **9** | **11** | **10** | **6** | **45** | |
+| **All** | **9** | **9** | **12** | **11** | **6** | **47** | |
 
 ## 1. All items
 | # | Item | Family | Level | Normal price | Where it comes from |
@@ -71,98 +71,176 @@ Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change 
 | 43 | **Empress Eugenia** | Crowns | Epic | 1,500 | customers, daily special place, auction |
 | 44 | **Nine Dragon Crown** | Crowns | Legendary | 6,000 | Corner Shop customers, daily special place, auction |
 | 45 | **Henry's Lost Crown** | Crowns | **Mythic** | 20,000 | **only** the special item at the auction |
+| 46 | **Bugnotti Charon** | Cars | Legendary | 6,000 | Corner Shop customers, daily special place, auction |
+| 47 | **Grand Sekai** | Watches | Epic | 1,500 | customers, daily special place, auction |
 
 "Auction" means the special item. Players can put up any item they own, also a Mythic. When a Mythic comes up (15%), each one has the same chance. One certain Mythic then shows up in a server about every 2 hours and 40 minutes at launch (4 Mythics), and every 4 hours when all 6 are out.
 
 ## 2. Real or fake?
-In every box: **real** / fake. The first four columns can be checked with the tools you start with (eyes and magnifier). The last three need the scale, UV lamp and serial book.
+In every box: **real** / fake. The first four columns can be checked with the tools you start with (eyes and magnifier), and all of them are built into the models. The last three need the scale, UV lamp and serial book. They come with the game code.
 
 ### Robots (wind-up toys)
+![[Items Robots.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Boltbot** | teal robot with a key in its back | **6 rivets** / 5 or 7 | **left eye red** / orange | **BOLTBOT** / BOLTB0T | **straight chest seam** / crooked | **120 g** / 80 g | **star, left foot** / none or right foot | **B** / 8 |
-| **Aibark** | silver robot dog with a clock on its side | **12 marks on the clock** / 11 | **blue nose** / black | **AIBARK** / AIBRAK | **clock hands meet in the middle** / off-center | **180 g** / 130 g | **bone, belly** / none or on the back | **A** / 4 |
-| **Grimjaw** | green robot dinosaur with a drill nose | **5 back plates** / 4 or 6 | **yellow drill** / orange | **GRIMJAW** / GRIMJAV | **even drill grooves** / blurry | **350 g** / 260 g | **claw, tail** / none or on a leg | **GJ** / CJ |
-| **Golden Boltbot** | the robot from the fountain, in gold | **8 rivets** / 6 (a painted Boltbot) | **both eyes red** / one orange | **BOLTBOT GOLD** / BOLTBOT G0LD | **smooth gold** / brush marks | **900 g** / 120 g | **crown, left foot** / star | **G** / 6 |
-| **Machino Man** | big red tin robot, a window shows the gears | **7 gears** / 6 | **left eye white** / light blue | **MACHINO MAN** / MACHINO MEN | **gears line up** / one is only printed | **95 g** / 120 g | **ring, inside the chest** / ring on the outside | **00** / OO |
+| **Boltbot** | teal wind-up robot with a red pan as a hat, wrench hands and a key in its side | **6 big rivets in the top row** / 5 | **left eye red** / orange | **BOLTBOT** / BOLTB0T | **straight fold on the chest** / crooked | **120 g** / 80 g | **star, left foot** / none or right foot | **B** / 8 |
+| **Aibark** | silver robot puppy with a glass face and blue eyes, wags its tail | **3 toes on each paw** / 2 | **gold plate around the chest button** / gray | **AIBARK** / AIBRAK | **3 straight grooves in each ear** / the middle one is crooked | **180 g** / 130 g | **bone, belly** / none or on the back | **A** / 4 |
+| **Grimjaw** | gray robot dinosaur, snaps its big jaw | **5 plates on the back** / 4 | **gold toes** / gray | **GRIMJAW** / GRIMJAV | **two even red bars on the leg labels** / smeared | **350 g** / 260 g | **claw, tail** / none or on a leg | **GJ** / CJ |
+| **Golden Boltbot** | the robot from the fountain in deep gold, with a small crown and gears in its chest | **8 rivets in the top row** / 6 | **left eye red** / orange | **BOLTBOT GOLD** / BOLTBOT G0LD | **clean gold** / worn patches, teal shines through | **900 g** / 120 g | **crown, left foot** / star | **G** / 6 |
+| **Machino Man** | big red tin robot in a coat, gears turn behind its chest window | **7 gears** / 6 | **both ear lamps amber** / one white | **MACHINO MAN** / MACHINO MEN | **all gears turn each other** / one is only painted on | **95 g** / 120 g | **ring, inside the chest** / ring on the outside | **00** / OO |
 
 ### Cards (in a clear case)
+![[Items Cards.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Winklo** | orange card, a winking creature | **3 stars** / 2 or 4 | **navy name** / black | **WINKLO** / WINKL0 | **sharp dots** / blurry | **30 g** / 22 g | **eye, top left** / none or top right | **W** / VV |
-| **Splashtle** | blue card, a water snail with a fountain on its shell | **5 drops** / 4 or 6 | **white border** / cream | **SPLASHTLE** / SPLASHTEL | **border even on all sides** / wider on one side | **32 g** / 24 g | **drop, bottom left** / none or bottom right | **SP** / SB |
-| **Blazard** | red card, a hopping fire lizard | **4 flames on the tail** / 3 | **yellow belly** / white | **BLAZARD** / BLAZZARD | **foil runs left to right** / top to bottom | **36 g** / 27 g | **flame, back** / none or on the front | **BZ** / B2 |
-| **Midnight Lotus** | night-blue card, a silver flower in the moonlight | **7 petals** / 6 or 8 | **silver flower** / gray | **MIDNIGHT LOTUS** / MIDNIGHT LOTIS | **stars continue into the border** / stop before it | **40 g** / 30 g | **full moon, back** / half moon | **M** / N |
-| **Winklo Painter** | black card drawn by hand, Winklo with a brush | **9 pencil lines in the tail** / 8 | **dark brown ink** / black | **signed "Wim"** / "Vim" | **pressed lines** / flat print | **44 g** / 30 g | **handprint, back** / eye | **001** / OO1 |
+| **Winklo** | yellow card, a pink one-eyed monster waves and winks | **3 gold stars in the upper row** / 2 | **red 40** / black | **WINKLO** / WINKL0 | **sharp picture** / blue and pink shadow beside the monster | **30 g** / 22 g | **eye, top left** / none or top right | **W** / VV |
+| **Splashtle** | blue shiny card, a water snail with a fountain on its striped shell | **5 drops** / 4 | **yellow border** / white | **SPLASHTLE** / SPLASHTEL | **border even on both sides** / wider on the right | **32 g** / 24 g | **drop, bottom left** / none or bottom right | **SP** / SB |
+| **Blazard** | red shiny card, a hopping lizard whose collar burns like a camp fire | **4 flame signs** / 3 | **gold bar under the picture** / silver | **BLAZARD** / BLAZZARD | **shiny streaks run left to right** / top to bottom | **36 g** / 27 g | **flame, back** / none or on the front | **BZ** / B2 |
+| **Midnight Lotus** | card in a stone frame, a night-blue flower in front of the full moon | **7 petals** / 6 | **black border** / white | **MIDNIGHT LOTUS** / MIDNIGHT LOTIS | **very round corners** / nearly square | **40 g** / 30 g | **full moon, back** / half moon | **M** / N |
+| **Winklo Painter** | silver card, Winklo with a beret paints with a big brush | **4 screws** / 3 | **gold title plate** / flat lemon yellow | **signed "Wim"** / "Vim" | **brush touches the top edge of the picture** / a gap above it | **44 g** / 30 g | **handprint, back** / eye | **001** / OO1 |
 
 ### Sneakers (single shoe)
+![[Items Sneakers.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Sky Hoopster 1** | orange basketball high-top with a yellow bolt | **4 laces** / 3 or 5 | **navy collar** / black | **SKY HOOPSTER** / SKY HOOPSTERR | **straight stitching** / crooked | **400 g** / 320 g | **bolt, tongue** / none or on the heel | **SH** / 5H |
-| **Yeti 350** | ice-blue knitted shoe with a snowflake | **6 arms on the snowflake** / 5 | **white sole** / cream | **YETI 350** / YETI 530 | **double seam** / single | **380 g** / 300 g | **snowflake, sole** / none or on the tongue | **Y** / V |
-| **Timberlog** | yellow boot with a honeycomb sole | **8 holes for laces** / 7 | **brown stripes** / black | **TIMBERLOG** / TIMBERLOGG | **six-sided cells** / round | **520 g** / 430 g | **bee, heel** / none or on the toe | **TL** / TI |
-| **Dasher Wings** | purple shoe with gold wings | **5 feathers per wing** / 4 | **gold wings** / yellow | **DASHER WINGS** / DASHER WINGZ | **stitched stars** / printed | **450 g** / 360 g | **star map, sole** / one star | **DW** / OW |
-| **Nite Mag** | see-through high-top with a light in the sole, laces itself | **3 lights** / 2 | **warm white light** / cold blue | **1 OF 100** / 1 0F 100 | **one piece, no seam** / glued seam | **700 g** / 410 g | **bolt, inside the sole** / bolt on the tongue | **X** / K |
+| **Sky Hoopster 1** | red, white and black basketball high-top with a bolt on the side | **4 black lace bars** / 3 | **black collar** / blue | **SKY HOOPSTER** / SKY HOOPSTERR | **two straight stitch rows at the ankle** / jump out of line | **400 g** / 320 g | **bolt, tongue** / none or on the heel | **SH** / 5H |
+| **Yeti 350** | ice-blue knitted runner on a fat ribbed sole, with a snowflake | **6 arms on the snowflake** / 5 | **milky white sole** / yellowed | **YETI 350** / YETI 530 | **2 seams down the toe** / 1 | **380 g** / 300 g | **snowflake, sole** / none or on the tongue | **Y** / V |
+| **Timberlog** | fat wheat-colored work boot with rope laces and a thick sole | **7 lace rings per side** / 6 | **red-brown sole** / black | **TIMBERLOG** / TIMBERLOGG | **six-sided lace rings** / round | **520 g** / 430 g | **bee, heel** / none or on the toe | **TL** / TI |
+| **Dasher Wings** | gold high-top, both wings on the heel beat slowly | **5 long feathers per wing** / 4 | **gold wings** / silver | **DASHER WINGS** / DASHER WINGZ | **whole dark line around every feather** / line with gaps | **450 g** / 360 g | **star map, sole** / one star | **DW** / OW |
+| **Nite Mag** | very high gray boot from the future, laces itself, windows in the sole glow | **3 colored lights in the heel** / 2 | **aqua glow** / violet | **1 OF 100** / 1 0F 100 | **speckled sole** / plain gray | **700 g** / 410 g | **bolt, inside the sole** / bolt on the tongue | **X** / K |
 
 ### Cars (big collector's models, as long as the counter mat)
+![[Items Cars.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Mustank** | red muscle car with a white stripe | **2 exhaust pipes** / 3 | **white stripe** / cream | **MUSTANK** / MUSTANC | **stripe runs on over the roof** / stops at the glass | **2.4 kg** / 1.7 kg | **horseshoe, hood** / none or on the roof | **MK** / NK |
-| **Manxter** | sand-colored buggy with huge wheels | **6 bolts per wheel** / 5 | **orange springs** / red | **MANXTER** / MANXTOR | **deep tire tread** / printed tread | **2.1 kg** / 1.5 kg | **sun, under the floor** / none or on the seat | **MX** / NX |
-| **Velocari 250** | dark red classic with a long nose | **8 slots in the grille** / 7 or 9 | **cream seats** / white | **VELOCARI 250** / VELOCARI 205 | **doors close without a gap** / wide gap | **3.2 kg** / 2.2 kg | **comet, trunk** / none or on the hood | **V** / U |
-| **Bugnotti Noir** | black racer with teal lights | **4 lights at the back** / 3 | **teal lights** / blue | **BUGNOTTI** / BUGNOTI | **number 7 painted** / a sticker with an edge | **2.8 kg** / 2.0 kg | **owl, roof** / none or on a door | **BN** / BM |
-| **Seagull 300** | gold sports car, doors open upward | **10 spokes per wheel** / 8 | **red brakes** / orange | **SEAGULL 300** / SEAGUL 300 | **wing is one piece** / glued in the middle | **4.5 kg** / 2.1 kg | **two wings, hood** / one wing | **SG** / SC |
-| **Rolls-Choice Zero** | white car that was never sold, engine under glass | **12 engine tubes** / 10 | **violet glass** / blue | **ROLLS-CHOICE 0/1** / ROLLS-CHOICE 1/1 | **paint shimmers like pearl** / plain white | **3.9 kg** / 2.6 kg | **ghost, driver seat** / ghost on the hood | **RC** / PC |
+| **Mustank** | red muscle car with two white stripes, rocks as if the engine is running | **3 red bars in each tail light** / 2 | **white stripes** / cream | **MUSTANK** / MUSTANC | **stripes run on over the roof** / stop at the glass | **2.4 kg** / 1.7 kg | **horseshoe, hood** / none or on the roof | **MK** / NK |
+| **Manxter** | orange beach buggy with fat tires and an open engine | **5 spokes in each wheel** / 6 | **tail lights orange and red** / all red | **MANXTER** / MANXTOR | **deep tire tread** / flat, only printed | **2.1 kg** / 1.5 kg | **sun, under the floor** / none or on the seat | **MX** / NX |
+| **Velocari 250** | red racing classic with a long nose, wire wheels and the number 62 | **3 half-moon openings in the nose** / 2 | **silver wire wheels** / gold | **VELOCARI 250** / VELOCARI 205 | **doors close without a gap** / wide gap | **3.2 kg** / 2.2 kg | **comet, trunk** / none or on the hood | **V** / U |
+| **Bugnotti Noir** | black hypercar with a silver line down the middle | **6 exhaust pipes** / 5 | **blue brakes** / red | **BUGNOTTI** / BUGNOTI | **red light band in one piece** / dark gap in the middle | **2.8 kg** / 2.0 kg | **owl, roof** / none or on a door | **BN** / BM |
+| **Seagull 300** | silver classic, both doors open upward like wings | **2 chrome bars on each side vent** / 3 | **red leather** / orange | **SEAGULL 300** / SEAGUL 300 | **doors in one piece** / yellow line of glue across them | **4.5 kg** / 2.1 kg | **two wings, hood** / one wing | **SG** / SC |
+| **Bugnotti Charon** | hypercar in two blues, a big silver C on each side, the back wing rises | **4 lamps in each headlight** / 3 | **silver C** / gold | **BUGNOTTI** / BUGNOTI | **the two blues meet at the silver line** / dark blue runs over onto the door | **2.9 kg** / 2.1 kg | **oar, under the wing** / none or on the hood | **CH** / GH |
+| **Rolls-Choice Zero** | open car in mother of pearl, built once, its wooden deck opens like two wings | **12 bars in the grille** / 10 | **violet seats** / blue | **ROLLS-CHOICE 0/1** / ROLLS-CHOICE 1/1 | **paint shimmers like pearl** / plain white | **3.9 kg** / 2.6 kg | **ghost, driver seat** / ghost on the hood | **RC** / PC |
 
 ### Ducks (bath toys)
+![[Items Ducks.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Ruba Duck** | yellow duck | **3 tail feathers** / 2 | **orange beak** / red | **RUBA DUCK** / RUBBA DUCK | **round eyes, same height** / one is lower | **60 g** / 40 g | **wave, bottom** / none or on the wing | **RD** / RO |
-| **Captain Duckworth** | duck with a sailor hat | **2 stripes on the hat** / 3 | **blue ribbon** / green | **DUCKWORTH** / DUCKWROTH | **anchor stands straight** / tilted | **75 g** / 50 g | **anchor, bottom** / none or on the hat | **CD** / CO |
-| **Floaty '92** | duck bleached almost white by sun and sea, seaweed around its neck | **5 seaweed leaves** / 4 | **pale yellow** / pure white | **FLOATY 92** / FLOATY 29 | **rough from the salt** / smooth | **90 g** / 65 g | **wave map, bottom** / none or on the back | **92** / 29 |
-| **Disco Ducky** | duck made of mirror tiles | **8 tiles around the neck** / 7 | **pink glasses** / red | **DISCO DUCKY** / DISKO DUCKY | **tiles in even rows** / shifted rows | **240 g** / 150 g | **music note, bottom** / none or on the beak | **DD** / OD |
+| **Ruba Duck** | round yellow bath duck, squeaks now and then | **3 round feathers at the end of each wing** / 2 | **orange beak** / red | **RUBA DUCK** / RUBBA DUCK | **eyes at the same height** / one is lower | **60 g** / 40 g | **wave, bottom** / none or on the wing | **RD** / RO |
+| **Captain Duckworth** | duck in a white captain's jacket, lifts its cap to say hello | **2 gold stripes on each sleeve** / 3 | **blue scarf** / green | **DUCKWORTH** / DUCKWROTH | **anchor stands straight** / tilted | **75 g** / 50 g | **anchor, bottom** / none or on the hat | **CD** / CO |
+| **Floaty '92** | plastic duck bleached by sun and sea, seaweed around its neck | **5 seaweed leaves** / 4 | **pale yellow** / pure white | **FLOATY 92** / FLOATY 29 | **rough from the salt** / smooth and shiny | **90 g** / 65 g | **wave map, bottom** / none or on the back | **92** / 29 |
+| **Disco Ducky** | duck made of mirror tiles with heart-shaped glasses, turns on a small stage | **8 big mirrors around the neck** / 7 | **pink glasses** / red | **DISCO DUCKY** / DISKO DUCKY | **tiles in even rows** / two rows jump up and down | **240 g** / 150 g | **music note, bottom** / none or on the beak | **DD** / OD |
 
 ### Teddies
+![[Items Teddies.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Theodore 1902** | brown teddy with a bow tie | **2 buttons** / 3 | **red bow tie** / pink | **THEODORE** / THEODOR | **mouth is one stitch** / two | **300 g** / 220 g | **paw, left foot** / none or right foot | **T** / I |
-| **Farnel Flyer** | teddy with flying goggles | **4 patches on the jacket** / 3 | **amber goggles** / blue | **FARNEL** / FARMEL | **zipper in the middle** / to one side | **340 g** / 250 g | **propeller, back** / none or on the belly | **FF** / EF |
-| **Build-It Bear** | teddy sewn from colored squares | **9 squares on the belly** / 8 | **green ear inside** / blue | **BUILD-IT** / BIULD-IT | **cross stitches** / straight | **380 g** / 280 g | **needle, left ear** / none or right ear | **BB** / 8B |
-| **Beany Princess** | purple teddy with a white rose | **6 petals on the rose** / 5 | **purple fur** / blue | **BEANY PRINCESS** / BEANY PRINCES | **gold thread on the tag** / yellow print | **600 g** / 300 g | **rose, back** / paw | **BP** / 8P |
+| **Theodore 1902** | slim old teddy with very long arms, a worn snout and a red silk bow | **4 claws on each hand** / 3 | **red bow** / pink | **THEODORE** / THEODOR | **mouth sewn like an upside-down V** / one straight line | **300 g** / 220 g | **paw, left foot** / none or right foot | **T** / I |
+| **Farnel Flyer** | pilot bear with leather helmet, goggles and a white scarf | **4 patches on the jacket** / 3 | **amber goggles** / blue | **FARNEL** / FARMEL | **zipper in the middle** / to one side | **340 g** / 250 g | **propeller, back** / none or on the belly | **FF** / EF |
+| **Build-It Bear** | bear sewn from colored patches, gives a small hug | **9 squares on the belly** / 8 | **green ears** / blue | **BUILD-IT** / BIULD-IT | **cross stitches** / straight ones | **380 g** / 280 g | **needle, left ear** / none or right ear | **BB** / 8B |
+| **Beany Princess** | purple bean bag bear with a white rose and a gold name tag | **4 leaves under the rose** / 3 | **purple fur** / blue | **BEANY PRINCESS** / BEANY PRINCES | **shiny double gold edge on the tag** / flat yellow one | **600 g** / 300 g | **rose, back** / paw | **BP** / 8P |
 
 ### Cameras
+![[Items Cameras.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Snappo** | yellow camera | **5 rings on the lens** / 4 | **red button** / orange | **SNAPPO** / SNAPO | **numbers on the ring** / smudged | **250 g** / 180 g | **eye, bottom** / none or on the lens | **S** / 5 |
-| **Nikonaut** | blue camera for underwater | **4 clips** / 3 | **orange strap** / red | **NIKONAUT** / NIKONUAT | **depth line is straight** / wavy | **310 g** / 230 g | **fish, bottom** / none or on the strap | **NK** / MK |
-| **Rolliflip** | camera with two lenses, one above the other | **8 ridges on the knob** / 7 | **both lenses blue** / one is green | **ROLLIFLIP** / ROLLYFLIP | **leather grain** / smooth | **480 g** / 350 g | **two eyes, back** / one eye | **RF** / PF |
-| **Hasselblast** | silver camera that "flew to the moon" | **7 scratches on the plate** / 6 | **gold foil** / yellow | **HASSELBLAST** / HASELBLAST | **cross marks on the glass** / missing | **700 g** / 420 g | **rocket, inside the lid** / rocket on the bottom | **HB** / H8 |
+| **Snappo** | flat family camera, a flash tower rises out of its top | **5 light rings in the lens** / 4 | **red badge** / orange | **SNAPPO** / SNAPO | **even squares in the left window** / crooked | **250 g** / 180 g | **eye, bottom** / none or on the lens | **S** / 5 |
+| **Nikonaut** | black diving camera with orange rubber and a huge round lens | **4 screws on the flash shoe** / 3 | **orange panels** / deep red | **NIKONAUT** / NIKONUAT | **straight grooves in the panels** / wavy | **310 g** / 230 g | **fish, bottom** / none or on the strap | **NK** / MK |
+| **Rolliflip** | tall black camera with two lenses, one above the other | **8 ridges at the name plate** / 7 | **both lenses blue** / one is green | **ROLLIFLIP** / ROLLYFLIP | **leather grain** / smooth | **480 g** / 350 g | **two eyes, back** / one eye | **RF** / PF |
+| **Hasselblast** | silver camera that "flew to the moon", its lens ring turns | **4 arrows on the sticker** / 3 | **orange sticker** / yellow | **HASSELBLAST** / HASELBLAST | **5 small crosses on the glass** / missing | **700 g** / 420 g | **rocket, inside the lid** / rocket on the bottom | **HB** / H8 |
 
 ### Handheld games
+![[Items Handheld games.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Bleepo** | green game with a gray screen | **2 round buttons** / 3 | **purple buttons** / pink | **BLEEPO** / BLEEP0 | **6 lines at the speaker, even** / uneven | **150 g** / 110 g | **ghost, back** / none or on the front | **BL** / 8L |
-| **Tamagotcha** | tiny red egg with a screen, on a key ring | **3 links in the chain** / 2 | **white buttons** / yellow | **TAMAGOTCHA** / TAMAGOCHA | **screen frame is even** / wider on one side | **50 g** / 35 g | **small ghost, back** / none or on the ring | **TG** / TC |
-| **Bleepo Grape** | see-through purple Bleepo, you see the chips | **4 chips** / 3 | **green board** / blue | **BLEEPO GRAPE** / BLEEPO GARPE | **real copper lines** / printed | **140 g** / 105 g | **ghost, on a chip** / none or on the case | **BG** / BC |
-| **Game & Clock** | two screens that fold | **2 hinges** / 1 | **left side blue, right side red** / swapped | **GAME & CLOCK** / GAME & CLOK | **screens at the same height** / shifted | **280 g** / 200 g | **two ghosts, inside** / one ghost | **GC** / CG |
+| **Bleepo** | gray brick with a green screen, a small ghost walks across it | **2 round buttons** / 3 | **berry-red buttons** / orange | **BLEEPO** / BLEEP0 | **6 even slots at the speaker** / uneven | **150 g** / 110 g | **ghost, back** / none or on the front | **BL** / 8L |
+| **Tamagotcha** | red egg on a chain, a small creature lives behind the star frame | **3 buttons** / 2 | **white buttons** / yellow | **TAMAGOTCHA** / TAMAGOCHA | **star frame is even** / wider on the right | **50 g** / 35 g | **small ghost, back** / none or on the ring | **TG** / TC |
+| **Bleepo Grape** | see-through purple Bleepo, you see chips, speaker and batteries | **4 chips on the board** / 3 | **green board** / blue | **BLEEPO GRAPE** / BLEEPO GARPE | **raised copper lines** / flat and pale | **140 g** / 105 g | **ghost, on a chip** / none or on the case | **BG** / BC |
+| **Game & Clock** | orange case with two screens, opens like a powder box | **2 hinges** / 1 | **orange case** / yellow | **GAME & CLOCK** / GAME & CLOK | **screens exactly above each other** / upper one shifted | **280 g** / 200 g | **two ghosts, inside** / one ghost | **GC** / CG |
 
 ### Watches
+![[Items Watches.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Walthum** | silver pocket watch | **12 marks** / 11 | **blue hands** / black | **WALTHUM** / WALTHUN | **lid pattern is round** / oval | **110 g** / 75 g | **gear, lid** / none or on the back | **WA** / VA |
-| **Rollo Submarino** | thick watch with a turning ring | **6 notches on the ring** / 5 | **orange second hand** / red | **SUBMARINO** / SUBMARINA | **glowing dots are even** / uneven | **190 g** / 130 g | **shell, back** / none or on the strap | **RS** / PS |
-| **Royal Acorn** | no dial, you see the wheels turn | **9 wheels** / 8 | **ruby-red stones** / pink | **ROYAL ACORN** / ROYAL ACRON | **wheels touch each other** / one hangs free | **160 g** / 115 g | **acorn, back** / leaf | **RA** / PA |
-| **Patrick Grandmaster** | thick gold watch, runs backward, numbers mirrored | **13 marks** / 12 | **black pearl dial** / dark gray | **PATRICK** / PATRIK | **runs smoothly** / jumps | **230 g** / 160 g | **arrow to the left, lid** / arrow to the right | **99** / 66 |
+| **Walthum** | old silver pocket watch with an open lid and blue hands | **11 Roman numerals** / 10, the IX is missing | **blue hands** / black | **WALTHUM** / WALTHUN | **round badge on the lid** / narrow oval | **110 g** / 75 g | **gear, lid** / none or on the back | **WA** / VA |
+| **Rollo Submarino** | steel diving watch, its black ring clicks around | **6 marks on the ring** / 5, the 40 is missing | **black ring** / blue | **SUBMARINO** / SUBMARINA | **glowing dot at 4 o'clock sits straight** / crooked | **190 g** / 130 g | **shell, back** / none or on the strap | **RS** / PS |
+| **Grand Sekai** | steel watch with a deep blue dial full of waves, its hand glides without ticking | **11 hour bars** / 10 | **dark blue dial** / blue-green | **Grand Sekai** / Grand Sekia | **waves run sideways** / up and down | **112 g** / 80 g | **wave, back** / none or on the strap | **SK** / ZK |
+| **Royal Acorn** | eight-sided steel watch without a dial, you see the wheels turn | **8 screws on the ring** / 7 | **ruby-red stones** / blue | **ROYAL ACORN** / ROYAL ACRON | **all wheels touch** / the big one hangs free and stands still | **160 g** / 115 g | **acorn, back** / leaf | **RA** / PA |
+| **Patrick Grandmaster** | very thick rose-gold watch with two faces, its case turns between the straps | **4 buttons at the side** / 3 | **brown strap** / black | **PATRICK** / PATRIK | **laurel leaves follow the ring** / some point the wrong way | **230 g** / 160 g | **arrow to the left, second face** / arrow to the right | **99** / 66 |
 
 ### Crowns
+![[Items Crowns.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
-| **Tin Crown of Lombardo** | simple old metal crown | **5 points** / 4 or 6 | **red glass stone** / pink | **stamp LOMBARDO** / LOMBARDI | **dents by hand** / all the same | **200 g** / 140 g | **nail, inside** / none or outside | **TC** / IC |
-| **Empress Eugenia** | gold crown of leaves and pearls | **7 pearls** / 6 | **white pearls** / yellow | **stamp EUGENIA** / EUGENA | **leaves all differ** / copied leaf | **420 g** / 300 g | **eagle, inside** / none or outside | **EE** / EF |
-| **Nine Dragon Crown** | blue crown covered in small gold dragons | **9 dragons** / 8 | **green stone** / blue | **stamp 9** / 6 | **scales overlap** / drawn on | **980 g** / 610 g | **dragon eye, inside** / scale | **ND** / MD |
-| **Henry's Lost Crown** | gold crown with one point missing | **6 points and a gap** / 7 points | **sky-blue stone** / dark blue | **no stamp at all** / stamp GOLD | **break is rough** / cut clean | **1,300 g** / 700 g | **map, inside** / plain cross | **no number, only a line** / a number |
+| **Tin Crown of Lombardo** | broad gold ring with green fields, flowers and stones | **4 flowers around the front stone** / 3 | **dark red stones** / pink | **LOMBARDO** / LOMBARDI | **every flower a little different** / all the same | **200 g** / 140 g | **nail, inside** / none or outside | **TC** / IC |
+| **Empress Eugenia** | gold crown carried by eight birds, with rows of diamond leaves | **8 birds** / 6 | **green stones** / blue | **EUGENIA** / EUGENA | **feathers in rows** / smooth wings, all birds look the same way | **420 g** / 300 g | **eagle, inside** / none or outside | **EE** / EF |
+| **Nine Dragon Crown** | blue and green crown full of gold dragons, birds and hanging pearls | **9 dragons** / 8 | **green cap** / blue | **9** / 6 | **clouds with gold edges** / flat, only painted | **980 g** / 610 g | **dragon eye, inside** / scale | **ND** / MD |
+| **Henry's Lost Crown** | gold crown with pearls and a purple cap, one lily is broken off | **5 crosses** / 4 | **light blue stones** / dark blue | **no stamp at all** / GOLD on the front | **the break is rough** / cut off clean | **1,300 g** / 700 g | **map, inside** / plain cross | **no number, only a line** / a number |
 
-## 3. Rules for the list
+## 3. What moves
+Slow and small, always fitting the real thing. In a shop only the biggest movements are left, because the light copy stands there.
+![[All items in motion.mp4]]
+
+| Item | Movement |
+|---|---|
+| Boltbot | turns its head, swings its arms, the key in its side turns |
+| Aibark | wags its tail, blinks, tilts its head, moves its ears |
+| Grimjaw | snaps its jaw, swings tail and arms, the eyes light up |
+| Golden Boltbot | two gears run in its chest, small sparks jump, the antenna sways |
+| Machino Man | gears run behind the window, the shoulder wheels turn, the lamps glow |
+| Winklo | waves and winks, the stars wiggle, light slides over the case |
+| Splashtle | rocks on the waves, its fountain rises and falls |
+| Blazard | hops, its collar burns, tail and arms swing |
+| Midnight Lotus | the flower opens and closes, the moon glows, mist drifts by |
+| Winklo Painter | paints and winks, the sheets of paper sway |
+| Sky Hoopster 1 | light runs over the leather, tongue and lace ends move |
+| Yeti 350 | breathes, the heel loop wiggles, the ice shimmers |
+| Timberlog | the laces sway, the metal rings flash one after the other |
+| Dasher Wings | both wings beat slowly |
+| Nite Mag | laces itself: laces and strap pull tight, the sole glows |
+| Mustank | rocks as if the engine is running, smoke puffs from the exhaust |
+| Manxter | the wheels roll, the body bounces, the engine shakes |
+| Velocari 250 | the wire wheels roll, the body leans a little, the headlights breathe |
+| Bugnotti Noir | a wave of light runs through the red band, the front wheels steer, the tail edge comes out |
+| Seagull 300 | both doors swing a little, the steering wheel turns, light slides over the paint |
+| Bugnotti Charon | the back wing rises, the front wheels steer, the lamps glow |
+| Rolls-Choice Zero | the wooden deck opens like two wings, the wheels roll, the paint shimmers |
+| Ruba Duck | bobs, looks around, opens its beak |
+| Captain Duckworth | rocks, lifts its cap, the scarf flutters |
+| Floaty '92 | floats on waves, the seaweed swings, a drop falls |
+| Disco Ducky | turns on its stage, nods to the beat, spots of light flash |
+| Theodore 1902 | breathes, looks around, lifts one arm |
+| Farnel Flyer | looks around, the scarf flutters, light flashes over the goggles |
+| Build-It Bear | gives a small hug, tilts its head, its paper tag swings |
+| Beany Princess | breathes, tilts its head, the gold tag swings |
+| Snappo | the flash tower rises, the lever goes down, the flash fires |
+| Nikonaut | the pointer and the knob turn, light wanders through the lens |
+| Rolliflip | the lens board slides out, the focus knob and the crank turn |
+| Hasselblast | the lens ring turns, the dial ticks, the strip of cloth swings |
+| Bleepo | the ghost walks across the screen, the buttons press themselves |
+| Tamagotcha | the creature hops and blinks, the chain swings |
+| Bleepo Grape | the ghost walks and changes its color, the chips light up |
+| Game & Clock | the ghost carries things in four pictures, the dots of the clock blink, the lid moves |
+| Walthum | the second hand ticks, the lid and the bow swing |
+| Rollo Submarino | the second hand glides, the black ring clicks around, the marks glow |
+| Grand Sekai | the gold hand glides without ticking, light runs over the waves |
+| Royal Acorn | all wheels turn, the balance swings, on the back the rotor swings |
+| Patrick Grandmaster | the case turns between the straps, the moon moves, the stars glow |
+| Tin Crown of Lombardo | turns slowly from side to side, the stones light up one by one |
+| Empress Eugenia | the eight birds lift their wings, the diamonds sparkle, the ball turns |
+| Nine Dragon Crown | the strings of stones swing, the front dragon nods, the flaps behind wave |
+| Henry's Lost Crown | turns slowly from side to side, the rubies glow, a loose pearl dangles |
+
+## 4. Rules for the list
 - A fake mixes any of these mistakes: Lazy 3-4, Decent 2, Good 1. A Perfect fake is only wrong in the last three columns.
 - **Factory Error** (Common and Rare only): one mistake from the first four columns, but the UV mark is right.
 - The Guidebook shows the **real** side of every item, also for Mythics.
@@ -170,15 +248,15 @@ In every box: **real** / fake. The first four columns can be checked with the to
 - **Cars are models, not real cars.** They lie on the mat like everything else, so the same checks and tools work. A big copy in front of the shop can come later as a trophy.
 - A family counts as complete when you own every item in it. Mythics are extra.
 - Two swapped letters or numbers must be easy to tell apart on a phone. Check this in step 2: 0 and O, 5 and S, W and VV. If the font makes them look the same, change the mistake.
-- **Based on, not copied.** The real item gives the idea: what kind of thing it is and why people want it. Never use real logos, real brand names, characters or an exact shape. Which real item each one comes from is in a note on the PC only ([[Item Sources]]).
-- Boltbot, Winklo, Snappo and Bleepo keep their names, because they are already on the signs and goods on the map.
-- The names are **not checked yet**, only those four had a quick look ([[Map]], section 8).
+- **Based on, not copied.** The real item gives the shape, the colors and the reason why people want it. Names, signs, creatures and prints are our own. Never use real logos, real brand names or characters. Which real item each one comes from is in a note on the PC only ([[Item Sources]]). The photos stay on the PC too.
+- Some names are close to the real ones, because you wanted that. **They are not checked by a lawyer.** The riskiest are Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag and Rollo Submarino. Every name stands in one place in the code, so a new one is quick.
 
-## 4. Order of building
-1. **Boltbot, Winklo, Sky Hoopster 1:** the three test items for steps 1 and 2 of the plan. Their goods models on the map are a starting point
-2. The other nine up to Legendary
-3. Five cars, then the four Mythics of the launch (one is a car), with the most detail
-4. After launch: ducks, teddies, cameras, handheld games, watches, crowns. Three new items a week last 8 weeks
+## 5. Where you see them on the map now
+All of them are examples until the game code sells real ones.
+- **Stalls:** only Common items for sale, as planned (the big sign on the ANTIQUES roof is a Rare one, the Walthum). In four stalls a real one stands beside its fake: Boltbot, Sky Hoopster 1, Theodore 1902 and Bleepo
+- **Player shops:** every shop shows the family of its theme on shelves and roof, with a car or a watch on the stand
+- **Auction:** the six Mythics stand in the show windows beside the stage
+- **Fake of the Day:** Captain Duckworth with two mistakes. Later it changes every day
 
-## 5. Not playable, only decoration
-The shelves and stalls show 22 kinds of goods. Nine of them belong to families above (robot, card, sneaker, duck, crown, teddy, camera, handheld game, watch). There is no car model yet. The other 13 can become new families later: vase, globe, snow globe, rocket, radio, lamp, trophy, gem, book, cap, dino, boat, mask.
+## 6. New families for later
+The first goods on the map had more kinds than we have families: vase, globe, snow globe, rocket, radio, lamp, trophy, gem, book, cap, dino, boat, mask. They are good ideas for weekly drops after these 47.

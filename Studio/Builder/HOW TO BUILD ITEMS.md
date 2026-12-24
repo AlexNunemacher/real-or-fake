@@ -12,6 +12,7 @@ Every item is one Luau function that builds the thing from studded parts, after 
 | `Bake.luau`, `Thin.luau`, `Hidden.luau` | Make two lighter versions of every item by themselves. The light copy for shelves: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces (the shelf copy in the lab is this one). The far copy: `{ far = true }` adds one more invisible part `Far`, the whole item in about 1,500 triangles. The client script `ItemIdle` shows it instead of the rest when a player is far away (a watch on a shelf from 35 studs, a car on a roof from 100) |
 | `../Scripts/ItemMotion.luau` | The small movements. Read the header |
 | `../Tools/ItemLab.luau` | Your workbench: builds items far away from the map and reports problems |
+| `Film.luau` | Films finished items while they move and counts which moving pieces really move (running game, lead only) |
 | `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |
 
 ## 1. One item, step by step
@@ -100,13 +101,15 @@ end
 **Clean studs on round bodies.** The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a car or a shoe the round places get stretched, smeared studs. `s:studded` cuts such a body into cells with equal, nearly cubic boxes, a whole number of studs apart: every slope gets its studs from the right side and nobody sees the cuts.
 - `room = { lowest corner, highest corner }` of the whole item is needed: no cell may stick out of it, otherwise the item is measured too big.
 - `bump = 0.75` or `0.5` makes smaller studs, `paint = function(point) return color end` colors the body, then the color of the part is white.
-- **Only whole studs at the edges:** one stud with its gap is `bump` units long (0.75 on the cars). Make the box of a piece a whole number of studs long on every side, give it as `room = { lo, hi }`, and put one tiny triangle (`speck`) into both corners of the box so it stays that big. Then the gaps lie exactly on the sides of the box, and you can place a door gap, a trim line or the end of a piece on such a gap. On a rounded shoulder the side studs turn into top studs at height = edge - 0.29 x round and depth = wide - 0.29 x round: put a gap there too.
+- **Only whole studs at the edges:** one stud with its gap is `bump` units long (0.75 on the cars). Make the box of a piece a whole number of studs long on every side, best an even one (the pattern starts in the middle of the box, with an odd number its edge cuts through a stud), give it as `room = { lo, hi }`, and put one tiny triangle (`speck`) into both corners of the box so it stays that big. Then the gaps lie exactly on the sides of the box, and you can place a door gap, a trim line or the end of a piece on such a gap. On a rounded shoulder the side studs turn into top studs at height = edge - 0.29 x round and depth = wide - 0.29 x round: put a gap there too.
 - A body in two or three pieces (nose, doors, back) may start its studs somewhere else in each piece. The door gap and the trim hide the joint.
 - Example: `piece(...)` with `charon.nose`, `charon.doors`, `charon.rear` and `charon.roof` in `ItemsCharon.luau`.
 
 **Cutting along a line.** `local inside, outside = G.split(mesh, function(p) return distance end)`: above 0 is inside. The Charon's blue and dark blue paint is one skin cut exactly along its silver C, and the openings over the engine are cut out of the roof the same way.
 
 **Simpler for the light copy.** `s.rec` is set only while the light shelf copy is being drawn: `if s.rec then` leave out stitches, tiny rivets and the like. Never use it for anything the full model needs.
+- **Keep at least one movement in it,** one you can see from the front. Players see the shelf copies most of the time.
+- An open hollow (a cockpit, a trunk) can lie inside out in the light copy. Draw it with a back side there, like `tub` in `ItemsCarsRare.luau`.
 
 **Tools other families have made,** open the top of the file to see how they are used:
 | Where | What |
@@ -115,6 +118,7 @@ end
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter`. **Rich gold and stones:** draw a piece flat, `tint` gives it its tones and bends it onto the ring (`ringAt`) or the cap (`capAt`); `gold`, `gilt`, `jewel`, `pearl`, `pea`, `rope`, `layers`, `strip`. The header of the file explains it |
 | `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`. At the top of the file tools for real cabins: `ribs` body from your own cross sections, `net` and `finder` sheets through measured points, `rounded`, `holed`, `plate`, `wire`, `bumper`. **To save triangles:** `hollow`, `lid`, `inner`, `seen` throw away what nobody sees. `pile` many pieces with own colors in one shape, `polish` chrome with a bright top, a dark line and a darker lower half |
+| `ItemsCarsRare.luau` | For bodies with real openings: `hide` a car skin with holes for wheels, lamps and vents, `dent` and `pit` hollows behind them, `rim` the edge of a panel as a line, `strip` a bar on a round wall, `specks` choose where the rows of studs lie, `tub` a hollow that is right in the light copy too |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look
@@ -137,6 +141,7 @@ Never pure black or pure white. Large light parts: stay below 240.
 - **Studs need calm surfaces:** flat or gently bent. On narrow bevels, zigzags and thin rings they look like a tire tread, so make those smooth. Small parts: `bump = 0.5` or smooth.
 - **The same color looks lighter in `Smooth` and `Gloss` than in `Paint`.** Two panels of one color: take the smooth one 10 to 15 % darker.
 - `Chrome` alone reads as light gray. A bright top, a thin dark line and a darker lower half look like metal, a black rubber line beside it helps too.
+- **No black for a reflection on a steel edge:** it looks like a missing piece. Take dark steel.
 - **Three tones per item** plus one accent. Shadow lines (thin dark gaps between panels, `out = 0.03`) make it look real.
 - **Layers:** body, panel, trim, detail. Each layer lies 0.05 to 0.3 higher. Two colors in one plane flicker, the lab reports it as TOO CLOSE.
 - Everything touches something. Nothing sinks completely into another part (wasted) and no holes or gaps where the photo has none.
@@ -192,4 +197,4 @@ ffmpeg -y -v error -i "photo.jpg" -i "capture.jpg" -filter_complex "[0:v]scale=-
 4. Studs are clean and cover most of it, metal looks like metal, nothing glows by accident.
 5. All sides look finished.
 6. The report shows no problem, all four checks are visible, the fake looks right too.
-7. Something moves, slowly, and it fits.
+7. Something moves, slowly, and it fits. On the shelf copy too.
