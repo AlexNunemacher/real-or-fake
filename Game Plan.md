@@ -152,7 +152,6 @@ Each lot, 35 seconds:
 | Hole | Idea |
 |---|---|
 | **Real items are not worth sending.** Buyers bid less when a lot may be fake, so the shelf always pays more. Then every lot is a fake and nobody bids | The game adds 25% on top of the winning bid for a real one, up to the Guidebook price, once per item |
-
 | **Ties.** Two people bid the limit | The first one wins |
 | **Everybody sees the stamp** | The same item never runs twice in one server |
 | **Who pays the 3 refunds?** The seller is paid too, so coins appear from nothing and second accounts can farm them | The game pays, up to a small fixed amount |
