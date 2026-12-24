@@ -44,7 +44,11 @@ return function(Items)
 		s:mesh("charon.front", function() return body.mesh(-14, SPLIT) end, SKY, "Paint")
 		s:mesh("charon.rear", function() return body.mesh(SPLIT, 13.5) end, NAVY, "Paint")
 		s:mesh("charon.cabin", function() return cabin.mesh(-7.3, 13.3) end, NAVY, "Paint")
-		s:box(0.4, 0.5, 0, 24.6, 2.4, 7.6, BLACK, "Smooth") -- floor and wheel wells
+		s:box(0.4, 0.5, 0, 24.6, 2.4, 7.6, BLACK, "Smooth") -- floor
+		s:mesh("charon.wells", function() -- dark discs behind the wheels, so nobody can look through the car
+			local function well(x, r, z) return G.move(G.extrude(G.arc(0, 0, r + 0.25, -35, 215, 20), 1), CF(x, r, z - 0.6)) end
+			return G.both(G.join(well(FX, FR, 4.31), well(RX, RR, 4.05)))
+		end, BLACK, "Smooth")
 
 		-- the silver C: along the roof, round behind the window, down and forward on the sill
 		local CX = { { -4.35, 5.42 }, { -3.3, 5.93 }, { -2.2, 6.36 }, { -0.9, 6.74 }, { 0.6, 6.95 }, { 2.4, 6.97 }, { 3.9, 6.78 }, { 5.2, 6.32 }, { 6.2, 5.6 }, { 6.72, 4.7 }, { 6.6, 3.8 }, { 5.95, 3.05 }, { 4.8, 2.44 }, { 3, 1.98 }, { 0.6, 1.7 }, { -2, 1.55 }, { -4.75, 1.5 } }

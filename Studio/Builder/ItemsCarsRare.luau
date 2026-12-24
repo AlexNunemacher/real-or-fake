@@ -49,6 +49,11 @@ return function(Items)
 		local z = cabin.side(x, y).Z
 		return y < e + 0.5 and max(z, lerp(body.line.wide(x) - body.line.round(x), z, clamp((y - e) * 2, 0, 1))) or z
 	end
+	local function wells(list) -- dark discs behind the wheels, so nobody can look through the car. list = { { x, y, radius, inner side of the tire }, ... }
+		local t = {}
+		for i, q in list do t[i] = G.move(G.extrude(G.arc(0, 0, q[3], -35, 215, 20), 1), CF(q[1], q[2], q[4] - 0.6)) end
+		return G.both(G.join(table.unpack(t)))
+	end
 	local function lips(body, arches, thick) -- rolled edge round the wheel openings
 		local list = {}
 		for _, q in arches do
@@ -130,7 +135,8 @@ return function(Items)
 		})
 		s:mesh("noir.body", function() return body.mesh(-14, TAIL) end, PAINT, "Paint")
 		s:mesh("noir.cabin", function() return cabin.mesh(-6.2, 13.2) end, PAINT, "Paint")
-		s:box(0.3, 0.5, 0, 24.2, 2.3, 7.2, BLACK, "Smooth") -- floor and wheel wells
+		s:box(0.3, 0.5, 0, 24.2, 2.3, 7.2, BLACK, "Smooth") -- floor
+		s:mesh("noir.wells", function() return wells({ { FX, FR, FR + 0.23, 3.99 }, { RX, RR, RR + 0.24, 3.74 } }) end, BLACK, "Smooth")
 
 		-- one dark visor from door to door
 		s:mesh("noir.windshield", function() return one(cabin, function(p, t) local x = lerp(-6.1, -1, p); return cabin.top(x, lerp(-1, 1, t) * (cabin.line.wide(x) - 0.18)) end, { nu = 9, nv = 12, out = 0.05 }) end, GLASS, "Gloss")
@@ -389,7 +395,8 @@ return function(Items)
 		end
 		s:mesh("velocari.body", function() return lean(body.mesh(-14, 14)) end, RED, "Paint")
 		s:mesh("velocari.cabin", function() return cabin.mesh(-2.7, 13) end, RED, "Paint")
-		s:box(-0.6, 0.75, 0, 22.5, 1.9, 6.4, BLACK, "Smooth") -- floor and wheel wells
+		s:box(-0.6, 0.75, 0, 22.5, 1.9, 6.4, BLACK, "Smooth") -- floor
+		s:mesh("velocari.wells", function() return wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } }) end, BLACK, "Smooth")
 
 		-- glass with chrome frames: windshield that reaches round the corners, side windows, big rear window
 		local function shield(p, t) local k = 2 * t - 1; local x = lerp(-2.55 + 1.5 * abs(k) ^ 2.2, 0.72 + 0.4 * k * k, p); return cabin.top(x, k * (cabin.line.wide(x) - 0.2)) end
@@ -472,7 +479,7 @@ return function(Items)
 		s:mesh("velocari.holes", function() return G.both(spot(body, plane(body.front(3.72, 2.2), V(-1, 0, 0.9), V(0, 1, 0)), 0.36, 0.36, 0.04, 18)) end, c(16, 16, 20), "Smooth")
 		s:mesh("velocari.markers", function() return G.both(spot(body, plane(body.side(-10.9, 3.95), V(-0.2, 0.1, 1), V(0, 1, 0)), 0.36, 0.16, 0.12, 14)) end, c(226, 120, 28), "Gloss")
 
-		-- sides: three slanted slots, door line, circle with number, shield with V, scoop behind the rear wheel
+		-- sides: three slanted slots, door line, circle with number, round badge with V, scoop behind the rear wheel
 		s:mesh("velocari.slots", function()
 			local list = {}
 			for i = 0, 2 do list[i + 1] = body.panel(function(p, t) local q = sin(math.pi * clamp(t, 0.03, 0.97)) ^ 0.25; return body.side(-3.35 + i * 0.74 + (1 - t) * 0.42 + (p - 0.5) * 0.42 * q, lerp(2.5, 4.3, t)) end, { nu = 2, nv = 8, out = 0.04 }) end
@@ -489,7 +496,7 @@ return function(Items)
 		s:mesh("velocari.doorspot", function() return G.both(spot(body, plane(body.side(2.2, 3.72), V(0, 0.05, 1), V(0, 1, 0)), 1.38, 1.38, 0.09)) end, WHITE, "Smooth")
 		for _, z in { 1, -1 } do s:text((z > 0 and CF() or ry(180)) * onSide(body, z * 2.2, 3.72) * CF(0, 0, 0.2), 2.1, 1.65, "62", number) end
 		s:mesh("velocari.handles", function() return G.both(G.move(G.extrude(G.roundRect(0.62, 0.17, 0.08, 3), 0.2), onSide(body, 4.25, 4.55) * CF(0, 0, 0.08))) end, SILVER, "Chrome")
-		s:mesh("velocari.shields", function() return G.both(G.move(G.extrude({ { -0.34, 0.42 }, { 0.34, 0.42 }, { 0.34, -0.02 }, { 0.2, -0.3 }, { 0, -0.46 }, { -0.2, -0.3 }, { -0.34, -0.02 } }, 0.16), onSide(body, -1.5, 4.42))) end, c(236, 214, 150), "Smooth")
+		s:mesh("velocari.shields", function() return G.both(G.move(G.extrude(G.circle(0.4, 22), 0.16), onSide(body, -1.5, 4.42))) end, c(236, 214, 150), "Smooth")
 		s:mesh("velocari.vees", function() return G.both(G.move(ribbon({ { -0.17, 0.24 }, { 0, -0.2 }, { 0.17, 0.24 } }, 0.1, 0.08), onSide(body, -1.5, 4.42) * CF(0, 0, 0.1))) end, RED, "Smooth")
 		s:mesh("velocari.scoop", function() return pair(body, function(p, t) -- runs along the wheel arch, wide at the top, a point at the bottom
 			local y = lerp(1.95, 4.0, t)
@@ -661,7 +668,8 @@ return function(Items)
 		local tag = shimmer and "" or ".white"
 		local paint = s:limb("Paint", nil, "glow 0.9 6 up") -- the shine of the pearl comes and goes
 		paint:mesh("rolls.body" .. tag, function() return pearl(hollow()) end, PEARL, "Paint")
-		s:box(-1.7, 0.62, 0, 21.5, 1.5, 6.6, BLACK, "Smooth") -- floor and wheel wells
+		s:box(-1.7, 0.62, 0, 21.5, 1.5, 6.6, BLACK, "Smooth") -- floor
+		s:mesh("rolls.wells", function() return wells({ { FX, R, R + 0.28, 3.41 }, { RX, R, R + 0.28, 3.29 } }) end, BLACK, "Smooth")
 		s:mesh("rolls.lips", function() return lips(body, arches, 0.07) end, SHADE, "Smooth")
 
 		-- NOSE: dark block with 12 standing bars, slim light strips, round lamps
