@@ -1999,6 +1999,11 @@ splash.spout zgfz44sce du8klz
 splash.surf 1d9wbda05d zanthr
 splash.symbol 13wb5ztdkg l01jrt
 splash.water wzau6ewvy z7q4cl
+statue.flakes sdq1eabfs juhffg
+statue.wire1 1d2e5hso34 qupdmy
+statue.wire2 qsg3pht44 36gsqz
+statue.wire3 139kpsahiu wpojgs
+statue.wire4 p6lmvkdn3 y5h51b
 tama.back yhch4uxop 19l034
 tama.backfake 13ja3svmeq 7eo7m8
 tama.blink x1g1v6pcw k1lz72

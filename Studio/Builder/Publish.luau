@@ -62,6 +62,9 @@ function Publish.collect()
 		melted(Bake.far(id, { color = true }), " (far fake)") -- from far away only a wrong color can be seen
 		task.wait()
 	end
+	-- shapes that belong to the map and not to an item: paint flakes and wires of the statue on the fountain
+	require(dir.Landmark).build(f, CFrame.new())
+	for n, u in Shapes.used do if not list[n] then keep(n, u.data, "the map", 2) end end
 	f:Destroy()
 	table.sort(order)
 	local open, tris = 0, 0
