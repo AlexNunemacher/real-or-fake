@@ -73,7 +73,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 - Every item must be recognizable as a black silhouette.
 - **Something always moves a little:** watch hands, gears, a head, a light. One slow main movement and one small one, never hectic.
 - Rivets, buttons and eyes are real shapes, so a wrong one can be spotted.
-- **Two versions of each:** all parts for the hand, the stage and the shop roofs, and a light copy for shelves. They look the same.
+- **Three versions of each:** all parts for the hand, the stage and the shop roofs, a light copy for shelves, and a copy in one piece that takes over when you are far away. You don't see the change.
 - How to build one: `Studio/Builder/HOW TO BUILD ITEMS.md`. All finished ones: [[Item List]].
 
 ### Animals (shopkeepers and visitors)
