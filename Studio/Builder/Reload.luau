@@ -1,8 +1,9 @@
 --[[
 	Loads every builder file from this folder into Studio and rebuilds the named pieces of the market.
-	Needs the small file server (Studio/Tools/serve.ps1). In Studio's command bar:
+	Needs the small file server (Studio/Tools/serve.ps1). Run it with the Studio tool execute_luau (Edit), not in the command bar,
+	and run Install afterwards. The lines to run are in HOW TO BUILD.md.
 
-	local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Builder/Reload.luau", true); print(require(m)({ "Stalls" }))
+	require(m)(names), with names =
 
 	{}          = only load the files
 	{ "Stalls" } = load, then rebuild that piece

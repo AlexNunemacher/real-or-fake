@@ -150,7 +150,7 @@ Each lot, 35 seconds:
 ## 8. Money
 **Full plan** (prices, rules, income, the question for Roblox) → [[Monetization Plan]]
 
-- **One currency: coins.** Earned only, **never sold**. Used for buying items and bidding. Everything in the launch shop has a plain Robux price, so there are no Tickets.
+- **One currency: coins.** Earned only, **never sold**. Used for buying items and bidding. Everything in the launch shop has a plain Robux price, so there is no second currency.
 - **Why:** a stranger's fake would cost a player real money, and bought coins would win auctions. Every mystery item would also become a [paid random item](https://create.roblox.com/docs/production/monetization/paid-random-items), with odds rules and limits by country.
 - **Cost of this choice:** at least 13 of the 14 games I checked sell their in-game money. My guess is that skipping it halves what the shop could earn. Plan on about 0.3 Robux per visit, roughly $1,140 per million visits.
 
@@ -204,7 +204,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 ## 11. Look and sound (all new)
 **Changed 2026-12-23:** everything is made of **studded blocks**: map, models and UI. Rules → [[Style Guide]].
 - **Setting:** a sunny studded market town. The light turns golden at the bell, and the auction happens at night.
-- **Items:** studded toys, slightly oversized, so small mistakes can be seen on a phone.
+- **Items:** toys built from smooth blocks (on small parts the studs would be cut off), slightly oversized, so small mistakes can be seen on a phone. Only giant versions, like those on the shop roofs and the fountain, have studs.
 - **UI:** chunky studded buttons and panels, plus price tags, ink stamps and receipts.
 - **Signature moment:** the big **REAL / FAKE** stamp slam.
 - **Brands:** all invented. No real sneaker, card or toy names.
@@ -219,31 +219,32 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 1 | **Item rules:** 3 test items (robot, card, sneaker) with every real and fake part written down | S | You can play it on paper |
 | 2 | **Inspection prototype:** one table, gray models, magnifier, scale, stamps | M | Works on phone and PC |
 | 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
-| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the five holes in section 6 first, and **send Roblox the question** ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
+| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the five holes in section 6 first. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
 | 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
+| 4b | **Buying and selling:** pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
 | 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |
 | 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Any walk takes under 10 seconds (longest measured: 9.5) |
 | 7 | **Art test:** one finished item, one finished shop corner | M | You like the look on a phone |
 | 8 | **UI:** inspect, haggle, auction, Guidebook, shop, collection | L | Every screen works at phone size |
-| 9 | **First 5 minutes** | M | A new player catches a fake within 60 seconds, unaided |
-| 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day (Fake Files later) | M | There is always a next goal on screen |
+| 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
+| 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards (Fake Files later) | M | There is always a next goal on screen |
 | 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
-| 12 | **Items for launch:** 12 items in 3 families (24 later) | L | Every item has at least 5 kinds of fake |
+| 12 | **Items for launch:** 12 items in 3 families (24 later). The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
-| 14 | **Robux shop** | S | Nothing sold gives answers or luck |
+| 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
 | 15 | **Playtest, then launch to 16+** | M | No blocker bugs, first weekly drop is ready |
 
 **If Test 1 fails:** change the items and tools once, test again, then stop.
 **If Test 2 fails:** don't build the plain shop version. That is the one that keeps failing.
 
 ### The first 5 minutes (step 9)
-1. **0:00** You are already at your counter with a customer. No menus.
+1. **0:00** Your very first visit starts at your own counter, with a customer waiting. No menus. (After that you arrive at the gate, see [[Map]].)
 2. **0:10** An obvious fake: a robot with three eyes. Stamp FAKE. Guaranteed win.
 3. **0:40** A real item. Buy it, shelve it, it sells at once.
 4. **1:30** A scratched but real item. Point at the scratch and the price drops.
 5. **2:30** Pick one item from a market stall yourself.
-6. **3:30** The bell rings: first auction, against computer bidders.
+6. **3:30** Your own short practice auction, against computer bidders. It doesn't wait for the market bell, because that clock is the same for everyone.
 7. **5:00** You are handed a fake: "Your turn to fool them."
 
 ## 13. Smallest version worth launching

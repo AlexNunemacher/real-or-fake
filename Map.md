@@ -25,8 +25,8 @@ Numbers are studs. North is the stage, south is the gate.
 | **Arrival terrace** | south, 4 studs up | Spawn. The gate has two towers, one is a fake with **5 mistakes** |
 | **How to play board, signpost** | left and right of the stairs | BUY, CHECK, BLUFF in three pictures. The signpost shows the time to the next auction |
 | **Leaderboards** (4) | on the terrace | Richest and Best Bluff face the spawn. Collectors and Sharp Eyes face the style shop and Fake of the Day |
-| **Guidebook and Wanted board** | foot of the stairs | What a real one looks like, and what pays extra. Both work from the front and the back |
-| **Shops** (8) | 4 on each side | One per player. Each has its own color, roof, giant item, awning shape and a big prop in front |
+| **Guidebook and Wanted board** | foot of the stairs | What a real one looks like, and what pays extra. You can read both from the front and the back. The Wanted board is only for show until after launch ([[Game Plan]], section 13) |
+| **Shops** (8) | 4 on each side | One per player. Each has its own color, giant item and a big prop in front. There are 4 roof shapes and 3 awning shapes |
 | **Market stalls** (6) | the square | Pick your own stock: 6 item spots per stall |
 | **Wishing fountain** | middle | "Solid gold" robot, stamped FAKE. From behind, through the magnifier, you see it is made of paint |
 | **Auction yard** | north | 8 bid stands in shop colors, 12 benches |
@@ -165,7 +165,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 **Invisible markers** (tag `Marker`) show where things belong:
 | Place | Names |
 |---|---|
-| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `BrowseSpot_1..3` (level 2), `InspectSpot`, `ShelfSlot_1..8`, `PedestalSlot_1..2`, `DoorBack`, `RoofSlot` |
+| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`. Only at level 2: `ShelfSlot_5..8`, `PedestalSlot_1..2`, `BrowseSpot_1..3`, `DoorBack` |
 | Stall | `PickSlot_1..6`, `VendorSpot` |
 | Stage | `ItemSlot`, `StampHit`, `StampHome_REAL`, `StampHome_FAKE`, `HostSpot`, `SellerSpot`, `BidSpot_1..8`, `WinnerSpot_1..3` |
 | Cameras | `CounterCam` (every shop, while the owner serves), `AuctionCam` (table, stamps and both screens) |

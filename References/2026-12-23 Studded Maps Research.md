@@ -76,7 +76,7 @@ More: [[19 Chop a Tree - path edge and fence.jpg]] · [[20 Heat a Knife - measur
 | Long walks, 10 to 20 seconds | One square, shops on both sides |
 | Floating names on top of each other | One big sign per shop. Speech bubbles only when you are close |
 | Bright floors where the studs disappear | Lit floors stay below pure white, shadows about half as bright |
-| The same shop eight times | Eight colors, eight roofs, eight giant items |
+| The same shop eight times | Eight colors, four roof shapes, eight giant items |
 | Shops are only a menu button | You walk in, and goods stand on real shelves |
 | Nothing happens together | The auction |
 

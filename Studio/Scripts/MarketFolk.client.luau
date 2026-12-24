@@ -162,11 +162,10 @@ local function rest(f, yes) -- a player hosts the auction: the rooster takes a b
 	if (f.resting or false) == yes then return end
 	f.resting = yes
 	for _, r in f.limbs do
-		for _, p in r.parts do
-			p.LocalTransparencyModifier = yes and 1 or 0
-			if p.Name == "Core" then p.CanCollide = not yes end
-		end
+		for _, p in r.parts do p.LocalTransparencyModifier = yes and 1 or 0 end
 	end
+	local core = f.model:FindFirstChild("Core") -- the solid block stands in the figure itself, not in a limb
+	if core then core.CanCollide = not yes end
 	if yes and f.speech then f.speech.gui.Enabled = false end
 end
 

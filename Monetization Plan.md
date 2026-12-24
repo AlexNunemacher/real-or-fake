@@ -25,7 +25,7 @@ I compared about 900 items from 14 games.
 | **Crowd Throws** | 29 for 5, 119 for 25 | again and again | Throw roses or confetti at the item, or tomatoes at a busted fake. Never at a player. Up to 3 per reveal | 29-129 for 5 (Dress To Impress) |
 | **Grand Opening Kit** | 49 | once | Glowing OPEN sign, star-shaped stamp, 5 Crowd Throws | 39-149 in 7 games, most often 49 |
 | **Seller Lines** | 49 | once | 10 more things to say when your item goes up | No close match found |
-| **Host the Next Auction** | 59 | again and again | Your name on the banner. You pick the music and hall lights, never the lots | 59 (Thrift Off!) and 75 (Dress To Impress) to pick the next theme |
+| **Host the Next Auction** | 59 | again and again | Your name on the banner. You pick the music and stage lights, never the lots | 59 (Thrift Off!) and 75 (Dress To Impress) to pick the next theme |
 | **Reveal Effects** (3) | 49, 79, 99 | once each | Your own stamp slam when your item is revealed, and a short one at your counter | No close match found |
 | **Gold Card** (VIP) | 299 | once | Gold sign, stamp and paddle. One free hosted auction a week | 99-799 in 8 games, most often 399 |
 
@@ -143,7 +143,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 | Like rating | 90%+ | It drops 3 points after a shop change: undo the change |
 | Visits of 10+ minutes | Over half | Under a third: fix the game before the shop |
 | Auctions with 4+ real players | Over half | Under a third: bring in players before adding offers |
-| Real items among the lots | About half | Under a third: pay a bonus for selling a real one |
+| Real items among the lots | About half | Under a third: pay a bonus for selling a real one, or raise it if there already is one ([[Game Plan]], section 6) |
 | Players who quit after buying a fake | Same as everyone else | Clearly higher: make losing softer |
 | Robux per visit | 0.3 | Under 0.15 after 10,000 visits: change the offers |
 | Buys per offer | 3 in 100 who open Throws or Host, 1 in 100 for the rest | No buys after 500 views: replace it |

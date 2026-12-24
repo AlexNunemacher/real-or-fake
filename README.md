@@ -28,4 +28,4 @@ A Roblox game for 8 players. Run a collectibles shop, inspect every item, catch 
 
 ## Good to know
 - The notes are written for Obsidian, so links look like `[[Map]]`.
-- **Keep this repo private.** `References/Studded Maps` holds screenshots of other people's games. They are only for study and must never end up in the game.
+- **Keep this repo private.** `References/Studded Maps` and the picture `References/2026-12-23 Studded Style Target.png` show other people's games. They are only for study and must never end up in the game.

@@ -57,7 +57,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 | Shops | red 238 66 72 · orange 255 138 44 · yellow 255 196 46 · green 72 198 92 · teal 32 196 188 · blue 58 132 255 · purple 146 90 242 · pink 255 112 182 |
 
 - Green and red mean REAL and FAKE. Always pair them with a word or a shape, for color-blind players.
-- Purple and gold belong to the auction. Don't use that pair anywhere else.
+- Purple and gold together belong to the auction. The CROWN shop is the only building that may use the pair too, in a lighter purple. Everywhere else only in small details, like the badge on the photo spot.
 - Never use pure black, pure grey or pure white.
 
 ## 4. Models and items
@@ -79,7 +79,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 - **Buttons:** a chunky studded plate, a darker lip at the bottom, a light line on top. They press down when tapped.
 - **Panels:** dark navy see-through plate with a studded colored header.
 - **Paper touches:** price tags, stamps and receipts stay, drawn in the same thick outline.
-- Smallest text on a phone: 14 px. Smallest button: 44 px.
+- Smallest text in menus on a phone: 14 px. Smallest button: 44 px. Signs in the world may be smaller, because you can walk closer.
 
 ## 6. Light
 | Preset | When | Feel |

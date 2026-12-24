@@ -67,7 +67,7 @@ function Corners.photo(parent, origin)
 	f:text(CF(0, 2, 1.24), 8.8, 1.4, "THE REAL YOU", { color = GOLD, stroke = false })
 	-- price tag on a string
 	local t = f:sub("Price tag", CF(6.4, 4.7, 1.25) * rz(-10))
-	t:box(0, 0, 0, 3.4, 1.9, 0.2, C.yellow, "Smooth", { solid = false, shadow = false, tag = "PriceTag" })
+	t:box(0, 0, 0, 3.4, 1.9, 0.2, C.yellow, "Smooth", { solid = false, shadow = false }) -- only a joke: no "PriceTag" tag, or the game would write a price here
 	t:text(CF(0, 0.95, 0.14), 3.2, 1.7, "PRICE-\nLESS?", { color = C.ink, stroke = false, lines = 2 })
 	t:box(0, 1.9, 0, 0.2, 1.6, 0.1, C.ink, "Smooth", DECO)
 	-- two show lamps on arms, bright at night

@@ -27,10 +27,10 @@ Roblox version 4. The game is private: only you can open it.
 - [x] Nothing taken from Yoink or from other games. Yoink was not touched
 
 ### The map
-- [x] **8 player shops:** own color, roof, giant item and prop. Each one exists as a small level 1 stall and a level 2 shop, and it builds itself brick by brick
+- [x] **8 player shops:** own color, giant item and prop, 4 roof shapes. Each one exists as a small level 1 stall and a level 2 shop, and it builds itself brick by brick
 - [x] **Market square:** 6 stalls to pick stock from, a fake golden robot as fountain, a giant magnifier
 - [x] **Auction:** stage with show table, two screens, REAL and FAKE stamps, 8 bid stands, benches, bell tower with a clock that works
-- [x] **Arrival terrace:** first view over everything, how-to-play board, signpost, 4 leaderboards, a gate with 5 hidden mistakes
+- [x] **Arrival terrace:** first view over everything, how-to-play board, signpost, 4 leaderboards, a gate with 5 hidden mistakes. At the foot of the stairs: a giant Guidebook and a Wanted board
 - [x] **More places:** style shop, Fake of the Day tent, weekly drop truck, photo spot, "NOT A" Fake Factory, waterfall, a cave for later events
 - [x] **Around it:** town houses, cliffs and hills, so you never see an edge
 - [x] **22 kinds of goods,** all invented, on shelves and stalls
@@ -45,7 +45,7 @@ Roblox version 4. The game is private: only you can open it.
 ### For later building
 - [x] **The whole map is made by 26 scripts.** One piece can be changed and rebuilt in seconds
 - [x] **241 invisible markers** show the game code where things belong: shelves, bid stands, counters, cameras
-- [x] **Automatic checks** for gaps, traps, flicker, blocked ways, camera views and speed
+- [x] **Automatic checks** for gaps, traps, flicker, blocked ways, camera views and walking times
 
 ### Tests
 | Check | Result |
@@ -94,21 +94,22 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 
 - [ ] **1. Item rules** (S): robot, card, sneaker, every real and fake part written down
 - [ ] **2. Inspection prototype** (M): table, magnifier, scale, stamps
-- [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, stop here
+- [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, change the items and tools once and test again. Still not fun? Then stop
 - [ ] **3. Auction prototype** (M): first close the five holes in the rules
 - [ ] 🚦 **Test 2: is fooling people fun?** 4 or more people
 - [ ] **4. Haggling** (M)
+- [ ] **4b. Buying and selling** (M): pick stock at the market stalls, put it on your shelves, customers buy it
 - [ ] **5. Economy** (S): prices and fake rates, run through a simulation
 - [x] **6. Day clock and map**
 - [ ] **7. Art test** (M): one finished item, one finished shop corner, on a phone. The shops are ready, the close-up item is missing
 - [ ] **8. UI** (L): all screens in the studded style
-- [ ] **9. First 5 minutes** (M)
-- [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day
+- [ ] **9. First 5 minutes** (M), with computer bidders for the practice auction and for empty servers
+- [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards
 - [ ] **11. Saving and safety** (L)
-- [ ] **12. 12 items for launch** (L), each with at least 5 kinds of fake
+- [ ] **12. 12 items for launch** (L), each with at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
 - [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
-- [ ] **14. Robux shop** (S)
-- [ ] **15. Playtest and launch to 16+** (M)
+- [ ] **14. Robux shop** (S). Before anything goes on sale, finish the 7 points in the [[Monetization Plan]], section 9
+- [ ] **15. Playtest and launch to 16+** (M). Needs Roblox's content questionnaire, only you can fill it in
 
 ## The map, later
 - [ ] A spot near the stage for the **auction board** (sells Crowd Throws and Host the Next Auction, step 14)
