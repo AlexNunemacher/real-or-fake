@@ -5,7 +5,7 @@
 	local Publish = require(ServerStorage.MapBuilder.Publish)
 	Publish.collect()        looks through every item, real, fake and light copy, and writes down which shapes it needs. Makes nothing in the place
 	Publish.run(600)         uploads what has no number yet, for at most 600 seconds, four at a time. Call it again until nothing is left
-	Publish.text(1)          the finished ShapeIds.luau in pieces of 25000 letters: page 1, 2 ...
+	Publish.text(1)          the finished ShapeIds.luau in pages of 90000 letters: 1, 2 ... Between the marks <<<PAGE and PAGE>>> stands the text itself
 	Every 25 uploads the list is kept in the text value ShapeIdsNow, and at the end in the module ShapeIds. So nothing is lost when something breaks.
 	(Not in the module each time: Studio checks a changed script in the background and loses memory for every change.)
 ]]
@@ -14,7 +14,7 @@ local dir = script.Parent
 local Items = require(dir.Collection)
 local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), require(dir.Kit), require(dir.Layout)
 local Publish = {}
-local PAGE = 25000
+local PAGE = 90000
 local list, order, clash = {}, {}, {}
 -- the list is kept short, one line per shape: name, asset number and check number with the digits 0 to z. A script may only have 200000 letters
 local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -87,7 +87,11 @@ function Publish.source()
 	return "-- made by Publish.luau. One line per shape: its name, its asset number on Roblox and the check number of its drawing (both with the digits 0 to z).\n-- A changed drawing gets a new check number and is uploaded again\nlocal t = {}\nfor name, id, sum in string.gmatch([[\n"
 		.. rows() .. "]], \"(%S+) (%w+) (%w+)\\n\") do t[name] = { tonumber(id, 36), tonumber(sum, 36) } end\nreturn t\n"
 end
-function Publish.text(page) local s = Publish.source(); return string.sub(s, (page - 1) * PAGE + 1, page * PAGE), math.ceil(#s / PAGE) end
+function Publish.text(page) -- a short page gets filler behind the mark, so the tool always writes it into a file instead of showing it
+	local s = Publish.source()
+	local one = string.sub(s, (page - 1) * PAGE + 1, page * PAGE)
+	return string.format("page %d of %d, %d letters, all pages %d letters\n<<<PAGE\n%s\nPAGE>>>\n%s", page, math.ceil(#s / PAGE), #one, #s, one, string.rep("x1 y2 z3 ", math.max(0, math.floor((85000 - #one) / 9))))
+end
 
 function Publish.run(seconds, limit)
 	if #order == 0 then Publish.collect() end

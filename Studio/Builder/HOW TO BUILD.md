@@ -66,9 +66,11 @@ A curved shape is drawn by code. In the building mode of Studio you see it at on
 local Publish = require(game.ServerStorage.MapBuilder.Publish)
 print(Publish.collect())    -- looks through all items and says how many shapes have no number yet
 print(Publish.run(600))     -- uploads them, at most 10 minutes long. Call it again until 0 are left
-return Publish.text(1)      -- the new ShapeIds file in pages of 25000 letters: 1, 2, ...
+return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 1, 2, ...
 ```
-3. Write the pages into `Studio/Builder/ShapeIds.luau`, then rebuild everything in both copies.
+   The first line of `run` says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
+3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
+4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
 - Forgot the upload? The collectibles look right in Studio but are plain blocks or missing when you press play.
 - The uploads belong to the owner of the game and cost nothing.
 
