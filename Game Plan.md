@@ -33,11 +33,11 @@ I found no Roblox auction with hidden fakes. Storage Hunters has "Replica" items
 ## 2. One market day (6:00)
 ```mermaid
 flowchart LR
-A[Shop time 3:10] --> B[Bell 0:15] --> C[Auction 2:20] --> D[Results 0:15] --> A
+A[Shop time 2:35] --> B[Bell 0:15] --> C[Auction 2:55] --> D[Results 0:15] --> A
 ```
-1. **Shop time (3:10).** Serve customers, or walk to the market stalls and choose items yourself. One place there holds a rarer item each day. Put good items on your shelves.
+1. **Shop time (2:35).** Serve customers, or walk to the market stalls and choose items yourself. One place there holds a rarer item each day. Put good items on your shelves.
 2. **Bell (0:15).** Pick one of your own items to send to the auction.
-3. **Auction (2:20).** 4 lots, 35 seconds each. Skipping it is fine, your shop stays open.
+3. **Auction (2:55).** 5 lots, 35 seconds each: 4 from players, then the special item from the game. Skipping it is fine, your shop stays open.
 4. **Results (0:15).** Sharpest Eye, Best Bluff, Biggest Bargain.
 
 ---
@@ -122,7 +122,22 @@ Mixing these parts makes many different fakes from one model. This is how we avo
 ---
 
 ## 6. The auction (what makes us different)
-**Who picks the items? The players.** At the bell everybody may send in one of their own items, real or fake. Nothing is drawn at random. Four items run per auction. If more are sent in, whoever waited longest goes first and the others get their item back. If fewer are sent in, the game fills the empty places with its own items.
+**Who picks the items? The players.** At the bell everybody may send in one of their own items, real or fake. Nothing is drawn at random. Four player items run per auction. If more are sent in, whoever waited longest goes first and the others get their item back. If fewer are sent in, the game fills the empty places with its own items.
+
+**The special item (always last).** The game puts up a fifth item itself, and it is always Rare or better:
+
+| Level | Chance |
+|---|---|
+| Rare | 40% |
+| Epic | 45% |
+| Legendary | 15% |
+
+- **It can be fake,** as often as other items of its level (section 3). If it were always real, there would be nothing to call.
+- Its level is on the board beside the stage from the start of the day, so you can save coins for it. The limit of half your coins counts for all five lots together.
+- The winner pays the game, so those coins leave the game. That helps against rising prices.
+- Fooled? You own the fake and can pass it on. Busted? It is gone, because it has no owner.
+- Never a Factory Error. Robux can never change what comes up.
+- The chances are starting numbers for step 5.
 
 Each lot, 35 seconds:
 1. **Inspect (14s).** Everyone sees the item in plain white light. Each player gets **two tool tests**, with any tool, even one they have not earned yet. Only they see the result.
@@ -240,7 +255,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 1 | **Item rules:** 3 test items (robot, card, sneaker) with every real and fake part written down | S | You can play it on paper |
 | 2 | **Inspection prototype:** one table, gray models, magnifier, scale, stamps | M | Works on phone and PC |
 | 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
-| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the four holes in section 6 first. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
+| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the four holes in section 6 first. Update the map to 5 lots: clock script and clock face, the board NEXT 4 ITEMS, "ITEM 1/4" on the stage screen. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
 | 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
 | 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |

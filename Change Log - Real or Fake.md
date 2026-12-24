@@ -17,8 +17,9 @@ You asked if there will be rarer items, and who picks the items for the auction.
 - [x] **Auction rule fixed:** players put up their own items, nothing is random. Four items run, whoever waited longest goes first. That closes one of the five holes in the rules
 - [x] **Numbers checked** with a small calculation: earnings stay the way they were planned
 - [x] Colors for the tags → [[Style Guide]], section 3
+- [x] **Your idea: a special item from the game** closes every auction. Always Rare or better, and it can be fake. The day stays 6 minutes: auction 2:55, shop time 2:35 → [[Game Plan]], section 6
 
-Only the plan changed. Map and scripts are the same.
+Only the plan changed. Map and scripts are the same: the board, clock and stage screen still count 4 items until step 3.
 
 ## 2026-12-23, evening: more space everywhere
 Your wish: "right now the map feels cramped, expand the space between stores, the streets and all the space." Saved in three places: Roblox (version 10, still private), the place file and GitHub. The two maps were compared at the end: all 19,351 things are the same.
@@ -151,7 +152,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **1. Item rules** (S): robot, card, sneaker, every real and fake part written down
 - [ ] **2. Inspection prototype** (M): table, magnifier, scale, stamps
 - [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, change the items and tools once and test again. Still not fun? Then stop
-- [ ] **3. Auction prototype** (M): first close the four holes that are left in the rules
+- [ ] **3. Auction prototype** (M): first close the four holes that are left in the rules, and change board, clock and stage screen from 4 to 5 items
 - [ ] 🚦 **Test 2: is fooling people fun?** 4 or more people
 - [ ] **4. Haggling** (M)
 - [ ] **4b. Your shop** (M): every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it
