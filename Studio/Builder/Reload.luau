@@ -28,6 +28,18 @@ return function(names)
 			table.insert(missing, n)
 		end
 	end
+	-- the texts of the game scripts travel along, because the Roblox version may not read this server. Install puts them in place there
+	local scripts = Instance.new("Folder")
+	scripts.Name, scripts.Parent = "Scripts", folder
+	for _, q in require(folder.Install).FILES do
+		local ok, src = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/Scripts/" .. q[4], true)
+		if ok then
+			local v = Instance.new("StringValue")
+			v.Name, v.Value, v.Parent = q[2], src, scripts
+		else
+			table.insert(missing, "script " .. q[2])
+		end
+	end
 	require(folder.Kit).installMaterials()
 	local note = #missing > 0 and "missing: " .. table.concat(missing, ", ") .. "\n" or ""
 	if names and #names == 0 then return note .. "loaded" end

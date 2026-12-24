@@ -2,7 +2,7 @@
 	REAL OR FAKE - everything around the bricks: outer walls, camera and streaming settings, light, the market's scripts.
 	local Install = require(ServerStorage.MapBuilder.Install)
 	Install.run()          after Build.run()
-	Scripts come from Studio/Scripts through the file server. Without the server the scripts that are in the place stay as they are.
+	Scripts come from Studio/Scripts through the file server. Without the server they come from the folder MapBuilder.Scripts, where Reload keeps a copy of each text.
 ]]
 local dir = script.Parent
 local Layout = require(dir.Layout)
@@ -54,25 +54,33 @@ local function put(class, name, parent, source)
 	s.Name, s.Source, s.Parent = name, source, parent
 end
 
+-- the scripts of the game: kind, name, where it lives, file in Studio/Scripts
+Install.FILES = {
+	{ "ModuleScript", "MarketTools", "shared", "MarketTools.luau" },
+	{ "LocalScript", "MarketLife", "player", "MarketLife.client.luau" },
+	{ "LocalScript", "MarketFolk", "player", "MarketFolk.client.luau" },
+	{ "LocalScript", "ShopCamera", "player", "ShopCamera.client.luau" },
+	{ "ModuleScript", "ItemMotion", "shared", "ItemMotion.luau" },
+	{ "LocalScript", "ItemIdle", "player", "ItemIdle.client.luau" },
+	{ "Script", "MarketClock", "server", "MarketClock.server.luau" },
+	{ "Script", "ShopLevels", "server", "ShopLevels.server.luau" },
+}
 function Install.scripts()
 	local shared, server = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
 	local player = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
 	put("ModuleScript", "MarketLight", shared, dir.Light.Source)
 	put("ModuleScript", "MarketLayout", shared, dir.Layout.Source)
-	local kept = {}
-	for _, q in {
-		{ "ModuleScript", "MarketTools", shared, "MarketTools.luau" },
-		{ "LocalScript", "MarketLife", player, "MarketLife.client.luau" },
-		{ "LocalScript", "MarketFolk", player, "MarketFolk.client.luau" },
-		{ "LocalScript", "ShopCamera", player, "ShopCamera.client.luau" },
-		{ "ModuleScript", "ItemMotion", shared, "ItemMotion.luau" },
-		{ "LocalScript", "ItemIdle", player, "ItemIdle.client.luau" },
-		{ "Script", "MarketClock", server, "MarketClock.server.luau" },
-		{ "Script", "ShopLevels", server, "ShopLevels.server.luau" },
-	} do
+	local kept, packed = {}, 0
+	for _, q in Install.FILES do
+		local home = q[3] == "shared" and shared or q[3] == "server" and server or player
 		local ok, source = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/Scripts/" .. q[4], true)
-		if ok then put(q[1], q[2], q[3], source) else table.insert(kept, q[2]) end
+		if not ok then -- the Roblox version may not read the file server: there the texts lie in MapBuilder.Scripts, Reload put them in
+			local copy = dir:FindFirstChild("Scripts") and dir.Scripts:FindFirstChild(q[2])
+			if copy then ok, source = true, copy.Value; packed += 1 end
+		end
+		if ok then put(q[1], q[2], home, source) else table.insert(kept, q[2]) end
 	end
+	if packed > 0 then return packed .. " scripts taken from MapBuilder.Scripts" .. (#kept > 0 and ", these stayed as they were: " .. table.concat(kept, ", ") or "") end
 	return #kept == 0 and "scripts: all loaded from Studio/Scripts" or "scripts: no file server, so these stayed as they were: " .. table.concat(kept, ", ")
 end
 

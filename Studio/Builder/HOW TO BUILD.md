@@ -44,15 +44,15 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
 | Roblox version (private game, Team Create) | The tool may not read `localhost` there, so the scripts go over by copy and paste, see below. Then `require(game.ServerStorage.MapBuilder.Build).run(nil)`, `require(game.ServerStorage.MapBuilder.Install).run()`, `save_place` |
 
-**Scripts into the Roblox version** (worked on 2026-12-23, about 3 minutes):
-1. Local place: select `ServerStorage.MapBuilder` and the changed scripts from `StarterPlayerScripts`, Edit, Copy.
+**Scripts into the Roblox version** (about 3 minutes):
+1. Local place: `Reload` with `{}`. It loads every file into `ServerStorage.MapBuilder`, also the texts of the game scripts (`MapBuilder.Scripts`). Select this one folder, Edit, Copy.
 2. Close it, open the Roblox place. Make an empty folder in `ServerStorage` and select it. Edit, Paste Into Selected.
-3. Delete the old `MapBuilder` and the old scripts, move the new ones to their places, delete the empty folder. Only new copies count, Studio remembers old ones.
+3. Delete the old `MapBuilder`, move the new one to its place, delete the empty folder. Only new copies count, Studio remembers old ones.
 
 **At the end, build everything in one go in both copies** (`nil`, no names). Piece by piece, some parts end up hundredths of a stud apart, because the flicker repair then moves them in another order. After a full build both maps are exactly the same.
 
 - Order: file on disk, local place, Roblox place, then GitHub: `git add -A`, `git commit`, `git -c credential.helper=manager push` in the folder `Real or Fake`.
-- `Install` cannot load the game scripts without the server. It then keeps the ones in the place and says so. Changed a file in `Studio/Scripts`? Paste it into the Roblox version too.
+- Without the file server, `Install` takes the game scripts from `MapBuilder.Scripts` and says so.
 - Changing only looks? Never publish by accident: saving is enough while the game is private.
 - The GitHub repo is public (the owner switched it on 2026-12-23). No private data in files, and commit with the no-reply address of GitHub.
 
