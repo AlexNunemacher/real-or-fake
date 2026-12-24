@@ -6,6 +6,7 @@ return function(Items)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi, floor, ceil = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi, math.floor, math.ceil
 	local function lerp(a, b, k) return a + (b - a) * k end
+	local Shapes = require(script.Parent.Shapes)
 
 	local function rough() return #G.circle(1, 20) < 20 end -- true while the light copy for the shelf is drawn (Bake.luau): then fewer triangles do
 	local made = {} -- big drawings are made once per run, the kit asks for them several times
@@ -417,6 +418,208 @@ return function(Items)
 		return t
 	end
 
+	------------------------------------------------------------------------------------------------ whole studs
+	--[[ Roblox lays the studs on triangle by triangle: from the side, from above or from the front, whatever the triangle faces most in its squeezed box.
+		Every stud sits in a square of 1 x 1, the squares are counted from the middle of the box. So on round bodies studs are torn to pieces where two ways
+		meet, and at every edge. whole(m, crease) looks at every single stud. Where there is room for it, it stays in one piece: the few triangles that would
+		take another way are tilted by a hair, which nobody sees, because the light still follows the round skin. The pieces of all other studs are taken out,
+		and a smooth skin closes these places. Gives back two meshes for the same place: stud and bare.
+		o.off(p) = true where something lies on the skin: studs that would be half hidden there are left out too ]]
+	local ACROSS = { { 3, 2 }, { 1, 3 }, { 1, 2 } } -- the two other axes
+	local function clip(poly, k, at, side) -- cuts off everything beyond p[k] = at. Points: x, y, z and how much of the three corners is in them
+		local out, n = {}, #poly
+		if n == 0 then return out end
+		local a = poly[n]
+		local da = (a[k] - at) * side
+		for i = 1, n do
+			local b = poly[i]
+			local db = (b[k] - at) * side
+			if (da >= 0) ~= (db >= 0) then
+				local t, q = da / (da - db), table.create(6)
+				for j = 1, 6 do q[j] = a[j] + (b[j] - a[j]) * t end
+				table.insert(out, q)
+			end
+			if db >= 0 then table.insert(out, b) end
+			a, da = b, db
+		end
+		return out
+	end
+	local function inner(poly, c, rim) -- the part of a polygon that lies on the stud c
+		local i, j = ACROSS[c.k][1], ACROSS[c.k][2]
+		return clip(clip(clip(clip(poly, i, c.u + rim, 1), i, c.u + 1 - rim, -1), j, c.v + rim, 1), j, c.v + 1 - rim, -1)
+	end
+	local function spread(poly, k) -- how big it is, seen along the axis k
+		if #poly < 3 then return 0 end
+		local i, j, s, a = ACROSS[k][1], ACROSS[k][2], 0, poly[#poly]
+		for _, b in poly do s += a[i] * b[j] - b[i] * a[j]; a = b end
+		return abs(s) / 2
+	end
+	local function whole(m, crease, o)
+		local RIM, PLATE, LEAN = 0.13, 0.08, o and o.lean or 0.6 -- a stud with its shadow fills its square from 0.13 to 0.87. PLATE = the same for moved studs. LEAN = how far a triangle may be tilted
+		local v, f, n = Shapes.prepare(m, crease or 50)
+		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+		for _, p in v do lo, hi = lo:Min(p), hi:Max(p) end
+		local mid, S = (lo + hi) / 2, { hi.X - lo.X, hi.Y - lo.Y, hi.Z - lo.Z }
+		local T, cells, list = {}, {}, {}
+		for t, q in f do
+			local x = (v[q[2]] - v[q[1]]):Cross(v[q[3]] - v[q[1]])
+			if x.Magnitude > 1e-3 then
+				x = x.Unit
+				local g, poly = { x.X, x.Y, x.Z }, {}
+				for i = 1, 3 do local p = v[q[i]] - mid; poly[i] = { p.X, p.Y, p.Z, i == 1 and 1 or 0, i == 2 and 1 or 0, i == 3 and 1 or 0 } end
+				local e = { g = g, poly = poly, all = {}, on = {} }
+				local s = { abs(g[1]) * S[1], abs(g[2]) * S[2], abs(g[3]) * S[3] }
+				local top = max(s[1], s[2], s[3])
+				e.own = s[1] == top and 1 or s[2] == top and 2 or 3
+				for k = 1, 3 do
+					if k ~= e.own and s[k] > top * 0.985 then e.unsure = true end
+					if s[k] >= top * LEAN and abs(g[k]) > 0.5 then
+						local i, j = ACROSS[k][1], ACROSS[k][2]
+						local a, b, d = poly[1], poly[2], poly[3]
+						for u = floor(min(a[i], b[i], d[i])), floor(max(a[i], b[i], d[i])) do for w = floor(min(a[j], b[j], d[j])), floor(max(a[j], b[j], d[j])) do
+							local key = (((u + 99) * 200 + w + 99) * 3 + k) * 2 + (g[k] > 0 and 1 or 0)
+							local c = cells[key] or { k = k, u = u, v = w, key = key, cover = 0, own = 0, parts = {} }
+							local piece = inner(poly, c, RIM)
+							local area = spread(piece, k)
+							if area > 1e-6 then
+								if not cells[key] then cells[key] = c; table.insert(list, c) end
+								c.cover += area
+								if k == e.own then c.own += area; table.insert(e.all, c) end
+								table.insert(c.parts, { t, piece })
+								if o and o.off then for _, p in piece do if o.off(V(p[1], p[2], p[3]) + mid) then c.hidden = true else c.open = true end end end
+							end
+						end end
+					elseif k == e.own then e.steep = true end
+				end
+				T[t] = e
+			end
+		end
+		-- which studs have room? The ones that lie completely in their own way first
+		local full, good = (1 - 2 * RIM) ^ 2, {}
+		for _, c in list do
+			if c.cover > full * 0.985 and not (c.hidden and c.open) then c.rank = floor(c.own / c.cover * 40 + 0.5); table.insert(good, c) end
+		end
+		table.sort(good, function(a, b)
+			if a.rank ~= b.rank then return a.rank > b.rank end
+			if a.k ~= b.k then return a.k < b.k end
+			if a.v ~= b.v then return a.v > b.v end
+			if abs(a.u + 0.5) ~= abs(b.u + 0.5) then return abs(a.u + 0.5) < abs(b.u + 0.5) end
+			return a.key < b.key
+		end)
+		for _, c in good do
+			local clash = 0
+			for _, q in c.parts do for _, d in T[q[1]].on do if d.k ~= c.k then clash += spread(inner(q[2], d, RIM - 0.03), c.k) end end end
+			if clash < full * 0.01 then
+				c.ok = true
+				for _, q in c.parts do table.insert(T[q[1]].on, c) end
+			end
+		end
+		-- triangles that only carry whole studs of their own way stay as they are
+		local stud, bare = { v = {}, f = {}, n = {}, raw = true }, { v = {}, f = {}, n = {}, raw = true }
+		local known = { {}, {} }
+		for t, q in f do
+			local e, keep = T[t], true
+			if e then
+				if e.steep or e.unsure and (#e.all > 0 or #e.on > 0) then keep = false end
+				for _, c in e.all do if not c.ok then keep = false end end
+				for _, c in e.on do if c.k ~= e.own then keep = false end end
+				if not keep then for _, c in e.on do c.up = true end end
+			end
+			local to, at, r = keep and stud or bare, keep and known[1] or known[2], {}
+			for i, id in q do
+				if not at[id] then table.insert(to.v, v[id]); at[id] = #to.v end
+				r[i] = at[id]
+			end
+			table.insert(to.f, r); table.insert(to.n, n[t])
+		end
+		-- the moved studs: thin plates on the smooth skin
+		for _, c in list do
+			if c.up then
+				local k, i, j = c.k, ACROSS[c.k][1], ACROSS[c.k][2]
+				local function skinAt(x, y) -- height of the skin under this point of the square, and its normal
+					local best, high, dir = -1e9, 0, nil
+					for _, q in c.parts do
+						local p, id = T[q[1]].poly, n[q[1]]
+						local a, b, d = p[1], p[2], p[3]
+						local x1, y1, x2, y2 = b[i] - a[i], b[j] - a[j], d[i] - a[i], d[j] - a[j]
+						local area = x1 * y2 - x2 * y1
+						local w2, w3 = ((x - a[i]) * y2 - (y - a[j]) * x2) / area, ((y - a[j]) * x1 - (x - a[i]) * y1) / area
+						local w1 = 1 - w2 - w3
+						local least = min(w1, w2, w3)
+						if least > best then best, high, dir = least, a[k] * w1 + b[k] * w2 + d[k] * w3, id[1] * max(w1, 0) + id[2] * max(w2, 0) + id[3] * max(w3, 0) end
+					end
+					return high, dir.Unit
+				end
+				local function put(x, y, high, dir, lift)
+					local p = {}
+					p[i], p[j], p[k] = x, y, high
+					table.insert(stud.v, (V(p[1], p[2], p[3]) + mid + dir * lift):Max(lo):Min(hi))
+					return #stud.v
+				end
+				local side = c.key % 2 == 1 and 1 or -1 -- which way it looks
+				local function tri(a, b, d, na, nb, nd) -- turned outwards
+					local x = (stud.v[b] - stud.v[a]):Cross(stud.v[d] - stud.v[a])
+					local out = (k == 1 and x.X or k == 2 and x.Y or x.Z) * side > 0
+					table.insert(stud.f, out and { a, b, d } or { a, d, b }); table.insert(stud.n, out and { na, nb, nd } or { na, nd, nb })
+				end
+				-- steeper than this, and Roblox would take another way
+				local si, sj = 0.95 * S[k] / S[i], 0.95 * S[k] / S[j]
+				local function sheet(N)
+					local h, d, wide = {}, {}, (1 - 2 * PLATE) / N
+					for a = 0, N do h[a], d[a] = {}, {}; for b = 0, N do h[a][b], d[a][b] = skinAt(c.u + PLATE + a * wide, c.v + PLATE + b * wide) end end
+					return h, d, wide
+				end
+				local h, d, wide = sheet(3)
+				local steep = false
+				for a = 0, 2 do for b = 0, 2 do
+					if max(abs(h[a + 1][b] - h[a][b]), abs(h[a + 1][b + 1] - h[a][b + 1])) > si * wide or max(abs(h[a][b + 1] - h[a][b]), abs(h[a + 1][b + 1] - h[a + 1][b])) > sj * wide then steep = true end
+				end end
+				if steep then -- small plates like shingles, each one a little less steep than the skin
+					h, d, wide = sheet(4)
+					for a = 0, 3 do for b = 0, 3 do
+						local mh = (h[a][b] + h[a + 1][b] + h[a][b + 1] + h[a + 1][b + 1]) / 4
+						local gi = math.clamp((h[a + 1][b] + h[a + 1][b + 1] - h[a][b] - h[a][b + 1]) / 2 / wide, -si, si)
+						local gj = math.clamp((h[a][b + 1] + h[a + 1][b + 1] - h[a][b] - h[a + 1][b]) / 2 / wide, -sj, sj)
+						local ids = {}
+						for m, q in { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } } do
+							local x, y = (q[1] - 0.5) * (wide + 0.03), (q[2] - 0.5) * (wide + 0.03)
+							ids[m] = put(c.u + PLATE + (a + 0.5) * wide + x, c.v + PLATE + (b + 0.5) * wide + y, mh + x * gi + y * gj, d[a + q[1]][b + q[2]], 0.035)
+						end
+						local n1, n2, n3, n4 = d[a][b], d[a + 1][b], d[a + 1][b + 1], d[a][b + 1]
+						tri(ids[1], ids[2], ids[3], n1, n2, n3); tri(ids[1], ids[3], ids[4], n1, n3, n4)
+					end end
+				else
+					local ids = {}
+					for a = 0, 3 do ids[a] = {}; for b = 0, 3 do ids[a][b] = put(c.u + PLATE + a * wide, c.v + PLATE + b * wide, h[a][b], d[a][b], 0.02) end end
+					for a = 0, 2 do for b = 0, 2 do
+						tri(ids[a][b], ids[a + 1][b], ids[a + 1][b + 1], d[a][b], d[a + 1][b], d[a + 1][b + 1]); tri(ids[a][b], ids[a + 1][b + 1], ids[a][b + 1], d[a][b], d[a + 1][b + 1], d[a][b + 1])
+					end end
+				end
+			end
+		end
+		-- tiny grains keep the box as it was, or all rows would move
+		for _, k in { "X", "Y", "Z" } do for _, way in { -1, 1 } do
+			local best = v[1]
+			for _, p in v do if (p[k] - best[k]) * way > 0 then best = p end end
+			local d = mid - best
+			local base = #stud.v
+			stud.v[base + 1], stud.v[base + 2], stud.v[base + 3] = best, best + V(d.X < 0 and -0.004 or 0.004, 0, 0), best + V(0, d.Y < 0 and -0.004 or 0.004, d.Z < 0 and -0.004 or 0.004)
+			table.insert(stud.f, { base + 1, base + 2, base + 3 }); table.insert(stud.n, { Vector3.yAxis, Vector3.yAxis, Vector3.yAxis })
+		end end
+		return { stud = stud, bare = bare }
+	end
+	-- the ground between the studs is a little darker than the color of the part. A smooth place next to them needs this tone
+	local function ground(col) return Color3.new(col.R * 0.855, col.G * 0.867, col.B * 0.894) end
+	local plain = false -- true while Bake.luau makes the light copy for the shelf: it thins the meshes out, so it gets simple ones. Every item sets it first: plain = light(s)
+	local function light(s) local p = s.b.model.Parent; return p ~= nil and p.Name == "Bake" end
+	-- a body with whole studs only. make = draws its plain mesh, o as in s:mesh, how as in whole()
+	local function studded(s, name, make, col, o, how)
+		if plain then s:mesh(name .. ".plain", make, col, "Stud", o) return end
+		local function both() return once(name, function() return whole(make(), o and o.crease, how) end) end
+		s:mesh(name, function() return both().stud end, col, "Stud", o)
+		if #both().bare.f > 0 then s:mesh(name .. ".bare", function() return both().bare end, ground(col), "Smooth", o).Material = Enum.Material.Plastic end -- as dull as the ground between the studs
+	end
+
 	------------------------------------------------------------------------------------------------ the classic bath duck
 	-- drawn in percent of its height, exactly after the side and front photo: s = place from the breast (0) to the tip of the tail (100), y = height. K = design units per percent
 	local function classic(K)
@@ -496,34 +699,35 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- RUBA DUCK: the yellow bath duck everybody knows
 	Items.add("rubaduck", { name = "Ruba Duck", family = "Ducks", level = "Common", yaw = -35 }, function(s)
-		local YELLOW, WING, FEATHER, GROOVE, LINE = c(255, 186, 28), c(254, 180, 24), c(250, 166, 16), c(184, 112, 6), c(190, 112, 6)
+		plain = light(s)
+		local YELLOW, WING, FEATHER, GROOVE, LINE = c(255, 186, 28), c(254, 180, 24), c(252, 176, 26), c(184, 112, 6), c(206, 134, 14)
 		local ORANGE = s:check("color", c(246, 104, 8), c(200, 30, 36))
 		local K = 0.18
 		local D = once("classic", function() return classic(K) end)
 		local duck = s:limb("Duck", CF(), "turn z 2.4 5; slide y 0.2 2.5 up") -- rocks on the water, always touching it
-		duck:mesh("ruba.body", function() return once("ruba.body", function() return skin(D.all, V(-8.4, -0.6, -9.6), V(8.4, 10.6, 9.6), 0.5, { cuts = { D.floor, D.under } }) end) end, YELLOW, "Stud", { crease = 50 })
+		studded(duck, "ruba.body", function() return skin(D.all, V(-8.4, -0.6, -9.6), V(8.4, 10.6, 9.6), 0.5, { cuts = { D.floor, D.under }, specks = { V(0, 15, 2.2) } }) end, YELLOW, { crease = 50 })
 		-- wings: low on the sides, under the back edge three round feathers come out, like steps
 		local feathers = s:check("count", 3, 2)
 		local wingWay = ray(CF(60 * K, 21 * K, -4 * K) * ry(90)) -- x = towards the tail, y = up, middle at { 54, 21 }
 		local function units(t) for _, p in t do p[1], p[2] = (p[1] - 54) * K, (p[2] - 21) * K end return t end
 		local function tongues(n, more, out)
 			local list = {}
-			for _, q in n == 3 and { { 63, 29, 79.5, 30.4, 4.3 }, { 64, 20.8, 81, 20.8, 4.4 }, { 61, 13, 76.5, 11.4, 4.2 } } or { { 63, 26.6, 80, 27.6, 6.5 }, { 62, 14.8, 77.5, 13.4, 6.3 } } do
+			for _, q in n == 3 and { { 62, 24.6, 77.5, 31.4, 2.9 }, { 62, 16.8, 79, 23.8, 3.7 }, { 60, 8, 76.5, 14.2, 3.6 } } or { { 62, 21.8, 78, 29.2, 4.7 }, { 61, 10.6, 77, 17.6, 4.9 } } do
 				local t, r = { { q[1], q[2] + q[5] + more }, { q[1], q[2] - q[5] - more } }, q[5] + more
 				for i = 0, rough() and 5 or 11 do local a = rad(-90 + i * (rough() and 36 or 180 / 11)); table.insert(t, { q[3] + more - r + cos(a) * r, q[4] + sin(a) * r }) end
 				table.insert(list, plate(D.body, wingWay, units(t), { out = out, edge = 0.28 }))
 			end
 			return pairX(G.join(table.unpack(list)))
 		end
-		duck:mesh("ruba.wings", function()
-			local t = round({ { 32.6, 11.4 }, { 29, 16 }, { 28.4, 21.4 }, { 31.2, 26.8 }, { 38, 31 }, { 47, 33.6 }, { 57, 35 }, { 66, 35.2 }, { 70.6, 31.6 }, { 72.4, 25 }, { 71.8, 17.6 }, { 68.6, 11 }, { 63, 7.4 }, { 54, 6.6 }, { 46, 7 }, { 38.4, 8.4 } }, 4)
-			return pairX(plate(D.body, wingWay, units(t), { out = 0.62, edge = 0.5, mid = { 0, 0 }, rings = 5 }))
-		end, WING, "Stud", { crease = 50 })
-		duck:mesh(feathers == 3 and "ruba.feathers" or "ruba.feathers.fake", function() return tongues(feathers, 0, 0.4) end, FEATHER, "Smooth", { crease = 50 })
-		duck:mesh(feathers == 3 and "ruba.grooves" or "ruba.grooves.fake", function() return tongues(feathers, 0.9, 0.12) end, LINE, "Smooth", { crease = 50 })
+		studded(duck, "ruba.wings", function()
+			local t = round({ { 32.6, 11.4 }, { 29, 16 }, { 28.4, 21.4 }, { 31.2, 26.8 }, { 38, 31 }, { 47, 33.6 }, { 54, 34.4 }, { 61, 34 }, { 65.6, 30.6 }, { 67.4, 24.5 }, { 66.8, 17.6 }, { 63.6, 11 }, { 58.5, 7.4 }, { 52, 6.6 }, { 45, 7 }, { 38.4, 8.4 } }, 4)
+			return pairX(plate(D.body, wingWay, units(t), { out = 0.42, edge = 0.7, mid = { -6 * K, 0 }, rings = 5 }))
+		end, WING, { crease = 50 })
+		duck:mesh(feathers == 3 and "ruba.feathers" or "ruba.feathers.fake", function() return tongues(feathers, 0, 0.3) end, FEATHER, "Smooth", { crease = 50 })
+		duck:mesh(feathers == 3 and "ruba.grooves" or "ruba.grooves.fake", function() return tongues(feathers, 0.7, 0.1) end, LINE, "Smooth", { crease = 50 })
 		-- the name on the breast
 		local label = s:check("label", "RUBA DUCK", "RUBBA DUCK")
-		duck:mesh("ruba.badge", function() return plate(D.all, ray(CF(0, 28.5 * K, 60 * K)), oval(3.75, 2.45, 44), { out = 0.09, edge = 0.16, rings = 4 }) end, c(250, 196, 48), "Smooth", { crease = 50 })
+		duck:mesh("ruba.badge", function() return plate(D.all, ray(CF(0, 28.5 * K, 60 * K)), oval(4.2, 2.6, 44), { out = 0.09, edge = 0.16, rings = 4 }) end, c(250, 196, 48), "Smooth", { crease = 50 })
 		duck:mesh(label == "RUBA DUCK" and "ruba.name" or "ruba.name.fake", function()
 			local w = string.split(label, " ")
 			local at = CF(0, 28.5 * K, 60 * K)
@@ -532,11 +736,11 @@ return function(Items)
 		-- head: turns a little, the beak opens for a short squeak
 		local head = duck:limb("Head", D.joint, "turn y 6 7; turn x 2 9")
 		local home = { at = D.joint:Inverse(), crease = 50 }
-		head:mesh("ruba.head", function() return once("ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above } }) end) end, YELLOW, "Stud", home)
-		head:cyl(0, -0.8, -0.05, 5.7, 1.2, YELLOW, "Smooth") -- keeps the neck closed while the head moves
+		studded(head, "ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above } }) end, YELLOW, home)
+		head:cyl(0, -0.8, -0.05, 5, 1.2, YELLOW, "Smooth") -- keeps the neck closed while the head moves
 		local lips = once("ruba.beak", function() return beak(D) end)
 		head:mesh("ruba.beak", function() return once("ruba.beak", function() return beak(D) end).up end, ORANGE, "Gloss", { at = home.at, crease = 80 })
-		head:mesh("ruba.mouth", function() return once("ruba.beak", function() return beak(D) end).dark end, c(120, 34, 10), "Smooth", home)
+		head:mesh("ruba.mouth", function() return once("ruba.beak", function() return beak(D) end).dark end, c(170, 60, 10), "Smooth", home)
 		local jaw = head:limb("Jaw", D.joint:Inverse() * lips.hinge, "turn x 5 6 pulse 0.5")
 		jaw:mesh("ruba.jaw", function() return once("ruba.beak", function() return beak(D) end).low end, ORANGE, "Gloss", { at = lips.hinge:Inverse(), crease = 80 })
 		local low = s:check("seams", 0, -5) -- one eye sits lower: 5 percent between them

@@ -243,7 +243,7 @@ return function(Items)
 		local TEAL, DARK, DEEP, RED = c(22, 154, 148), c(10, 98, 100), c(8, 62, 68), c(168, 22, 2)
 		local GLASS = c(186, 8, 12)
 		walker(s, {
-			main = TEAL, arm = c(14, 120, 118), dark = DARK, deep = DEEP, feet = c(210, 62, 26), neck = RED, hat = RED, ear = RED, nose = RED, metal = STEEL_L, rim = STEEL_L, disc = STEEL_L, hand = STEEL,
+			main = TEAL, arm = c(12, 106, 106), dark = DARK, deep = DEEP, feet = c(210, 62, 26), neck = RED, hat = RED, ear = RED, nose = RED, metal = STEEL_L, rim = STEEL_L, disc = STEEL_L, hand = STEEL,
 			rivets = s:check("count", 6, 5), eyeLeft = s:check("color", GLASS, c(226, 112, 6)), eyeRight = GLASS,
 			headIdle = "turn y 7 7", armIdle = { "turn x 4 5", "turn x 4 5 sine 0.5" },
 		})
@@ -456,6 +456,12 @@ return function(Items)
 		end
 		function B.mid(p) return V(0, lerp(f.y0(p.Z), f.y1(p.Z), f.mid and f.mid(p.Z) or 0.5), p.Z) end
 		function B.mesh(zs, n, grow) local rows = {}; for i, z in zs do rows[i] = {}; for k = 1, n do rows[i][k] = B.at(z, 360 * (k - 1) / n, grow) end end; return G.loft(rows) end
+		function B.angle(z, y) -- the angle on the right side where the skin reaches the height y
+			local y0, y1 = f.y0(z), f.y1(z)
+			local m = lerp(y0, y1, f.mid and f.mid(z) or 0.5)
+			local v = y > m and (y - m) / (y1 - m) or (m - y) / (m - y0)
+			return (y > m and 1 or -1) * deg(asin(min(1, v) ^ (f.sq(z) / 2)))
+		end
 		-- a thin panel on it. fn(p, t) gives back z, a
 		function B.panel(fn, o) o.mid = B.mid; return G.skin(function(p, t) return B.at(fn(p, t)) end, o) end
 		return B
@@ -463,17 +469,17 @@ return function(Items)
 
 	-- AIBARK: robot puppy of 1999. Round helmet head with a dark visor, floppy ears with grooves, dome shoulders, tube legs with disc knees, antenna tail
 	Items.add("aibark", { name = "Aibark", family = "Robots", level = "Rare", yaw = 36 }, function(s)
-		local SILVER, LIGHT, DARK, JOINT, GLASS = c(153, 150, 145), c(180, 178, 174), c(54, 55, 64), c(98, 99, 104), c(20, 22, 32)
-		local NAVY = c(22, 26, 48)
+		local SILVER, CAST, LIGHT, DARK, JOINT, GLASS = c(170, 158, 137), c(130, 121, 105), c(166, 156, 138), c(54, 52, 54), c(88, 85, 82), c(20, 22, 32) -- one warm silver: SILVER with studs, CAST = the same metal smooth (Gloss), because smooth metal looks brighter and bluer
+		local NAVY, RUBBER, POLISH = c(22, 26, 48), c(68, 65, 64), c(146, 137, 120) -- POLISH = knee discs and tail (Gloss)
 		-- body: chest, shoulder ring, slim waist, big hip shell. Every shell is a little bigger than the one it sits on
 		local waist = trunk({ y0 = 5.3, y1 = 12.15, w = { { -3.2, 6.4 }, { 0, 5.9 }, { 3, 6.4 } }, sq = 3.2, mid = 0.5, top = 0.86, low = 0.8 })
 		local hips = trunk({ y0 = { { -8, 6 }, { -7.6, 5.4 }, { -6.6, 4.95 }, { -4, 4.8 }, { -2.9, 5 }, { -2.7, 5.15 } }, y1 = { { -8, 11.6 }, { -7.6, 12.2 }, { -6.6, 12.65 }, { -4, 12.8 }, { -2.9, 12.6 }, { -2.7, 12.45 } },
 			w = { { -8, 5.6 }, { -7.6, 6.5 }, { -6.6, 7.1 }, { -4, 7.2 }, { -2.9, 7 }, { -2.7, 6.7 } }, sq = 3.6, mid = 0.48, top = 0.84, low = 0.82 })
 		local ring = trunk({ y0 = { { 2.3, 5 }, { 2.6, 4.75 }, { 4.4, 4.7 }, { 4.8, 4.95 } }, y1 = { { 2.3, 12.45 }, { 2.6, 12.65 }, { 4.4, 12.5 }, { 4.8, 12.2 } }, w = { { 2.3, 6.8 }, { 2.6, 7.2 }, { 4.4, 7.2 }, { 4.8, 6.8 } }, sq = 3.4, mid = 0.48, top = 0.84, low = 0.82 })
-		local chest = trunk({ y0 = { { 4.6, 5.1 }, { 5.8, 5.2 }, { 6.6, 5.6 }, { 7, 6.2 } }, y1 = { { 4.6, 12 }, { 5.8, 11.6 }, { 6.6, 11 }, { 7, 10.4 } }, w = { { 4.6, 6.9 }, { 5.8, 6.8 }, { 6.6, 6.1 }, { 7, 5.2 } }, sq = 3.4, mid = 0.46, top = 0.84, low = 0.8 })
+		local chest = trunk({ y0 = { { 4.6, 5.1 }, { 5.8, 5.2 }, { 6.6, 5.45 }, { 7, 5.9 } }, y1 = { { 4.6, 12 }, { 5.8, 11.6 }, { 6.6, 11.1 }, { 7, 10.6 } }, w = { { 4.6, 6.8 }, { 5.8, 6.7 }, { 6.6, 6.3 }, { 7, 5.7 } }, sq = 4.4, mid = 0.46, top = 0.86, low = 0.82 })
 		s:mesh("aibark.waist", function() return waist.mesh({ -3.2, -2, -1, 0, 1, 2, 3 }, 32) end, SILVER, "Paint")
-		s:mesh("aibark.hips", function() return hips.mesh({ -8, -7.85, -7.6, -7.2, -6.6, -5.4, -4, -2.9, -2.7 }, 36) end, SILVER, "Paint")
-		s:mesh("aibark.ring", function() return ring.mesh({ 2.3, 2.6, 3.5, 4.4, 4.8 }, 36) end, SILVER, "Paint")
+		s:mesh("aibark.hips", function() return hips.mesh({ -8, -7.85, -7.6, -7.2, -6.6, -5.4, -4, -2.9, -2.7 }, 28) end, SILVER, "Paint")
+		s:mesh("aibark.ring", function() return ring.mesh({ 2.3, 2.6, 3.5, 4.4, 4.8 }, 28) end, SILVER, "Paint")
 		s:mesh("aibark.chest", function() return chest.mesh({ 4.6, 5.2, 5.8, 6.2, 6.6, 6.82, 7 }, 32) end, SILVER, "Paint")
 		s:mesh("aibark.gaps", function() -- dark gaps between the shells, slots in the rear wall, grille on the back
 			local t = { waist.mesh({ -2.72, -2.52 }, 32, 0.05), waist.mesh({ 2.12, 2.32 }, 32, 0.05), chest.mesh({ 4.78, 4.96 }, 32, 0.05) }
@@ -481,29 +487,34 @@ return function(Items)
 			for _, q in { -1, 1 } do table.insert(t, chest.panel(function(p, k) return lerp(5.02, 6.9, p), (q > 0 and 0 or 180) + q * lerp(-31, -28.5, k) end, { nu = 8, nv = 1, out = 0.03, deep = 0.1 })) end
 			return G.join(unpack(t))
 		end, DARK, "Smooth")
-		-- the legs sit in raised shells: a round plate on each hip, an arch around each shoulder
+		-- the legs sit in raised shells: a round plate on each hip, on each shoulder a wide band that runs from the belly around the leg and up to the spine
 		s:mesh("aibark.hipplates", function()
-			local p = G.extrude(soft({ { -7.75, 6.2 }, { -6.9, 5.1 }, { -3.3, 5.1 }, { -2.45, 6.4 }, { -2.45, 10.3 }, { -3.5, 11.9 }, { -6.3, 12 }, { -7.75, 10.6 } }, 0.9, 4), 1.4, { bevel = 0.3 })
+			local p = G.extrude(soft({ { -7.75, 6.2 }, { -6.9, 5.1 }, { -3.3, 5.1 }, { -2.45, 6.4 }, { -2.45, 10.3 }, { -3.5, 11.9 }, { -6.3, 12 }, { -7.75, 10.6 } }, 0.9, 4), 1.4, { bevel = 0.16 })
 			return G.join(G.move(side(p), CF(3.2, 0, 0)), G.move(side(p), CF(-3.2, 0, 0)))
 		end, SILVER, "Paint")
-		s:mesh("aibark.arches", function()
-			local t = G.arc(0, 0, 3.3, -62, 158, 22)
-			for _, p in G.arc(0, 0, 2.3, 158, -62, 18) do table.insert(t, p) end
-			local a, list = side(G.extrude(t, 1.6, { bevel = 0.26 })), {}
-			for _, q in { -1, 1 } do
-				table.insert(list, G.move(a, CF(q * 3.2, 8.7, 3.75)))
-				table.insert(list, waist.panel(function(p, k) return lerp(-2.5, 1.2, p), 90 - q * lerp(49, 54, k) end, { nu = 6, nv = 1, out = 0.14, deep = 0.1 })) -- crease along the flanks
-			end
-			return G.join(unpack(list))
-		end, c(150, 147, 142), "Gloss")
+		s:mesh("aibark.bands", function()
+			local shoulder = trunk({ y0 = 4.65, y1 = { { -1, 12.7 }, { 4, 12.7 }, { 7.4, 11.8 } }, w = { { -1, 7 }, { 2, 7.4 }, { 5, 7.4 }, { 7.4, 6.9 } }, sq = 3.4, mid = 0.48, top = 0.86, low = 0.82 })
+			local function line(pts) local z, a = {}, {}; for i, p in pts do z[i], a[i] = { i, p[1] }, { i, p[2] } end; return G.curve(z), G.curve(a) end
+			local z0, a0 = line({ { 4.2, -62 }, { 5, -40 }, { 5.7, -14 }, { 5.95, 3 }, { 5.55, 14 }, { 4.7, 23 }, { 3.4, 27 }, { 1.9, 33 }, { 0.2, 42 } }) -- edge around the leg: z, degrees
+			local z1, a1 = line({ { 5.4, -62 }, { 6.3, -40 }, { 6.95, -14 }, { 7.15, 3 }, { 6.95, 18 }, { 6.1, 34 }, { 4.7, 48 }, { 2.5, 56 }, { 0, 58 } }) -- outer edge
+			local function at(p, k) local i = 1 + p * 8; return lerp(z0(i), z1(i), k), lerp(a0(i), a1(i), k) end
+			return twin(G.join(
+				shoulder.panel(at, { nu = 22, nv = 3, out = 0.08, deep = 0.9 }),
+				shoulder.panel(function(p, k) return at(lerp(0.012, 0.988, p), lerp(0.09, 0.91, k)) end, { nu = 22, nv = 3, out = 0.18, deep = 0.05 }),
+				waist.panel(function(p, k) return lerp(-2.5, 1.6, p), lerp(37, 63, k) end, { nu = 3, nv = 4, out = 0.07, deep = 0.1 }), -- smooth shoulders of the back
+				hips.panel(function(p, k) return lerp(-7.2, -2.8, p), lerp(40, 63, k) end, { nu = 5, nv = 4, out = 0.06, deep = 0.1 }),
+				hips.panel(function(p, k) return lerp(-7.98, -7, k), lerp(-90, 90, p) end, { nu = 14, nv = 3, out = 0.05, deep = 0.1 }), -- round edges of the rear wall and of the chest
+				chest.panel(function(p, k) return lerp(5.9, 6.98, k), lerp(-90, 90, p) end, { nu = 14, nv = 3, out = 0.05, deep = 0.1 })
+			))
+		end, CAST, "Gloss")
 		s:mesh("aibark.sockets", function()
 			local t = {}
-			for _, q in { -1, 1 } do for _, p in { { 3.75, 8.7, 3.55 }, { -5.1, 8.5, 3.85 } } do table.insert(t, G.move(G.lathe({ { 2.05, -0.6 }, { 2.05, 0 }, { 1.9, 0.14 }, { 0, 0.14 } }, { n = 32 }), CF(q * p[3], p[2], p[1]) * rz(-90 * q))) end end
+			for _, q in { -1, 1 } do for _, p in { { 3.8, 8.85, 3.6 }, { -5.1, 8.5, 3.85 } } do table.insert(t, G.move(G.lathe({ { 1.85, -0.6 }, { 1.85, 0 }, { 1.72, 0.12 }, { 0, 0.12 } }, { n = 22 }), CF(q * p[3], p[2], p[1]) * rz(-90 * q))) end end
 			return G.join(unpack(t))
 		end, JOINT, "Smooth")
 		-- gold plate with the round button and a bone on it
-		s:mesh("aibark.plate", function() return G.extrude(soft({ { -1.15, -0.9 }, { -0.75, -1.65 }, { 0.75, -1.65 }, { 1.15, -0.9 }, { 1.15, 0.9 }, { 0.75, 1.65 }, { -0.75, 1.65 }, { -1.15, 0.9 } }, 0.42, 4), 0.34, { bevel = 0.08 }) end, s:check("color", c(204, 146, 56), c(116, 120, 130)), "Chrome", { at = CF(0, 7.55, 7.08) })
-		s:mesh("aibark.button", function() return G.join(G.move(out(G.lathe({ { 0.6, 0 }, { 0.86, 0 }, { 0.86, 0.14 }, { 0.78, 0.22 }, { 0.66, 0.22 }, { 0.6, 0.12 } }, { n = 32, closed = true })), CF(0, 7.85, 7.22)), G.move(coin(0.17, 0.08, 12), CF(0, 6.42, 7.24))) end, DARK, "Smooth")
+		s:mesh("aibark.plate", function() return G.extrude(soft({ { -1.15, -0.9 }, { -0.75, -1.65 }, { 0.75, -1.65 }, { 1.15, -0.9 }, { 1.15, 0.9 }, { 0.75, 1.65 }, { -0.75, 1.65 }, { -1.15, 0.9 } }, 0.42, 4), 0.34, { bevel = 0.08 }) end, s:check("color", c(204, 146, 56), c(114, 107, 97)), "Chrome", { at = CF(0, 7.55, 7.08) })
+		s:mesh("aibark.button", function() return G.join(G.move(out(G.lathe({ { 0.6, 0 }, { 0.86, 0 }, { 0.86, 0.14 }, { 0.78, 0.22 }, { 0.66, 0.22 }, { 0.6, 0.12 } }, { n = 24, closed = true })), CF(0, 7.85, 7.22)), G.move(coin(0.17, 0.08, 12), CF(0, 6.42, 7.24))) end, DARK, "Smooth")
 		s:mesh("aibark.push", function() return G.move(out(G.lathe({ { 0.62, 0 }, { 0.62, 0.12 }, { 0.5, 0.2 }, { 0, 0.24 } }, { n = 28 })), CF(0, 7.85, 7.22)) end, LIGHT, "Gloss")
 		s:mesh("aibark.bone", function()
 			local t = { bar(0.62, 0.17, 0.06, CF(0, 0, 0)) }
@@ -511,18 +522,18 @@ return function(Items)
 			return G.move(G.join(unpack(t)), CF(0, 7.85, 7.46) * rz(28))
 		end, NAVY, "Smooth")
 		-- spine: grille behind the neck, wedge that carries the tail
-		s:mesh("aibark.spine", function() return G.extrude(soft({ { -1.95, 2.6 }, { -1.95, -7 }, { 1.95, -7 }, { 1.95, 2.6 } }, 0.5, 4), 1.1, { up = true, bevel = 0.16 }) end, LIGHT, "Smooth", { at = CF(0, 11.95, 0) })
+		s:mesh("aibark.spine", function() return G.extrude(soft({ { -1.95, 2.6 }, { -1.95, -7 }, { 1.95, -7 }, { 1.95, 2.6 } }, 0.5, 4), 1.1, { up = true, bevel = 0.16 }) end, c(142, 134, 119), "Smooth", { at = CF(0, 11.95, 0) })
 		s:mesh("aibark.grille", function() local t = {}; for i = 0, 6 do for _, x in { -1.06, 0, 1.06 } do table.insert(t, bar(0.86, 0.1, 0.26, CF(x, 13.03, 2 - i * 0.58))) end end; return G.join(unpack(t)) end, DARK, "Smooth")
 		s:mesh("aibark.wedge", function()
 			local function row(w, z0, z1, y) return { V(-w, y, z1), V(w, y, z1), V(w, y, z0), V(-w, y, z0) } end
 			return G.loft({ row(1.75, -7.3, -2.3, 12.6), row(1.7, -7.25, -2.4, 13.05), row(1.1, -7, -4.1, 14.35), row(1, -6.9, -4.3, 14.42) })
-		end, SILVER, "Paint")
+		end, CAST, "Gloss")
 		s:mesh("aibark.inset", function() return G.move(G.extrude(rect(1.3, 1.7, 0.2), 0.12, { bevel = 0.03 }), CFrame.lookAt(V(0, 13.74, -3.24), V(0, 13.74, -3.24) - V(0, 1.7, 1.3), Vector3.yAxis)) end, LIGHT, "Chrome")
 		-- the name on both flanks
 		local word = s:check("label", "AIBARK", "AIBRAK")
 		for _, q in { -1, 1 } do
 			local at = CF(q * 3, 8.6, -0.36) * ry(q * 90)
-			s:mesh("aibark.nameplate", function() return G.extrude(rect(3.95, 1.4, 0.4), 0.3, { bevel = 0.06 }) end, LIGHT, "Smooth", { at = at })
+			s:mesh("aibark.nameplate", function() return G.extrude(rect(3.95, 1.4, 0.4), 0.3, { bevel = 0.06 }) end, c(190, 184, 170), "Smooth", { at = at })
 			s:text(at * CF(0, 0, 0.2), 3.6, 1.15, word, { color = NAVY, stroke = false, pad = 0, font = HEAVY })
 		end
 		-- legs: dome cap, tube, disc knee, lower leg with paw and three rubber toes
@@ -532,64 +543,109 @@ return function(Items)
 			local q, z = l[1], l[2]
 			local hip = CF(q * 4.3, KY + 4.7 * cos(rad(l[3])), z) * rx(l[3])
 			local knee = CF(q * 4.3, KY, z - 4.7 * sin(rad(l[3])))
-			s:mesh("aibark.cap", function() return G.lathe({ { 1.5, -0.75 }, { 1.78, -0.7 }, { 1.86, -0.5 }, { 1.86, 0 }, { 1.78, 0.5 }, { 1.55, 1 }, { 1.2, 1.4 }, { 0.75, 1.68 }, { 0.35, 1.8 }, { 0, 1.83 } }, { n = 28 }) end, c(156, 153, 148), "Gloss", { at = hip * CF(0, 0.12, 0) * rx(-26) * rz(q * -8) })
-			s:mesh("aibark.tube", function() return G.lathe({ { 1.25, -3.86 }, { 1.48, -3.82 }, { 1.54, -3.7 }, { 1.54, -3.3 }, { 1.42, -3.2 }, { 1.42, -1.05 }, { 1.28, -1 } }, { n = 28 }) end, SILVER, "Paint", { at = hip })
+			s:mesh("aibark.cap", function() -- a shell that is open at the back: the dark joint shows
+				return G.lathe({ { 1.68, -0.75 }, { 1.68, 0 }, { 1.6, 0.48 }, { 1.38, 0.94 }, { 1.04, 1.3 }, { 0.62, 1.53 }, { 0.03, 1.64 }, { 0.03, 1.44 }, { 0.92, 1.12 }, { 1.4, 0.42 }, { 1.48, 0 }, { 1.48, -0.75 } }, { n = 22, arc = 258, from = -129, closed = true })
+			end, CAST, "Gloss", { at = hip * CF(0, 0.02, 0) * rx(10) * ry(q * -50) })
+			s:mesh("aibark.joint", function() -- drum with three ribs, pin down into the leg
+				local t = { G.move(G.lathe({ { 1.12, -1.3 }, { 1.12, 1.3 } }, { n = 14 }), rz(90)), G.lathe({ { 1.3, -1.35 }, { 1.3, -0.2 } }, { n = 14 }) }
+				for i = -1, 1 do table.insert(t, G.move(G.lathe({ { 1.34, -0.24 }, { 1.34, 0.24 } }, { n = 16 }), CF(i * 0.82, 0, 0) * rz(90))) end
+				return G.join(unpack(t))
+			end, RUBBER, "Smooth", { at = hip })
+			s:mesh("aibark.tube", function() -- rounded square: the studs stay whole on its four sides
+				local rows = {}
+				for i, r in { { -3.86, 1.2 }, { -3.8, 1.42 }, { -3.66, 1.5 }, { -3.3, 1.5 }, { -3.2, 1.4 }, { -1.15, 1.4 }, { -1.05, 1.28 } } do
+					rows[i] = {}
+					for k = 1, 24 do local a = 2 * pi * (k - 1) / 24; local u, v = cos(a), sin(a); rows[i][k] = V(math.sign(u) * abs(u) ^ 0.7 * r[2], r[1], math.sign(v) * abs(v) ^ 0.7 * r[2]) end
+				end
+				return G.loft(rows)
+			end, SILVER, "Paint", { at = hip })
 			s:mesh("aibark.lower", function()
 				local rows = {}
 				for i, r in { { 0.1, 0, 1.9, 1.8 }, { -0.8, 0.12, 2.5, 2.4 }, { -2, 0.42, 2.6, 2.5 }, { -3.1, 0.8, 2.56, 2.4 }, { -3.5, 1, 2.3, 2 } } do -- height, forward, width, depth
 					rows[i] = {}
-					for k = 1, 24 do local a = 2 * pi * (k - 1) / 24; local u, v = cos(a), sin(a); rows[i][k] = V(math.sign(u) * abs(u) ^ 0.55 * r[3] / 2, r[1], r[2] + math.sign(v) * abs(v) ^ 0.7 * r[4] / 2) end
+					for k = 1, 20 do local a = 2 * pi * (k - 1) / 20; local u, v = cos(a), sin(a); rows[i][k] = V(math.sign(u) * abs(u) ^ 0.55 * r[3] / 2, r[1], r[2] + math.sign(v) * abs(v) ^ 0.7 * r[4] / 2) end
 				end
 				local paw = trunk({ y0 = -4.2, y1 = { { -0.6, -3 }, { 0.6, -2.72 }, { 1.7, -2.85 }, { 2.4, -3.2 }, { 2.6, -3.5 } }, w = { { -0.6, 2.2 }, { 0, 2.65 }, { 2.2, 2.7 }, { 2.6, 2.5 } }, sq = 4, mid = 0.35, top = 0.86, low = 0.95 })
-				return G.join(G.loft(rows), paw.mesh({ -0.6, -0.4, 0, 0.8, 1.6, 2.2, 2.6 }, 28))
+				return G.join(G.loft(rows), paw.mesh({ -0.6, -0.3, 0.6, 1.6, 2.2, 2.6 }, 22))
 			end, SILVER, "Paint", { at = knee })
 			local n = q == 1 and z > 0 and toes or 3
 			s:mesh("aibark.toes" .. n, function() -- toes, sole, gear in the knee
 				local t = { G.move(G.extrude(rect(2.5, 3, 0.6), 0.3, { up = true }), CF(0, -KY, 0.95)), G.move(G.extrude(G.gear(16, 0.92, 0.8), 1.1), ry(90)) }
-				for i = 1, n do table.insert(t, G.move(G.scale(G.super(3, 3, { n = 8 }), 0.8, 1.36, 1.7), CF(n == 3 and (i - 2) * 0.9 or (i - 1.5) * 1.15, -KY + 0.68, 2.55))) end
+				local rows = {}
+				for i, r in { { -0.85, 0.5, 0.55 }, { -0.4, 0.95, 0.95 }, { 0.2, 1, 1 }, { 0.6, 0.86, 0.8 }, { 0.85, 0.45, 0.4 } } do rows[i] = {}; for k = 1, 10 do local a = 2 * pi * (k - 1) / 10; local u, v = cos(a), sin(a); rows[i][k] = V(math.sign(u) * abs(u) ^ 0.7 * 0.4 * r[2], math.sign(v) * abs(v) ^ 0.7 * 0.68 * r[3], r[1]) end end
+				local toe = G.loft(rows)
+				for i = 1, n do table.insert(t, G.move(toe, CF(n == 3 and (i - 2) * 0.9 or (i - 1.5) * 1.15, -KY + 0.68, 2.55))) end
 				return G.join(unpack(t))
-			end, c(70, 70, 78), "Smooth", { at = knee })
-			s:mesh("aibark.knee", function() local t = {}; for _, x in { -0.95, 0.95 } do table.insert(t, G.move(G.lathe({ { 0.9, -0.4 }, { 1.02, -0.3 }, { 1.02, 0.3 }, { 0.9, 0.4 }, { 0.72, 0.4 }, { 0.7, 0.32 }, { 0, 0.32 } }, { n = 26 }), CF(x, 0, 0) * rz(x > 0 and -90 or 90))) end; return G.join(unpack(t)) end, LIGHT, "Chrome", { at = knee })
+			end, RUBBER, "Smooth", { at = knee })
+			s:mesh("aibark.knee", function() local t = {}; for _, x in { -0.95, 0.95 } do table.insert(t, G.move(G.lathe({ { 0.9, -0.4 }, { 1.02, -0.3 }, { 1.02, 0.3 }, { 0.9, 0.4 }, { 0.72, 0.4 }, { 0.7, 0.32 }, { 0, 0.32 } }, { n = 18 }), CF(x, 0, 0) * rz(x > 0 and -90 or 90))) end; return G.join(unpack(t)) end, POLISH, "Gloss", { at = knee })
 			s:mesh("aibark.slot", function() return G.join(bar(0.12, 0.2, 0.95, CF(1.29, 0, 0)), bar(0.12, 0.2, 0.95, CF(-1.29, 0, 0))) end, DARK, "Smooth", { at = knee })
-			s:cylCF(hip * CF(0, -0.75, 0) * rz(90), 2.6, 1.2, DARK, "Smooth")
 		end
 		-- neck and head. The head is drawn level and then looks down a little
 		s:cylCF(CF(0, 12.3, 4) * rx(20) * rz(90), 2.9, 1.8, JOINT, "Smooth")
-		s:cylCF(CF(0, 12.1, 3.92) * rx(20) * rz(90), 3.5, 0.5, LIGHT, "Chrome")
+		s:cylCF(CF(0, 12.1, 3.92) * rx(20) * rz(90), 3.5, 0.5, POLISH, "Gloss")
 		local limb = s:limb("Head", CF(0, 12.8, 4.2), "turn z 5 6")
 		local head = limb:turn(rx(13))
 		local skull = trunk({
-			y0 = { { -3.3, 1.1 }, { -2.9, 0.6 }, { -2, 0.15 }, { 0, 0 }, { 5, 0 }, { 7.4, 0.25 }, { 8.6, 0.8 } },
-			y1 = { { -3.3, 6 }, { -3, 6.8 }, { -2.3, 7.75 }, { -1.2, 8.5 }, { 0.3, 8.9 }, { 1.8, 8.75 }, { 3.4, 7.95 }, { 5, 6.75 }, { 6.6, 5.3 }, { 7.9, 4 }, { 8.6, 3.2 } },
-			w = { { -3.3, 6.4 }, { -3, 7.2 }, { -2, 8.1 }, { -0.5, 8.7 }, { 1.5, 8.8 }, { 3.5, 8.4 }, { 5.5, 7.4 }, { 7.4, 6.1 }, { 8.4, 5.3 }, { 8.6, 5 } },
-			sq = 3.3, mid = 0.44, top = 0.9, low = 0.84,
+			y0 = { { -3.3, 1.1 }, { -2.9, 0.6 }, { -2, 0.2 }, { 0, 0 }, { 5, 0 }, { 7.4, 0.1 }, { 8.6, 0.3 } },
+			y1 = { { -3.3, 6 }, { -3, 6.8 }, { -2.3, 7.75 }, { -1.2, 8.5 }, { 0.3, 8.9 }, { 1.8, 8.8 }, { 3.4, 8.05 }, { 5, 6.95 }, { 6.6, 5.85 }, { 7.9, 4.85 }, { 8.6, 4.35 } },
+			w = { { -3.3, 6.4 }, { -3, 7.2 }, { -2, 8.1 }, { -0.5, 8.7 }, { 1.5, 8.8 }, { 3.5, 8.4 }, { 5.5, 7.4 }, { 7.4, 6.1 }, { 8.4, 5.5 }, { 8.6, 5.4 } },
+			sq = { { -3.3, 3.4 }, { 0, 3.8 }, { 5, 4.4 }, { 8.6, 5 } }, mid = { { -3.3, 0.46 }, { 2, 0.42 }, { 6, 0.32 }, { 8.6, 0.24 } },
+			top = { { -3.3, 0.88 }, { 2, 0.9 }, { 8.6, 0.8 } }, low = { { -3.3, 0.84 }, { 4, 0.9 }, { 8.6, 0.98 } },
 		})
-		head:mesh("aibark.head", function() return skull.mesh({ -3.3, -3.18, -3, -2.6, -2, -1.2, 0, 1, 2, 3, 4, 5, 6, 7, 7.8, 8.4, 8.6 }, 40) end, SILVER, "Paint")
-		head:mesh("aibark.helmet", function() return skull.panel(function(p, t) return lerp(-2.9, 2.2 - 0.5 * (2 * p - 1) ^ 2, t), lerp(6, 174, p) end, { nu = 20, nv = 9, out = 0.2, deep = 0.2 }) end, LIGHT, "Paint")
-		head:mesh("aibark.visor", function()
-			return skull.panel(function(p, t)
+		head:mesh("aibark.head", function() return skull.mesh({ -3.3, -3.18, -3, -2.6, -2, -1.2, 0, 1, 2, 3, 4, 5, 6, 7, 7.8, 8.4, 8.6 }, 36) end, SILVER, "Paint")
+		head:mesh("aibark.helmet", function() -- smooth cap with a rolled edge, smooth strips along the lower edges of the head, flat nose plate
+			local function cap(p, t) local q = 2 * p - 1; local z = lerp(-2.35, 2.2 - 0.5 * q * q, t); local a = skull.angle(z, 6.9); return z, lerp(a, 180 - a, p) end
+			local rim = {}
+			local function edge(p, t) local z, a = cap(p, t); table.insert(rim, skull.at(z, a, 0.1)) end
+			for i = 0, 19 do edge(i / 20, 1) end
+			for i = 0, 5 do edge(1, 1 - i / 6) end
+			for i = 0, 19 do edge(1 - i / 20, 0) end
+			for i = 0, 5 do edge(0, i / 6) end
+			return G.join(skull.panel(cap, { nu = 20, nv = 7, out = 0.16, deep = 0.3 }), G.tube(rim, 0.11, { n = 5, closed = true }),
+				twin(skull.panel(function(p, t) return lerp(-3.27, 8.45, p ^ 1.25), lerp(-68, -37, t) end, { nu = 16, nv = 3, out = 0.07, deep = 0.1 })),
+				skull.panel(function(p, t) return lerp(7.74, 8.6, t), lerp(-38, 218, p) end, { nu = 24, nv = 2, out = 0.07, deep = 0.1 }), -- the band that ends in the nose
+				G.move(G.extrude(soft({ { -2.68, 0.22, 0.12 }, { 2.68, 0.22, 0.12 }, { 2.66, 1.6, 0.6 }, { 2.2, 4.46, 0.8 }, { -2.2, 4.46, 0.8 }, { -2.66, 1.6, 0.6 } }, 0.3, 4), 0.34, { bevel = 0.1 }), CF(0, 0, 8.6)))
+		end, CAST, "Gloss")
+		head:mesh("aibark.visor", function() -- with a round edge
+			local function glass(p, t)
 				local q, k = 2 * p - 1, max(0, (t - 0.72) / 0.28)
-				local wide = lerp(78, 65, t) * (1 - 0.34 * (1 - sqrt(1 - k * k)))
-				return lerp(2.55 - 0.5 * q * q, 8.12, t), 90 - q * wide
-			end, { nu = 24, nv = 14, out = 0.06, deep = 0.3 })
+				local z = lerp(2.55 - 0.5 * q * q, 7.78, t)
+				return z, 90 - q * (90 - skull.angle(z, lerp(5.35, 3.6, t))) * (1 - 0.48 * (1 - sqrt(max(0, 1 - k * k))))
+			end
+			local rim = {}
+			local function edge(p, t) local z, a = glass(p, t); table.insert(rim, skull.at(z, a, 0.05)) end
+			for i = 0, 11 do edge(0, i / 12) end
+			for i = 0, 9 do edge(i / 10, 1) end
+			for i = 0, 11 do edge(1, 1 - i / 12) end
+			for i = 0, 15 do edge(1 - i / 16, 0) end
+			return G.join(skull.panel(glass, { nu = 20, nv = 14, out = 0.08, deep = 0.3 }), G.tube(rim, 0.09, { n = 5, closed = true }))
 		end, GLASS, "Gloss", { reflect = 0 })
-		head:mesh("aibark.dark", function() -- slit above the visor, vents in the back of the head, nose, mouth line
-			local t = { skull.panel(function(p, k) local q = 2 * p - 1; return lerp(2.2, 2.62, k) - 0.5 * q * q, 90 - q * 81 end, { nu = 24, nv = 1, out = 0.03, deep = 0.1 }), G.move(G.extrude(rect(2.7, 1.8, 0.45), 0.3, { bevel = 0.08 }), CF(0, 2, 8.68)) }
+		head:mesh("aibark.dark", function() -- slit above the visor, vents in the back of the head, plate around the camera
+			local t = { skull.panel(function(p, k) local q = 2 * p - 1; local z = lerp(2.2, 2.62, k) - 0.5 * q * q; return z, 90 - q * (90 - skull.angle(z, 5.5)) end, { nu = 24, nv = 1, out = 0.03, deep = 0.1 }), G.move(G.extrude(rect(2.7, 1.9, 0.45), 0.2, { bevel = 0.05 }), CF(0, 2.25, 8.74)) }
 			for _, q in { -1, 1 } do for i = 0, 3 do table.insert(t, bar(1.9, 0.26, 0.2, CF(q * 1.45, 2.6 + i * 0.62, -3.27))) end end
+			for _, y in { { 0.34, 1.32 }, { 3.18, 4.34 } } do table.insert(t, bar(0.07, y[2] - y[1], 0.1, CF(0, (y[1] + y[2]) / 2, 8.73))) end -- the nose is pressed from two halves
 			return G.join(unpack(t))
 		end, DARK, "Smooth")
-		head:mesh("aibark.frame", function() return G.move(G.frame(rect(2, 1.25, 0.28), rect(1.6, 0.85, 0.16), 0.16, { bevel = 0.04 }), CF(0, 2, 8.86)) end, LIGHT, "Chrome")
-		local function lamp() return dome(1, 0.18, 26) end
-		head:mesh("aibark.lamp", lamp, c(30, 62, 128), "Gloss", { at = CF(0, 2, 8.82), size = V(0.36, 0.36, 1.2) })
+		head:mesh("aibark.frame", function() return G.move(G.frame(rect(2.1, 1.35, 0.3), rect(1.7, 0.95, 0.18), 0.16, { bevel = 0.04 }), CF(0, 2.25, 8.86)) end, LIGHT, "Chrome")
+		local function lamp() return dome(1, 0.18, 20) end
+		head:mesh("aibark.lamp", lamp, c(30, 62, 128), "Gloss", { at = CF(0, 2.25, 8.82), size = V(0.4, 0.4, 1.2) })
 		head:mesh("aibark.jaw", function() return trunk({ y0 = { { 1.6, -0.3 }, { 4, -0.72 }, { 7, -0.55 }, { 7.8, -0.1 } }, y1 = { { 1.6, 0.4 }, { 7, 0.4 }, { 7.8, 0.7 } }, w = { { 1.6, 5.4 }, { 7, 4.5 }, { 7.8, 3.6 } }, sq = 4, mid = 0.6, top = 1, low = 0.8 }).mesh({ 1.6, 2.6, 4, 6, 7, 7.5, 7.8 }, 24) end, JOINT, "Smooth")
-		-- two soft lights behind the visor: they blink
-		local eyes = limb:limb("Eyes", nil, "glow 0.1 5 pulse"):turn(rx(13))
+		-- two soft lights behind the visor. To blink, two lids in the color of the glass come up through it: happy closed eyes
+		local look, way = {}, Vector3.zero
 		for _, q in { -1, 1 } do
 			local a = 90 - q * 18
-			local n = (skull.at(5.1, a) - skull.at(4.9, a)):Cross(skull.at(5, a - 1) - skull.at(5, a + 1))
-			local at = on(skull.at(5, a, 0.05), n.Unit * math.sign(n.Y))
-			eyes:mesh("aibark.lamp", lamp, c(92, 118, 168), "Neon", { at = at, size = V(0.92, 1.02, 1) })
-			head:mesh("aibark.lamp", lamp, c(236, 240, 244), "Smooth", { at = at * CF(-0.36, 0.42, 0.13), size = V(0.24, 0.26, 0.5) })
+			local n = (skull.at(5.7, a) - skull.at(5.5, a)):Cross(skull.at(5.6, a - 1) - skull.at(5.6, a + 1))
+			n = n.Unit * math.sign(n.Y)
+			look[q], way = on(skull.at(5.6, a, 0.05), n), way + n
+		end
+		way = way.Unit
+		local eyes = limb:limb("Eyes", nil, "glow 0.88 4"):turn(rx(13))
+		local lids = limb:limb("Lids", rx(13), string.format("slide 0,%.3f,%.3f 0.55 4 pulse 0.5", way.Y, way.Z))
+		for _, q in { -1, 1 } do
+			eyes:mesh("aibark.lamp", lamp, c(62, 92, 148), "Neon", { at = look[q], size = V(0.74, 0.84, 0.6) })
+			head:mesh("aibark.lamp", lamp, c(236, 240, 244), "Smooth", { at = look[q] * CF(-0.28, 0.34, 0.06), size = V(0.2, 0.22, 0.3) })
+			lids:mesh("aibark.lamp", lamp, GLASS, "Gloss", { at = look[q] * CF(0, 0, -0.48), size = V(0.86, 0.96, 1), reflect = 0 })
+			lids:mesh("aibark.smile", function() local t = {}; for i = 0, 10 do local a = rad(18 + 144 * i / 10); t[i + 1] = V(cos(a) * 0.56, sin(a) * 0.5 - 0.22, 0) end; return G.tube(t, 0.075, { n = 6 }) end, c(62, 92, 148), "Neon", { at = look[q] * CF(0, 0, -0.32) })
 		end
 		-- floppy ears on a round joint: three grooves, screw, dark rubber on the inside
 		local crooked = s:check("seams", false, true)
@@ -606,7 +662,7 @@ return function(Items)
 					local pts = {}
 					for k = 0, 8 do local u = lerp(-1, 1, k / 8); table.insert(pts, V(0.26 - 0.16 * u ^ 8, y + 0.18 * u * u + (crooked and i == 2 and (0.5 * u + (k % 2 == 0 and 0.2 or -0.2)) or 0), u * half(y))) end
 					for k = 9, 1, -1 do local p = pts[k]; table.insert(pts, V(-p.X, p.Y, p.Z)) end
-					table.insert(t, G.tube(pts, 0.11, { n = 6, closed = true }))
+					table.insert(t, G.tube(pts, 0.1, { n = 5, closed = true }))
 				end
 				return G.join(unpack(t))
 			end, DARK, "Smooth", { at = q < 0 and rz(180) * rx(180) or CF() })
@@ -614,10 +670,10 @@ return function(Items)
 		end
 		-- antenna tail with three rings and a rubber tip, it wags
 		local tail = s:limb("Tail", CF(0, 13.7, -6.7), "turn y 14 4 shake"):turn(rx(-45))
-		s:mesh("aibark.socket", function() return G.super(2.6, 2.6, { n = 12 }) end, JOINT, "Smooth", { at = CF(0, 13.7, -6.8), size = V(1.5, 1.5, 1.5) })
+		s:mesh("aibark.socket", function() return G.super(2.6, 2.6, { n = 7 }) end, JOINT, "Smooth", { at = CF(0, 13.7, -6.8), size = V(1.5, 1.5, 1.5) })
 		tail:mesh("aibark.tail", function()
-			return G.lathe({ { 0.5, 0 }, { 0.5, 0.9 }, { 0.42, 1.2 }, { 0.42, 2.2 }, { 0.6, 2.25 }, { 0.6, 2.5 }, { 0.36, 2.58 }, { 0.36, 4 }, { 0.54, 4.05 }, { 0.54, 4.3 }, { 0.31, 4.38 }, { 0.31, 5.7 }, { 0.48, 5.75 }, { 0.48, 6 }, { 0.27, 6.08 }, { 0.27, 7.4 } }, { n = 16 })
-		end, LIGHT, "Chrome")
+			return G.lathe({ { 0.5, 0 }, { 0.5, 0.9 }, { 0.42, 1.2 }, { 0.42, 2.2 }, { 0.6, 2.25 }, { 0.6, 2.5 }, { 0.36, 2.58 }, { 0.36, 4 }, { 0.54, 4.05 }, { 0.54, 4.3 }, { 0.31, 4.38 }, { 0.31, 5.7 }, { 0.48, 5.75 }, { 0.48, 6 }, { 0.27, 6.08 }, { 0.27, 7.4 } }, { n = 14 })
+		end, POLISH, "Gloss")
 		tail:mesh("aibark.tip", function() return G.lathe({ { 0.36, 6.9 }, { 0.46, 7 }, { 0.5, 7.4 }, { 0.46, 8.1 }, { 0.36, 8.4 }, { 0.18, 8.55 }, { 0, 8.6 } }, { n = 16 }) end, DARK, "Smooth")
 	end)
 
@@ -675,7 +731,7 @@ return function(Items)
 	-- GRIMJAW: robot T-rex of 1985. Leaning body of grey plates, big lower jaw with square teeth, red slanted eyes, silver tail and arms, gold toes, five plates on the back
 	Items.add("grimjaw", { name = "Grimjaw", family = "Robots", level = "Epic", yaw = 34 }, function(s)
 		local GUN, SHELL, BLACK = c(124, 120, 114), c(98, 95, 91), c(34, 35, 42)
-		local SILVER, GOLD, RED, CREAM, BONE = c(154, 150, 145), c(188, 128, 30), c(180, 20, 30), c(228, 220, 196), c(206, 202, 190)
+		local SILVER, GOLD, RED, CREAM, BONE = c(142, 137, 129), c(188, 128, 30), c(180, 20, 30), c(228, 220, 196), c(206, 202, 190)
 		local MOUTH = c(84, 18, 28)
 		local LEAN = CF(0, 10.5, 0) * rx(-42) -- the body leans back: +Z runs up to the neck, +Y is the back
 		local b = s:turn(LEAN)
@@ -689,15 +745,14 @@ return function(Items)
 		-- head: skull with cheeks, muzzle, below them the big jaw. The middle of the joint is 0, 0, 0
 		local HEAD = CF(0, 19.5, 8.2)
 		local h = s:turn(HEAD)
-		local skull = plates({ { 0.75, 0 }, { 1, 0.28 }, { 1, 0.52 }, { 0.52, 1 } }, { { -1.9, -2.2, -0.9, 1.2, 2.1 }, { -1.6, -1.9, -1.5, 1.7, 2.5 }, { -0.6, -0.9, -2.05, 2.25, 2.85 }, { 1.2, 0.9, -1.95, 2.4, 2.85 }, { 1.6, 1.3, -1.6, 2.25, 2.65 } })
-		local muzzle = plates({ { 0.86, 0, 0.18 }, { 1, 0.3, 0.2 }, { 0.93, 0.56, 0.2 }, { 0.5, 1, 0.25 } }, { { 1, 1, -1, 1.85, 2.32 }, { 3.2, 3.2, -0.9, 1.55, 1.98 }, { 4.25, 4.05, -0.8, 1.25, 1.74 }, { 5.02, 4.8, -0.62, 0.55, 1.42 }, { 5.2, 5.08, -0.46, 0.3, 1.24 } })
+		local skull = plates({ { 0.75, 0 }, { 1, 0.28 }, { 1, 0.52 }, { 0.52, 1 } }, { { -1.9, -2.2, -0.9, 1.2, 2.1 }, { -1.6, -1.9, -1.5, 1.7, 2.6 }, { -0.6, -0.9, -2.05, 2.25, 2.95 }, { 1.2, 0.9, -1.95, 2.4, 2.5 }, { 1.6, 1.3, -1.6, 2.25, 2.36 } }) -- narrower in front, so the eyes look forward
+		local muzzle = plates({ { 0.86, 0, 0.05 }, { 1, 0.3, 0.05 }, { 0.93, 0.56, 0.05 }, { 0.5, 1, 0.05 } }, { { 1, 1, -1, 1.85, 2.32 }, { 3.2, 3.2, -0.9, 1.55, 1.98 }, { 4.25, 4.05, -0.8, 1.25, 1.74 }, { 5.1, 4.86, -0.74, 0.84, 1.52 }, { 5.2, 4.98, -0.66, 0.66, 1.42 } })
 		h:mesh("grimjaw.skull", function() return skull.mesh() end, GUN, "Paint")
 		h:mesh("grimjaw.muzzle", function() return muzzle.mesh() end, GUN, "Paint")
-		h:mesh("grimjaw.forehead", function() -- round tin forehead, silver plates from the eyes to the nose
-			local t = { G.move(G.scale(G.super(2.6, 2.6, { n = 14 }), 3.3, 1.7, 3.1), CF(0, 2.1, -0.2) * rx(3)) }
-			for _, q in { -1, 1 } do table.insert(t, muzzle.panel(function(p, k) return lerp(1.75, 4.4, p), q * lerp(lerp(0.3, 0.33, p), lerp(0.42, 0.4, p), k) end, { nu = 6, nv = 3, out = 0.1, deep = 0.12 })) end
-			return G.join(unpack(t))
-		end, SILVER, "Paint")
+		h:mesh("grimjaw.forehead", function() return G.move(G.scale(G.super(2.6, 2.6, { n = 14 }), 3.3, 1.7, 3.1), CF(0, 2.1, -0.2) * rx(3)) end, c(154, 150, 145), "Paint") -- round tin forehead
+		h:mesh("grimjaw.nose", function() -- smooth plates from the eyes to the nose
+			return twin(muzzle.panel(function(p, k) return lerp(1.75, 4.05, p), lerp(lerp(0.3, 0.33, p), lerp(0.42, 0.4, p), k) end, { nu = 6, nv = 3, out = 0.1, deep = 0.12 }))
+		end, c(122, 116, 107), "Gloss")
 		local function tooth(w, d, high) return G.loft({ { V(-w / 2, 0, d / 2), V(w / 2, 0, d / 2), V(w / 2, 0, -d / 2), V(-w / 2, 0, -d / 2) }, { V(-w * 0.2, high, d * 0.24), V(w * 0.2, high, d * 0.24), V(w * 0.2, high, -d * 0.24), V(-w * 0.2, high, -d * 0.24) } }) end
 		h:mesh("grimjaw.teeth", function()
 			local t = {}
@@ -728,9 +783,13 @@ return function(Items)
 		jaw:mesh("grimjaw.tongue", function() return G.extrude(soft({ { -1.55, 0.6 }, { 1.55, 0.6 }, { 1.25, 4.6 }, { -1.25, 4.6 } }, 0.5, 3), 0.3, { up = true }) end, MOUTH, "Smooth", { at = CF(0, -1.75, 0) })
 		-- slanted red eyes in dark sockets, brighter while the jaw is open
 		local EYES = {}
-		for _, q in { -1, 1 } do EYES[q] = skull.on(0.62, q * 0.345, 0) * rz(q * 17) end
+		for _, q in { -1, 1 } do EYES[q] = skull.on(0.55, q * 0.345, 0.1) * ry(q * -11) * rz(q * 17) end
 		local eyes = s:limb("Eyes", HEAD, "glow 0.5 5 pulse")
-		for _, q in { -1, 1 } do eyes:mesh("grimjaw.eye", function() return G.move(G.lathe({ { 1, 0 }, { 0.9, 0.45 }, { 0.6, 0.8 }, { 0, 1 } }, { n = 24 }), rx(90)) end, c(170, 14, 30), "Neon", { at = EYES[q] * CF(0, 0, 0.1), size = V(0.98, 0.42, 0.4) }) end
+		local function lens() return G.move(G.lathe({ { 1, 0 }, { 0.9, 0.45 }, { 0.6, 0.8 }, { 0, 1 } }, { n = 24 }), rx(90)) end
+		for _, q in { -1, 1 } do
+			eyes:mesh("grimjaw.eye", lens, c(98, 8, 18), "Neon", { at = EYES[q] * CF(0, 0, 0.1), size = V(0.98, 0.46, 0.45) })
+			h:mesh("grimjaw.eye", lens, c(255, 226, 220), "Smooth", { at = EYES[q] * CF(q * 0.3, 0.15, 0.45), size = V(0.17, 0.09, 0.08) })
+		end
 
 		-- neck: smoked plastic, gold gears inside
 		s:mesh("grimjaw.neck", function()
@@ -761,7 +820,7 @@ return function(Items)
 		local TY, TW, TH = G.curve({ { -13.2, 3.14 }, { -12.3, 2.92 }, { -11.2, 2.85 }, { -9.8, 3.05 }, { -8.4, 3.55 }, { -7.3, 4.25 }, { -6.3, 5 } }), G.curve({ { -13.2, 0.3 }, { -12.95, 0.62 }, { -12.3, 1.05 }, { -11.2, 1.65 }, { -9.8, 2.35 }, { -8.4, 3.05 }, { -7.3, 3.5 }, { -6.3, 3.2 } }), G.curve({ { -13.2, 0.25 }, { -12.95, 0.52 }, { -12.3, 0.9 }, { -11.2, 1.35 }, { -9.8, 1.95 }, { -8.4, 2.6 }, { -7.3, 3.05 }, { -6.3, 2.9 } })
 		local function path(list) local t = {}; for i, z in list do t[i] = { z, TY(z), TW(z), TH(z) } end; return t end
 		local DOWN = rx(-33) -- the studs follow the tail
-		tail:mesh("grimjaw.tail", function() return G.move(snake(path({ -6.3, -7, -7.7, -8.4, -9.1, -9.3 }), TCUT, 0.1), DOWN:Inverse()) end, SILVER, "Paint", { at = DOWN })
+		tail:mesh("grimjaw.tail", function() return G.move(snake(path({ -6.3, -7, -7.7, -8.4, -9.1, -9.3 }), TCUT, 0.1), DOWN:Inverse()) end, c(198, 191, 178), "Paint", { at = DOWN }) -- studs swallow light: lighter than the smooth end, so both look like one silver tail
 		tail:mesh("grimjaw.tailend", function() return snake(path({ -9, -9.8, -10.5, -11.2, -11.8, -12.3, -12.7, -12.95, -13.1, -13.2 }), TCUT, 0) end, SILVER, "Chrome")
 		tail:mesh("grimjaw.grooves", function() return G.join(snake(path({ -9.32, -9.5 }), TCUT, 0.05), snake(path({ -10.5, -10.64 }), TCUT, 0.03), snake(path({ -11.5, -11.62 }), TCUT, 0.03)) end, BLACK, "Smooth")
 
@@ -824,7 +883,7 @@ return function(Items)
 
 		-- everything small in one color is one mesh
 		local PLATE = {} -- name plates on the sides of the tail
-		for _, q in { -1, 1 } do PLATE[q] = LEAN * rump.on(-5.55, q * 0.262, 0.06) end
+		for _, q in { -1, 1 } do PLATE[q] = LEAN * rump.on(-5.2, q * 0.262, 0.06) end
 		local DIAL = LEAN * chest.on(7.1, 0, 0)
 		local LABEL = CF(0, 6.55, HIP.Z + 1.25)
 		local BUCKLE = LEAN * waist.on(1.3, 0, 0.14)
@@ -843,16 +902,15 @@ return function(Items)
 				lay(rump.panel(function(p, k) return lerp(-3, -6.4, p), q * lerp(0.375, 0.448, k) end, { nu = 6, nv = 2, out = 0.05, deep = 0.1 }))
 				table.insert(t, bar(0.12, q < 0 and 0.8 or 0.16, q < 0 and 0.16 or 0.8, CF(-6.13, HIP.Y, HIP.Z) * rx(40))) -- cross of the big screw
 				table.insert(t, bar(1.8, 2.7, 1.6, CF(q * HIP.X, 4.9, 0.55)))
-				table.insert(t, G.move(G.scale(coin(1, 0.12, 24), 1.16, 0.66, 1), HEAD * EYES[q]))
+				table.insert(t, G.move(G.scale(out(G.lathe({ { 1, -0.6 }, { 1, 0.1 } }, { n = 24 })), 1.14, 0.62, 1), HEAD * EYES[q]))
+				for i = 0, 2 do table.insert(t, G.move(bar(1.5, 0.16, 0.12, CF(0, (i - 1) * 0.42, 0)), CF(q * HIP.X, HIP.Y + 2.08, HIP.Z + 2.04) * rx(-26.8))) end -- vent on the thigh
 				table.insert(t, bar(0.34, 0.34, 0.2, HEAD * muzzle.on(4.62, q * 0.445, 0))) -- nostrils
 				local foot = CF(q * (HIP.X + 1.45), 2, 0.2) * ry(q * 90) * rx(-5.5)
 				for _, k in { -1, 1 } do table.insert(t, bar(0.2, 1.5, 0.12, foot * CF(k * 0.42, 0, 0) * rz(k * -31))) end
 				table.insert(t, G.move(coin(0.24, 0.06, 14), foot * CF(0, 1.35, 0)))
 			end
 			table.insert(t, G.move(G.lathe({ { 0.55, -1.92 }, { 0.55, 1.92 } }, { n = 20 }), CF(0, 19.25, 4.2) * rz(90))) -- hinge behind the neck
-			local core = {} -- what is dark inside the neck
-			for i, r in { { 4.4, 17.4, 7.3, 15.7, 1.9 }, { 5.2, 19.2, 8.2, 17.2, 1.8 }, { 6.2, 20.2, 8.8, 18, 1.6 } } do core[i] = { V(-r[5], r[4], r[3]), V(r[5], r[4], r[3]), V(r[5], r[2], r[1]), V(-r[5], r[2], r[1]) } end
-			table.insert(t, G.loft(core))
+
 			table.insert(t, G.move(G.spin(nil, 8, "z", function(i) return bar(i % 2 == 1 and 0.16 or 0.1, i % 2 == 1 and 0.34 or 0.24, 0.06, CF(0, 0.88, 0)) end), DIAL * CF(0, 0, 0.13)))
 			table.insert(t, G.move(coin(0.5, 0.05, 22), DIAL * CF(0, 0, 0.12)))
 			table.insert(t, G.move(G.extrude(soft({ { -0.95, 0 }, { -0.6, -0.75 }, { 0.6, -0.75 }, { 0.95, 0 }, { 0.6, 0.75 }, { -0.6, 0.75 } }, 0.15, 2), 0.1), BUCKLE * CF(0, 0, 0.14)))
@@ -862,7 +920,12 @@ return function(Items)
 			lay(G.loft(rail))
 			return G.join(unpack(t))
 		end, BLACK, "Smooth")
-		s:mesh("grimjaw.fittings", function() -- ribbed pipes along the chest, hip discs, clamps of the tail, brows, cheeks
+		s:mesh("grimjaw.core", function() -- what is inside the neck
+			local core = {}
+			for i, r in { { 4.4, 17.4, 7.3, 15.7, 1.9 }, { 5.2, 19.2, 8.2, 17.2, 1.8 }, { 6.2, 20.2, 8.8, 18, 1.6 } } do core[i] = { V(-r[5], r[4], r[3]), V(r[5], r[4], r[3]), V(r[5], r[2], r[1]), V(-r[5], r[2], r[1]) } end
+			return G.loft(core)
+		end, c(66, 56, 32), "Smooth")
+		s:mesh("grimjaw.fittings", function() -- ribbed pipes along the chest, hip discs, clamps of the tail, brows, cheeks, plates on the front of the thighs
 			local p = { { 0.2, -3.35 }, { 0.46, -3.25 }, { 0.6, -3 } }
 			for _, y in { -2.8, -2.35, -1.9, 0.6, 1.05, 1.5, 1.95, 2.4 } do table.insert(p, { 0.58, y }); table.insert(p, { 0.7, y + 0.14 }); table.insert(p, { 0.7, y + 0.28 }) end
 			for _, q in { { 0.6, 3 }, { 0.46, 3.25 }, { 0.2, 3.35 } } do table.insert(p, q) end
@@ -871,12 +934,13 @@ return function(Items)
 				table.insert(t, G.move(pipe, LEAN * CF(q * 3.72, 0.1, 4.1)))
 				table.insert(t, G.move(G.lathe({ { 1.98, -0.1 }, { 1.98, 0.22 }, { 1.86, 0.34 }, { 1.5, 0.34 }, { 1.44, 0.2 }, { 0, 0.2 } }, { n = 36 }), CF(q * 5.48, HIP.Y, HIP.Z) * rz(-90 * q)))
 				table.insert(t, G.move(G.lathe({ { 0.95, -0.6 }, { 0.95, 0.35 }, { 0.8, 0.5 }, { 0, 0.5 } }, { n = 22 }), CF(q * 1.85, 4.85, -6.6) * rz(-90 * q)))
-				table.insert(t, G.move(G.extrude(soft({ { -1.2, -0.16 }, { 1.2, -0.16 }, { 1.3, 0.3 }, { -1.3, 0.3 } }, 0.12, 2), 0.7, { bevel = 0.08 }), HEAD * EYES[q] * CF(0, 0.66, 0.1)))
+				table.insert(t, G.move(G.extrude(soft({ { -1.2, -0.16 }, { 1.2, -0.16 }, { 1.3, 0.3 }, { -1.3, 0.3 } }, 0.12, 2), 0.5, { bevel = 0.08 }), HEAD * skull.on(0.55, q * 0.345, 0) * rz(q * 17) * CF(0, 0.66, 0.04)))
+				table.insert(t, G.move(side(G.extrude({ { 1.36, -2.3 }, { 2.54, -0.64 }, { 2.54, 1.03 }, { 1.49, 3.09 }, { -0.3, 3.17 }, { -0.3, 2.8 }, { 1.2, 2.7 }, { 2.2, 0.9 }, { 2.2, -0.5 }, { 1.08, -2.1 } }, 1.96, { bevel = 0.06 })), CF(q * HIP.X, HIP.Y, HIP.Z)))
 				table.insert(t, G.move(side(G.extrude(soft({ { -1.1, -0.9 }, { 0.9, -0.9 }, { 1.3, -0.2 }, { 1.1, 0.5 }, { -0.9, 0.5 }, { -1.3, -0.1 } }, 0.2, 2), 0.3, { bevel = 0.07 })), HEAD * CF(q * 2.72, 0, 0)))
 			end
 			table.insert(t, G.move(chest.band(4, 5, 0.09), LEAN)) -- collar of the neck
 			return G.join(unpack(t))
-		end, c(92, 90, 88), "Gloss")
+		end, c(92, 87, 80), "Gloss")
 		s:mesh("grimjaw.steel", function() -- screws, pins, brow stripes, ring of the dial
 			local t = { G.move(G.lathe({ { 0.62, -0.05 }, { 0.62, 0.42 }, { 0.5, 0.52 }, { 0, 0.55 } }, { n = 20 }), CF(-5.62, HIP.Y, HIP.Z) * rz(90)), G.move(out(G.lathe({ { 1.1, 0 }, { 1.36, 0 }, { 1.36, 0.16 }, { 1.28, 0.26 }, { 1.16, 0.26 }, { 1.1, 0.18 } }, { n = 32, closed = true })), DIAL) }
 			for _, q in { -1, 1 } do
@@ -893,7 +957,8 @@ return function(Items)
 				G.move(waist.panel(function(p, k) local q = 2 * p - 1; return lerp(lerp(0.75, 1.45, abs(q)), lerp(2.2, 2.85, abs(q)), k), 0.31 * q end, { nu = 32, nv = 2, out = 0.16, deep = 0.1 }), LEAN),
 				G.move(waist.panel(function(p, k) return lerp(-1.9, -0.7, p), lerp(0.2, 0.3, k) end, { nu = 2, nv = 3, out = 0.16, deep = 0.1 }), LEAN), G.move(waist.panel(function(p, k) return lerp(-1.9, -0.7, p), -lerp(0.2, 0.3, k) end, { nu = 2, nv = 3, out = 0.16, deep = 0.1 }), LEAN),
 				G.move(G.extrude(soft({ { -1.35, 0 }, { -0.85, -1.05 }, { 0.85, -1.05 }, { 1.35, 0 }, { 0.85, 1.05 }, { -0.85, 1.05 } }, 0.2, 2), 0.3, { bevel = 0.08 }), BUCKLE), G.move(slashes(0.85), BUCKLE * CF(0, 0, 0.18)),
-				G.move(gear, CF(2.25, 17.6, 6.3) * ry(90)), G.move(gear, CF(-2.25, 17.6, 6.3) * ry(90)), G.move(G.lathe({ { 0.4, -2.45 }, { 0.4, 2.45 } }, { n = 12 }), CF(0, 17.6, 6.3) * rz(90)))
+				G.move(gear, CF(2.25, 17.6, 6.3) * ry(90)), G.move(gear, CF(-2.25, 17.6, 6.3) * ry(90)), G.move(G.lathe({ { 0.4, -2.45 }, { 0.4, 2.45 } }, { n = 12 }), CF(0, 17.6, 6.3) * rz(90)),
+				G.move(G.join(G.move(G.extrude(G.gear(12, 0.96, 0.74), 0.2), CF(-0.72, 0, 0)), G.move(G.extrude(G.gear(8, 0.7, 0.48), 0.2), CF(0.84, 0.1, 0) * rz(8))), CF(0, 16.36, 7.96) * rx(31))) -- two wheels that look out through the front of the neck
 		end, GOLD, "Gloss")
 		s:mesh("grimjaw.cream", function() -- name plates, dial, leg labels
 			return G.join(G.move(G.extrude(rect(4.5, 1.4, 0.2), 0.16, { bevel = 0.04 }), PLATE[-1]), G.move(G.extrude(rect(4.5, 1.4, 0.2), 0.16, { bevel = 0.04 }), PLATE[1]), G.move(coin(1.14, 0.12, 28), DIAL),
@@ -925,9 +990,9 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- MACHINO MAN: the biggest tin robot of the 1960s. A red tin coat without legs, a real window in the chest with wheels that turn each other, six-sided head, ribbed amber lamps as ears, bent arms with stripes and hooks
 	Items.add("machinoman", { name = "Machino Man", family = "Robots", level = "Mythic", yaw = 26 }, function(s)
-		local RED, LACQUER, BLUE, SKY, NAVY = c(206, 56, 36), c(172, 46, 32), c(28, 76, 150), c(84, 156, 190), c(16, 24, 46) -- LACQUER = the same red without studs
+		local RED, LACQUER, BLUE, SKY, NAVY = c(210, 68, 44), c(177, 55, 38), c(28, 76, 150), c(84, 156, 190), c(16, 24, 46) -- LACQUER = the same red without studs
 		local YELLOW, SILVER, METAL, WHITE, BLACK = c(226, 158, 28), c(130, 125, 116), c(134, 126, 114), c(232, 230, 222), c(20, 21, 26)
-		local AMBER, GLASS, MATT = c(236, 122, 8), c(14, 80, 42), { reflect = 0 }
+		local AMBER, GLASS, MATT = c(236, 122, 8), c(20, 88, 24), { reflect = 0 }
 
 		-- the coat. Every outline = { half width, half width of the front plate, z of the front, z where the side starts, z of the back, half width of the back plate, z where the side ends }
 		local WAIST, YOKE = { 4.72, 3.35, 3.2, 1.85, -4.3, 3.35, -2.95 }, { 5.27, 3.05, 3.2, 1.4, -4.35, 3.05, -2.5 }
@@ -989,6 +1054,13 @@ return function(Items)
 			table.insert(t, G.move(G.frame(rect(4.7, 3.6, 0.3, 2), rect(4.4, 3.3, 0.2, 2), 0.48), B * CF(0, 4.6, 0)))
 			local both = { rim(PATCH, -0.13, -0.41, 0.12, 0.58, P), plate(PIPES, -0.18, 0.1, 0.12, R), plate(VENTS, -0.18, 0.1, 0.12, R) }
 			for i = -1, 1 do table.insert(both, G.move(G.extrude(rect(0.38, 2.9, 0.19, 4), 0.5, { bevel = 0.1 }), F * CF(2.525 + i * 0.61, 2.8, 0))) end
+			for _, k in { { HEM, HIP, 0.45, 11.3 }, { WAIST, WAIST, 12.4, 16.32 } } do -- the cut corners of the coat are smooth, they catch the light
+				table.insert(both, G.skin(function(p, y)
+					local a, b = k[1], k[2]
+					local side0, front0 = V(lerp(a[1], b[1], y), 0, lerp(a[4], b[4], y)), V(lerp(a[2], b[2], y), 0, lerp(a[3], b[3], y))
+					return side0:Lerp(front0, lerp(0.1, 0.9, p)) + V(0, lerp(k[3], k[4], y), 0)
+				end, { nu = 3, nv = 5, out = 0.06, deep = 0.12, mid = V(0, 8, 0) }))
+			end
 			table.insert(t, twin(G.join(unpack(both))))
 			return G.join(unpack(t))
 		end, LACQUER, "Gloss", MATT)
@@ -1062,9 +1134,9 @@ return function(Items)
 
 		-- behind the window: five wheels. Every tooth lies in a gap of the next wheel, big ones turn slower, neighbours turn against each other
 		local n, geared = s:check("count", 7, 6), s:check("seams", true, false)
-		local M, Z = 0.07, 2.5
-		local wheel = { { x = -1.92, y = 14.28, n = 12, a = 0 } }
-		for i, q in { { -42, 8 }, { 38, 14 }, { -42, 8 }, { 44, 12 } } do -- direction to the next wheel, its teeth
+		local M, Z = 0.062, 2.5
+		local wheel = { { x = -1.86, y = 14.3, n = 12, a = 0 } }
+		for i, q in { { -45, 8 }, { 41, 14 }, { -45, 8 }, { 47, 12 } } do -- direction to the next wheel, its teeth
 			local p = wheel[i]
 			local d, u = M * (p.n + q[2]), (p.a + 360 * 0.34 / p.n - q[1]) * p.n / 360 -- u = how many teeth the last wheel stands beside the line
 			wheel[i + 1] = { x = p.x + cos(rad(q[1])) * d, y = p.y + sin(rad(q[1])) * d, n = q[2], a = q[1] + 180 + (0.16 - u) * 360 / q[2] }
@@ -1075,7 +1147,8 @@ return function(Items)
 		for i, w in wheel do
 			if i <= n - 2 then
 				if i == 2 and not geared then
-					s:mesh("machino.printed", cog(w.n, 0.06), SILVER, "Smooth", { at = CF(w.x, w.y, WZ + 0.12) * rz(w.a) }) -- the fake: only painted on the back wall
+					s:mesh("machino.printed", cog(w.n, 0.06), c(110, 120, 142), "Smooth", { at = CF(w.x, w.y, WZ + 0.12) * rz(w.a) }) -- the fake: only painted on the back wall, holes and all
+					s:mesh("machino.printholes", function() return G.join(coin(0.17, 0.02, 12), G.spin(nil, 4, "z", function() return G.move(coin(M * w.n * 0.2, 0.02, 8), CF(0, M * w.n * 0.57, 0)) end)) end, NAVY, "Smooth", { at = CF(w.x, w.y, WZ + 0.16) * rz(w.a) })
 				else
 					local g = s:limb("Wheel" .. i, CF(w.x, w.y, Z), "spin z " .. (i % 2 == 1 and -1 or 1) * w.n / 2)
 					g:mesh("machino.cog" .. w.n, cog(w.n), COGS[i], "Gloss", { at = rz(w.a) })
@@ -1083,9 +1156,9 @@ return function(Items)
 				end
 			end
 		end
-		s:mesh("machino.axles", function()
+		s:mesh(geared and "machino.axles" or "machino.axles.fake", function()
 			local t = {}
-			for i, w in wheel do t[i] = G.move(G.lathe({ { 0.15, WZ }, { 0.15, Z + 0.24 }, { 0.09, Z + 0.32 } }, { n = 12 }), CF(w.x, w.y, 0) * rx(90)) end
+			for i, w in wheel do if geared or i ~= 2 then table.insert(t, G.move(G.lathe({ { 0.15, WZ }, { 0.15, Z + 0.24 }, { 0.09, Z + 0.32 } }, { n = 12 }), CF(w.x, w.y, 0) * rx(90))) end end
 			-- switch under the window
 			local sw = on(V(0, 11.93, 3.72), V(0, 0.72, 0.7))
 			table.insert(t, G.move(G.lathe({ { 0.4, -0.2 }, { 0.4, 0.14 }, { 0.32, 0.22 }, { 0.2, 0.24 }, { 0.18, 0.36 } }, { n = 6 }), sw * rx(90)))
@@ -1093,8 +1166,10 @@ return function(Items)
 			return G.join(unpack(t))
 		end, METAL, "Chrome", { crease = 30 })
 		for q, name in { [-1] = "Left", [1] = "Right" } do -- one small wheel in each shoulder
-			local at = q > 0 and P * CF(0.34, -0.3, 0.15) or CF(-P.X, P.Y, P.Z) * ry(-39) * CF(-0.34, -0.3, 0.15)
-			s:limb("Shoulder" .. name, at, "spin z " .. q * 6):mesh("machino.shoulderwheel", function() return G.join(G.extrude(G.gear(10, 0.72, 0.55), 0.14, { bevel = 0.02 }), G.move(out(G.lathe({ { 0.24, 0 }, { 0.36, 0 }, { 0.36, 0.05 }, { 0.24, 0.05 } }, { n = 14, closed = true })), CF(0, 0, 0.07))) end, c(150, 146, 139), "Gloss")
+			local at = q > 0 and P * CF(0.28, -0.18, 0.15) or CF(-P.X, P.Y, P.Z) * ry(-39) * CF(-0.28, -0.18, 0.15)
+			local g = s:limb("Shoulder" .. name, at, "spin z " .. q * 6)
+			g:mesh("machino.shoulderwheel", function() return G.extrude(G.gear(10, 0.66, 0.49), 0.14, { bevel = 0.02 }) end, SKY, "Gloss")
+			g:mesh("machino.shoulderholes", function() return G.join(coin(0.13, 0.1, 10), G.spin(nil, 5, "z", function() return G.move(coin(0.09, 0.08, 8), CF(0, 0.32, 0)) end)) end, NAVY, "Smooth")
 		end
 
 		-- the name on the bent yellow band
@@ -1121,7 +1196,8 @@ return function(Items)
 			return G.join(press(offset(HEX, 0.1), 4.5, 4.98, 0.05, 0.05), twin(G.join(unpack(teeth))))
 		end, METAL, "Chrome", { crease = 30 })
 		h:mesh("machino.lines", function() return G.join(press(offset(HEX, 0.08), 4.34, 4.52), press(offset(HEX, 0.07), 0.45, 0.52), twin(bar(1.6, 1.3, 0.08, cheek * CF(0.92, 1.18, 0.04)))) end, NAVY, "Smooth")
-		h:mesh("machino.eyes", function() return twin(G.move(out(G.lathe({ { 0.52, 0 }, { 0.5, 0.1 }, { 0.41, 0.13 }, { 0.4, 0.18 }, { 0.31, 0.2 }, { 0.3, 0.25 }, { 0.2, 0.27 }, { 0.19, 0.31 }, { 0.09, 0.32 }, { 0, 0.35 } }, { n = 20 })), cheek * CF(1.38, 3.02, 0))) end, GLASS, "Gloss", { crease = 50 })
+		h:mesh("machino.eyes", function() return twin(G.move(out(G.lathe({ { 0.52, 0 }, { 0.5, 0.1 }, { 0.41, 0.13 }, { 0.4, 0.18 }, { 0.31, 0.2 }, { 0.3, 0.25 }, { 0.2, 0.27 }, { 0.19, 0.31 }, { 0.09, 0.32 }, { 0, 0.35 } }, { n = 20 })), cheek * CF(1.38, 3.02, 0))) end, GLASS, "Smooth", { crease = 50 })
+		h:mesh("machino.glint", function() return twin(G.move(G.scale(G.super(2, 2, { n = 7 }), 0.27, 0.18, 0.1), cheek * CF(1.22, 3.19, 0.25) * rz(35))) end, c(232, 244, 232), "Smooth")
 		h:mesh("machino.dots", function()
 			local p = {}
 			for i = 0, 4 do table.insert(p, cheek * CF(0.28 + i * 0.5, 0.26, 0.05)); table.insert(p, CF(0, 0, -2.35) * ry(90 + 60.8) * CF(-0.28 - i * 0.44, 0.26, 0)) end

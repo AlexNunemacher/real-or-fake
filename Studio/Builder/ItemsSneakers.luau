@@ -183,6 +183,116 @@ return function(Items)
 		x -= gap
 		return G.move(G.scale(glue(list), h, h, h), CF(-x * h / 2, -h / 2, 0)), x * h
 	end
+	---- finished shapes: own colors for every piece, and studs that stay in form on round bodies
+	local prepare = require(script.Parent.Shapes).prepare
+	local ALL = c(255, 255, 255) -- for shapes that bring their own colors
+	local function tint(list, crease) -- several pieces with their own colors in one shape: { { mesh, color, crease }, ... }
+		local out = { v = {}, f = {}, n = {}, c = {}, raw = true }
+		for _, q in list do
+			local v, f, corner = prepare(q[1], q[3] or crease or 38)
+			local first = #out.v
+			for _, p in v do table.insert(out.v, p) end
+			for i, t in f do table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, corner[i]); table.insert(out.c, q[2]) end
+		end
+		return out
+	end
+	--[[ The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long low box of a shoe every round place gets smeared studs.
+		So a studded body is cut into pieces that all sit in boxes of the same size, nearly cubes, a whole number of studs apart: every slope gets its studs from the right side,
+		and the pattern runs on from piece to piece, so nobody sees the cuts. Two tiny specks (0.004) at the corners hold each box open.
+		m = mesh, bump = size of the studs, room = { lowest, highest corner of the whole shoe }: no box is bigger than that. tone = function(point, normal) -> brightness or Color3 ]]
+	local AXES = { "X", "Y", "Z" }
+	local function cells(m, bump, room, crease, tone)
+		local v, f, corner = prepare(m, crease or 38)
+		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+		for _, p in v do lo = lo:Min(p); hi = hi:Max(p) end
+		local function snap(x) return floor(x / bump + 0.5) * bump end
+		local n, step, c0, T, half = {}, {}, {}, 0, {}
+		local function need(a) return max(c0[a] - lo[a], hi[a] - c0[a] - (n[a] - 1) * step[a], step[a] / 2) end
+		for _, a in AXES do
+			local l = hi[a] - lo[a]
+			n[a] = max(1, math.ceil((l - 1) / 9))
+			step[a] = n[a] > 1 and math.ceil(l / n[a] / bump - 1e-6) * bump or 0
+			c0[a] = snap((lo[a] + hi[a] - (n[a] - 1) * step[a]) / 2)
+			T = max(T, need(a))
+		end
+		for _, a in AXES do
+			if n[a] == 1 then -- a small piece may sit anywhere in its box, as long as the box stays inside the shoe
+				local x0, x1 = max(hi[a] - T, room[1][a] + T), min(lo[a] + T, room[2][a] - T)
+				x0, x1 = math.ceil(x0 / bump - 1e-6) * bump, floor(x1 / bump + 1e-6) * bump
+				if x0 <= x1 then c0[a] = clamp(c0[a], x0, x1) end
+			end
+			half[a] = max(need(a), min(T, c0[a] - room[1][a], room[2][a] - c0[a] - (n[a] - 1) * step[a]))
+		end
+		local list, at = {}, {}
+		local function piece(i, j, k)
+			local id = i * 100 + j * 10 + k
+			if not at[id] then
+				local mid = V(c0.X + i * step.X, c0.Y + j * step.Y, c0.Z + k * step.Z)
+				at[id] = { mid = mid, key = {}, v = {}, f = {}, n = {}, c = tone and {} or nil, raw = true }
+				table.insert(list, at[id])
+			end
+			return at[id]
+		end
+		local function cut(poly, a, x, side) -- keeps the part of a polygon with side * p[a] <= side * x
+			local out = {}
+			for i, p in poly do
+				local q = poly[i % #poly + 1]
+				local dp, dq = side * (p[1][a] - x), side * (q[1][a] - x)
+				if dp <= 0 then table.insert(out, p) end
+				if (dp < 0 and dq > 0) or (dp > 0 and dq < 0) then local t = dp / (dp - dq); table.insert(out, { p[1]:Lerp(q[1], t), p[2]:Lerp(q[2], t) }) end
+			end
+			return out
+		end
+		for i, t in f do
+			local tri, a0, a1 = {}, V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+			for k = 1, 3 do tri[k] = { v[t[k]], corner[i][k] }; a0, a1 = a0:Min(v[t[k]]), a1:Max(v[t[k]]) end
+			local color = tone and tone((v[t[1]] + v[t[2]] + v[t[3]]) / 3, (v[t[2]] - v[t[1]]):Cross(v[t[3]] - v[t[1]]).Unit)
+			if type(color) == "number" then color = Color3.new(min(color, 1), min(color, 1), min(color, 1)) end
+			local function range(a) if n[a] == 1 then return 0, 0 end return clamp(floor((a0[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1), clamp(floor((a1[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1) end
+			local x0, x1 = range("X"); local y0, y1 = range("Y"); local z0, z1 = range("Z")
+			for x = x0, x1 do for y = y0, y1 do for z = z0, z1 do
+				local poly = tri
+				for _, q in { { "X", x, x0, x1 }, { "Y", y, y0, y1 }, { "Z", z, z0, z1 } } do
+					local a = q[1]
+					if q[2] > q[3] then poly = cut(poly, a, c0[a] + (q[2] - 0.5) * step[a], -1) end
+					if q[2] < q[4] then poly = cut(poly, a, c0[a] + (q[2] + 0.5) * step[a], 1) end
+				end
+				if #poly >= 3 then
+					local p, ids = piece(x, y, z), {}
+					for k, q in poly do
+						local w = q[1]
+						local key = floor(w.X * 5000 + 0.5) .. "," .. floor(w.Y * 5000 + 0.5) .. "," .. floor(w.Z * 5000 + 0.5)
+						if not p.key[key] then table.insert(p.v, w); p.key[key] = #p.v end
+						ids[k] = p.key[key]
+					end
+					for k = 2, #poly - 1 do
+						if ids[1] ~= ids[k] and ids[k] ~= ids[k + 1] and ids[1] ~= ids[k + 1] and (p.v[ids[k]] - p.v[ids[1]]):Cross(p.v[ids[k + 1]] - p.v[ids[1]]).Magnitude > 1e-7 then
+							table.insert(p.f, { ids[1], ids[k], ids[k + 1] }); table.insert(p.n, { poly[1][2].Unit, poly[k][2].Unit, poly[k + 1][2].Unit })
+							if p.c then table.insert(p.c, color) end
+						end
+					end
+				end
+			end end end
+		end
+		for _, p in list do
+			for _, q in { -1, 1 } do
+				local w, k = p.mid + V(half.X, half.Y, half.Z) * q, #p.v
+				for _, d in { V(0, 0, 0), V(0.004, 0, 0), V(0, 0.004, 0) } do table.insert(p.v, w - d * q) end
+				table.insert(p.f, { k + 1, k + 2, k + 3 }); table.insert(p.n, { V(0, 0, 1), V(0, 0, 1), V(0, 0, 1) })
+				if p.c then table.insert(p.c, p.c[1]) end
+			end
+			p.key, p.mid = nil, nil
+		end
+		return list
+	end
+	local drawn = {} -- the pieces of every body, by name
+	-- a studded body: like s:mesh, but cut into cells. o.room is needed, o.tone = own brightness for every triangle
+	local function studded(s, name, draw, col, mat, o)
+		if many(100) < 100 then return s:mesh(name, draw, col, mat, o) end -- the shelf copy melts everything into one piece anyway
+		if not drawn[name] then drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease, o.tone) end
+		for i, m in drawn[name] do s:mesh(name .. i, function() return m end, col, mat, o) end
+	end
+
 
 	------------------------------------------------------------------------------------------------ the shoe
 	--[[ px     function(px, py) -> x, y   pixels of the side photo to design units, toe at -X
@@ -1808,7 +1918,7 @@ return function(Items)
 		end, GLOW, "Neon", { crease = 20 })
 
 		---- the sock
-		s:mesh("mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud")
+		studded(s, "mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud", { room = { V(-13, 0, -4.4), V(13, 20.5, 4.4) } })
 		s:mesh("mag.lines", function() -- soft ribs from the laces down to the sole, seam down the back
 			local list = {}
 			for _, q in { { { 508, 630 }, { 512, 700 }, { 520, 782 } }, { { 568, 602 }, { 574, 680 }, { 584, 762 } }, { { 629, 554 }, { 638, 650 }, { 650, 750 } }, { { 690, 499 }, { 702, 620 }, { 716, 745 } } } do

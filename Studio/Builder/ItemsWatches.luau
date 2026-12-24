@@ -193,10 +193,10 @@ return function(Items)
 		local m = G.move(G.extrude(t, x1 - x0, { bevel = 0.09 }), CFrame.fromMatrix(V((x0 + x1) / 2, 0, 0), V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)))
 		return box and G.join(m, speck(box, l * 0.25, 0)) or m
 	end
-	-- the inside of a closed strap: one dark band, so nobody looks through between the links. w = width, d = thickness, out = how far outside the middle line
+	-- the inside of a closed strap: one dark band, so nobody looks through between the links. w = width (or a function of the way, 0 = at the case, 0.5 = at the back), d = thickness, out = how far outside the middle line
 	local function band(a, b, zc, y0, w, d, out)
 		local rows = {}
-		strap(a, b, zc, y0, 48, function(at) table.insert(rows, { at * V(-w / 2, 0, out - d / 2), at * V(w / 2, 0, out - d / 2), at * V(w / 2, 0, out + d / 2), at * V(-w / 2, 0, out + d / 2) }) end)
+		strap(a, b, zc, y0, 48, function(at, i, n) local h = (type(w) == "function" and w(min(i, n + 1 - i) / n) or w) / 2; table.insert(rows, { at * V(-h, 0, out - d / 2), at * V(h, 0, out - d / 2), at * V(h, 0, out + d / 2), at * V(-h, 0, out + d / 2) }) end)
 		return G.loft(rows)
 	end
 	-- one stretch of a case: rows from bottom to top { y, left, right, front, back }, corners cut by b
@@ -226,12 +226,47 @@ return function(Items)
 		end
 	end
 
+	--[=[ paints a finished shape: fn(point, normal) = brightness or a Color3, the color of the part is multiplied with it. Every triangle gets its own tone.
+		Polished metal lives from light and dark fields, a single color looks like plastic. The light shelf copy keeps the paint ]=]
+	local function paint(m, fn, crease)
+		local v, f, corner = require(script.Parent.Shapes).prepare(m, crease or 38)
+		local color = {}
+		local function step(x) return math.clamp(math.floor(x * 40 + 0.5) / 40, 0, 1) end -- few different tones are enough
+		local i = 1
+		while i <= #f do
+			local t, u = f[i], f[i + 1]
+			local a, b, d = v[t[1]], v[t[2]], v[t[3]]
+			local mid, same = (a + b + d) / 3, 0
+			if u then for _, k in u do if k == t[1] or k == t[2] or k == t[3] then same += 1 end end end
+			if same == 2 then mid = (mid + (v[u[1]] + v[u[2]] + v[u[3]]) / 3) / 2 end -- two triangles that make one field get one tone
+			local k = fn(mid, (b - a):Cross(d - a).Unit)
+			color[i] = typeof(k) == "Color3" and Color3.new(step(k.R), step(k.G), step(k.B)) or Color3.new(step(k), step(k), step(k))
+			if same == 2 then color[i + 1] = color[i]; i += 1 end
+			i += 1
+		end
+		return { v = v, f = f, n = corner, c = color, raw = true }
+	end
+	-- the sheen of a turned plate or ring: two bright and two dark fields that lie opposite each other. a = where a bright one is (degrees, 90 = 12 o'clock), n = number of sectors, k = 1 soft, 3 = small bright fields
+	local function sheen(p, a, n, k)
+		local q = (math.floor(math.deg(math.atan2(p.Y, p.X)) / 360 * n) + 0.5) * 360 / n
+		return (0.5 + 0.5 * cos(2 * rad(q - a))) ^ (k or 1)
+	end
+	local FULL, DIM = Color3.new(1, 1, 1), Color3.new(0.58, 0.54, 0.47) -- the dark fields of silver are a little brown, like in the photos
+	local function turned(m, a, dark, crease) return paint(m, function(p) return (dark or DIM):Lerp(FULL, sheen(p, a, 64)) end, crease) end -- a polished ring that faces the viewer
+	local LIGHT = V(-0.36, 0.74, 0.57)
+	local function polish(m, dark, crease) -- round bars and balls: bright towards the light above, darkest where the surface turns away, a little brighter again below
+		return paint(m, function(_, n) local k = n:Dot(LIGHT); return (dark or DIM):Lerp(FULL, k > 0.85 and 1 or k > 0 and 0.12 + 0.88 * (k / 0.85) ^ 1.6 or k > -0.35 and 0.12 + 0.34 * k or 0.5 * (-k - 0.35) / 0.65) end, crease)
+	end
+
 	------------------------------------------------------------------------------------------------
 	-- ROLLO SUBMARINO: steel diving watch, thick black ring that clicks round, glowing dots, magnifier over the date
 	Items.add("rollosubmarino", { name = "Rollo Submarino", family = "Watches", level = "Epic", yaw = -28 }, function(base)
 		foot(base, 9, 13)
 		local s = base:turn(CF(0, 12, 0) * rx(-9) * CF(0, 0, 3.4)) -- middle of the dial, leaning back
-		local STEEL, STEEL_L, STEEL_D = c(152, 143, 128), c(202, 194, 180), c(110, 102, 90) -- warmer than the steel of the Grand Sekai
+		local STEEL, STEEL_L, STEEL_D = c(152, 143, 128), c(202, 194, 180), c(110, 102, 90) -- warmer than the steel of the Grand Sekai, the sky makes it blue again
+		local LINK, LINK_M, SLAB = c(164, 155, 140), c(188, 180, 166), c(132, 123, 108)
+		local A, B, ZC, Y0, N = 10.3, 6.4, -4.1, 6.3, 20 -- the way of the bracelet
+		local function slim(j) return 1 - 0.03 * min(j - 1, 4) end -- it gets narrower over the first five links, from 49 to 43 % of the ring. Every stud stays whole
 		local INK, RING = c(18, 16, 14), s:check("color", c(26, 21, 15), c(34, 62, 120))
 		local MARK, LUME, SHADE, FRAME = c(214, 208, 196), c(124, 150, 184), c(56, 52, 46), c(124, 117, 106)
 		-- our sign: a sea shell, h = height, stands on y = 0
@@ -254,7 +289,7 @@ return function(Items)
 		for _, y in { 6.1, 6.6, 7.1, 7.6, 8, 8.4 } do table.insert(lugs[1], row(y, -wide(y), -3.52)); table.insert(lugs[2], row(y, 3.52, wide(y))) end
 		local BEV = 0.24
 		s:mesh("rollo.case", function()
-			local list = { stretch(body, BEV), speck(7.94, 1.9, 0.98) } -- the speck sits in the shoulder: now one row of studs fits on every lug
+			local list = { stretch(body, BEV) }
 			for _, l in lugs do local m = stretch(l, BEV); table.insert(list, m); table.insert(list, G.move(m, rz(180))) end
 			return G.join(table.unpack(list))
 		end, STEEL, "Paint", { crease = 25 })
@@ -264,8 +299,8 @@ return function(Items)
 			local one = G.join(shineEdge(up, BEV, 1), shineEdge(up, BEV, -1))
 			return G.join(one, G.move(one, rz(180)))
 		end, STEEL_L, "Chrome", { crease = 25 })
-		s:mesh("rollo.lugplates", function() -- brushed plates on the four lugs, the studs stay on the flanks
-			local list = {}
+		s:mesh("rollo.slabs", function() -- brushed and smooth: plates on the four lugs, shoulders beside the crown, ends of the outer links. The studs stay on the flanks and on the links
+			local list, g = {}, {}
 			for _, x in { -1, 1 } do
 				local t = {}
 				for i, y in { 4.2, 4.6, 5.4, 6, 6.6, 7.1, 7.6, 8, 8.28 } do
@@ -273,25 +308,29 @@ return function(Items)
 					local l, r = x > 0 and a or -b, x > 0 and b or -a
 					t[i] = { V(l, y, f - 0.3), V(r, y, f - 0.3), V(r, y, f + 0.05), V(l, y, f + 0.05) }
 				end
-				table.insert(list, G.loft(t))
+				local m = G.loft(t)
+				table.insert(list, m); table.insert(list, G.move(m, rz(180)))
 			end
-			local one = G.join(table.unpack(list))
-			return G.join(one, G.move(one, rz(180)))
-		end, STEEL, "Chrome", { crease = 25 })
-		s:mesh("rollo.guards", function()
-			local g = G.extrude({ { 5.6, 6.2 }, { 6.35, 5 }, { 7.05, 3.85 }, { 7.8, 2.95 }, { 8.04, 2.5 }, { 8.04, 1.34 }, { 5.6, 1.34 } }, 2.3, { bevel = 0.25 })
-			return G.join(g, G.scale(g, 1, -1, 1))
-		end, STEEL, "Chrome", { at = CF(0, 0, 0.98) })
+			for i, q in { { 1.34, 7.88, 1.15 }, { 2.36, 7.88, 1.15 }, { 2.8, 7.62, 1.15 }, { 3.5, 7, 1.12 }, { 4.2, 6.6, 1 }, { 4.8, 6.32, 0.78 }, { 5.3, 6.1, 0.5 }, { 5.6, 5.9, 0.27 } } do -- they grow out of the flank: slim and flat at the lug, thick at the crown
+				local y, x, h = q[1], q[2], q[3]
+				g[i] = { V(5.4, y, 0.98 - h), V(x - 0.25, y, 0.98 - h), V(x, y, 1.23 - h), V(x, y, 0.73 + h), V(x - 0.25, y, 0.98 + h), V(5.4, y, 0.98 + h) }
+			end
+			local guard = G.loft(g)
+			table.insert(list, guard); table.insert(list, G.scale(guard, 1, -1, 1))
+			strap(A, B, ZC, 5.28, N + 1, function(at, i) if i < 10 or i > 12 then for _, x in { -1, 1 } do table.insert(list, G.move(G.cube(0.12, 1.7, 0.92), at * CF(x * (0.04 + 3.46 * slim(min(i, N + 2 - i))), 0, -0.06))) end end end)
+			return G.join(table.unpack(list))
+		end, SLAB, "Chrome", { crease = 25, reflect = 0.12 })
 		-- crown with the shell on it
-		s:cylX(7.3, 0, 0.98, 1.6, 1.4, STEEL_D, "Smooth")
-		s:shCF("knurl", CF(8.32, 0, 0.98) * rz(90), 2.44, 1.2, 2.44, STEEL, "Chrome")
-		s:cylX(8.96, 0, 0.98, 1.9, 0.16, STEEL_L, "Chrome")
-		s:mesh("rollo.crownsign", function() return shell(1.15, 0.1) end, STEEL_D, "Smooth", { at = CF(9.06, -0.52, 0.98) * ry(90) })
+		s:cylX(7.2, 0, 0.98, 1.6, 1.1, STEEL_D, "Smooth")
+		s:shCF("knurl", CF(8.16, 0, 0.98) * rz(90), 2.5, 1.2, 2.5, STEEL, "Chrome")
+		s:cylX(8.8, 0, 0.98, 1.94, 0.16, STEEL_L, "Chrome")
+		s:mesh("rollo.crownsign", function() return shell(1.15, 0.1) end, STEEL_D, "Smooth", { at = CF(8.9, -0.52, 0.98) * ry(90) })
+		local PULSE = "glow 0.8 5 up" -- all light marks turn softly blue together
 		-- the ring: turns one click to the left every four seconds
 		local ring = s:limb("Ring", CF(0, 0, 0), "tick z 60 240")
 		ring:mesh("rollo.teeth", function()
 			local o, i, n = {}, {}, 48
-			for k = 0, n - 1 do for _, q in { { -0.16, 0 }, { 0.16, 0 }, { 0.32, 0.22 }, { 0.5, 0.32 }, { 0.68, 0.22 } } do
+			for k = 0, n - 1 do for _, q in { { -0.22, 0 }, { 0.22, 0 }, { 0.35, 0.2 }, { 0.5, 0.29 }, { 0.65, 0.2 } } do
 				local a = 2 * pi * (k + q[1]) / n
 				table.insert(o, { cos(a) * (7.2 - q[2]), sin(a) * (7.2 - q[2]) }); table.insert(i, { cos(a) * 6, sin(a) * 6 })
 			end end
@@ -304,7 +343,7 @@ return function(Items)
 		ring:mesh(marks == 6 and "rollo.numbers" or "rollo.numbers.fake", function()
 			local list = {}
 			for i, n in { "10", "20", "30", "40", "50" } do
-				if marks == 6 or n ~= "40" then table.insert(list, G.move(digits(n == "10" and "|0" or n, 1.1, 0.155, 0.16), onRing(i * 10, 6.02) * CF(n == "10" and -0.25 or 0, 0, 0))) end
+				if marks == 6 or n ~= "40" then table.insert(list, G.move(digits(n == "10" and "|0" or n, 1.1, 0.155, 0.16, 0.55, n == "10" and 0.15 or nil), onRing(i * 10, 6.02) * CF(n == "10" and -0.24 or 0, 0, 0))) end
 			end
 			for i = 0, 5 do table.insert(list, G.move(G.cube(0.3, 1.16, 0.16), onRing(i * 10 + 5, 6.02))) end
 			for m = 1, 14 do if m % 5 ~= 0 then table.insert(list, G.move(G.cube(0.12, 0.5, 0.14), onRing(m, 6.02))) end end
@@ -312,7 +351,7 @@ return function(Items)
 			return G.join(table.unpack(list))
 		end, MARK, "Smooth")
 		ring:shCF("ovalsoft", onRing(0, 6.3) * CF(0, 0, 0.1) * rx(90), 0.86, 0.22, 0.86, STEEL_D, "Chrome")
-		ring:shCF("dome", onRing(0, 6.3) * CF(0, 0, 0.28) * rx(90), 0.62, 0.26, 0.62, LUME, "Neon")
+		ring:limb("Glow", CF(), PULSE):shCF("dome", onRing(0, 6.3) * CF(0, 0, 0.28) * rx(90), 0.62, 0.26, 0.62, LUME, "Neon")
 		-- glass edge, slanted inner ring, dial
 		s:mesh("rollo.rim", function() return ringZ({ { 4.96, 2.7 }, { 5.26, 2.7 }, { 5.26, 3.86 }, { 5.16, 3.98 }, { 5.02, 3.9 } }, 64) end, STEEL_L, "Chrome")
 		s:mesh("rollo.wall", function() return ringZ({ { 4.84, 2.9 }, { 5.05, 2.9 }, { 5.05, 3.86 } }, 64) end, SHADE, "Smooth")
@@ -329,7 +368,6 @@ return function(Items)
 			table.insert(list, G.move(G.frame(tri3(1.1, 1.6), tri3(0.72, 1.06), 0.25), CF(0, 3.6, 3.075)))
 			return G.join(table.unpack(list))
 		end, FRAME, "Chrome")
-		local PULSE = "glow 0.8 5 up"
 		local glow = s:limb("Glow", CF(), PULSE)
 		glow:mesh(crooked and "rollo.lume.fake" or "rollo.lume", function()
 			local list = {}
@@ -361,28 +399,24 @@ return function(Items)
 		local second = s:limb("SecondHand", CF(0, 0, 3.66) * rz(-257), "spin z -40")
 		second:mesh("rollo.second", function() return G.extrude({ { -0.1, -1.4 }, { 0.1, -1.4 }, { 0.03, 4.45 }, { -0.03, 4.45 } }, 0.1) end, STEEL_L, "Chrome")
 		second:cylZ(0, 2.7, 0.02, 0.62, 0.12, STEEL_L, "Chrome")
-		second:cylZ(0, 2.7, 0.05, 0.42, 0.12, LUME, "Neon")
+		second:limb("Glow", CF(), PULSE):cylZ(0, 2.7, 0.05, 0.42, 0.12, LUME, "Neon")
 		second:cylZ(0, 0, 0.04, 0.72, 0.28, STEEL, "Chrome")
 		-- bracelet: three flat links in every row, the middle ones half a link further. Folding clasp at the back
-		local A, B, ZC, Y0, N = 10.3, 6.4, -4.1, 6.3, 20
-		s:mesh("rollo.band", function() return band(A, B, ZC, Y0 + 0.4, 6.7, 0.7, -0.08) end, SHADE, "Smooth")
-		s:mesh("rollo.linkends", function() -- smooth ends of the outer links
-			local list = {}
-			strap(A, B, ZC, 5.28, N + 1, function(at, i) if i < 10 or i > 12 then for _, x in { -3.5, 3.5 } do table.insert(list, G.move(G.cube(0.12, 1.7, 0.92), at * CF(x, 0, -0.06))) end end end)
-			return G.join(table.unpack(list))
-		end, STEEL, "Chrome")
+		s:mesh("rollo.band", function() return band(A, B, ZC, Y0 + 0.4, function(k) return 6.7 - 0.9 * min(1, k / 0.22) end, 0.7, -0.08) end, SHADE, "Smooth")
+
 		strap(A, B, ZC, Y0, N, function(at, i)
-			if i < 9 or i > 12 then s:mesh("rollo.mid", function() return link(-1.5, 1.5, 2, 1.3, 0.3, 2.49) end, STEEL_L, "Paint", { at = at }) end
+			if i < 9 or i > 12 then s:mesh("rollo.mid", function() return link(-1.5, 1.5, 2, 1.3, 0.3, 2.49) end, LINK_M, "Paint", { at = at, size = V(slim(min(i, N + 1 - i)), 1, 1) }) end
 		end)
 		strap(A, B, ZC, 5.28, N + 1, function(at, i)
-			if i < 10 or i > 12 then for _, x in { -2.52, 2.52 } do s:mesh("rollo.sidelink", function() return link(-0.98, 0.98, 2, 1.2, 0.3) end, STEEL, "Paint", { at = at * CF(x, 0, -0.04) }) end end
+			local k = slim(min(i, N + 2 - i))
+			if i < 10 or i > 12 then for _, x in { -1, 1 } do s:mesh("rollo.sidelink", function() return link(-0.98, 0.98, 2, 1.2, 0.3) end, LINK, "Paint", { at = at * CF(x * (0.04 + 2.48 * k), 0, -0.04), size = V(k, 1, 1) }) end end
 		end)
 		strap(A, B, ZC, Y0, 1, function(at)
-			s:mesh("rollo.clasp", function() return G.extrude(G.roundRect(7.6, 8.8, 0.6, 3), 1.5, { bevel = 0.3 }) end, STEEL, "Paint", { at = at * CF(0, 0, 0.12) })
+			s:mesh("rollo.clasp", function() return G.extrude(G.roundRect(6.6, 8.8, 0.6, 3), 1.5, { bevel = 0.3 }) end, STEEL, "Paint", { at = at * CF(0, 0, 0.12) })
 			s:mesh("rollo.lock", function() return G.extrude(G.roundRect(4, 5, 0.5, 3), 0.5, { bevel = 0.16 }) end, STEEL_L, "Chrome", { at = at * CF(0, -0.8, 0.98) })
 			s:mesh("rollo.claspsign", function() return shell(2, 0.16) end, STEEL_D, "Smooth", { at = at * CF(0, 0.2, 1.26) * rz(180) })
-			s:part(at * CF(0, 2.35, 0.9), 5.4, 0.36, 0.5, STEEL_D, "Smooth")
-			for _, x in { -3.86, 3.86 } do s:cylCF(at * CF(x, 0, 0.1), 0.8, 0.3, STEEL_L, "Chrome") end
+			s:part(at * CF(0, 2.35, 0.9), 4.8, 0.36, 0.5, STEEL_D, "Smooth")
+			for _, x in { -3.36, 3.36 } do s:cylCF(at * CF(x, 0, 0.1), 0.8, 0.3, STEEL_L, "Chrome") end
 		end)
 		-- cushion inside the strap
 		s:shCF("pillow", CF(0, 0, -4.4), 8.6, 17.6, 9.6, CREAM, "Stud")
@@ -424,8 +458,9 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- WALTHUM: silver pocket watch, the lid stands open on the left. White enamel dial, blue hands, crown and ring on the right
 	Items.add("walthum", { name = "Walthum", family = "Watches", level = "Rare", yaw = -22 }, function(base)
-		local SILVER, SILVER_L, SILVER_D, GROOVE, ROSE = c(200, 196, 186), c(176, 172, 163), c(132, 128, 121), c(74, 70, 65), c(188, 135, 68)
+		local SILVER, SILVER_L, SILVER_D, GROOVE, ROSE = c(207, 198, 179), c(178, 171, 158), c(136, 130, 120), c(74, 70, 65), c(188, 135, 68)
 		local ENAMEL, PRINT = c(222, 217, 203), c(26, 27, 36)
+		local BROWN = Color3.new(0.62, 0.52, 0.42) -- the dark fields of the golden rings
 		local blue = base:check("color", true, false)
 		local HAND_L, HAND_D = blue and c(20, 56, 148) or c(38, 38, 41), blue and c(10, 29, 90) or c(17, 17, 20)
 		-- stand: a foot and a round cradle, the watch sits in its slot and leans back
@@ -448,9 +483,9 @@ return function(Items)
 			return G.move(G.frame(out, inn, 1.92), CF(0, 0, -0.52))
 		end, SILVER_D, "Chrome", { crease = 24 })
 		s:mesh("walthum.groove", function() return ringZ({ { 6.6, -1.44 }, { 7.125, -1.44 }, { 7.125, 0.4 }, { 6.6, 0.4 } }, 120) end, GROOVE, "Smooth")
-		s:mesh("walthum.bezel", function() return ringZ({ { 6.36, 0.2 }, { 6.88, 0.2 }, { 6.94, 0.54 }, { 6.84, 0.8 }, { 6.62, 0.95 }, { 6.36, 0.92 } }, 64) end, SILVER_L, "Chrome")
-		s:mesh("walthum.gold", function() return ringZ({ { 6.02, 0.24 }, { 6.4, 0.2 }, { 6.4, 0.9 }, { 6.32, 0.9 } }, 64) end, ROSE, "Chrome")
-		s:mesh("walthum.backring", function() return ringZ({ { 6.1, -1.9 }, { 7.06, -1.4 }, { 7.06, -1.62 }, { 6.9, -1.9 }, { 6.62, -2.12 }, { 6.36, -2.27 }, { 6.24, -2.2 } }, 64) end, SILVER_L, "Chrome")
+		s:mesh("walthum.bezel", function() return turned(ringZ({ { 6.36, 0.2 }, { 6.88, 0.2 }, { 6.94, 0.54 }, { 6.84, 0.8 }, { 6.62, 0.95 }, { 6.36, 0.92 } }, 64), 118) end, SILVER_L, "Chrome")
+		s:mesh("walthum.gold", function() return turned(ringZ({ { 6.02, 0.24 }, { 6.4, 0.2 }, { 6.4, 0.9 }, { 6.32, 0.9 } }, 64), 40, BROWN) end, ROSE, "Chrome")
+		s:mesh("walthum.backring", function() return turned(ringZ({ { 6.1, -1.9 }, { 7.06, -1.4 }, { 7.06, -1.62 }, { 6.9, -1.9 }, { 6.62, -2.12 }, { 6.36, -2.27 }, { 6.24, -2.2 } }, 64), 118) end, SILVER_L, "Chrome")
 		s:mesh("walthum.back", function() return plateZ({ { 0, -2.8 }, { 2.8, -2.66 }, { 5, -2.42 }, { 6.3, -2.14 }, { 6.3, 0 }, { 0, 0 } }, 48) end, SILVER, "Stud")
 		-- dial: white enamel, the small dial for the seconds lies deeper
 		s:mesh("walthum.dial", function() return G.frame(G.circle(6.1, 64), G.circle(1.98, 64, 0, -3.46), 0.4) end, ENAMEL, "Gloss", { at = CF(0, 0, 0.1) })
@@ -482,12 +517,12 @@ return function(Items)
 		second:mesh("walthum.second", function() return G.join(G.extrude({ { -0.06, -0.75 }, { 0.06, -0.75 }, { 0.02, 1.62 }, { -0.02, 1.62 } }, 0.08), G.extrude(G.circle(0.24, 16), 0.12), G.extrude(G.circle(0.13, 12, 0, -0.75), 0.08)) end, HAND_D, "Smooth")
 		-- neck, ribbed crown and the ring for the chain, on the right
 		local r = s:turn(CF(0, 0, -0.55))
-		r:mesh("walthum.neck", function() return G.move(G.lathe({ { 0.95, 6.8 }, { 0.95, 7.62 }, { 0.72, 7.76 }, { 0.62, 7.96 }, { 0.64, 8.28 }, { 1.12, 8.38 }, { 1.16, 8.58 }, { 1.02, 8.72 }, { 1.02, 9.95 }, { 0.7, 10.05 } }, { n = 28 }), rz(-90)) end, SILVER_L, "Chrome")
-		r:mesh("walthum.crown", function() return G.move(ribbed({ { 0.6, 0 }, { 1.12, 0.08 }, { 1.42, 0.42 }, { 1.52, 0.98 }, { 1.44, 1.52 }, { 1.16, 1.98 }, { 0.76, 2.24 }, { 0.3, 2.34 } }, 22, 0.11), ry(90)) end, SILVER, "Chrome", { at = CF(9.86, 0, 0), crease = 30 })
-		r:mesh("walthum.crowncore", function() return G.move(G.lathe({ { 0.5, 0.06 }, { 1.06, 0.12 }, { 1.35, 0.44 }, { 1.445, 0.98 }, { 1.37, 1.5 }, { 1.1, 1.94 }, { 0.72, 2.18 }, { 0.3, 2.28 } }, { n = 44 }), rz(-90)) end, GROOVE, "Smooth", { at = CF(9.86, 0, 0) })
+		r:mesh("walthum.neck", function() return polish(G.move(G.lathe({ { 0.95, 6.8 }, { 0.95, 7.62 }, { 0.72, 7.76 }, { 0.62, 7.96 }, { 0.64, 8.28 }, { 1.12, 8.38 }, { 1.16, 8.58 }, { 1.02, 8.72 }, { 1.02, 9.95 }, { 0.7, 10.05 } }, { n = 28 }), rz(-90))) end, SILVER_L, "Chrome")
+		r:mesh("walthum.crown", function() return polish(G.move(ribbed({ { 0.6, 0 }, { 1.12, 0.08 }, { 1.42, 0.42 }, { 1.52, 0.98 }, { 1.44, 1.52 }, { 1.16, 1.98 }, { 0.76, 2.24 }, { 0.3, 2.34 } }, 22, 0.11), ry(90)), nil, 30) end, SILVER, "Chrome", { at = CF(9.86, 0, 0) })
+		r:mesh("walthum.crowncore", function() return G.move(G.lathe({ { 0.5, 0.06 }, { 1.06, 0.12 }, { 1.35, 0.44 }, { 1.445, 0.98 }, { 1.37, 1.5 }, { 1.1, 1.94 }, { 0.72, 2.18 }, { 0.3, 2.28 } }, { n = 44 }), rz(-90)) end, c(96, 92, 86), "Smooth", { at = CF(9.86, 0, 0) })
 		for _, y in { -1.06, 1.06 } do r:ball(9.3, y, 0, 0.66, SILVER_L, "Chrome") end
 		local bow = r:limb("Bow", CF(9.3, 0, 0) * ry(-16), "turn y 4 5")
-		bow:mesh("walthum.bow", function() local t = {}; for i = 0, 34 do local a = rad(-151 + 302 * i / 34); table.insert(t, V(1.9 + cos(a) * 2.26, sin(a) * 2.26, 0)) end; return G.tube(t, 0.3, { n = 10 }) end, SILVER_L, "Chrome")
+		bow:mesh("walthum.bow", function() local t = {}; for i = 0, 34 do local a = rad(-151 + 302 * i / 34); table.insert(t, V(1.9 + cos(a) * 2.26, sin(a) * 2.26, 0)) end; return polish(G.tube(t, 0.3, { n = 12 })) end, SILVER_L, "Chrome")
 		-- hinge in three parts on the left, catch for the lid on the right
 		s:box(-7.1, -1.5, 0.5, 0.5, 3, 0.8, SILVER_D, "Chrome")
 		for _, y in { -1.48, 0.5 } do s:cyl(-7.42, y, 0.98, 0.62, 0.98, SILVER_L, "Chrome") end
@@ -497,21 +532,31 @@ return function(Items)
 		hinge:cyl(0, -0.46, 0, 0.62, 0.92, SILVER, "Chrome")
 		hinge:box(0.38, -0.46, 0.2, 0.6, 0.92, 0.4, SILVER, "Chrome")
 		local lid = hinge:turn(CF(7.4, 0, 0))
-		lid:mesh("walthum.lidrim", function() return ringZ({ { 6.72, -0.06 }, { 7.02, -0.06 }, { 7.1, 0.16 }, { 7.06, 0.45 }, { 6.92, 0.7 }, { 6.66, 0.9 }, { 6.44, 0.96 }, { 6.34, 0.88 }, { 6.34, 0.6 }, { 6.72, 0.4 } }, 64) end, SILVER_L, "Chrome", { reflect = 0.05 })
+		lid:mesh("walthum.lidrim", function() return turned(ringZ({ { 6.72, -0.06 }, { 7.02, -0.06 }, { 7.1, 0.16 }, { 7.06, 0.45 }, { 6.92, 0.7 }, { 6.66, 0.9 }, { 6.44, 0.96 }, { 6.34, 0.88 }, { 6.34, 0.6 }, { 6.72, 0.4 } }, 64), 52) end, SILVER_L, "Chrome", { reflect = 0.05 })
 		lid:mesh("walthum.lid", function() return plateZ({ { 0, 0.8 }, { 5, 0.7 }, { 6.4, 0.5 }, { 6.4, 0.86 }, { 0, 1.06 } }, 48) end, SILVER, "Stud") -- keep this slope: 0.32 instead of 0.2 smears the studs
-		lid:mesh("walthum.lidin", function() return plateZ({ { 0, 0.74 }, { 2, 0.72 }, { 4, 0.6 }, { 5.2, 0.46 }, { 6.2, 0.24 }, { 6.2, 0.78 }, { 0, 0.78 } }, 64) end, c(238, 226, 200), "Chrome", { reflect = 0.16 })
-		lid:mesh("walthum.lidgold", function() return ringZ({ { 6.42, 0.1 }, { 6.76, 0 }, { 6.76, 0.42 }, { 6.42, 0.5 } }, 64) end, ROSE, "Chrome")
+		lid:mesh("walthum.lidin", function() -- a polished dish: pale silver. Towards the hinge it mirrors the golden ring of the case, with a streak of light in it
+			local bright, dark, gold = Color3.new(1, 1, 1), Color3.new(0.82, 0.8, 0.72), Color3.new(0.66, 0.5, 0.3)
+			return paint(plateZ({ { 0, 0.74 }, { 2.6, 0.7 }, { 3.4, 0.65 }, { 4.1, 0.59 }, { 4.7, 0.52 }, { 5.1, 0.46 }, { 5.5, 0.38 }, { 5.85, 0.28 }, { 6.2, 0.14 }, { 6.2, 0.78 }, { 0, 0.78 } }, 72), function(p)
+				local tone = dark:Lerp(bright, sheen(p, 48, 72, 1.3))
+				local d, r = sqrt((p.X - 1.7) ^ 2 + (p.Y - 0.5) ^ 2) / 6.2, sqrt(p.X * p.X + p.Y * p.Y)
+				local k = math.clamp((d - 0.78) / 0.26, 0, 1)
+				k = k * k * (3 - 2 * k)
+				if r > 5.5 and r < 5.85 then k *= 0.35 end
+				return tone:Lerp(gold, k)
+			end)
+		end, c(255, 247, 224), "Chrome", { reflect = 0.09 })
+		lid:mesh("walthum.lidgold", function() return turned(ringZ({ { 6.42, 0.1 }, { 6.76, 0 }, { 6.76, 0.42 }, { 6.42, 0.5 } }, 64), 130, BROWN) end, ROSE, "Chrome")
 		lid:mesh("walthum.lidstep", function() return ringZ({ { 6.16, 0.24 }, { 6.46, 0.16 }, { 6.46, 0.5 }, { 6.16, 0.56 } }, 64) end, c(112, 105, 95), "Smooth")
 		local round = V(s:check("seams", 1, 0.62), 1, 1) -- narrow, not flat: the lid is seen at an angle, there a flat oval would look round again
 		for _, at in { CF(0, 0, 0.98), CF(0, 0, 0.56) * ry(180) } do
-			lid:mesh("walthum.badge", function() return plateZ({ { 0, 0.24 }, { 1.98, 0.22 }, { 1.98, 0.14 }, { 2.2, 0.14 }, { 2.2, 0.36 }, { 2.82, 0.32 }, { 3, 0.14 }, { 3, -0.2 }, { 0, -0.2 } }, 48) end, c(196, 191, 180), "Chrome", { at = at, size = round, reflect = 0.08 })
+			lid:mesh("walthum.badge", function() return turned(plateZ({ { 0, 0.24 }, { 1.98, 0.22 }, { 1.98, 0.14 }, { 2.2, 0.14 }, { 2.2, 0.36 }, { 2.82, 0.32 }, { 3, 0.14 }, { 3, -0.2 }, { 0, -0.2 } }, 64), 60, Color3.new(0.78, 0.74, 0.65)) end, c(214, 208, 194), "Chrome", { at = at, size = round, reflect = 0.08 })
 			lid:mesh("walthum.sign", function()
 				local leaf = G.extrude({ { -0.3, 0 }, { -0.12, -0.12 }, { 0.2, -0.1 }, { 0.42, 0.1 }, { 0.12, 0.08 }, { -0.1, 0.16 } }, 0.1)
 				return G.join(G.move(G.frame(G.gear(10, 1.05, 0.8), G.circle(0.42, 40), 0.16), CF(0, 0, 0.28)), G.move(G.spin(leaf, 10, "z", function() return G.move(leaf, CF(0, 1.5, 0)) end), CF(0, 0, 0.25)), ringZ({ { 1.99, 0.1 }, { 2.19, 0.1 }, { 2.19, 0.17 }, { 1.99, 0.17 } }, 48), G.move(G.spin(nil, 8, "z", function() return G.move(G.extrude(G.circle(0.1, 10), 0.1), CF(0, 2.5, 0)) end), CF(0, 0, 0.34)))
 			end, c(116, 111, 102), "Smooth", { at = at, size = round })
 		end
 		-- back: a small plate with the gear
-				s:cylZ(0, 0, -2.84, 3.4, 0.24, SILVER_L, "Chrome")
+		s:cylZ(0, 0, -2.84, 3.4, 0.24, SILVER_L, "Chrome")
 		s:mesh("walthum.backsign", function() return G.frame(G.gear(10, 1.05, 0.8), G.circle(0.42, 40), 0.12) end, c(116, 111, 102), "Smooth", { at = CF(0, 0, -2.99) })
 	end)
 

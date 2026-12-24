@@ -5,8 +5,8 @@
 return function(Items)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi
-	local STEEL_D = c(104, 109, 120)
-	local LEATHER, DEEP, INK = c(50, 51, 60), c(17, 18, 23), c(30, 31, 38)
+	local STEEL_D = c(110, 106, 100)
+	local LEATHER, DEEP, INK = c(57, 54, 54), c(20, 19, 20), c(36, 34, 33) -- neutral: the sky already adds a little blue
 
 	------------------------------------------------------------------------------------------------ camera tools
 	local function lerp(a, b, k) return a + (b - a) * k end
@@ -126,8 +126,8 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- SNAPPO: the family camera of the sixties. Wide flat box, light front with a chrome frame, the flash tower rises out of the top
 	Items.add("snappo", { name = "Snappo", family = "Cameras", level = "Common", yaw = 24 }, function(s)
-		local PANEL, CREAM, RED = c(212, 210, 204), c(206, 196, 176), s:check("color", c(190, 14, 34), c(240, 124, 14))
-		local CHROME, PLATE, RIM = c(134, 130, 123), c(168, 164, 156), c(154, 150, 143)
+		local PANEL, CREAM, RED = c(230, 226, 216), c(206, 196, 176), s:check("color", c(190, 14, 34), c(240, 124, 14))
+		local CHROME, PLATE, RIM, WALL = c(120, 117, 111), c(168, 164, 156), c(154, 150, 143), c(46, 43, 42)
 		-- our sign: an eye. w = width
 		local function eye(w, d)
 			local top, pts = {}, {}
@@ -152,21 +152,23 @@ return function(Items)
 		s:box(0, 0.4, 4.9, 20.8, 12.1, 0.4, DEEP, "Smooth")
 		s:mesh("snappo.chrome", function()
 			local function r(x, y0, y1) return { { -x, y0 }, { x, y0 }, { x, y1 }, { -x, y1 } } end
-			local a, b, c2 = soften(r(10.24, 0.68, 9.12), 0.3, 3), soften(r(10.12, 0.86, 8.76), 0.2, 3), soften(r(10.05, 1.19, 8.31), 0.12, 3)
+			local a, b, c2 = soften(r(10.24, 0.68, 9.12), 0.3, 3), soften(r(10.12, 0.86, 8.76), 0.2, 3), soften(r(9.8, 1.19, 8.31), 0.12, 3)
 			local rows = {}
 			for _, q in { { a, 5 }, { a, 5.34 }, { b, 5.52 }, { c2, 5.36 }, { c2, 5 } } do local t = {}; for k, p in q[1] do t[k] = V(p[1], p[2], q[2]) end; table.insert(rows, t) end
 			return G.loft(rows, { closed = true })
 		end, CHROME, "Chrome", { crease = 20, reflect = 0.05 })
 		s:box(0, 1.25, 5.05, 20, 7, 0.4, PANEL, "Paint")
+		local BX, BY, LX, LY = -6, 6.25, 6.5, 3.25 -- badge and lever cover whole studs of the panel
 		-- left window with even small squares, crooked in the fake
 		s:mesh("snappo.plates", function() -- all bright plates and frames: window, name plate, flash button, badge, lever, ring around the lens, window at the back
 			return G.join(G.move(G.frame(G.roundRect(8.1, 2.34, 0.12, 2), G.roundRect(7.5, 1.74, 0.05, 2), 0.36, { bevel = 0.06 }), CF(-5.98, 10.7, 5.2)),
 				G.move(slab(8.2, 2.42, 0.36, 0.12), CF(5.9, 10.68, 5.2)),
 				G.move(G.extrude({ { 3.6, 11.8 }, { 3.6, 12.72 }, { 5.16, 12.72 }, { 5.32, 12.56 }, { 5.32, 11.8 } }, 3.4, { bevel = 0.05 }), CF(-5.27, 0, 0) * ry(-90)),
-				G.move(slab(3.7, 1.74, 0.24, 0.1, 0.05), CF(-6.4, 5.95, 5.32)),
-				G.move(G.frame(G.roundRect(3.1, 1.7, 0.12, 2), G.roundRect(2.4, 1.02, 0.05, 2), 0.3, { bevel = 0.05 }), CF(6.1, 3.35, 5.34)),
-				G.move(ringZ({ { 2.9, 5.2 }, { 3.6, 5.2 }, { 3.6, 5.34 }, { 3.52, 5.42 }, { 2.9, 5.42 } }), CF(0, 4.75, 0)),
-				G.move(G.frame(G.roundRect(7.4, 2.7, 0.2, 3), G.roundRect(6.4, 1.7, 0.1, 3), 0.4, { bevel = 0.08 }), CF(0, 4.9, -5.66)))
+				G.move(slab(3.7, 1.74, 0.24, 0.1, 0.05), CF(BX, BY, 5.32)),
+				G.move(G.frame(G.roundRect(3.1, 1.7, 0.12, 2), G.roundRect(2.4, 1.02, 0.05, 2), 0.3, { bevel = 0.05 }), CF(LX, LY, 5.34)),
+				G.move(ringZ({ { 2.7, 5.2 }, { 3.3, 5.2 }, { 3.3, 5.34 }, { 3.22, 5.42 }, { 2.7, 5.42 } }), CF(0, 4.75, 0)),
+				G.move(G.frame(G.roundRect(7.4, 2.7, 0.2, 3), G.roundRect(6.4, 1.7, 0.1, 3), 0.4, { bevel = 0.08 }), CF(0, 4.9, -5.66)),
+				G.move(G.lathe({ { 0.42, 0.06 }, { 0.42, -0.02 }, { 0.5, -0.05 }, { 0.82, -0.05 }, { 0.88, -0.02 }, { 0.88, 0.06 } }, { n = 20, closed = true }), CF(0, 0, 0.5))) -- thread for a tripod, below
 		end, PLATE, "Chrome")
 		local crooked = s:check("seams", false, true)
 		s:mesh(crooked and "snappo.squares.fake" or "snappo.squares", function()
@@ -185,7 +187,7 @@ return function(Items)
 				table.insert(list, G.extrude(t, 0.16, { bevel = 0.04 }))
 			end end
 			return join(list)
-		end, c(60, 61, 71), "Smooth", { at = CF(-5.98, 10.7, 5.16) })
+		end, c(54, 50, 44), "Smooth", { at = CF(-5.98, 10.7, 5.16) })
 		-- viewfinder: clear block with a round lens in it
 		s:mesh("snappo.finder", function() return slab(3, 2.95, 0.4, 0.2) end, c(118, 117, 116), "Gloss", { at = CF(0.03, 10.72, 5.2) })
 		s:mesh("snappo.finderlens", function() local t = { { -1.24, -1.02 }, { 1.24, -1.02 } }; for _, p in G.arc(0, 0, 1.24, 0, 180, 18) do table.insert(t, p) end; return G.extrude(t, 0.3, { bevel = 0.1 }) end, c(66, 66, 70), "Gloss", { at = CF(0.03, 10.76, 5.36) })
@@ -198,64 +200,63 @@ return function(Items)
 		local label = s:check("label", "SNAPPO", "SNAPO")
 		s:mesh(label == "SNAPPO" and "snappo.print" or "snappo.print.fake", function() -- white: name, second line, eye on the badge
 			return G.join(G.move(word(label, 0.88, { w = 0.86, t = 0.23, gap = 0.17, d = 0.12 }), CF(4.94, 11, 5.46)), G.move(word("CAMERA", 0.34, { w = 1, t = 0.22, gap = 1.05, d = 0.08 }), CF(4.94, 9.96, 5.44)),
-				G.move(G.join(eye(1.72, 0.1), G.move(G.cube(0.42, 0.12, 0.1), CF(-1.22, 0, 0)), G.move(G.cube(0.42, 0.12, 0.1), CF(1.22, 0, 0))), CF(-6.4, 5.95, 5.53)))
+				G.move(G.join(eye(1.72, 0.1), G.move(G.cube(0.42, 0.12, 0.1), CF(-1.22, 0, 0)), G.move(G.cube(0.42, 0.12, 0.1), CF(1.22, 0, 0))), CF(BX, BY, 5.53)))
 		end, c(226, 226, 224), "Smooth")
 		s:mesh("snappo.number", function() return word("63", 1.66, { w = 0.44, t = 0.12, gap = 0.12, d = 0.08 }) end, c(190, 14, 34), "Smooth", { at = CF(8.94, 10.68, 5.4) })
 		-- flash button in the step of the frame
 		for i = 0, 2 do s:box(-5.27, 12.66, 4.05 + i * 0.4, 3, 0.1, 0.13, STEEL_D, "Smooth") end
 		-- lens: silver ribs on a black barrel, chrome rim, five steps down to the glass
 		local lens = s:turn(CF(0, 4.75, 0))
-		lens:mesh("snappo.barrel", function() return G.join(ringZ({ { 2.5, 5.2 }, { 3.06, 5.2 }, { 3.06, 6.6 }, { 3.27, 6.64 }, { 3.27, 6.84 }, { 2.5, 6.88 } }), ringZ({ { 2.9, 5.3 }, { 3.4, 5.3 }, { 3.4, 5.48 }, { 2.9, 5.48 } })) end, DEEP, "Smooth")
-		lens:mesh("snappo.ribs", function() return G.join(G.spin(nil, 48, "z", function() return G.move(G.cube(0.25, 0.4, 1.5), CF(0, 3.13, 6.18)) end), ringZ({ { 2.72, 6.5 }, { 3.02, 6.5 }, { 3.06, 6.94 }, { 3, 7.12 }, { 2.88, 7.2 }, { 2.76, 7.16 }, { 2.7, 7.02 } }, 64)) end, RIM, "Chrome", { reflect = 0.08 })
+		lens:mesh("snappo.barrel", function() return G.join(ringZ({ { 2.5, 5.2 }, { 2.8, 5.2 }, { 2.8, 6.6 }, { 3, 6.64 }, { 3, 6.84 }, { 2.5, 6.88 } }), ringZ({ { 2.7, 5.3 }, { 3.12, 5.3 }, { 3.12, 5.48 }, { 2.7, 5.48 } })) end, DEEP, "Smooth")
+		lens:mesh("snappo.ribs", function() return G.join(G.spin(nil, 34, "z", function() return G.move(G.cube(0.34, 0.4, 1.5), CF(0, 2.87, 6.18)) end), ringZ({ { 2.5, 6.5 }, { 2.78, 6.5 }, { 2.82, 6.94 }, { 2.76, 7.12 }, { 2.65, 7.2 }, { 2.54, 7.16 }, { 2.48, 7.02 } }, 64)) end, RIM, "Chrome", { reflect = 0.08 })
 		local steps = s:check("count", 5, 4)
-		local R0, R1, Z0, Z1 = 2.74, 1, 6.96, 5.9 -- outer edge and glass
+		local function step(i) local k = i / (steps - 1); return lerp(2.17, 1.1, k), lerp(6.74, 6, k) end -- radius and height of ring i. A dark band stays free between the first one and the rim
 		lens:mesh(steps == 5 and "snappo.cone" or "snappo.cone.fake", function()
-			local t = { { 2.9, 5.3 }, { 2.9, Z0 } }
-			for i = 0, steps - 1 do -- a flat ledge, then a slope down to the next one
-				local r, r2, z, z2 = lerp(R0, R1, i / steps), lerp(R0, R1, (i + 1) / steps), lerp(Z0, Z1, i / steps), lerp(Z0, Z1, (i + 1) / steps)
-				table.insert(t, { r, z }); table.insert(t, { lerp(r, r2, 0.55), z }); table.insert(t, { r2, z2 })
-			end
-			table.insert(t, { 0.8, Z1 - 0.1 }); table.insert(t, { 0.8, 5.3 })
+			local t = { { 2.67, 5.3 }, { 2.67, 6.96 }, { 2.52, 6.96 } }
+			for i = 0, steps - 1 do local r, z = step(i); table.insert(t, { r + 0.1, z }); table.insert(t, { r - 0.1, z }) end -- a flat ledge for every ring, slopes between them
+			table.insert(t, { 0.94, 5.9 }); table.insert(t, { 0.8, 5.8 }); table.insert(t, { 0.8, 5.3 })
 			return ringZ(t, 48)
-		end, c(34, 34, 40), "Smooth", { crease = 20 })
+		end, c(34, 33, 34), "Smooth", { crease = 20 })
 		for i = 0, steps - 1 do -- the rings to count, darker towards the glass
-			local r, z, v = lerp(R0, R1, (i + 0.36) / steps), lerp(Z0, Z1, i / steps), 168 - 62 * i / (steps - 1)
-			local big = r > 1.75 -- two shapes in many sizes, so that the inner rings do not get too thin
+			local r, z = step(i)
+			local v, big = 168 - 62 * i / (steps - 1), r > 1.6 -- two shapes in many sizes, so that the inner rings do not get too thin
 			local w = big and 0.026 or 0.043
-			lens:mesh(big and "snappo.step.big" or "snappo.step.small", function() return ringZ({ { 1 - w, -0.1 }, { 1 + w, -0.1 }, { 1 + w, 0.05 }, { 1 - w, 0.05 } }, 48) end, c(v, v - 2, v - 4), "Smooth", { at = CF(0, 0, z), size = V(r, r, 1) })
+			-- drawn four times as big: small shapes lose their round form on the shelf copy
+			lens:mesh(big and "snappo.step.big" or "snappo.step.small", function() return ringZ({ { 4 - 4 * w, -0.1 }, { 4 + 4 * w, -0.1 }, { 4 + 4 * w, 0.2 }, { 4 - 4 * w, 0.2 } }, 48) end, c(v, v - 2, v - 4), "Smooth", { at = CF(0, 0, z), size = V(r / 4, r / 4, 1) })
 		end
-		lens:shCF("dome", CF(0, 0, 5.72) * rx(90), 2.1, 0.62, 2.1, c(88, 94, 112), "Gloss")
+		for _, q in { { 0, 0, 5.72, 1.94, 0.6, c(24, 26, 38) }, { 0.05, -0.06, 5.93, 1.25, 0.26, c(46, 50, 62) }, { 0.1, -0.1, 6.04, 0.6, 0.12, c(70, 74, 90) } } do lens:shCF("dome", CF(q[1], q[2], q[3]) * rx(90), q[4], q[5], q[4], q[6], "Gloss") end -- glass, lighter deep inside
 		local glint = lens:limb("Glint", nil, "glow 1.9 10 pulse 0.9")
 		glint:shCF("egg", CF(-0.32, 0.34, 6.2) * rz(40), 0.5, 0.32, 0.2, c(118, 122, 130), "Smooth")
 		-- red badge with the eye
-		s:mesh("snappo.badgered", function() return slab(3.24, 1.28, 0.2, 0.05, 0.04) end, RED, "Gloss", { at = CF(-6.4, 5.95, 5.4) })
+		s:mesh("snappo.badgered", function() return slab(3.24, 1.28, 0.2, 0.05, 0.04) end, RED, "Gloss", { at = CF(BX, BY, 5.4) })
 		-- shutter lever: goes down when the flash is up
-		s:box(6.1, 2.8, 5.2, 2.5, 1.1, 0.2, DEEP, "Smooth")
-		local lever = s:limb("Lever", CF(6.1, 3.42, 5.42), "slide y -0.16 10 pulse 0.8")
+		s:box(LX, LY - 0.55, 5.2, 2.5, 1.1, 0.2, DEEP, "Smooth")
+		local lever = s:limb("Lever", CF(LX, LY + 0.07, 5.42), "slide y -0.16 10 pulse 0.8")
 		lever:cylX(0, 0, 0, 0.62, 1.5, RIM, "Chrome")
 		for _, x in { -0.93, 0.93 } do lever:box(x, -0.4, 0, 0.38, 0.8, 0.5, CREAM, "Smooth") end
 		-- flash tower: a mirror between black walls, the bulb gives one soft light
 		local flash = s:limb("Flash", CF(6.1, 13, 0.5), "slide y 7.2 10 hold")
 		flash:mesh("snappo.lid", function() return G.join(G.extrude(G.roundRect(8.36, 6.36, 0.3, 3), 0.5, { up = true, bevel = 0.14 })) end, INK, "Smooth", { at = CF(0, 0.02, 0) })
-		for _, z in { -2.3, 2.3 } do flash:part(CF(0, 0.54, z), 7.4, 0.14, 0.34, c(74, 76, 88), "Smooth") end
+		for _, z in { -2.3, 2.3 } do flash:part(CF(0, 0.54, z), 7.4, 0.14, 0.26, c(92, 87, 82), "Smooth") end
 		flash:mesh("snappo.bolt", function() return G.extrude({ { -1.7, -0.1 }, { 0.25, 0.62 }, { 0.1, 0.12 }, { 1.7, 0.1 }, { -0.25, -0.62 }, { -0.1, -0.12 } }, 0.14, { up = true }) end, PLATE, "Chrome", { at = CF(0, 0.48, 0) })
 		flash:mesh("snappo.walls", function()
-			local list = { G.move(G.cube(8, 8, 0.6), CF(0, -4, -2.7)), G.move(G.cube(7.6, 0.5, 5.6), CF(0, -0.25, 0)), G.move(G.cube(7.6, 2, 5.6), CF(0, -6.9, 0)) }
+			local list = { G.move(G.cube(8, 8, 0.6), CF(0, -4, -2.7)), G.move(G.cube(7.6, 0.5, 5.8), CF(0, -0.25, 0.1)), G.move(G.cube(7.6, 2.1, 5.8), CF(0, -6.95, 0.1)) }
 			for _, x in { -3.75, 3.75 } do table.insert(list, G.move(G.cube(0.5, 8, 6), CF(x, -4, 0))) end
 			return join(list)
-		end, c(40, 41, 49), "Stud")
-		for i, k in { 3, 2, 1, 4, 2, 1, 3, 1, 2, 2, 1, 3 } do -- bent mirror in twelve strips, every one shows something else
+		end, WALL, "Stud")
+		flash:mesh("snappo.mouth", function() return G.frame({ { -4, -8 }, { 4, -8 }, { 4, 0 }, { -4, 0 } }, { { -3.5, -5.9 }, { 3.5, -5.9 }, { 3.5, -0.5 }, { -3.5, -0.5 } }, 0.12, { bevel = 0.04 }) end, WALL, "Smooth", { at = CF(0, 0, 3.02) }) -- smooth front edge
+		for i, k in { 3, 3, 5, 5, 4, 2, 3, 1, 1, 3, 2, 3 } do -- bent mirror in twelve strips, it shows a room: black, brown, gold, light
 			local q = 124 * (i - 0.5) / 12 - 62
-			flash:part(CF(sin(rad(q)) * 4.05, -3.18, 1.75 - cos(rad(q)) * 4.1) * ry(-q) * CF(0, 0, -0.1), 0.735, 5.47, 0.2, ({ c(196, 198, 202), c(110, 114, 124), c(50, 52, 62), c(196, 132, 58) })[k], "Gloss")
+			flash:part(CF(sin(rad(q)) * 4.05, -3.18, 1.75 - cos(rad(q)) * 4.1) * ry(-q) * CF(0, 0, -0.1), 0.735, 5.47, 0.2, ({ c(198, 194, 186), c(118, 111, 102), c(42, 38, 36), c(196, 134, 34), c(106, 66, 46) })[k], "Gloss")
 		end
 		flash:cylCF(CF(0, -5.5, 0.4) * rz(90), 0.9, 0.9, RIM, "Chrome")
 		local bulb = flash:limb("Bulb", nil, "glow 1.75 10 pulse 0.8")
-		bulb:shCF("egg", CF(0, -4, 0.4), 1.3, 2.4, 1.3, c(102, 95, 84), "Neon")
+		bulb:mesh("snappo.bulb", function() return G.lathe({ { 0.32, 0 }, { 0.36, 0.3 }, { 0.6, 0.9 }, { 0.66, 1.35 }, { 0.56, 1.8 }, { 0.32, 2.12 }, { 0, 2.24 } }, { n = 20 }) end, c(100, 100, 104), "Neon", { at = CF(0, -5.1, 0.4) })
 		-- left side: slot with the film lever, thumb lever at the back. Right side: eye, wire and cord of the strap
 		s:mesh("snappo.fittings", function()
 			return G.join(G.move(G.frame(G.roundRect(1.5, 2.9, 0.2, 3), G.roundRect(0.9, 2.3, 0.1, 3), 0.24, { bevel = 0.05 }), CF(-10.92, 6.4, 0.5) * ry(-90)),
 				G.move(G.extrude(soften({ { -3.75, -3.5 }, { -3.75, -5 }, { 0.6, -5 }, { 0.6, -3.5 } }, 0.7, 4), 0.42, { up = true, bevel = 0.12 }), CF(-7.95, 9.75, 0)),
-				G.move(G.frame(G.roundRect(1.5, 2.2, 0.3, 3), G.roundRect(0.6, 1, 0.2, 3), 0.4, { bevel = 0.08 }), CF(11.05, 7, 2.6) * ry(90)))
+				G.move(G.frame(G.roundRect(1.5, 2.2, 0.3, 3), G.roundRect(0.5, 1.4, 0.2, 3), 0.4, { bevel = 0.08 }), CF(11.05, 7, 2.6) * ry(90)))
 		end, CHROME, "Chrome")
 		s:box(-10.8, 5.2, 0.5, 0.2, 2.4, 1, DEEP, "Smooth")
 		s:box(-11.05, 5.5, 0.5, 0.5, 0.8, 0.7, CREAM, "Smooth")
@@ -267,7 +268,7 @@ return function(Items)
 			local loop, r = {}, {}
 			for i = 0, 10 do local a = rad(180 + 18 * i); loop[i + 1] = V(cos(a) * 0.3, -5.95 + sin(a) * 0.62, 0); r[i + 1] = 0.27 + 0.05 * (i % 2) end
 			return G.join(braid(-0.3, -1.9, -3.4), braid(0.3, -1.9, -3.4), braid(-0.3, -5, -5.95), braid(0.3, -5, -5.95), G.tube(loop, r, { n = 8 }))
-		end, c(40, 41, 49), "Smooth", { crease = 60 })
+		end, WALL, "Smooth", { crease = 60 })
 		-- back: silver shell with slanted edges, small window above, leather door with the long window
 		local function shell(y0, y1, cut) -- seen from behind
 			local rows = {}
@@ -278,13 +279,14 @@ return function(Items)
 			end
 			return G.loft(rows)
 		end
-		s:mesh("snappo.back", function() return G.join(shell(10.12, 13.02, { 0.15, 0.6 }), shell(0.02, 9.8, { 0.4, 0.15 })) end, RIM, "Chrome", { crease = 20, reflect = 0.05 })
+		s:mesh("snappo.back", function() return G.join(shell(10.12, 13.02, { 0.15, 0.6 }), shell(0.02, 9.8, { 0.4, 0.15 })) end, PLATE, "Chrome", { crease = 20, reflect = 0.05 })
 		s:box(0, 0.9, -5.4, 18, 8, 0.36, LEATHER, "Stud")
-		for _, x in { -5.6, 5.6 } do s:box(x, 10.25, -5.4, 7, 2, 0.3, RIM, "Paint") end
-		s:box(0, 10.7, -5.5, 2, 1.1, 0.24, c(44, 58, 92), "Gloss")
+		for _, x in { -5.6, 5.6 } do s:box(x, 10.25, -5.4, 7, 2, 0.3, PLATE, "Paint") end
+		s:box(0, 10.7, -5.5, 2, 1.1, 0.24, c(26, 28, 38), "Gloss")
+		s:shCF("egg", CF(0.46, 11.46, -5.6) * rz(-18), 0.5, 0.2, 0.1, c(186, 194, 214), "Smooth")
 		s:box(0, 4, -5.56, 6.5, 1.8, 0.2, c(236, 164, 22), "Smooth")
 		s:mesh("snappo.film", function()
-			return G.join(G.move(G.frame(G.roundRect(3.4, 2.3, 0.15, 2), G.roundRect(1.8, 0.9, 0.05, 2), 0.7, { bevel = 0.1 }), CF(0, 11.3, -5.45)),
+			return G.join(G.move(G.frame(G.roundRect(3.4, 2.3, 0.15, 2), G.roundRect(1.8, 0.9, 0.05, 2), 0.7, { bevel = 0.1 }), CF(0, 11.3, -5.45)), G.move(G.lathe({ { 0.45, -0.02 }, { 0.45, 0.06 } }, { n = 14 }), CF(0, 0, 0.5)),
 				G.move(G.join(G.move(eye(1.9, 0.08), CF(-1.9, 0, 0)), G.move(word("FILM", 0.62, { w = 0.8, t = 0.24, gap = 0.24, d = 0.08 }), CF(1.05, 0.22, 0)), G.move(G.cube(3, 0.14, 0.08), CF(1.05, -0.42, 0))), CF(0, 4.9, -5.68) * ry(180)))
 		end, INK, "Smooth")
 		s:mesh("snappo.latch", function() return G.move(G.join(slab(0.8, 2.2, 0.4, 0.2, 0.08), G.move(G.cube(0.5, 0.16, 0.1), CF(0, 0.5, 0.24)), G.move(G.cube(0.5, 0.16, 0.1), CF(0, 0, 0.24)), G.move(G.cube(0.5, 0.16, 0.1), CF(0, -0.5, 0.24))), ry(90)) end, STEEL_D, "Smooth", { at = CF(10.98, 2.6, -2.4) })
@@ -304,7 +306,7 @@ return function(Items)
 		return G.loft(rows)
 	end
 	local function turned(profile, x, z, n) return G.move(G.lathe(profile, { n = n or 26 }), CF(x, 0, z)) end -- stands on Y
-	local function glassdome() local p = {}; for k = 0, 5 do p[k + 1] = { cos(rad(18 * k)) / 2, sin(rad(18 * k)) } end; p[6][1] = 0; return G.lathe(p, { n = 28 }) end -- flat dome, 1 wide and 1 high, stands on Y
+	local function glassdome() local p = {}; for k = 0, 5 do p[k + 1] = { cos(rad(18 * k)) * 2.5, sin(rad(18 * k)) * 5 } end; p[6][1] = 0; return G.lathe(p, { n = 28 }) end -- dome that stands on Y, 5 wide and 5 high (size = V(...) / 5). Small drawings lose their round form on the shelf copy
 	local function pillar(outline, x, y0, z, h) return G.move(G.extrude(outline, h, { up = true }), CF(x, y0, z)) end
 	local function arcwords(list, size, r, z, o) for _, q in list do o[#o + 1] = G.move(word(q[1], size, { w = 0.62, t = 0.17, gap = 0.2, d = 0.08 }), rz(q[2]) * CF(r, 0, z) * rz(q[3] or -90)) end end -- words along a circle: { text, angle, own turn }
 
@@ -335,7 +337,7 @@ return function(Items)
 			local function ribs(L, R, z)
 				local steps = wavy and 8 or 1
 				for i = 0, 9 do
-					local t, a, b = {}, 1.6 + i, 2.4 + i
+					local t, a, b = {}, 1.55 + i, 2.45 + i
 					local function w(k, j) return wavy and j > 0 and j < 10 and 0.2 * sin(k * (R(6) - L(6)) * 1.75 + j * 1.5) * min(1, 9 * k * (1 - k)) or 0 end
 					for k = 0, steps do t[#t + 1] = { lerp(L(a), R(a), k / steps), a + w(k / steps, i) } end
 					if R(a) ~= R(b) then for k = 1, 4 do local y = lerp(a, b, k / 5); t[#t + 1] = { R(y), y } end end -- more points only at round corners
@@ -351,21 +353,22 @@ return function(Items)
 					return x - r + sqrt(max(0, r * r - d * d))
 				end
 			end
-			ribs(function(y) return y > 10.4 and -8.2 or -9 end, function() return -3.4 end, 1.3)
-			ribs(function() return 6.6 end, round(11, 1.5, 1.2), 1.3)
-			ribs(function(y) return lerp(-4.4, -2.4, (y - 1.5) / 10) end, round(11, 1.2, 1.2), -7.3)
+			ribs(function(y) return y > 10.4 and -8.2 or -9 end, function() return -3.4 end, 0.85) -- nearly flush, like one rubber skin
+			ribs(function() return 6.6 end, round(11, 1.5, 1.2), 0.85)
+			ribs(function(y) return lerp(-4.4, -2.4, (y - 1.5) / 10) end, round(11, 1.2, 1.2), -6.85)
 			return join(list)
 		end, ORANGE, "Stud")
 		-- hand grip at the left, with the head for the shutter button
 		s:mesh("nikonaut.grip", function()
 			local bar = soften({ { -11.3, 0.1 }, { -7.66, 0.1 }, { -7.66, 2.6 }, { -8.05, 3.2 }, { -8.05, 8.4 }, { -11.3, 8.4 } }, 0.22, 3)
 			local head = soften({ { -11.3, 8.02 }, { -8.3, 8.02 }, { -7.6, 8.7 }, { -5.8, 8.7 }, { -5.3, 9.2 }, { -5.3, 10.9 }, { -10.7, 10.9 }, { -11.3, 10.4 } }, 0.15, 3)
-			return G.join(G.move(G.extrude(bar, 2.4, { bevel = 0.3 }), CF(0, 0, 1.7)), G.move(G.extrude(head, 2.8, { bevel = 0.15 }), CF(0, 0, 1.9)), G.move(housing(3.1, 1.6, 1.5, 0.3, 0.12, 3), CF(-6.86, 11.16, 1.2)), speck(-4.71, 6, 1.3))
+			return G.join(G.move(G.extrude(bar, 2.4, { bevel = 0.3 }), CF(0, 0, 1.7)), G.move(G.extrude(head, 2.8, { bevel = 0.15 }), CF(0, 0, 1.9)), G.move(housing(3.1, 1.46, 1.5, 0.3, 0.12, 3), CF(-6.86, 11.09, 1.2)), speck(-4.71, 6, 1.3))
 		end, BLACK, "Stud")
-		for _, q in { { -6, 4.4 }, { 8.6, 3.6 } } do s:box(q[1], 2, 1, q[2], 9, 0.3, c(74, 26, 14), "Smooth") end -- dark bottom of the grooves
-		s:box(4, 2, -7, 12.4, 9, 0.3, c(74, 26, 14), "Smooth")
+		for _, q in { { -6, 4.4 }, { 8.6, 3.6 } } do s:box(q[1], 2, 0.95, q[2], 9, 0.3, c(74, 26, 14), "Smooth") end -- dark bottom of the grooves
+		s:box(4, 2, -6.95, 12.4, 9, 0.3, c(74, 26, 14), "Smooth")
 
 		-- all black smooth parts in one shape: dials, wind lever, frames, hinges
+		local FACE = CF(TX, 11.6, 2.12) * rx(-12.53) -- front of the finder tower
 		s:mesh("nikonaut.trim", function()
 			local list = {}
 			local function add(m) table.insert(list, m) end
@@ -380,11 +383,11 @@ return function(Items)
 			add(G.move(slab(2.1, 1.3, 1.8, 0.12, 0.08), CF(-2.9, 12.65, -2.6)))
 			add(turned({ { 0.6, 12.1 }, { 0.95, 12.1 }, { 0.95, 12.36 }, { 0.8, 12.42 }, { 0.6, 12.3 } }, -9.7, -3.6)) -- picture counter
 			-- finder: fine grooves around the window, dark frame
-			local face = CF(TX, 11.6, 2.12) * rx(-12.53)
-			for i = 0, 13 do
+			local face = FACE
+			for i = 0, 15 do
 				local y = 0.56 + i * 0.26
 				local w = lerp(3.2, 2.02, i / 13)
-				if y > 0.8 and y < 3.62 then for _, q in { -1, 1 } do add(G.move(G.cube(w - 2.02, 0.16, 0.16), face * CF(q * (w + 2.02) / 2, y, 0))) end else add(G.move(G.cube(2 * w, 0.16, 0.16), face * CF(0, y, 0))) end
+				if y > 0.8 and y < 3.62 then for _, q in { -1, 1 } do add(G.move(G.cube(w - 2.02, 0.15, 0.16), face * CF(q * (w + 2.02) / 2, y, 0.05))) end else add(G.move(G.cube(2 * w, 0.15, 0.16), face * CF(0, y, 0.05))) end
 			end
 			add(G.move(G.frame(G.roundRect(4.3, 3, 0.25, 3), G.roundRect(3.9, 2.6, 0.2, 3), 0.34, { bevel = 0.05 }), face * CF(0, 2.2, 0.04)))
 			add(G.move(G.frame(G.roundRect(4.5, 3.6, 0.5, 4), G.roundRect(3.1, 2.3, 0.35, 4), 0.7, { bevel = 0.12 }), CF(TX, 13.95, -6.85))) -- eyepiece at the back
@@ -398,22 +401,27 @@ return function(Items)
 			add(G.move(G.extrude(soften({ { -4, 9 }, { -5.3, 1.3 }, { -11, 1.3 }, { -11, 9 } }, 0.5, 4), 0.7, { bevel = 0.12 }), CF(0, 0, -7.25)))
 			add(turned({ { 0.45, 1.2 }, { 0.68, 1.35 }, { 0.68, 1.95 }, { 0.5, 2.05 }, { 0.5, 8.35 }, { 0.68, 8.45 }, { 0.68, 9.05 }, { 0.45, 9.2 } }, -11.25, -6.95, 18))
 			for _, q in { { -11.65, 9.7 }, { 11.65, 10.6 } } do add(G.move(slab(1.5, 1.5, 0.7, 0.3, 0.1), CF(q[1], q[2], -1.6) * ry(90))) end -- under the strap lugs
+			for _, q in { { -9.5, 1.7, 1.1, 24 }, { 5, -3.4, 1.9, -14 } } do add(G.move(G.cube(q[3], 0.1, 0.24), CF(q[1], -0.005, q[2]) * ry(q[4]))) end -- below: slots of the two caps, hole of the thread
+			add(turned({ { 0.45, -0.02 }, { 0.45, 0.06 } }, 1.2, -1, 12))
 			return join(list)
 		end, COAL, "Smooth", { crease = 30 })
 
-		-- lens: huge black barrel, knurled ring, worn silver edge, flat face with the two white arrows
-		local lens = s:turn(CF(2, 5.05, 0))
-		lens:mesh("nikonaut.barrel", function() return ringZ({ { 2.3, 2 }, { 4.8, 2 }, { 4.8, 2.5 }, { 4.6, 2.6 }, { 4.6, 4.7 }, { 4.75, 4.85 }, { 4.75, 5.6 }, { 4.82, 5.8 }, { 4.82, 7.2 }, { 4.7, 7.42 }, { 4.5, 7.44 }, { 4.36, 7.3 }, { 4.32, 6.7 }, { 2.3, 6.7 } }, 52) end, COAL, "Smooth")
-		lens:mesh("nikonaut.knurl", function() return G.join(G.spin(nil, 46, "z", function() return G.move(G.cube(0.37, 0.42, 1.9), CF(0, 4.75, 3.72)) end), ringZ({ { 2.45, 6.4 }, { 4.3, 6.4 }, { 4.3, 6.8 }, { 2.45, 6.8 } }, 48)) end, c(52, 50, 50), "Smooth")
-		lens:mesh("nikonaut.rings", function() return G.join(ringZ({ { 4.5, 2.58 }, { 4.84, 2.58 }, { 4.84, 2.72 }, { 4.5, 2.72 } }, 40), ringZ({ { 4.72, 7.34 }, { 4.79, 7.28 }, { 4.73, 7.44 }, { 4.66, 7.46 } }, 56)) end, RIM, "Chrome")
+		-- lens: huge black barrel, knurled ring, worn edge, flat face with the two white arrows. Everything on the face belongs to "lens" and is 0.6 further back than it is drawn
+		local base, SHORT = s:turn(CF(2, 5.05, 0)), 0.6
+		local lens = s:turn(CF(2, 5.05, -SHORT))
+		base:mesh("nikonaut.barrel", function() return ringZ({ { 2.3, 2 }, { 4.8, 2 }, { 4.8, 2.5 }, { 4.6, 2.6 }, { 4.6, 4.7 }, { 4.75, 4.85 }, { 4.75, 5.2 }, { 4.82, 5.4 }, { 4.82, 6.6 }, { 4.7, 6.82 }, { 4.5, 6.84 }, { 4.36, 6.7 }, { 4.32, 6.1 }, { 2.3, 6.1 } }, 52) end, COAL, "Smooth")
+		base:mesh("nikonaut.knurl", function() return G.join(G.spin(nil, 46, "z", function() return G.move(G.cube(0.37, 0.42, 1.9), CF(0, 4.75, 3.72)) end), ringZ({ { 2.45, 5.8 }, { 4.3, 5.8 }, { 4.3, 6.2 }, { 2.45, 6.2 } }, 48),
+			G.move(G.extrude(soften({ { -3.36, 0.36 }, { 3.36, 0.36 }, { 1.98, 4.5 }, { -1.98, 4.5 } }, { 0.3, 0.3, 0.5, 0.5 }, 4), 0.1), CF(-2, -5.05, 0) * FACE)) end, c(52, 50, 50), "Smooth") -- and the smooth plate behind the grooves of the finder
+		base:mesh("nikonaut.rings", function() return ringZ({ { 4.5, 2.58 }, { 5.02, 2.58 }, { 5.02, 2.72 }, { 4.5, 2.72 } }, 48) end, RIM, "Chrome")
+		lens:mesh("nikonaut.rim", function() return ringZ({ { 4.72, 7.34 }, { 4.79, 7.28 }, { 4.73, 7.44 }, { 4.66, 7.46 } }, 56) end, c(92, 90, 88), "Smooth")
 		local function segment(r0, r1, a0, a1, d) local t = G.arc(0, 0, r1, a0, a1, 20); for _, p in G.arc(0, 0, r0, a1, a0, 20) do table.insert(t, p) end; return G.extrude(t, d) end
-		lens:mesh("nikonaut.scale", function() return G.move(segment(3.1, 3.98, 30, 150, 0.08), CF(0, 0, 6.82)) end, c(166, 170, 160), "Smooth")
+		lens:mesh("nikonaut.scale", function() return G.move(segment(3.1, 3.98, 30, 150, 0.08), CF(0, 0, 6.82)) end, c(140, 144, 136), "Smooth")
 		lens:mesh("nikonaut.inside", function() -- dark steps down to the glass, a dark field for the white numbers, black numbers of the scale
 			local list = { ringZ({ { 2.4, 5 }, { 2.4, 6.84 }, { 2.3, 6.88 }, { 2.2, 6.7 }, { 2.16, 6.2 }, { 1.7, 6.1 }, { 1.62, 5.7 }, { 1.5, 5.6 }, { 1.5, 5 } }, 40), G.move(segment(3.12, 4.05, 212, 322, 0.06), CF(0, 0, 6.8)) }
 			arcwords({ { "2", 142 }, { "3", 126 }, { "5", 111 }, { "10", 97 }, { "8", 82, 0 } }, 0.42, 3.34, 6.88, list)
 			return join(list)
 		end, HOLE, "Smooth")
-		lens:mesh("nikonaut.red", function() local list = {}; arcwords({ { "6", 137 }, { "10", 119 }, { "15", 104 }, { "30", 89 }, { "FT", 58 } }, 0.32, 3.75, 6.88, list); table.insert(list, G.move(word("R", 0.5, { d = 0.1 }), CF(-6.27, 14, -2.9) * CF(-2, -5.05, 0) * rx(-90) * CF(0, -1.66, 0.04) * rz(180))); return join(list) end, c(196, 34, 28), "Smooth")
+		lens:mesh("nikonaut.red", function() local list = {}; arcwords({ { "6", 137 }, { "10", 119 }, { "15", 104 }, { "30", 89 }, { "FT", 58 } }, 0.32, 3.75, 6.88, list); table.insert(list, G.move(word("R", 0.5, { d = 0.1 }), CF(-2, -5.05, SHORT) * CF(-6.27, 14, -2.9) * rx(-90) * CF(0, -1.66, 0.04) * rz(180))); return join(list) end, c(196, 34, 28), "Smooth")
 		local function arrow(a0, a1) -- white line: starts at the rim, steps in, runs along the hole and ends in a tip
 			local t = {}
 			for _, p in { { 4.28, 0 }, { 3.5, 0 }, { 3.24, 0.05 }, { 3.06, 0.2 }, { 2.94, 0.46 } } do t[#t + 1] = p end
@@ -421,19 +429,19 @@ return function(Items)
 			local tip = G.extrude({ { 0.34, 0 }, { -0.2, 0.27 }, { -0.2, -0.27 } }, 0.1)
 			return G.join(line(t, 0.15, 0.1), G.move(tip, rz(a1) * CF(2.88, 0.22, 0) * rz(90)))
 		end
-		local hand = lens:limb("Arrow", CF(0, 0, 6.87), "turn z 22 6 hold")
+		local hand = lens:limb("Arrow", CF(0, 0, 6.87), "turn z 22 8 hold")
 		hand:mesh("nikonaut.arrow", function() return arrow(16, 82) end, WHITE, "Smooth")
-		local function dome(z, x, y, w, h, color, o) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = CF(x, y, z) * rx(90), size = V(w, h, w), reflect = o }) end
+		local function dome(z, x, y, w, h, color, o) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = CF(x, y, z) * rx(90), size = V(w, h, w) / 5, reflect = o }) end
 		dome(5.42, 0, 0, 3.2, 0.6, c(24, 25, 36), 0.02)
-		dome(5.87, 0.04, -0.06, 1.9, 0.2, c(36, 36, 66))
-		dome(5.99, 0.1, 0.02, 1.05, 0.14, c(46, 62, 104))
+		dome(5.87, 0.04, -0.06, 1.9, 0.2, c(34, 35, 60))
+		dome(6, 0.1, -0.04, 0.9, 0.12, c(42, 50, 84))
 		lens:shCF("egg", CF(0.62, -0.72, 5.98) * rz(40), 0.42, 0.16, 0.12, c(98, 78, 150), "Smooth")
-		local glint = lens:limb("Glint", CF(0, 0, 6.08), "turn z -65 6 hold; glow 1.4 6 pulse")
+		local glint = lens:limb("Glint", CF(0, 0, 6.08), "turn z -65 8 hold; glow 1.4 8 pulse")
 		glint:shCF("egg", CF(-0.6, 0.58, 0) * rz(45), 0.6, 0.3, 0.2, c(148, 156, 176), "Smooth")
 
 		-- everything white: the second arrow, numbers, marks on the dials and at the grip
 		s:mesh("nikonaut.print", function()
-			local at, list, o = CF(2, 5.05, 0), {}, {}
+			local at, list, o = CF(2, 5.05, -SHORT), {}, {}
 			o[1] = G.move(arrow(16, 66), CF(0, 0, 6.87) * rz(180))
 			arcwords({ { "2", 226, 90 }, { "4", 239, 90 }, { "5", 251, 90 }, { "8", 264, 90 }, { "11", 281, 90 }, { "16", 301, 90 } }, 0.52, 3.6, 6.87, o)
 			for i = 0, 35 do if i % 9 < 7 then o[#o + 1] = G.move(G.cube(0.07, i % 3 == 0 and 0.2 or 0.13, 0.05), rz(i * 10) * CF(0, 1.94, 6.17)) end end
@@ -460,7 +468,7 @@ return function(Items)
 		local view = s:turn(CF(TX, 11.6, 2.12) * rx(-12.53) * CF(0, 2.2, 0))
 		view:box(0, -1.35, -0.02, 4, 2.7, 0.16, c(33, 33, 44), "Smooth")
 		view:mesh("nikonaut.view", function() return slab(2.1, 1.5, 0.1, 0.16, 0.03) end, c(170, 166, 152), "Smooth", { at = CF(-0.16, 0.36, 0.1) })
-		view:mesh("nikonaut.viewshade", function() return G.extrude({ { -1.7, -1.05 }, { 1.7, -1.05 }, { 1.15, -0.5 }, { -1.35, -0.5 } }, 0.08) end, c(50, 54, 88), "Smooth", { at = CF(0, 0, 0.1) })
+		view:mesh("nikonaut.viewshade", function() return G.extrude({ { -1.7, -1.05 }, { 1.7, -1.05 }, { 1.15, -0.5 }, { -1.35, -0.5 } }, 0.08) end, c(36, 38, 58), "Smooth", { at = CF(0, 0, 0.1) })
 		s:box(TX, 12.7, -6.72, 3.2, 2.4, 0.3, c(34, 36, 48), "Gloss")
 
 		-- silver: flash shoe with four screws, handle of the right dial, latch, knobs
@@ -471,6 +479,8 @@ return function(Items)
 			for _, y in { 4, 5.8, 7.6 } do table.insert(list, G.move(G.extrude(G.circle(0.3, 12), 0.1, { bevel = 0.03 }), CF(-11.98, y, -4.4) * ry(90))) end
 			table.insert(list, G.move(G.extrude(G.circle(1.75, 28), 0.3, { bevel = 0.08 }), CF(12.1, 5, -3.2) * ry(90))); table.insert(list, G.move(slab(1.1, 3.1, 0.3, 0.3, 0.08), CF(12.36, 5, -3.2) * ry(90)))
 			for _, q in { { -12.2, 9.7 }, { 12.2, 10.6 } } do table.insert(list, G.move(G.lathe({ { 0.3, -0.5 }, { 0.3, 0.1 }, { 0.5, 0.2 }, { 0.5, 0.38 }, { 0.34, 0.5 } }, { n = 16 }), CF(q[1], q[2], -1.6) * rz(q[1] < 0 and 90 or -90))) end
+			for _, q in { { -9.5, 1.7, 0.95 }, { 5, -3.4, 1.3 } } do table.insert(list, turned({ { q[3] - 0.05, -0.03 }, { q[3], 0.02 }, { q[3], 0.16 } }, q[1], q[2], 18)) end -- below: two caps, thread for a tripod
+			table.insert(list, G.move(G.lathe({ { 0.42, 0.06 }, { 0.42, -0.02 }, { 0.5, -0.05 }, { 0.76, -0.05 }, { 0.82, 0.06 } }, { n = 16, closed = true }), CF(1.2, 0, -1)))
 			return join(list)
 		end, PLATE, "Chrome", { reflect = 0.06 })
 		s:box(TX, 16, -1.7, 4.4, 0.55, 3.8, HOLE, "Smooth")
@@ -479,21 +489,21 @@ return function(Items)
 		s:mesh(#places == 4 and "nikonaut.screws" or "nikonaut.screws.fake", function() return heads(places, 0.44) end, c(60, 58, 58), "Smooth")
 		s:mesh(#places == 4 and "nikonaut.slots" or "nikonaut.slots.fake", function() return slots(places, 0.44, true) end, c(176, 173, 167), "Smooth")
 		local function knob() return G.move(G.join(ribbed({ { 1.1, 0, 0 }, { 1.3, 0.08, 1 }, { 1.36, 0.2, 1 }, { 1.36, 2.3, 1 }, { 1.28, 2.48, 1 }, { 1.08, 2.55, 0 } }, 18, 0.17), G.move(G.extrude(G.circle(0.5, 18), 1), CF(0, 0, -0.4)), G.move(G.extrude(G.circle(0.8, 24), 0.1, { bevel = 0.03 }), CF(0, 0, 2.56))), ry(90)) end
-		lens:mesh("nikonaut.knob", knob, COAL, "Gloss", { at = CF(-5.2, 0, 4.2) * ry(180), crease = 25, reflect = 0.02 })
-		local dial = lens:limb("Knob", CF(5.2, 0, 4.2), "turn x 40 6 hold")
+		base:mesh("nikonaut.knob", knob, COAL, "Gloss", { at = CF(-5.2, 0, 4.2) * ry(180), crease = 25, reflect = 0.02 })
+		local dial = base:limb("Knob", CF(5.2, 0, 4.2), "turn x 40 8 hold")
 		dial:mesh("nikonaut.knob", knob, c(158, 154, 146), "Chrome", { crease = 25, reflect = 0.06 })
 
 		-- small things: grey plate at the grip, orange button, glass of the counter, strap rings
 		s:mesh("nikonaut.greyplate", function() return slab(2.6, 1.3, 0.2, 0.08, 0.05) end, c(92, 90, 90), "Smooth", { at = CF(-6.95, 9.95, 3.32) })
 		s:box(11.9, 7.9, -1.9, 0.6, 0.8, 0.9, ORANGE, "Smooth")
-		s:mesh("cameras.dome", glassdome, c(40, 44, 62), "Gloss", { at = CF(-9.7, 12.1, -3.6), size = V(1.3, 0.22, 1.3) })
+		s:mesh("cameras.dome", glassdome, c(40, 44, 62), "Gloss", { at = CF(-9.7, 12.1, -3.6), size = V(1.3, 0.22, 1.3) / 5 })
 		for i, q in { { -12.32, 9.7 }, { 12.32, 10.6 } } do
 			local ring = s:limb("Ring" .. i, CF(q[1], q[2], -1.6) * rz(q[1] < 0 and -12 or 12), "turn x 8 6 sine " .. (i - 1) * 0.3)
 			ring:mesh("nikonaut.ring", function() local t = {}; for _, p in soften({ { 0, 0.42 }, { 1.05, -1.45 }, { -1.05, -1.45 } }, { 0.5, 0.7, 0.7 }, 5) do t[#t + 1] = V(0, p[2], p[1]) end; return G.tube(t, 0.12, { n = 8, closed = true }) end, RIM, "Chrome")
 		end
 		-- back: rubber field on the latch, our sign: a fish with a diving mask
 		s:mesh("nikonaut.rubber", function() return G.join(G.extrude(soften({ { -4.6, 8.3 }, { -5.65, 2 }, { -8.6, 2 }, { -8.6, 8.3 } }, 0.3, 3), 0.3, { bevel = 0.05 }), speck(-4.4, 7.7, 0.1), speck(-7, 1.7, 0.1)) end, BLACK, "Stud", { at = CF(0, 0, -7.6), bump = 0.5 })
-		local sign = s:turn(CF(3.7, 6.5, -7.78) * ry(180))
+		local sign = s:turn(CF(3.7, 6.5, -7.36) * ry(180))
 		sign:mesh("nikonaut.fish", function()
 			local t = {}
 			for i = 0, 18 do local k = i / 18; t[#t + 1] = { 2.5 - 4.6 * k, 1.35 * sin(pi * k ^ 0.72) ^ 0.75 + 0.12 * k } end
@@ -672,7 +682,7 @@ return function(Items)
 			local R, col = q[2], q[3]
 			local g = board:turn(CF(0, q[1], 6.7))
 			local function z(x, y) return max(0.9 * sqrt(max(0, 1 - (x * x + y * y) / (R * R))), 0.63 + 0.31 * sqrt(max(0, 1 - ((x - 0.05 * R) ^ 2 + (y + 0.06 * R) ^ 2) / (0.68 * R) ^ 2))) end
-			local function dome(cf, w, h, d, color) g:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d), reflect = 0.02 }) end
+			local function dome(cf, w, h, d, color) g:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d) / 5, reflect = 0.02 }) end
 			dome(CF(), R * 2, 0.9, R * 2, col[1]); dome(CF(0.05 * R, -0.06 * R, 0.63), R * 1.36, 0.31, R * 1.36, col[2]); dome(CF(0.09 * R, -0.09 * R, 0.85), R * 0.72, 0.13, R * 0.72, col[3])
 			g:mesh("rolliflip.window" .. i, function()
 				local list = {}
@@ -920,7 +930,7 @@ return function(Items)
 		-- glass: dark violet blue with five thin crosses on it
 		local R = 2.5
 		local function z(x, y) return 6.1 + max(0.9 * sqrt(max(0, 1 - (x * x + y * y) / (R * R))), 0.63 + 0.31 * sqrt(max(0, 1 - ((x - 0.05 * R) ^ 2 + (y + 0.06 * R) ^ 2) / (0.68 * R) ^ 2))) end
-		local function dome(cf, w, h, d, color) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d), reflect = 0.02 }) end
+		local function dome(cf, w, h, d, color) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d) / 5, reflect = 0.02 }) end
 		dome(CF(0, 0, 6.1), R * 2, 0.9, R * 2, c(24, 23, 42)); dome(CF(0.05 * R, -0.06 * R, 6.73), R * 1.36, 0.31, R * 1.36, c(38, 34, 76)); dome(CF(0.15 * R, -0.14 * R, 6.95), R * 0.62, 0.12, R * 0.62, c(54, 48, 110))
 		if s:check("seams", true, false) then
 			lens:mesh("hasselblast.crosses", function()
@@ -935,7 +945,7 @@ return function(Items)
 			end, c(178, 184, 204), "Smooth")
 		end
 		local glint = lens:limb("Glint", CF(), "glow 1.4 8 pulse 0.83")
-		glint:mesh("cameras.dome", glassdome, c(148, 156, 176), "Gloss", { at = CF(-R * 0.36, R * 0.71, 6.1 + 0.9 * sqrt(1 - 0.8 ^ 2)) * rz(27) * rx(-36) * rx(90), size = V(R * 0.44, 0.08, R * 0.17), reflect = 0.02 })
+		glint:mesh("cameras.dome", glassdome, c(148, 156, 176), "Gloss", { at = CF(-R * 0.36, R * 0.71, 6.1 + 0.9 * sqrt(1 - 0.8 ^ 2)) * rz(27) * rx(-36) * rx(90), size = V(R * 0.44, 0.08, R * 0.17) / 5, reflect = 0.02 })
 
 		-- small movements: cloth strip at the back, counter dial
 		local strip = s:limb("Cloth", CF(13.35, 6.5, 0), "turn z 9 4 sine")
