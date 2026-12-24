@@ -1,0 +1,342 @@
+--[[
+	REAL OR FAKE - the small things that make the market feel alive
+	Decor.build(parent)   everything in world coordinates
+	Lamps, bunting, string lights, signpost, how-to board, delivery truck, old tree with a cat, pigeons, plants between the shops,
+	hedges at every place where an invisible wall stands (see Install.walls).
+	Rule: nothing solid stands on a walking line. Ropes are one curved Beam each, not many parts.
+	Named for game code: DropSpot (behind the truck), Pigeon (tag), Cat (tag)
+]]
+local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Layout)
+local CollectionService = game:GetService("CollectionService")
+local C, shade = Kit.C, Kit.shade
+local Decor = {}
+local DECO = { solid = false, shadow = false }
+local SOFT = { solid = false }
+local V, CF = Vector3.new, CFrame.new
+local function yaw(d) return CFrame.Angles(0, math.rad(d), 0) end
+
+------------------------------------------------------------------ a sagging rope: one Beam with two attachments
+local function rope(b, p0, p1, sag, width, col)
+	local q = (p0 + p1) / 2 - V(0, 2 * sag, 0)
+	local d0, d1 = (q - p0) * (2 / 3), (p1 - q) * (2 / 3)
+	local holder = b:box(p0.X, p0.Y - 0.1, p0.Z, 0.2, 0.2, 0.2, col, "Smooth", { solid = false, shadow = false, t = 1, name = "Rope" })
+	local beam = Instance.new("Beam")
+	for i, e in { { p0, d0 }, { p1, d1 } } do
+		local a = Instance.new("Attachment")
+		a.Parent = holder
+		local x = e[2].Unit
+		local z = x:Cross(Vector3.yAxis).Unit
+		a.WorldCFrame = b.origin * CFrame.fromMatrix(e[1], x, z:Cross(x), z)
+		if i == 1 then beam.Attachment0 = a else beam.Attachment1 = a end
+	end
+	beam.CurveSize0, beam.CurveSize1 = d0.Magnitude, d1.Magnitude
+	beam.Width0, beam.Width1 = width or 0.22, width or 0.22
+	beam.Segments = 14
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(col)
+	beam.Transparency = NumberSequence.new(0)
+	beam.LightInfluence, beam.LightEmission = 1, 0
+	beam.Parent = holder
+	return function(k) return p0:Lerp(p1, k) - V(0, 4 * sag * k * (1 - k), 0) end -- point on the rope, k = 0..1
+end
+Decor.rope = rope
+
+local FLAGS = { C.red, C.yellow, C.teal, C.pink, C.blue, C.white }
+local function flags(b, p0, p1, sag, n, start) -- triangle flags on a rope
+	local at = rope(b, p0, p1, sag, 0.16, C.stone)
+	for i = 1, n do
+		local k = (i - 0.5) / n
+		local m, ahead = at(k), at(k + 0.02)
+		local dir = V(ahead.X - m.X, 0, ahead.Z - m.Z).Unit
+		local face = CFrame.lookAt(m, m + dir:Cross(Vector3.yAxis))
+		local col = FLAGS[(i + (start or 0)) % #FLAGS + 1]
+		for _, q in { -1, 1 } do
+			b:wedgeCF(face * CF(q * 0.5, -1.15, 0) * CFrame.Angles(0, 0, math.pi) * CFrame.Angles(0, q * math.pi / 2, 0), V(0.18, 2.3, 1), col, "Smooth", DECO)
+		end
+	end
+end
+local function bulbs(b, p0, p1, sag, n)
+	local at = rope(b, p0, p1, sag, 0.2, C.navy)
+	for i = 1, n do
+		local q = at(i / (n + 1))
+		b:box(q.X, q.Y - 0.8, q.Z, 0.7, 0.8, 0.7, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
+	end
+end
+
+------------------------------------------------------------------ signpost. list from the bottom up: { text, "left", "right", "both" or "up", colour, lines }
+-- no arm is longer than 5.2 studs: longer ones hide the Wanted board behind it. On top the live time of the next auction
+local function signpost(b, cf, list)
+	local s = b:sub("Signpost", cf)
+	s:box(0, 0, 0, 1.6, 0.8, 1.6, C.stoneDark, "Smooth", { solid = true })
+	local y, T = 1.1, 0.6 -- T = length of a tip
+	for _, q in list do
+		local str, dir, col, n = q[1], q[2], C[q[3]], q[4] or 1
+		local h = n == 2 and 2 or 1.3
+		local tips = dir == "both" and { -1, 1 } or dir == "left" and { -1 } or dir == "right" and { 1 } or {}
+		local w = 5.2 - #tips * T
+		local x = #tips == 1 and -tips[1] * T / 2 or 0
+		s:box(x, y, 0.5, w, h, 0.4, col, "Smooth", DECO)
+		for _, k in tips do for _, v in { -1, 1 } do -- tall side at the board, point outwards
+			local hh = h / 2 + 0.25
+			s:wedgeCF(CF(x + k * (w / 2 + T / 2), y + h / 2 + v * hh / 2, 0.5) * CFrame.Angles(0, 0, v < 0 and math.pi or 0) * yaw(-v * k * 90), V(0.4, hh, T), col, "Smooth", DECO)
+		end end
+		if dir == "up" then -- a white arrow on both sides of the word
+			for _, a in { -1, 1 } do for _, k in { -1, 1 } do s:wedgeCF(CF(a * 2.05 + k * 0.19, y + 0.7, 0.76) * yaw(-k * 90), V(0.14, 0.75, 0.38), C.white, "Smooth", DECO) end end
+		end
+		s:text(CF(x, y + h / 2, 0.76), dir == "up" and w - 1.7 or w - 0.25, h - 0.1, str, { strokeW = 0.07, lines = n, pad = 0.03 })
+		y += h + 0.22
+	end
+	-- the next auction, minutes and seconds. Two rows, so the time is big enough on a phone
+	s:box(0, y, 0.4, 5.2, 3.1, 0.7, C.gold, "Smooth", DECO)
+	s:box(0, y + 0.15, 0.55, 4.9, 2.8, 0.6, C.royal, "Smooth", DECO)
+	s:box(0, y + 0.3, 0.65, 4.5, 1.6, 0.5, C.ink, "Smooth", DECO)
+	local word = s:text(CF(0, y + 2.42, 0.87), 4.7, 1.15, "AUCTION IN", { strokeW = 0.07, pad = 0.02 })
+	CollectionService:AddTag(word, "AuctionWord") -- MarketLife makes it "AUCTION IS" (OPEN!) at night
+	local t = s:text(CF(0, y + 1.1, 0.92), 4.3, 2.3, "3:25", { name = "Time", color = C.gold, stroke = false, pad = 0 })
+	CollectionService:AddTag(t, "AuctionTime")
+	s:box(0, 0.8, 0, 0.7, y + 2, 0.7, C.wood, "Smooth", { solid = true })
+	s:box(0, y + 3.1, 0.2, 1.4, 0.4, 1.2, C.gold, "Smooth", DECO)
+end
+
+------------------------------------------------------------------ how to play, in three pictures. Stands where new players look first
+local function howTo(b, cf)
+	local s = b:sub("How to play", cf)
+	-- 5.4 wide, not more: a wider board hides the guidebook behind it from new players
+	for _, x in { -2.1, 2.1 } do
+		s:box(x, 0, -0.4, 1, 7.4, 1, C.wood, "Plain", { solid = true })
+		s:box(x, 0, -0.4, 1.6, 0.6, 1.6, C.stoneDark, "Smooth", SOFT)
+	end
+	s:box(0, 0.7, -0.15, 5, 6, 0.7, C.navy, "Plain", { solid = true })
+	s:box(0, 6.7, -0.1, 5.5, 1.2, 1, C.gold, "Smooth", SOFT)
+	s:text(CF(0, 7.3, 0.42), 5.3, 1.1, "HOW TO PLAY", { color = C.ink, stroke = false, pad = 0.02 })
+	for i, q in { { "BUY", C.blue }, { "CHECK", C.teal }, { "BLUFF", C.royal } } do
+		local y = 7.55 - i * 1.92
+		s:box(0, y - 0.88, 0.25, 4.7, 1.76, 0.3, q[2], "Smooth", DECO)
+		s:cylZ(-1.52, y, 0.45, 1.5, 0.2, C.white, "Smooth", DECO)
+		s:text(CF(0.78, y, 0.43), 3.05, 1.6, q[1], { strokeW = 0.07, pad = 0.01 })
+		local p = s:sub("Picture" .. i, CF(-1.52, y, 0.6))
+		if i == 1 then -- a coin
+			p:cylZ(0, 0, 0, 1.2, 0.2, C.goldDark, "Smooth", DECO)
+			p:cylZ(0, 0, 0.06, 0.98, 0.2, C.gold, "Smooth", DECO)
+			p:text(CF(0, 0, 0.2), 0.95, 0.95, "$", { stroke = false, pad = 0, dist = 90 })
+		elseif i == 2 then -- a magnifying glass
+			p:part(CF(0.42, -0.42, 0) * CFrame.Angles(0, 0, math.rad(45)), V(0.26, 0.7, 0.2), C.wood, "Smooth", DECO)
+			p:cylZ(-0.12, 0.12, 0.04, 1, 0.2, C.navy, "Smooth", DECO)
+			p:cylZ(-0.12, 0.12, 0.09, 0.7, 0.2, C.sky, "Smooth", DECO)
+			p:part(CF(-0.24, 0.24, 0.2) * CFrame.Angles(0, 0, math.rad(-45)), V(0.1, 0.3, 0.05), C.white, "Smooth", DECO)
+		else -- the hammer of the auction
+			local g = p:sub("Hammer", CFrame.Angles(0, 0, math.rad(-38)))
+			g:box(0, -0.75, 0, 0.22, 0.95, 0.2, C.woodLight, "Smooth", DECO)
+			g:box(0, 0.08, 0.04, 1, 0.5, 0.3, C.wood, "Smooth", DECO)
+			for _, x in { -0.34, 0.34 } do g:box(x, 0.04, 0.06, 0.12, 0.58, 0.32, C.gold, "Smooth", DECO) end
+		end
+	end
+end
+
+------------------------------------------------------------------ animals
+local function pigeon(b, x, y, z, deg, col)
+	local s = b:sub("Pigeon", CF(x, y, z) * yaw(deg))
+	col = col or Color3.fromRGB(150, 160, 196)
+	local wing = shade(col, 0.78)
+	s:box(0, 0.45, 0, 1.1, 1, 1.7, col, "Smooth", DECO)
+	s:box(0, 0.95, -1.05, 0.85, 0.28, 0.8, wing, "Smooth", DECO) -- tail in two steps
+	s:box(0, 0.75, -1.4, 0.62, 0.24, 0.8, shade(col, 0.62), "Smooth", DECO)
+	for _, x in { -1, 1 } do
+		s:box(x * 0.6, 0.65, -0.15, 0.22, 0.62, 1.35, wing, "Smooth", DECO)
+		s:box(x * 0.41, 1.98, 0.92, 0.1, 0.27, 0.27, C.ink, "Smooth", DECO)
+	end
+	s:box(0, 1.2, 0.75, 0.75, 0.5, 0.75, C.teal, "Smooth", DECO)
+	s:box(0, 1.65, 0.8, 0.8, 0.7, 0.8, col, "Smooth", DECO)
+	s:box(0, 1.8, 1.35, 0.3, 0.25, 0.4, C.orange, "Smooth", DECO)
+	s:box(0, 0, 0.1, 0.7, 0.5, 0.25, C.orange, "Smooth", DECO)
+	CollectionService:AddTag(s.model, "Pigeon")
+end
+local function cat(b, cf, col)
+	local s = b:sub("Cat", cf)
+	local d = shade(col, 0.72)
+	s:box(0, 0, -0.2, 1.8, 2.2, 2, col, "Smooth", DECO)
+	s:box(0, 0.3, 0.6, 1.2, 1.7, 0.6, C.white, "Smooth", DECO)
+	s:box(0, 2.1, 0.25, 2, 1.6, 1.7, col, "Smooth", DECO)
+	s:box(0, 2.2, 1.05, 1, 0.7, 0.35, C.white, "Smooth", DECO)
+	s:box(0, 2.7, 1.2, 0.35, 0.25, 0.2, C.pink, "Smooth", DECO)
+	for _, x in { -1, 1 } do
+		s:box(x * 0.55, 2.95, 1.05, 0.35, 0.45, 0.15, C.ink, "Smooth", DECO)
+		s:wedgeCF(CF(x * 0.65, 4, 0.2) * yaw(x * 90), V(0.5, 0.7, 0.7), d, "Smooth", DECO)
+		s:box(x * 0.5, 0, 0.9, 0.6, 0.5, 0.8, C.white, "Smooth", DECO)
+	end
+	s:box(1.2, 0, -0.9, 0.6, 0.6, 1.9, d, "Smooth", { solid = false, shadow = false, name = "Tail", keep = true }) -- keep: the script turns it round its back end
+	CollectionService:AddTag(s.model, "Cat")
+end
+
+------------------------------------------------------------------ the weekly drop truck. The open back faces +Z
+local function truck(b, cf)
+	local t = b:sub("Weekly drop truck", cf)
+	local M, D = C.orange, shade(C.orange, 0.72)
+	-- wheels and frame
+	t:box(0, 1.3, -2.5, 6, 0.9, 16.8, C.navy, "Smooth", SOFT)
+	for _, x in { -1, 1 } do for _, z in { -8.2, 2.6 } do
+		t:cylX(x * 3.6, 1.7, z, 3.4, 1.4, C.ink, "Smooth", { solid = false })
+		t:cylX(x * 3.75, 1.7, z, 1.7, 1.4, C.white, "Smooth", DECO)
+	end end
+	-- cargo box, open at the back
+	t:box(0, 2, 0, 9, 1, 12, D, "Plain", { solid = true })
+	for _, x in { -1, 1 } do
+		t:box(x * 4, 3, 0, 1, 8, 12, C.cream, "Plain", { solid = true })
+		t:box(x * 4.2, 4, 0, 1, 1, 12.2, M, "Smooth", DECO)
+		t:text(CF(x * 4.56, 7.6, 0) * yaw(x * 90), 11, 3.4, "WEEKLY\nDROP", { lines = 2, color = M, stroke = C.white, strokeW = 0.12 })
+		-- open doors
+		t:part(CF(x * 6.2, 7, 6.7) * yaw(x * -24), V(4, 8, 0.6), M, "Plain", SOFT)
+	end
+	t:box(0, 3, -5.5, 7, 8, 1, C.cream, "Smooth", { solid = true })
+	t:box(0, 11, 0, 10, 1, 13, M, "Plain", SOFT)
+	-- sign on the back edge of the roof
+	t:box(0, 12, 5.5, 9, 3, 0.8, C.ink, "Smooth", SOFT)
+	t:box(0, 11.8, 5.3, 9.8, 3.6, 0.8, C.yellow, "Smooth", DECO)
+	t:text(CF(0, 13.5, 5.95), 8.6, 2.5, "NEW STUFF!", { color = C.yellow, strokeW = 0.05 })
+	-- cab
+	t:box(0, 2, -9, 8, 3, 5, M, "Plain", { solid = true })
+	t:box(0, 5, -8.6, 8, 4, 4, M, "Plain", { solid = true })
+	t:box(0, 5.4, -10.2, 7, 2.8, 1, C.glass, "Smooth", DECO)
+	for _, x in { -1, 1 } do
+		t:box(x * 3.8, 5.4, -8.6, 0.8, 2.6, 2.8, C.glass, "Smooth", DECO)
+		t:box(x * 2.8, 3, -11.4, 1.4, 1.2, 0.5, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
+	end
+	t:box(0, 9, -8.6, 8.6, 0.8, 4.8, C.cream, "Smooth", SOFT)
+	t:box(0, 1.2, -11.6, 8.6, 1.2, 0.8, C.stone, "Smooth", SOFT)
+	-- ramp and boxes with question marks
+	t:slope(0, 3, 6, 5, 6, 2.8, 0.5, 0, C.wood, "Plain", { solid = true })
+	local function carton(x, y, z, k, deg, col)
+		local s = t:sub("Carton", CF(x, y, z) * yaw(deg))
+		s:box(0, 0, 0, k, k, k, col or C.woodLight, "Plain", { solid = true })
+		s:box(0, k * 0.02, 0, k > 2 and 1 or 0.6, k + 0.06, k + 0.12, C.cream, "Smooth", DECO)
+		s:text(CF(-k * 0.3, k * 0.35, k / 2 + 0.08), k * 0.5, k * 0.6, "?", { strokeW = 0.08 })
+	end
+	carton(-1.8, 3, -2.6, 3, 4)
+	carton(1.8, 3, -2.8, 3, -7, C.teal)
+	carton(-1.6, 6, -2.7, 2, 14, C.pink)
+	carton(1.6, 3, 1.4, 2, 10)
+	carton(-5.4, 0, 10.4, 3, 16, C.yellow)
+	carton(5.2, 0, 9.6, 3, -12)
+	carton(5, 3, 9.6, 2, 20, C.teal)
+	t:marker("DropSpot", 0, 0.2, 14, 180)
+	return t
+end
+
+------------------------------------------------------------------ the old tree with a round bench
+local function oldTree(b, x, z)
+	local ring = require(script.Parent.Landmark).ring
+	local s = b:sub("Old tree", CF(x, 0, z))
+	s:cyl(0, 0, 0, 10, 1.4, C.grassDark, "Plain", { solid = true, shadow = false })
+	ring(s, 6.24, 1.5, 0.5, 2, 8, { C.woodLight }, "Plain", { solid = true })
+	ring(s, 6.24, 0, 1.5, 0.8, 8, { C.navy }, "Smooth", SOFT)
+	s:box(0, 0, 0, 3, 12, 3, C.wood, "Plain", { solid = true })
+	for _, q in { { 0, 11, 0, 13, 5, 13, 1 }, { 0, 12, 0, 16, 3, 9, 0.93 }, { 0, 12, 0, 9, 3, 16, 0.93 }, { 1, 16, -1, 9, 3, 9, 1.18 }, { -4.5, 14, 4.5, 6, 4, 6, 1.1 }, { 5.5, 10, 4, 6, 4, 6, 1.1 }, { 0, 19, 0, 5, 2, 5, 1.3 } } do
+		s:box(q[1], q[2], q[3], q[4], q[5], q[6], shade(C.grass, q[7]), "Leaf", SOFT)
+	end
+	for _, q in { { -6.6, 10.6, -3 }, { 7, 9.4, 1 }, { 2.4, 10.4, 7.6 }, { -3, 14.4, 7.4 }, { 6.8, 13.4, -5 } } do
+		s:ball(q[1], q[2] + 0.6, q[3], 1.5, C.red, "Smooth", DECO)
+		s:box(q[1], q[2] + 1.25, q[3], 0.25, 0.6, 0.25, C.woodDark, "Smooth", DECO)
+		s:part(CF(q[1] + 0.35, q[2] + 1.6, q[3]) * CFrame.Angles(0, 0, math.rad(25)), V(0.7, 0.2, 0.4), shade(C.grass, 1.3), "Smooth", DECO)
+	end
+	cat(b, CF(x + 6.2, 2, z + 0.6) * yaw(90), C.orange)
+end
+
+------------------------------------------------------------------ plants that close the gaps between the shops: no two neighbours are the same
+local PLANT = {
+	function(g) -- a round bush
+		g:box(0, 2.3, 0, 4, 2, 4, C.grassDark, "Leaf", { solid = true })
+		g:box(0, 4.3, 0, 3, 1, 3, C.grass, "Leaf", SOFT)
+		for i, q in { { 1.6, 3.4, 1.9 }, { -1.3, 3.8, 1.9 }, { 1.9, 3.9, -0.9 }, { -1.9, 3, 0.6 }, { 0.6, 5.1, 0.7 } } do g:box(q[1], q[2], q[3], 0.7, 0.7, 0.7, i % 2 == 0 and C.white or C.pink, "Smooth", DECO) end
+	end,
+	function(g) -- a small round tree
+		g:box(0, 2.3, 0, 1, 2.7, 1, C.wood, "Plain", { solid = true })
+		g:box(0, 4.6, 0, 4, 3, 4, C.grass, "Leaf", { solid = true })
+		g:box(0, 5.1, 0, 5, 2, 3, shade(C.grass, 0.93), "Leaf", SOFT)
+		g:box(0, 5.1, 0, 3, 2, 5, shade(C.grass, 0.93), "Leaf", SOFT)
+		g:box(0, 7.6, 0, 2, 1, 2, shade(C.grass, 1.18), "Leaf", SOFT)
+	end,
+	function(g) -- a tower of flower pots
+		g:box(0, 2.3, 0, 2.6, 0.5, 2.6, C.grassDark, "Leaf", DECO)
+		g:box(0, 2.3, 0, 1.6, 2, 1.6, C.white, "Smooth", { solid = true })
+		g:box(0, 4.1, 0, 2.2, 0.4, 2.2, C.gold, "Smooth", DECO)
+		g:box(0, 4.3, 0, 1.8, 0.4, 1.8, C.grassDark, "Leaf", DECO)
+		for i, q in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+			g:flower(q[1] * 1.15, 2.6, q[2] * 1.15, 0.5 + i % 2 * 0.35, ({ C.pink, C.yellow, C.white, C.orange })[i])
+			g:flower(q[1] * 0.55, 4.5, q[2] * 0.55, 0.4 + i % 2 * 0.5, ({ C.white, C.pink, C.orange, C.yellow })[i])
+		end
+	end,
+}
+
+function Decor.build(parent)
+	local b = Kit.new("Decor", parent)
+
+	-------------------------------------------------------------- lamps on the kerb lines
+	local LZ = { 62, 38, 8, -28 } -- not at 33 and 3: there they stood in the side passages
+	for _, s in { -1, 1 } do for i, z in LZ do b:lamp(s * 32, 0.1, z, { h = 11, light = true, range = 26 }) end end
+
+	-------------------------------------------------------------- bunting across the shopping streets, next to every lamp
+	for _, s in { -1, 1 } do for i, z in LZ do
+		local z1 = i == 1 and 68 or z + 4
+		flags(b, V(s * 32, 14.2, z), V(s * 47.5, 15.2, z1), 1.7, 6, i * 2)
+	end end
+
+	-------------------------------------------------------------- string lights from the giant magnifier to four lamps
+	local L = Layout.LANDMARK.Position
+	-- the front ones hang low and the back ones tight: seen from the arrival both stay clear of the names on the stalls
+	for _, s in { -1, 1 } do for z, sag in { [38] = 4.2, [8] = 0.4 } do bulbs(b, V(s * 1.2, 16.5, L.Z - 3), V(s * 32, 14.2, z), sag, 10) end end
+
+	-------------------------------------------------------------- plants, a hedge and boxes in the gaps between the shops
+	for _, s in { -1, 1 } do for i, z in Layout.ALLEYS do
+		local g = b:sub("Gap", CF(s * 50, 0, z))
+		g:box(0, 0, 0, 3, 2, 3, C.white, "Plain", { solid = true })
+		g:box(0, 2, 0, 3.4, 0.5, 3.4, C.gold, "Smooth", DECO)
+		PLANT[(i + (s > 0 and 1 or 0)) % 3 + 1](g:sub("Plant"))
+		g:box(s * 2.5, 0, 0, 2, 4, 6, C.grassDark, "Leaf", { solid = true })
+		local q = i % 2 == 0 and 1 or -1
+		g:box(s * 5, 0, q * 0.8, 3, 3, 3, C.woodLight, "Plain", { solid = true })
+		g:box(s * 5, 0.02, q * 0.8, 0.8, 3.06, 3.12, C.cream, "Smooth", DECO)
+		g:box(s * 5.3, 3, q * 0.4, 2, 2, 2, i == 2 and C.pink or C.teal, "Plain", SOFT)
+	end end
+
+	-------------------------------------------------------------- hedges where the market ends: nobody should bump into thin air
+	local H = b:sub("Hedges")
+	local function hedge(x0, z0, x1, z1, h, k) H:span(x0, -0.5, z0, x1, h, z1, k and shade(C.grassDark, k) or C.grassDark, "Leaf", { solid = true }) end
+	for _, s in { -1, 1 } do
+		hedge(s * 82.5, -95, s * 67, -92, 3.5) -- behind the photo spot and the factory
+		hedge(s * 67, -95, s * 53, -92, 4, 1.08)
+		H:span(s * 80, -0.5, -92, s * 53, 0.5, -91.25, C.stoneDark, "Plain", DECO)
+		hedge(s * 53, -92, s * 50, -89, 4) -- the way behind the stage wings
+		hedge(s * 82.5, -65, s * 73, -62, 4) -- both ends of the lane behind the shops
+		hedge(s * 82.5, 68, s * 73, 71, 4)
+	end
+	hedge(82.5, -92, 77, -74, 3.5) -- beside the factory
+	local n = H:sub("Joke", CF(-60, 0, -91.4) * yaw(6))
+	for _, x in { -2.6, 2.6 } do n:box(x, 0, 0, 0.5, 4, 0.5, C.woodDark, "Smooth", DECO) end
+	n:box(0, 2.6, 0.2, 7.4, 2.7, 0.4, C.woodLight, "Smooth", DECO)
+	n:text(CF(0, 3.95, 0.43), 7.1, 2.4, "NOTHING BEHIND\nHERE. REALLY!", { color = C.ink, stroke = false, lines = 2, pad = 0.03 })
+	b:fence(32, 121, 48, 121, { post = C.wood, rail = C.woodLight, cap = C.white, gap = 8, low = true }) -- in front of the bridge at the waterfall
+
+	-------------------------------------------------------------- flower beds under the arrival terrace, with stepped bushes
+	for _, s in { -1, 1 } do
+		b:planter(s * 23.5, 0, 81.2, 13, 3, C.white, s < 0 and { C.pink, C.yellow, C.white } or { C.yellow, C.red, C.white })
+		b:bush(s * 48, 0, 71, 3, C.grass, C.white)
+	end
+
+	-------------------------------------------------------------- signs at the top of the stairs
+	-- both signs stand beside the place where the camera hangs when somebody reads the guidebook or the wanted board from the market side
+	signpost(b, CF(19.5, 4, 88.7) * yaw(-41), { { "FAKE OF\nTHE DAY", "right", "curtain", 2 }, { "STYLE SHOP", "left", "teal" }, { "SHOPS", "both", "blue" }, { "MARKET", "up", "orange" } })
+	howTo(b, CF(-21, 4, 88) * yaw(41))
+
+	-------------------------------------------------------------- the two corners between the shops and the arrival
+	truck(b, CF(62, 0, 75.5) * yaw(-90))
+	oldTree(b, -62, 76)
+
+	-------------------------------------------------------------- pigeons (at least 3 studs away from the visitors' ways in Layout.WALK)
+	for i, q in { { -11, 0.03, 47, 30 }, { -9, 0.03, 44, 110 }, { -12, 0.03, 42.4, -60 }, { 10, 0.03, -15, 200 }, { 12, 0.03, -12.6, 80 }, { 35, 0.13, 47, -120 }, { 34, 0.13, 50, 20 }, { -35, 0.13, -12, 60 } } do
+		pigeon(b, q[1], q[2], q[3], q[4], i % 4 == 0 and C.white or nil)
+	end
+	return b
+end
+
+return Decor

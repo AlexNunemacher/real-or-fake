@@ -1,0 +1,168 @@
+--[[
+	REAL OR FAKE - everything around the bricks: outer walls, camera and streaming settings, light, the market's scripts.
+	local Install = require(ServerStorage.MapBuilder.Install)
+	Install.run()          after Build.run()
+	Scripts come from Studio/Scripts through the file server. Without the server the scripts that are in the place stay as they are.
+]]
+local dir = script.Parent
+local Layout = require(dir.Layout)
+local HttpService = game:GetService("HttpService")
+local Install = {}
+
+-- invisible walls so nobody walks out of the market. They stop players, not the camera or clicks.
+-- map and off are only needed for a test copy of the market (Studio/Tools/Lab.luau)
+function Install.walls(map, off)
+	if not map then
+		map = workspace:FindFirstChild("Map") or Instance.new("Folder")
+		map.Name = "Map"; map.Parent = workspace
+	end
+	off = off or Vector3.zero
+	local old = map:FindFirstChild("Walls"); if old then old:Destroy() end
+	local f = Instance.new("Folder"); f.Name = "Walls"; f.Parent = map
+	local P = Layout.PLAY
+	local H, T = 70, 4
+	local function wall(name, x0, z0, x1, z1, low)
+		low = low or -4
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = name, true, true, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(math.max(math.abs(x1 - x0), 1), H - 4 - low, math.max(math.abs(z1 - z0), 1))
+		p.CFrame = CFrame.new((x0 + x1) / 2, (H - 4 + low) / 2, (z0 + z1) / 2) + off
+		p.Parent = f
+	end
+	wall("West", P.x0 - T, P.z0 - 20, P.x0, P.z1 + T)
+	wall("East", P.x1, P.z0 - 20, P.x1 + T, P.z1 + T)
+	wall("South", P.x0 - T, P.z1, P.x1 + T, P.z1 + T)
+	-- the stage closes the middle of the north side itself: both walls run 1 stud into its deck, so there is no gap
+	wall("NorthWest", P.x0 - T, P.z0 - T, -28, P.z0)
+	wall("NorthEast", 28, P.z0 - T, P.x1 + T, P.z0)
+	wall("NorthBack", -34, -106, 34, -102)
+	for _, s in { -1, 1 } do
+		-- the narrow ways between and behind the shops, and behind the stage wings, are closed. Everywhere stands a hedge you can see (Decor).
+		-- The alleys are filled over their whole length, because the porches are open at the sides.
+		-- "Roofs" keeps players off the shop roofs. Never leave it out: whoever fell down behind the shops would be locked in there
+		for _, z in Layout.ALLEYS do wall("Alley", s * 49.5, z - 3.5, s * 73, z + 3.5) end
+		wall("Roofs", s * 49.5, -62, s * 73, 68, 16)
+		for _, z in { -63.5, 69.5 } do wall("Lane", s * 73, z - 1.5, s * 82, z + 1.5) end
+		wall("Wing", s * 50, -92, s * 53, -89)
+	end
+	-- the slot between shop 5 and the truck: whoever fell in from the roofs could not get out again
+	wall("Slot", 54, 67, 72.9, 71)
+end
+
+local function put(class, name, parent, source)
+	local old = parent:FindFirstChild(name); if old then old:Destroy() end
+	local s = Instance.new(class)
+	s.Name, s.Source, s.Parent = name, source, parent
+end
+
+function Install.scripts()
+	local shared, server = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
+	local player = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
+	put("ModuleScript", "MarketLight", shared, dir.Light.Source)
+	put("ModuleScript", "MarketLayout", shared, dir.Layout.Source)
+	local kept = {}
+	for _, q in {
+		{ "ModuleScript", "MarketTools", shared, "MarketTools.luau" },
+		{ "LocalScript", "MarketLife", player, "MarketLife.client.luau" },
+		{ "LocalScript", "MarketFolk", player, "MarketFolk.client.luau" },
+		{ "LocalScript", "ShopCamera", player, "ShopCamera.client.luau" },
+		{ "Script", "MarketClock", server, "MarketClock.server.luau" },
+		{ "Script", "ShopLevels", server, "ShopLevels.server.luau" },
+	} do
+		local ok, source = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/Scripts/" .. q[4], true)
+		if ok then put(q[1], q[2], q[3], source) else table.insert(kept, q[2]) end
+	end
+	return #kept == 0 and "scripts: all loaded from Studio/Scripts" or "scripts: no file server, so these stayed as they were: " .. table.concat(kept, ", ")
+end
+
+-- things that move as one must also arrive as one on the player's device. Visitors and the moon always stay loaded:
+-- each device moves them far away from the place where the server thinks they are, so they would vanish next to you
+function Install.moving()
+	local CollectionService, n = game:GetService("CollectionService"), 0
+	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding" } do
+		local mode = (tag == "Visitor" or tag == "FakeMoon") and Enum.ModelStreamingMode.Persistent or Enum.ModelStreamingMode.Atomic
+		for _, m in CollectionService:GetTagged(tag) do if m:IsA("Model") then m.ModelStreamingMode = mode; n += 1 end end
+	end
+	return n
+end
+
+--[[ Roblox's camera only stops at solid parts. A big soft plate (curtain, door picture, awning) let the camera slip behind it and the
+	screen went one flat colour. So every plate that could fill the screen becomes solid. Left out: everything that moves, see-through parts,
+	things below 2.6 studs (nobody should trip over them) and models with the attribute Soft.
+	The houses behind the hedges count too: the camera hangs 12 studs behind a player, so at the edge it would be inside a living room. ]]
+function Install.solids(map, off)
+	off = off or Vector3.zero
+	local CollectionService, n = game:GetService("CollectionService"), 0
+	local skip = {}
+	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ClockHand", "MysteryItem" } do
+		for _, m in CollectionService:GetTagged(tag) do skip[m] = true end
+	end
+	local function walk(x)
+		for _, p in x:GetChildren() do
+			if not (skip[p] or p:GetAttribute("Soft")) then
+				if p:IsA("BasePart") and not p.CanCollide and p.Transparency < 0.25 then
+					local s = { p.Size.X, p.Size.Y, p.Size.Z }
+					table.sort(s)
+					local size = p.Size
+					local up = math.abs(p.CFrame.RightVector.Y) * size.X + math.abs(p.CFrame.UpVector.Y) * size.Y + math.abs(p.CFrame.LookVector.Y) * size.Z
+					if s[2] >= 1.8 and s[3] >= 2.4 and p.Position.Y + up / 2 > 2.6 and math.abs(p.Position.X - off.X) < 112 and math.abs(p.Position.Z - off.Z) < 150 then
+						p.CanCollide, p.CanQuery = true, true
+						n += 1
+					end
+				end
+				walk(p)
+			end
+		end
+	end
+	walk(map or workspace.Map)
+	if map then return n .. " big plates made solid" end
+	local levels = game:GetService("ServerStorage"):FindFirstChild("ShopLevels")
+	if levels then walk(levels) end
+	return n .. " big plates made solid for the camera"
+end
+
+-- tiny parts and parts flat on the ground: nobody sees their shadow, so it should not cost anything
+function Install.shadows()
+	local off, left = 0, 0
+	for _, root in { workspace.Map, game:GetService("ServerStorage"):FindFirstChild("ShopLevels") } do
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") and p.CastShadow then
+				local s = p.Size
+				if s.X * s.Y * s.Z < 2.1 or p.Transparency > 0.9 or p.Position.Y + s.Y / 2 < 0.8 then p.CastShadow = false; off += 1
+				elseif root == workspace.Map then left += 1 end
+			end
+		end
+	end
+	return string.format("shadows: %d switched off, %d parts on the map cast one", off, left)
+end
+
+function Install.settings()
+	local notes = {}
+	local function set(obj, key, value)
+		local ok, err = pcall(function() obj[key] = value end)
+		local ok2, now = pcall(function() return obj[key] end)
+		table.insert(notes, string.format("%s = %s%s", key, ok2 and tostring(now) or "?", ok and "" or "  (could not set: " .. tostring(err) .. ")"))
+	end
+	set(workspace, "StreamingEnabled", true)
+	set(workspace, "StreamingMinRadius", 128)
+	set(workspace, "StreamingTargetRadius", 1024)
+	set(workspace, "FallenPartsDestroyHeight", -120)
+	local sp = game:GetService("StarterPlayer")
+	set(sp, "CameraMaxZoomDistance", 48) -- farther out the camera would look over the cliffs
+	set(sp, "CameraMinZoomDistance", 0.5)
+	set(sp, "CharacterWalkSpeed", 20) -- the longest walk takes 10 seconds. With Roblox's normal 16 it was 12
+	return table.concat(notes, "\n")
+end
+
+function Install.run()
+	Install.walls()
+	local scripts = Install.scripts()
+	Install.moving()
+	local Light = require(dir.Light)
+	Light.install()
+	Light.apply("Day")
+	return scripts .. "\n" .. Install.settings() .. "\n" .. Install.solids() .. "\n" .. Install.shadows() .. "\n" .. require(dir.Check).repair(workspace.Map)
+end
+
+return Install

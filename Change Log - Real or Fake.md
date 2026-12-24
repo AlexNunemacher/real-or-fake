@@ -1,0 +1,119 @@
+---
+tags: [tracking]
+game: "Real or Fake"
+date: 2026-12-23
+---
+# Real or Fake: Change Log
+Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
+
+_Newest first. One entry per session. "Left to do" at the bottom is always the current list._
+
+> **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
+
+## 2026-12-23: idea, plans, style and the whole map
+Roblox version 4. The game is private: only you can open it.
+
+### Plans
+- [x] **Market research:** 926 games compared, trend video and both websites checked → [[2026-12-23 Market Research - New Game]]
+- [x] **Game Plan:** rules, auction, economy, 15 building steps, two tests with real players → [[Game Plan]]
+- [x] **Monetization Plan:** 6 launch offers from 29 to 299 Robux. Coins, answers and luck are never sold → [[Monetization Plan]]
+- [x] **Both plans now agree.** The auction got new rules: two tool tests, a busted fake goes back to its owner, two limits on bids
+- [x] **Five holes in the auction rules** found and written down with ideas (Game Plan, section 6)
+
+### Look
+- [x] **Studied the best studded maps:** six games in detail, 24 reference pictures, sizes measured → [[2026-12-23 Studded Maps Research]]
+- [x] **Style Guide** for map, models and UI: ten rules, colors, letters, buttons
+- [x] **Our own art:** 9 stud textures (16 materials in Studio), a day and a night sky, a floor arrow
+- [x] Nothing taken from Yoink or from other games. Yoink was not touched
+
+### The map
+- [x] **8 player shops:** own color, roof, giant item and prop. Each one exists as a small level 1 stall and a level 2 shop, and it builds itself brick by brick
+- [x] **Market square:** 6 stalls to pick stock from, a fake golden robot as fountain, a giant magnifier
+- [x] **Auction:** stage with show table, two screens, REAL and FAKE stamps, 8 bid stands, benches, bell tower with a clock that works
+- [x] **Arrival terrace:** first view over everything, how-to-play board, signpost, 4 leaderboards, a gate with 5 hidden mistakes
+- [x] **More places:** style shop, Fake of the Day tent, weekly drop truck, photo spot, "NOT A" Fake Factory, waterfall, a cave for later events
+- [x] **Around it:** town houses, cliffs and hills, so you never see an edge
+- [x] **22 kinds of goods,** all invented, on shelves and stalls
+
+### Life
+- [x] **Three looks:** sunny day, golden light at the bell, night with lamps for the auction
+- [x] **8 shopkeepers** that look at you, wave and talk. **8 visitors** that stroll around and run to the auction. 6 cardboard guests as a fake audience
+- [x] **Bell:** the rooster crows and arrows on the floor lead to the stage
+- [x] **Night:** a cheap fake moon comes down on ropes, price tag $5
+- [x] Balloons, pigeons, a cat, a waterfall, robots on a belt, light bulbs around the sign
+
+### For later building
+- [x] **The whole map is made by 26 scripts.** One piece can be changed and rebuilt in seconds
+- [x] **241 invisible markers** show the game code where things belong: shelves, bid stands, counters, cameras
+- [x] **Automatic checks** for gaps, traps, flicker, blocked ways, camera views and speed
+
+### Tests
+| Check | Result |
+|---|---|
+| Ways out of the map, places to get stuck | 0, with small and with big shops |
+| Flickering faces | 285 found and repaired, 0 left |
+| Longest walk | 9.5 seconds (goal: under 10) |
+| Speed on this PC | 60 pictures a second, day and night |
+| Load | about half of our own limit for draw calls, 63% for triangles |
+| Light on weak devices | right at graphics levels 1, 4, 8, 10 and 21 |
+| Phone (simulated iPhone 17 Pro) | every sign readable |
+| Error messages in play tests | none |
+| Four critics who looked for mistakes | 7.5 to 8 out of 10. Their confirmed points are fixed since then |
+| Real phone, several real players | **not tested** |
+
+### Mistakes found on the way and fixed
+- You could climb on the shop roofs, fall behind the shops and be locked in there. Now closed.
+- Pigeons, balloons and robots stood still, because their parts arrive late on the player's device.
+- The clock did not explain itself. Now: red hand on gold = bell, purple = auction.
+- Shelves and signs stood in the camera in some places. Moved, and the camera comes closer inside shops.
+- White parts on the stage burned out on weak devices. The lamps are softer now and only lamps glow.
+
+### Saved
+| Where | What |
+|---|---|
+| **GitHub** (private) | This whole folder: plans, scripts, art, pictures, the place file → GITHUB_LINK |
+| **Roblox** (private game "Real or Fake") | The map, version 4 |
+| **This PC** | `Real or Fake/Studio/Real or Fake.rbxl`, the same map |
+
+- Compared at the end: all 34 scripts and all 10,826 parts are identical in the file and in the Roblox version.
+- "Data Sharing" (Roblox may train AI with your place) was on by default. It is **off** now. You can switch it on again in the Creator Hub.
+
+---
+
+# Left to do
+## Only you can do these
+- [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, so do it first
+- [ ] **Server size from 50 to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
+- [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
+- [ ] **Look at the map on your phone.** First press File, Publish to Roblox in Studio: a phone shows the last *published* version, not the last saved one. The game stays private
+- [ ] **Find 5 testers aged 16+** for Test 1
+- [ ] Optional: a subtitle such as "Real or Fake: Auction Night". A game "[💎] Real or Fake?" with the same idea exists (0 players), so name and icon should be easy to tell apart
+
+## The game, in this order
+Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium, large.
+
+- [ ] **1. Item rules** (S): robot, card, sneaker, every real and fake part written down
+- [ ] **2. Inspection prototype** (M): table, magnifier, scale, stamps
+- [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, stop here
+- [ ] **3. Auction prototype** (M): first close the five holes in the rules
+- [ ] 🚦 **Test 2: is fooling people fun?** 4 or more people
+- [ ] **4. Haggling** (M)
+- [ ] **5. Economy** (S): prices and fake rates, run through a simulation
+- [x] **6. Day clock and map**
+- [ ] **7. Art test** (M): one finished item, one finished shop corner, on a phone. The shops are ready, the close-up item is missing
+- [ ] **8. UI** (L): all screens in the studded style
+- [ ] **9. First 5 minutes** (M)
+- [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day
+- [ ] **11. Saving and safety** (L)
+- [ ] **12. 12 items for launch** (L), each with at least 5 kinds of fake
+- [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
+- [ ] **14. Robux shop** (S)
+- [ ] **15. Playtest and launch to 16+** (M)
+
+## The map, later
+- [ ] A spot near the stage for the **auction board** (sells Crowd Throws and Host the Next Auction, step 14)
+- [ ] Shop levels 3 and 4: Boutique, Gallery
+- [ ] Try SLIM: weak phones then see far buildings in a simple version
+- [ ] Speed on a real, weak phone
+- [ ] What is behind the boards in the cave (first event)
+- [ ] A Christmas version, if you want one

@@ -1,0 +1,280 @@
+---
+tags: [design, plan]
+game: "Real or Fake"
+date: 2026-12-23
+status: map built, game code not started
+---
+# Real or Fake: Game Plan
+Back to [[Inbox]] · Why this game → [[2026-12-23 Market Research - New Game]] · **The built map → [[Map]]** · Look → [[Style Guide]] · Money → [[Monetization Plan]] · **Done and left → [[Change Log - Real or Fake]]**
+
+> **Everything is new.** No models, UI, icons, sounds or scripts from Yoink. New place, new art style. Only the lessons carry over (section 9).
+
+## 1. The game in one minute
+**Pitch:** Run a collectibles shop. Inspect every item, catch the fakes, haggle, sell. Got fooled? **Sell the fake to another player at the auction.**
+
+- **Players:** 8 per server, each with a shop around one market square.
+- **First audience:** 16+, because Roblox opens every new game to 16+ first. Keep it Minimal or Mild so younger players can join later.
+- **Session:** a market "day" lasts 6 minutes. Two or three days is a good session.
+
+### Why the auction is in the plan
+About ten Roblox pawn-shop games already do "inspect, spot fakes, haggle". Nearly all have 0-100 players (Own a Pawn Shop 77, Pawn Shop Empire 105, six others at 0). The shop alone is not enough.
+
+| Bigger games have | Failed pawn shops | Our answer |
+|---|---|---|
+| Players go and **pick** their stock (Flip for Profit, Storage Hunters) | Wait at a counter | Market stalls **and** walk-in customers |
+| Players **affect each other** (Thrift Off! ratings) | Mostly solo | The auction |
+| Something to **keep** (closets, albums) | Stock turns into cash | Collection, Fake Files, famous fakes |
+| Skill stays valuable | Some sell an X-ray pass | We never sell answers |
+
+I found no Roblox auction with hidden fakes. Storage Hunters has "Replica" items, but they come from luck, not from spotting them.
+
+---
+
+## 2. One market day (6:00)
+```mermaid
+flowchart LR
+A[Shop time 3:10] --> B[Bell 0:15] --> C[Auction 2:20] --> D[Results 0:15] --> A
+```
+1. **Shop time (3:10).** Serve customers, or walk to the market stalls and choose items yourself. Put good items on your shelves.
+2. **Bell (0:15).** Pick one item to send to the auction.
+3. **Auction (2:20).** 4 lots, 35 seconds each. Skipping it is fine, your shop stays open.
+4. **Results (0:15).** Sharpest Eye, Best Bluff, Biggest Bargain.
+
+---
+
+## 3. Inspecting (the heart of the game)
+**Controls:** the item sits on a mat. Drag to turn it, tap a tool, tap a spot. Then stamp it **REAL** or **FAKE**. Aim for 10-20 seconds per item.
+
+### What can be wrong
+| # | Check | Tool | Example of a fake |
+|---|---|---|---|
+| 1 | Shape or count | eyes | 5 rivets instead of 6 |
+| 2 | Color | eyes | wrong eye color |
+| 3 | Logo or spelling | magnifier | one letter wrong |
+| 4 | Stitching or print | magnifier | crooked seam, blurry dots |
+| 5 | Weight | scale | 80 g instead of 120 g |
+| 6 | Hidden mark | UV lamp | no glowing star |
+| 7 | Serial number | serial book | number was never made |
+
+The **Guidebook** shows what a real one looks like and its **normal price** (the bid limit uses that number). You start with the Guidebook and magnifier, and earn the other three tools.
+
+### Four kinds of fake
+- **Lazy:** 3-4 mistakes, easy to see
+- **Decent:** 2 mistakes
+- **Good:** 1 mistake
+- **Perfect:** only a tool can find it
+
+### Two rules that make it deep
+- **Worn is not fake.** Dirt, scratches and fading lower the price, but the item is real.
+- **Factory Errors.** Looks wrong, but the hidden mark is right? It is a real misprint worth **20x**. So never call a fake too early.
+
+**Fair rule:** every fake a customer brings can be caught with tools you already own.
+
+### Example item: Boltbot (wind-up robot)
+| | Real | Possible fakes |
+|---|---|---|
+| Rivets | 6 | 5 or 7 |
+| Left eye | red | orange |
+| Label | BOLTBOT | BOLTB0T |
+| Weight | 120 g | 80 g |
+| UV mark | star on left foot | none, or right foot |
+| Serial | starts with B | starts with 8 |
+
+Mixing these parts makes many different fakes from one model. This is how we avoid the "same every day" complaint players have about Probably Stolen.
+
+---
+
+## 4. Haggling (what you find is your weapon)
+1. The seller names a price. They have **3 patience hearts** and a secret lowest price.
+2. You make an offer, or **point at a flaw** you found.
+   - Real flaw: the price drops.
+   - Nothing there: they lose a heart.
+3. Prove it is fake and the seller panics. Send them away for reputation, or buy the fake for almost nothing.
+4. No hearts left: they walk out.
+
+**Why buy a fake on purpose?** For the auction, or for your Fake Files.
+
+## 5. Selling
+- **Shelves:** set a price, shoppers buy. Too high and it sits there.
+- **Wanted board:** collectors ask for one exact item and pay extra.
+- **Sold a fake by mistake?** The buyer comes back angry: refund, and you lose reputation.
+
+---
+
+## 6. The auction (what makes us different)
+Each lot, 35 seconds:
+1. **Inspect (14s).** Everyone sees the item in plain white light. Each player gets **two tool tests**, with any tool, even one they have not earned yet. Only they see the result.
+2. The seller picks a ready-made line: "Mint condition!", "Was my grandma's!", "No refunds!" No typing, so it works for players without chat.
+3. Everyone secretly calls **REAL** or **FAKE**. Right calls earn Eye Points, even if you don't bid.
+4. **Bid (12s).**
+5. **Reveal (9s).** Drum roll, stamp, crowd reaction.
+
+| Result | What happens |
+|---|---|
+| Real | Buyer keeps it, seller is paid |
+| Fake, most people caught it | **Busted!** No sale. The fake goes back to its owner as a trophy and can never be auctioned or sold again |
+| Fake, the buyer fell for it | Seller is paid. The buyer owns the fake and can try to pass it on |
+
+**Famous fakes:** every fake remembers how many people it fooled. "This robot fooled 7 people" is a trophy worth showing in your shop.
+
+**Keeping it friendly:**
+- **A bid stops at twice the normal price** in the Guidebook. Factory Errors have the same limit, because a higher one would give the answer away.
+- In one auction you can spend at most **half the coins you had at the bell**.
+- Your first 3 bad buys are refunded.
+- Items on your favorites shelf can never be sold by accident.
+- Fewer than 4 players? Computer bidders join, so quiet servers still work.
+
+**Why these rules:** they keep the auction a game of skill and make cheating harder → [[Monetization Plan]], section 6.
+
+### Still to solve before the auction prototype (step 3)
+| Hole | Idea |
+|---|---|
+| **Real items are not worth sending.** Buyers bid less when a lot may be fake, so the shelf always pays more. Then every lot is a fake and nobody bids | The game adds 25% on top of the winning bid for a real one, up to the Guidebook price, once per item |
+| **8 players, 4 lots.** Nothing says whose item runs | Whoever waited longest goes first. The game fills empty lots |
+| **Ties.** Two people bid the limit | The first one wins |
+| **Everybody sees the stamp** | The same item never runs twice in one server |
+| **Who pays the 3 refunds?** The seller is paid too, so coins appear from nothing and second accounts can farm them | The game pays, up to a small fixed amount |
+
+---
+
+## 7. Growing and coming back
+| Goal | What it is |
+|---|---|
+| **Eye Rank** | Rookie → Spotter → Appraiser → Expert → Master. Comes only from right calls. Unlocks a few looks for free |
+| **Shop level** | Stall → Corner Shop → Boutique → Gallery. More shelves and richer customers |
+| **Collection** | Finish a set of items for a shop bonus |
+| **Fake Files** | A second book, one page for every kind of fake you have caught |
+| **Fake of the Day** | One item, the same for every player in the world, one guess. "81% were fooled today" |
+| **Weekly drop** | New items or a new trick for fakes |
+
+## 8. Money
+**Full plan** (prices, rules, income, the question for Roblox) → [[Monetization Plan]]
+
+- **One currency: coins.** Earned only, **never sold**. Used for buying items and bidding. Everything in the launch shop has a plain Robux price, so there are no Tickets.
+- **Why:** a stranger's fake would cost a player real money, and bought coins would win auctions. Every mystery item would also become a [paid random item](https://create.roblox.com/docs/production/monetization/paid-random-items), with odds rules and limits by country.
+- **Cost of this choice:** at least 13 of the 14 games I checked sell their in-game money. My guess is that skipping it halves what the shop could earn. Plan on about 0.3 Robux per visit, roughly $1,140 per million visits.
+
+| For sale at launch | Robux |
+|---|---|
+| Crowd Throws (roses, confetti, tomatoes) | 29 for 5, 119 for 25 |
+| Grand Opening Kit | 49 |
+| Seller Lines | 49 |
+| Host the Next Auction | 59 |
+| Reveal Effects (3) | 49, 79, 99 |
+| Gold Card (VIP) | 299 |
+
+**First update:** Color Wheel 149, Shop Themes 249 and 349, Collector Bundle 599.
+
+**Never sold:** coins, 2x coins, answers, X-ray, luck, faster customers, stall restocks, extra shelves, a shop helper.
+
+**Open risk:** Roblox has not confirmed that the auction is allowed. The question to send now is in the [[Monetization Plan]].
+
+### Starting numbers (V = what a real item is worth)
+- 35% of customer items are fake. A fake is worth 5% of V.
+- Sellers ask about 75% of V. Good haggling gets about 60%.
+
+| Player | Average profit per customer |
+|---|---|
+| Buys everything, no haggling | loses 8% of V |
+| Buys everything, haggles | gains 7% of V |
+| Spots every fake, haggles | gains **26% of V** |
+
+So a sharp player earns about 4 times more than a guesser. These are paper numbers, to be tuned in step 5.
+
+---
+
+## 9. Lessons from Yoink
+- The first win must be **guaranteed**. The first Koi could be lost.
+- Hints must match the real control ("HOLD" was shown for a tap).
+- Nothing should repeat a long scene. Every reveal can be skipped.
+- No Robux popup in the first session.
+- Always leave the player something to do right after the tutorial.
+- Send only what changed to the player, never the whole save.
+- The server decides everything. Never trust the player's position or timing.
+
+## 10. How it works inside Roblox
+- **The server makes each item** and keeps the answer. The player's device gets only what is visible. Weight, UV and serial results are sent only when that tool is used.
+- **Cheaters** can still compare the visible parts with the Guidebook. The bid limit, and a check on players who are never wrong, keep the damage small.
+- **Every item has its own ID and history** (owners, times sold, people fooled).
+- **Auction safety:** the item leaves the seller's save when it is sent in. If the server crashes, it goes back by mail. No copies, no losses.
+- **Roblox systems to use:** Input Action System (one setup for phone, PC and controller), PreferredInput for button hints, the new Audio API, player IDs in save keys, PolicyService (who may trade, see ads, subscribe), AnalyticsService for tutorial drop-off, ConfigService to change numbers live.
+- **Avatars:** set to **R15 only** (Experience Settings, Avatar). Roblox pays the higher rate for US players aged 18+ only then.
+- Read the current Roblox guides before building each step. They change often.
+
+## 11. Look and sound (all new)
+**Changed 2026-12-23:** everything is made of **studded blocks**: map, models and UI. Rules → [[Style Guide]].
+- **Setting:** a sunny studded market town. The light turns golden at the bell, and the auction happens at night.
+- **Items:** studded toys, slightly oversized, so small mistakes can be seen on a phone.
+- **UI:** chunky studded buttons and panels, plus price tags, ink stamps and receipts.
+- **Signature moment:** the big **REAL / FAKE** stamp slam.
+- **Brands:** all invented. No real sneaker, card or toy names.
+
+---
+
+## 12. Order of design
+**Riskiest first.** One change, 2026-12-23: you asked for the finished map now, so step 6 is done early ([[Map]]). The two tests are still the next step, and they decide if the game is fun.
+
+| # | Design this | Size | Done when |
+|---|---|---|---|
+| 1 | **Item rules:** 3 test items (robot, card, sneaker) with every real and fake part written down | S | You can play it on paper |
+| 2 | **Inspection prototype:** one table, gray models, magnifier, scale, stamps | M | Works on phone and PC |
+| 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
+| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the five holes in section 6 first, and **send Roblox the question** ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
+| 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
+| 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
+| 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |
+| 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Any walk takes under 10 seconds (longest measured: 9.5) |
+| 7 | **Art test:** one finished item, one finished shop corner | M | You like the look on a phone |
+| 8 | **UI:** inspect, haggle, auction, Guidebook, shop, collection | L | Every screen works at phone size |
+| 9 | **First 5 minutes** | M | A new player catches a fake within 60 seconds, unaided |
+| 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day (Fake Files later) | M | There is always a next goal on screen |
+| 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
+| 12 | **Items for launch:** 12 items in 3 families (24 later) | L | Every item has at least 5 kinds of fake |
+| 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
+| 14 | **Robux shop** | S | Nothing sold gives answers or luck |
+| 15 | **Playtest, then launch to 16+** | M | No blocker bugs, first weekly drop is ready |
+
+**If Test 1 fails:** change the items and tools once, test again, then stop.
+**If Test 2 fails:** don't build the plain shop version. That is the one that keeps failing.
+
+### The first 5 minutes (step 9)
+1. **0:00** You are already at your counter with a customer. No menus.
+2. **0:10** An obvious fake: a robot with three eyes. Stamp FAKE. Guaranteed win.
+3. **0:40** A real item. Buy it, shelve it, it sells at once.
+4. **1:30** A scratched but real item. Point at the scratch and the price drops.
+5. **2:30** Pick one item from a market stall yourself.
+6. **3:30** The bell rings: first auction, against computer bidders.
+7. **5:00** You are handed a fake: "Your turn to fool them."
+
+## 13. Smallest version worth launching
+- 1 square, 8 shops, stalls and the auction
+- 12 items in 3 families, 5 tools, all 7 checks
+- Haggling, shelves, 2 shop levels, Eye Rank, Collection
+- Fake of the Day
+- Launch shop: Crowd Throws, Grand Opening Kit, Seller Lines, Host the Next Auction, 3 Reveal Effects, Gold Card
+
+**First update:** Color Wheel, Shop Themes, Collector Bundle.
+**Later:** Fake Files, Wanted board, 24 items, restoring items, seasons, private markets.
+
+## 14. Risks
+| Risk | Plan |
+|---|---|
+| Spotting gets boring | Fakes built from parts, Factory Errors, weekly drops |
+| Players hate being fooled | Bid limit, refunds at the start, fakes become trophies |
+| Empty servers at launch | Computer bidders |
+| Too small to see on a phone | Big items, zoom, phone test in step 2 |
+| Someone copies it | Launch small and update weekly |
+| Pawn Shop Empire takes off first | It is 19 days old and got most of its players in the last day. Check it weekly |
+| Roblox says no to the auction | Ask before building it. A softer version is ready in the [[Monetization Plan]], section 6 |
+| Rating questions | Bidding uses earned coins only. A 16+ launch asks only one question. The gambling question comes with the full form, before younger players may join |
+
+## 15. Open questions for you
+- [x] Is the auction in? **Yes, it stays** (decided 2026-12-23).
+- [x] Name: **Real or Fake** stays (decided 2026-12-23). Good to know: a game called "[💎] Real or Fake?" is already on Roblox, with 0 players.
+- [ ] Who can be the 5 testers aged 16+?
+
+## Sources
+- Probably Stolen: [TheGamer](https://www.thegamer.com/probably-stolen-beginner-tips-tricks-guide/) · [KeenGamer](https://www.keengamer.com/articles/guides/probably-stolen-complete-walkthrough-beginner-tips/) · [Steam: "Everything feels the same"](https://steamcommunity.com/app/4348910/discussions/0/573807265645110588/)
+- [Flip for Profit inspecting](https://flipforprofitwiki.space/inspect) · [Storage Hunters guide](https://www.storagehunterswiki.wiki/guides/beginners-guide/) · [Thrift Off! guide](https://thriftoff.wiki/beginner-guide/)
+- [Who can play a new game](https://create.roblox.com/docs/production/publishing/kids-and-select) · [Input Action System](https://create.roblox.com/docs/input/input-action-system)
+- Player counts: Roblox's public data, 2026-12-23
