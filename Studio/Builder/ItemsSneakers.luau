@@ -356,15 +356,18 @@ return function(Items)
 		end
 		return list
 	end
-	local drawn = {} -- the cells of every body, by name
+	local drawn = Items.memory() -- the cells of every body, by name
 	-- a studded body: like s:mesh, but cut into cells. o.room is needed. o.paint = function(point) -> color paints it (then col = ALL)
 	local function studded(s, name, draw, col, mat, o)
 		if many(100) < 100 then return s:mesh(name, o.paint and function() return tint({ { draw(), o.paint } }, o.crease) end or draw, col, mat, o) end -- the shelf copy melts everything into one piece anyway
-		if not drawn[name] then
-			drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease, o.most)
-			if o.paint then for _, m in drawn[name] do m.c = {}; for i, t in m.f do m.c[i] = o.paint((m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3) end end end
+		local function all()
+			if not drawn[name] then
+				drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease, o.most)
+				if o.paint then for _, m in drawn[name] do m.c = {}; for i, t in m.f do m.c[i] = o.paint((m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3) end end end
+			end
+			return drawn[name]
 		end
-		for i, m in drawn[name] do s:mesh(name .. i, function() return m end, col, mat, o) end
+		for i = 1, require(script.Parent.Shapes).pieces(name) or #all() do s:mesh(name .. i, function() return all()[i] end, col, mat, o) end
 	end
 	------------------------------------------------------------------------------------------------ the shoe
 	--[[ px     function(px, py) -> x, y   pixels of the side photo to design units, toe at -X

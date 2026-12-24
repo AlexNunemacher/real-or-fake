@@ -937,8 +937,8 @@ return function(Items)
 		local round = s:check("seams", 1.0, 0.12)
 		local STONE, SPOT, PALE, PAPER, WRITING = c(116, 82, 66), c(82, 58, 52), c(146, 110, 90), c(210, 198, 164), c(206, 210, 214)
 		local PETAL, EDGE, MOON = c(38, 40, 104), c(96, 142, 206), c(226, 216, 172)
-		local function moon(r, z) -- full moon with craters
-			local t = { { puff(oval(0, 0, r * 2, r * 2, 32), z, { p = 5 }), MOON, 60 } }
+		local function moon(r, z) -- full moon with craters. Nearly flat with a narrow rim (p = 14): where a surface leans to the side its studs are smeared
+			local t = { { puff(oval(0, 0, r * 2, r * 2, 32), z, { p = 14 }), MOON, 40 } }
 			for _, q in { { -0.35, 0.35, 0.26 }, { 0.3, 0.48, 0.17 }, { 0.42, -0.05, 0.24 }, { -0.1, -0.35, 0.3 }, { -0.55, -0.12, 0.14 }, { 0.1, 0.1, 0.1 }, { 0.45, -0.5, 0.13 } } do
 				table.insert(t, { raised(plate(oval(q[1] * r, q[2] * r, q[3] * r * 1.7, q[3] * r * 1.55, 14), 0.05), z * 0.97), c(182, 168, 124) })
 			end

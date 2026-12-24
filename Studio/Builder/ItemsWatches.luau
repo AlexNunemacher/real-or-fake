@@ -374,9 +374,9 @@ return function(Items)
 			return G.join(table.unpack(list))
 		end
 		d:mesh("sekai.sign", function() return sign(0.1) end, GOLD, "Gloss", { at = CF(0, 2.86, 3.02), size = V(0.82, 0.82, 1), reflect = 0.02 })
-		d:text(CF(0, 1.96, 3.04), 4.4, 1.22, s:check("label", "Grand Sekai", "Grand Sekia"), { color = c(244, 184, 74), stroke = NIGHT, pad = 0, font = face("GrenzeGotisch") })
-		d:text(CF(0, -2.34, 3.04), 3, 0.56, "GLIDE DRIVE", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
-		d:text(CF(0, -2.88, 3.04), 1.8, 0.5, "5 DAYS", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
+		d:text(CF(0, 1.96, 2.92), 4.4, 1.22, s:check("label", "Grand Sekai", "Grand Sekia"), { color = c(244, 184, 74), stroke = NIGHT, pad = 0, font = face("GrenzeGotisch") })
+		d:text(CF(0, -2.34, 2.92), 3, 0.56, "GLIDE DRIVE", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
+		d:text(CF(0, -2.88, 2.92), 1.8, 0.5, "5 DAYS", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
 
 		-- hands: ten past ten, broad brushed blades with polished edges and a fold in the middle. The golden one glides, that is what the real one is famous for
 		local function hand(prof, thick) -- prof = { { y, half width }, ... } from the tail to the tip
@@ -1315,7 +1315,7 @@ return function(Items)
 			return facing(G.join(table.unpack(list)), 0.3)
 		end, c(186, 172, 152), "Smooth")
 		case:mesh("patrick.gold", function()
-			local edge = drop(ringZ({ { 6.6, 1.47 }, { 6.74, 1.47 }, { 6.84, 1.6 }, { 6.84, 1.86 }, { 6.6, 2.06 } }, 60), function(n, p) return radial(n, p) < -0.9 end) -- the outermost ring is darker, like polished metal
+			local edge = drop(ringZ({ { 6.5, 1.47 }, { 6.74, 1.47 }, { 6.84, 1.6 }, { 6.84, 1.86 }, { 6.6, 2.06 } }, 60), function(n, p) return radial(n, p) < -0.9 end) -- the outermost ring is darker, like polished metal
 			local bell = { { -0.56, -0.42 }, { 0.56, -0.42 }, { 0.44, -0.2 }, { 0.38, 0.2 }, { 0.22, 0.48 }, { 0, 0.58 }, { -0.22, 0.48 }, { -0.38, 0.2 }, { -0.44, -0.2 } }
 			-- first face: raised roman numbers, pearls at the edge, scales of the gauges, bell, rings around the stone and the golden pearl, small golden hands
 			local list = {}

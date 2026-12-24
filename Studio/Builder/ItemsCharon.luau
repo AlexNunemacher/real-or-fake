@@ -484,6 +484,7 @@ return function(Items)
 				local function arm(a)
 					local rows = {}
 					for i, y in { 0.06, 0.38, 0.5, 0.63, 0.76 } do local x, h, z = a * off(y), wide(y), face(y); rows[i] = { V(x - h - 0.02, y, z - 0.16), V(x + h + 0.02, y, z - 0.16), V(x + h, y, z), V(x - h, y, z) } end
+					for k, p in rows[#rows] do local r = sqrt(p.X ^ 2 + p.Y ^ 2); if r > 0.785 then rows[#rows][k] = V(p.X * 0.785 / r, p.Y * 0.785 / r, p.Z) end end -- the corners stay inside the silver ring
 					return G.loft(rows)
 				end
 				local star, edge = G.spin(G.join(arm(1), arm(-1)), 5, "z"), bars()

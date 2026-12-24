@@ -9,7 +9,7 @@ return function(Items)
 	local Shapes = require(script.Parent.Shapes)
 
 	local function rough() return #G.circle(1, 20) < 20 end -- true while the light copy for the shelf is drawn (Bake.luau): then fewer triangles do
-	local made = {} -- big drawings are made once per run, the kit asks for them several times
+	local made = Items.memory() -- big drawings are made once per run, the kit asks for them several times
 	local function once(key, fn) if rough() then key ..= "~" end if made[key] == nil then made[key] = fn() end return made[key] end
 
 	------------------------------------------------------------------------------------------------ soft bodies
@@ -677,7 +677,9 @@ return function(Items)
 		if plain then s:mesh(name .. ".plain", tone and function() return tint({ { make(), tone, crease } }) end or make, col, mat, o) return end
 		local function both() return once(name, function() return whole(make(), crease, how) end) end
 		s:mesh(name, function() return both().stud end, col, mat, o)
-		if #both().bare.f > 0 then
+		local bare = Shapes.known(name .. ".bare") ~= nil -- the running game reads it from the list
+		if not Shapes.known(name) then bare = #both().bare.f > 0 end
+		if bare then
 			local p = s:mesh(name .. ".bare", function() return both().bare end, ground(col), mat == "Paint" and "Gloss" or "Smooth", o)
 			if mat ~= "Paint" then p.Material = Enum.Material.Plastic end -- as dull as the ground between the studs
 		end
@@ -1151,7 +1153,7 @@ return function(Items)
 		local WEED, STEM, SHELL, WATER = c(96, 92, 34), c(104, 92, 40), c(226, 204, 160), c(150, 206, 236)
 		local mat, bald = salty and "Stud" or "Paint", salty and "Smooth" or "Gloss"
 		local dye = cream and "" or ".white" -- other colors in the same shape: that is another drawing
-		local cut = (salty and "" or ".new") .. dye -- without worn places the studs are laid out differently
+		local cut = (salty and "" or ".new") .. dye -- smooth and shiny, without worn places: the studs are laid out differently (see tiles in whole)
 		local K = 0.165
 		local D = once("boat", function() return boat(K) end)
 		local Z = D.Z
@@ -1227,7 +1229,7 @@ return function(Items)
 			return worn(D.shell, p, g)
 		end })
 		-- the dish: bleached at the rim, still yellow next to the head and under the beak, where the sun never came
-		studded(duck, "floaty.deck" .. dye, function() return specks(D.dish(11), { V(0, 0.8, Z(50)), V(0, 15.4, Z(46)), V(0, 9.5, 9.755) }) end, ALL, { crease = 60 }, {
+		studded(duck, "floaty.deck" .. cut, function() return specks(D.dish(11), { V(0, 0.8, Z(50)), V(0, 15.4, Z(46)), V(0, 9.5, 9.755) }) end, ALL, { crease = 60 }, {
 			mat = mat,
 			off = function(p) return D.place(p) > 0.94 or D.head(p.X, p.Y, p.Z) < 0.05 end,
 			tone = function(p)
@@ -1259,11 +1261,11 @@ return function(Items)
 			end
 			return G.loft(rows)
 		end
-		studded(duck, "floaty.beak" .. dye, function() return specks(beakMesh(), { V(0, 13.136, 5.08) }) end, ALL, { crease = 40 }, { mat = mat, off = hidden, tone = function(p)
+		studded(duck, "floaty.beak" .. cut, function() return specks(beakMesh(), { V(0, 13.136, 5.08) }) end, ALL, { crease = 40 }, { mat = mat, off = hidden, tone = function(p)
 			local s = max(62 - p.Z / K, 0)
 			return age(0.42 + 0.5 * math.clamp((p.Y / K - 52) / (min(9 + 0.55 * s, 20)), 0, 1), p) -- the top got the sun
 		end })
-		studded(duck, "floaty.cheeks" .. dye, function()
+		studded(duck, "floaty.cheeks" .. cut, function()
 			local t = {}
 			for i, p in { { 11.2, -3.6 }, { 11.2, -1.5 }, { 10.8, 0.4 }, { 9.6, 2.1 }, { 7.6, 3.5 }, { 4.6, 4.5 }, { 0, 5 } } do t[i] = { p[1] * K, p[2] * K } end
 			return specks(pairX(G.move(G.lathe(t, { n = 32 }), CFrame.fromMatrix(spot, across, out, across:Cross(out)))), { V(0, 7.507, 3), V(0, 10, 0.957) })
@@ -1576,59 +1578,64 @@ return function(Items)
 			local b, t = low(s), top(s)
 			return (((abs(p.X) / K / wide(s)) ^ 2.5 + (abs(p.Y / K - (b + t) / 2) / ((t - b) / 2)) ^ 2.5) ^ 0.4 - 1) * 10 * K
 		end
-		-- the first line of the body: level at the breast, at the back it sweeps up over the tip of the tail
-		local line, was = {}, nil
-		for _, q in round({ { 112, 22 }, { 97, 21.4 }, { 80, 21 }, { 65, 21 }, { 55, 21.6 }, { 44.7, 23.4 }, { 36, 26 }, { 28.5, 29.5 }, { 20.4, 35.5 }, { 14.5, 42 }, { 10.5, 48.5 }, { 8, 55 }, { 6.9, 61 }, { 6.6, 69 } }, 40, true) do
-			local y, z = q[2] * K, Z(q[1])
-			local inside = all(0, y, z) < 0
-			if inside ~= (was ~= nil and was.on) and was then -- the edge of the outline: x = 0
-				local a, b = V(0, was.y, was.z), V(0, y, z)
-				for _ = 1, 16 do local m = (a + b) / 2; if (all(0, m.Y, m.Z) < 0) == was.on then a = m else b = m end end
-				table.insert(line, (a + b) / 2)
+		local laid = false
+		function D.lay() -- the rows of mirrors, only needed to draw them
+			if laid then return end
+			laid = true
+			-- the first line of the body: level at the breast, at the back it sweeps up over the tip of the tail
+			local line, was = {}, nil
+			for _, q in round({ { 112, 22 }, { 97, 21.4 }, { 80, 21 }, { 65, 21 }, { 55, 21.6 }, { 44.7, 23.4 }, { 36, 26 }, { 28.5, 29.5 }, { 20.4, 35.5 }, { 14.5, 42 }, { 10.5, 48.5 }, { 8, 55 }, { 6.9, 61 }, { 6.6, 69 } }, 40, true) do
+				local y, z = q[2] * K, Z(q[1])
+				local inside = all(0, y, z) < 0
+				if inside ~= (was ~= nil and was.on) and was then -- the edge of the outline: x = 0
+					local a, b = V(0, was.y, was.z), V(0, y, z)
+					for _ = 1, 16 do local m = (a + b) / 2; if (all(0, m.Y, m.Z) < 0) == was.on then a = m else b = m end end
+					table.insert(line, (a + b) / 2)
+				end
+				if inside then table.insert(line, (hit(all, V(8, y, z), V(-1, 0, 0), 8))) end
+				was = { on = inside, y = y, z = z }
 			end
-			if inside then table.insert(line, (hit(all, V(8, y, z), V(-1, 0, 0), 8))) end
-			was = { on = inside, y = y, z = z }
+			line = even(line, 90)
+			local ring = {} -- here the collar begins
+			for i = 0, 60 do local a = pi * i / 60; ring[i + 1] = onto(all, (hit(body, V(sin(a) * 21 * K, 78 * K, Z(D.neck) + cos(a) * 21 * K), V(0, -1, 0), 10))) end
+			D.rows, D.ring = { [0] = line }, ring
+			for k = 1, 5 do D.rows[k] = nextRow(all, D.rows[k - 1], function(p) local d = near(ring, p); return d * (1 + (d / K) ^ 2 / 15000) / (6.5 - k) end) end
+			for k = -1, -3, -1 do D.rows[k] = nextRow(all, D.rows[k + 1], function() return -6.2 * K end) end
+			-- under the last of these lines the rows are level again, cut to fit. below = how far a point lies under it
+			local last, ups = D.rows[-3], {}
+			for i = 1, #last do local _, up = sides(all, last, i); ups[i] = up end
+			function D.below(p)
+				local q, best, i = V(abs(p.X), p.Y, p.Z), 1e9, 1
+				for k, r in last do local d = (r - q).Magnitude; if d < best then best, i = d, k end end
+				return (last[i] - q):Dot(ups[i]) >= 0 and best or -best
+			end
+			function D.flat(y)
+				local t = {}
+				for i = 0, 90 do local a = pi * i / 90; local d = V(sin(a), 0, cos(a)); t[i + 1] = hit(all, V(0, y, Z(50)) + d * 9, -d, 9) end
+				return t
+			end
+			local back, floors = {}, { 2.2 * K }
+			for i = 0, 100 do back[i + 1] = hit(all, V(0, lerp(2.2, 48, i / 100) * K, Z(50) - 9), Vector3.zAxis, 9) end
+			local far, all2 = measure(back)
+			for d = 3.1 * K, all2, 3.1 * K do local i = 1; while i < 100 and far[i + 1] < d do i += 1 end; table.insert(floors, lerp(back[i].Y, back[i + 1].Y, (d - far[i]) / (far[i + 1] - far[i]))) end
+			D.floors = floors -- edges and middles
+			-- the head: level rows
+			function D.level(y)
+				local t = {}
+				for i = 0, 60 do local a = pi * i / 60; local d = V(sin(a), 0, cos(a)); t[i + 1] = hit(head, V(0, y, Z(61.4)) + d * 6, -d, 6) end
+				return t
+			end
+			local side, len = {}, { 0 }
+			for i = 0, 160 do local y = lerp(59.8, 100, (i / 160) ^ 0.8) * K; side[i + 1] = hit(head, V(6, y, Z(61.4)), V(-1, 0, 0), 6) end
+			len = measure(side)
+			D.steps = {}
+			for k = 0, 14 do -- edges and middles of 7 rows, by the way along the skin
+				local d, i = (len[#len] - 2.9 * K) * k / 14, 1
+				while len[i + 1] < d do i += 1 end
+				D.steps[k] = lerp(side[i].Y, side[i + 1].Y, (d - len[i]) / (len[i + 1] - len[i]))
+			end
+			D.pole = hit(head, V(6, D.steps[14], Z(61.4)), V(-1, 0, 0), 6).X -- how far the last row is away from the middle of the crown
 		end
-		line = even(line, 90)
-		local ring = {} -- here the collar begins
-		for i = 0, 60 do local a = pi * i / 60; ring[i + 1] = onto(all, (hit(body, V(sin(a) * 21 * K, 78 * K, Z(D.neck) + cos(a) * 21 * K), V(0, -1, 0), 10))) end
-		D.rows, D.ring = { [0] = line }, ring
-		for k = 1, 5 do D.rows[k] = nextRow(all, D.rows[k - 1], function(p) local d = near(ring, p); return d * (1 + (d / K) ^ 2 / 15000) / (6.5 - k) end) end
-		for k = -1, -3, -1 do D.rows[k] = nextRow(all, D.rows[k + 1], function() return -6.2 * K end) end
-		-- under the last of these lines the rows are level again, cut to fit. below = how far a point lies under it
-		local last, ups = D.rows[-3], {}
-		for i = 1, #last do local _, up = sides(all, last, i); ups[i] = up end
-		function D.below(p)
-			local q, best, i = V(abs(p.X), p.Y, p.Z), 1e9, 1
-			for k, r in last do local d = (r - q).Magnitude; if d < best then best, i = d, k end end
-			return (last[i] - q):Dot(ups[i]) >= 0 and best or -best
-		end
-		function D.flat(y)
-			local t = {}
-			for i = 0, 90 do local a = pi * i / 90; local d = V(sin(a), 0, cos(a)); t[i + 1] = hit(all, V(0, y, Z(50)) + d * 9, -d, 9) end
-			return t
-		end
-		local back, floors = {}, { 2.2 * K }
-		for i = 0, 100 do back[i + 1] = hit(all, V(0, lerp(2.2, 48, i / 100) * K, Z(50) - 9), Vector3.zAxis, 9) end
-		local far, all2 = measure(back)
-		for d = 3.1 * K, all2, 3.1 * K do local i = 1; while i < 100 and far[i + 1] < d do i += 1 end; table.insert(floors, lerp(back[i].Y, back[i + 1].Y, (d - far[i]) / (far[i + 1] - far[i]))) end
-		D.floors = floors -- edges and middles
-		-- the head: level rows
-		function D.level(y)
-			local t = {}
-			for i = 0, 60 do local a = pi * i / 60; local d = V(sin(a), 0, cos(a)); t[i + 1] = hit(head, V(0, y, Z(61.4)) + d * 6, -d, 6) end
-			return t
-		end
-		local side, len = {}, { 0 }
-		for i = 0, 160 do local y = lerp(59.8, 100, (i / 160) ^ 0.8) * K; side[i + 1] = hit(head, V(6, y, Z(61.4)), V(-1, 0, 0), 6) end
-		len = measure(side)
-		D.steps = {}
-		for k = 0, 14 do -- edges and middles of 7 rows, by the way along the skin
-			local d, i = (len[#len] - 2.9 * K) * k / 14, 1
-			while len[i + 1] < d do i += 1 end
-			D.steps[k] = lerp(side[i].Y, side[i + 1].Y, (d - len[i]) / (len[i + 1] - len[i]))
-		end
-		D.pole = hit(head, V(6, D.steps[14], Z(61.4)), V(-1, 0, 0), 6).X -- how far the last row is away from the middle of the crown
 		return D
 	end
 
@@ -1658,6 +1665,7 @@ return function(Items)
 		end
 		local function bodyTiles()
 			return once("disco.tiles" .. jump .. mark, function()
+				D.lay()
 				local sets, seen = { flat = plain }, {}
 				local function lowest(pick) return function(p, e, j) return p.Y > 2.4 * K and pick(p, e, j) or nil end end
 				-- a fake has a field of rows on each side that sits half a mirror too high. It ends at two upright planes, FROM and TO = their angles around the middle of the body
@@ -1695,13 +1703,26 @@ return function(Items)
 				return { sets, seen }
 			end)
 		end
-		local function glint(seen, x, y, z) -- the mirror closest to this place (percent): there a star flashes up
-			local best, at = 1e9, nil
-			for _, q in seen do local d = (q[1] - V(x * K, y * K, Z(z))).Magnitude; if d < best then best, at = d, q end end
+		-- the mirror closest to a place (percent): there a star flashes up. The running game lays no mirrors, it takes place and direction from this table: the real duck, the fake one
+		local STARS = {
+			[3] = { { V(4.9501, 5.5736, 5.1132), V(0.79189, 0.19678, 0.57809) }, { V(4.9525, 6.0803, 4.8808), V(0.7918, 0.31847, 0.52117) } },
+			[6] = { { V(1.8865, 9.6696, -7.3542), V(0.72073, 0.61451, -0.32082) }, { V(1.8722, 9.6857, -7.3573), V(0.7155, 0.61963, -0.32268) } },
+			[9] = { { V(-6.1855, 4.6465, 0.7657), V(-0.99889, 0.04705, 0.00275) }, { V(-6.1843, 4.6209, 1.0108), V(-0.99887, 0.04349, 0.01938) } },
+			[1] = { { V(3.7261, 11.5039, 1.6122), V(0.99336, -0.11503, -0.00038) } }, [11] = { { V(-2.7644, 14.7118, 0.7701), V(-0.78301, 0.56781, -0.25393) } },
+		}
+		local function glint(laid, nr, x, y, z)
+			local at = STARS[nr][jump > 0 and 2 or 1] or STARS[nr][1]
+			if not Shapes.known("disco.star") then -- while building: look for it, and tell when the table is not right any more
+				local best, found = 1e9, nil
+				for _, q in laid()[2] do local d = (q[1] - V(x * K, y * K, Z(z))).Magnitude; if d < best then best, found = d, q end end
+				if not plain and (found[1] - at[1]).Magnitude > 0.01 then warn(string.format("Disco Ducky: write a new place for star %d into STARS (fake: %s): V(%.4f, %.4f, %.4f), V(%.5f, %.5f, %.5f)", nr, tostring(jump > 0), found[1].X, found[1].Y, found[1].Z, found[2].X, found[2].Y, found[2].Z)) end
+				at = found
+			end
 			return CFrame.lookAlong(at[1] + at[2] * 0.2, -at[2])
 		end
 		local function headTiles()
 			return once("disco.crown" .. mark, function()
+				D.lay()
 				local sets, seen = { flat = plain }, {}
 				for r = 1, 7 do
 					local line, low, high, pick = D.level(D.steps[2 * r - 1]), D.level(D.steps[2 * r - 2]), D.level(D.steps[2 * r]), tone(r + 20, 6)
@@ -1777,7 +1798,7 @@ return function(Items)
 		local function flash(sub, at, nr) -- a mirror catches the light: a short star
 			sub:limb("Flash" .. nr, at, "frame " .. nr .. " 12 2.4"):mesh("disco.star", function() return G.join(G.extrude(G.star(4, 1.2, 0.16), 0.06), G.extrude(G.star(4, 0.55, 0.14, 45), 0.09)) end, c(226, 218, 190), "Neon")
 		end
-		for i, q in { { 3, 30, 36, 80 }, { 6, 13, 56, 8 }, { 9, -36, 25, 56 } } do flash(duck, glint(bodyTiles()[2], q[2], q[3], q[4]), q[1]) end
+		for i, q in { { 3, 30, 36, 80 }, { 6, 13, 56, 8 }, { 9, -36, 25, 56 } } do flash(duck, glint(bodyTiles, q[1], q[2], q[3], q[4]), q[1]) end
 
 		local head = duck:limb("Head", D.joint, "turn x 3 2.4 up")
 		local home = D.joint:Inverse()
@@ -1789,7 +1810,7 @@ return function(Items)
 			end)
 		end, DARK, "Smooth", { at = home, crease = 50 })
 		for _, i in { 1, 2, 3, 4, 6 } do head:mesh("disco.h" .. i .. mark, function() return headTiles()[1][i] end, TONES[i][1], "Chrome", { at = home, crease = 25, reflect = TONES[i][2] }) end
-		for i, q in { { 1, 22, 72, 64 }, { 11, -14, 90, 56 } } do flash(head, home * glint(headTiles()[2], q[2], q[3], q[4]), q[1]) end
+		for i, q in { { 1, 22, 72, 64 }, { 11, -14, 90, 56 } } do flash(head, home * glint(headTiles, q[1], q[2], q[3], q[4]), q[1]) end
 
 		-- party glasses: two hearts, bent around the face, the arms lie on the head
 		local function wrap(x, y, d) local q, r = x / 36, 36 * K; return V(sin(q) * (r + d), y * K, Z(86.6) - r + cos(q) * (r + d)) end -- d = units in front of it

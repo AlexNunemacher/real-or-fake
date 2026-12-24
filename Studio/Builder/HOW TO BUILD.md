@@ -9,7 +9,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
 | `Items<Family>` (12 files, three for the cars) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
 | `ItemKit`, `Shapes` | The builder for collectibles, and the curved shapes they are made of |
-| `Bake`, `Thin`, `Hidden` | Make the light copy of an item for shelves (fewer parts, fewer triangles, looks the same) and the one-part copy for players who are far away. `Hidden` finds the triangles that nobody can ever see |
+| `Bake`, `Thin`, `Hidden` | Make the light copy of an item for shelves (fewer parts, fewer triangles, looks the same) and the one-part copy for players who are far away. `Hidden` finds the triangles that nobody can ever see. A full build also writes down what every light copy is made of (`ServerStorage.Collectibles.Recipes`), so the running game can build them in a thousandth of a second |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
 | `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
 | `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |
@@ -45,7 +45,11 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
 | Roblox version (private game, Team Create) | The tool may not read `localhost` there, so the scripts go over by copy and paste, see below. Then `require(game.ServerStorage.MapBuilder.Build).run(nil)`, `require(game.ServerStorage.MapBuilder.Install).run()`, `save_place` |
 
-**Scripts into the Roblox version** (about 3 minutes):
+**Changed scripts into the Roblox version** (the normal way, no copy and paste, no mouse):
+1. `perl Studio/Tools/changes_for_roblox.pl <commit>` in the folder `Real or Fake`. The commit is the one whose scripts the Roblox version has now. It writes a small script with only the changed lines: `Studio/Export/changes_for_roblox.luau`.
+2. Run its text in the Roblox version with `execute_luau`. Every script is checked: it is only changed when length and check number are the ones of the file on the disk.
+
+**All scripts into the Roblox version** (about 3 minutes, needs the mouse):
 1. Local place: `Reload` with `{}`. It loads every file into `ServerStorage.MapBuilder`, also the texts of the game scripts (`MapBuilder.Scripts`). Select this one folder, Edit, Copy.
 2. Close it, open the Roblox place. Make an empty folder in `ServerStorage` and select it. Edit, Paste Into Selected.
 3. Delete the old `MapBuilder`, move the new one to its place, delete the empty folder. Only new copies count, Studio remembers old ones.
@@ -58,7 +62,10 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 - The GitHub repo is public (the owner switched it on 2026-12-23). No private data in files, and commit with the no-reply address of GitHub.
 
 ## Shapes (the curved parts of the collectibles)
-A curved shape is drawn by code. In the building mode of Studio you see it at once, but such a shape is not saved with the place and the running game does not show it. So every shape is uploaded to Roblox once and gets a number. The numbers are in `ShapeIds.luau`: name, number, and a check number of the drawing. When a drawing changes, its check number changes too and the shape has to be uploaded again.
+A curved shape is drawn by code. In the building mode of Studio you see it at once, but such a shape is not saved with the place and the running game does not show it. So every shape is uploaded to Roblox once and gets a number. The list is `ShapeIds.luau`, one line per shape: name, number, a check number of the drawing, size and middle. When a drawing changes, its check number changes too and the shape has to be uploaded again.
+
+- **While building** (Edit) every shape is drawn and compared with its check number, so a changed drawing is noticed at once.
+- **In the running game nothing is drawn.** `Shapes` takes number, size and middle from the list. So a changed drawing that is not uploaded yet still shows its old form there, and a new one is a plain block with a warning in the output.
 
 **After changing or adding collectibles:**
 1. Local place: load the files (`Reload` with `{}`), copy `ServerStorage.MapBuilder` into the Roblox version (see "Scripts into the Roblox version"). Uploading only works there, a local file may not upload.
@@ -72,9 +79,26 @@ return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 
    The first line of `run` says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
 3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
 4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
-- **The first big upload** (not done yet, 2026-12-24): about 2,250 shapes, the parts that only fakes have included. Estimate: 15 to 40 minutes, four at a time. Look at the quota of the account first: `open_cloud_invoke`, GET `/cloud/v2/users/{userId}/asset-quotas?maxPageSize=100`, with the Roblox version open. Only one Studio at a time, two are too much for the memory.
-- **Not uploaded yet?** The collectibles look right while you build. When you press play, and after closing and opening the place, their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes a minute and a half and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
-- To see them move in the running game before the upload: `Film.luau`.
+- **The first big upload** (2026-12-24): 2,253 shapes, the parts that only fakes have included. 2,236 of them went up in one go in 15 minutes, four at a time, without an error. `collect` alone takes 3 minutes. Roblox showed no limit for this kind of upload. Only one Studio at a time, two are too much for the memory.
+- **Later changes are quick:** on the same day 146 new and changed shapes went up in 66 seconds. `collect` finds them by itself. An old drawing stays in the account, it is only not used any more.
+- **Not uploaded yet?** The collectibles look right while you build. After closing and opening the place their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes a minute and a half and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
+- **Are the shapes on Roblox really the right ones?** Compared once for every one of them: load each one back with `AssetService:CreateEditableMeshAsync` and compare its number of triangles, area, middle and color with `Publish.collect()`. A shape comes back turned by 180 degrees and shrunk into a cube of size 1.
+- To see them move in the running game before the upload: `Film.luau`. Uploaded ones: `F.show(what, color, true)`.
+
+**For the game code (running game, server side):**
+```lua
+local mb = game.ServerStorage.MapBuilder
+local Kit, Items, Shapes = require(mb.Kit), require(mb.Collection), require(mb.Shapes)
+task.spawn(Shapes.warm)      -- once when the server starts: loads all shapes, takes about 15 seconds. Everything else can run meanwhile
+-- a big model for the inspection table or the stage. What the fake gets wrong is chosen one by one: count, color, label, seams
+Items.place(Kit.new("Table", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 0), 6, 7, 6, { full = true, fake = { label = true } })
+-- a small copy for a shelf: the same without full
+Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 0), 3.4, 3.2, 2.9, { fake = { color = true } })
+```
+- After `warm` one big model takes about 0.01 seconds, a fake or a real one. Before it, the first of a kind waits for its shapes.
+- **A copy for a shelf** takes about 0.002 seconds. A fake looks like the real one there, only a wrong color can be seen. For count, name and seams a player has to look at the big model.
+- Finished real ones are there too, to clone: `ServerStorage.Collectibles.Shelf.Robots.Boltbot`, and the big ones in `Collectibles.Full`.
+- **Test game code with a real `Script`,** not with the tool `execute_luau`. The tool has the rights of Studio and may do things that a game may not (for example read the pictures of a material: that stopped the whole builder in the running game, and the tool did not show it). In a running playtest, on the server side: make a `Script`, set its `Source`, put it into `ServerScriptService`, and let it write its result into an attribute of `workspace`. It is gone when the playtest stops.
 - The uploads belong to the owner of the game and cost nothing.
 
 ## Scripts (`Studio/Scripts`)
@@ -141,8 +165,9 @@ print(Check.ways())                             -- walking times. Only in a runn
 | `Lab.luau` | A second market far away from the real one, to try changes. See below |
 | `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
+| `ItemHoles.luau` | Looks at every collectible from ten sides for thin cracks and spots of a wrong color. See `HOW TO BUILD ITEMS.md`, section 7 |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
-
+| `changes_for_roblox.pl` | Writes only the changed lines of the scripts, for the Roblox version. See "Two copies of the place" |
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 
 ## Try a change without touching the real map

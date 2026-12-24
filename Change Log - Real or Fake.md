@@ -8,7 +8,7 @@ Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
 
 _Newest first. One entry per session. "Left to do" at the bottom is always the current list._
 
-> **Where it stands:** the plan, the look, the whole map and the models of all 47 collectibles are finished. Their curved parts still have to be uploaded to Roblox, that needs one OK from you (see the newest entry). **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
+> **Where it stands:** the plan, the look, the whole map and the models of all 47 collectibles are finished, saved on Roblox, in the file and on GitHub. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
 
 ## 2026-12-24: 47 real collectibles, built from photos
 You sent two pictures (a two-blue hypercar and a watch with a wave dial) and asked for real photos, studded but half realistic models, and small movements.
@@ -17,12 +17,21 @@ You sent two pictures (a two-blue hypercar and a watch with a wave dial) and ask
 
 All of them in one picture: ![[All Items.jpg]]
 
-### One step is missing
-The curved parts of the models (a car body, a duck, a crown) are drawn by code. **Only Roblox can store them, so all 1,988 have to be uploaded to your account once.**
-- **Until then:** in the running game, and after closing and opening the place, those parts are plain blocks. Your private Roblox version still shows the simple goods from before
-- **Why it is not done yet:** the upload only works in the private Roblox version. The building scripts get there with Edit > Copy and Paste, and that needs a real mouse. You were away, so nobody could allow me to take the screen
-- **What it needs from you:** one "OK" that I may use the screen for about 2 minutes. The rest (upload, 15 to 40 minutes, then the final build in both copies) runs by itself. It costs nothing
-- [ ] Upload the shapes, build both copies, test the running game with the real shapes
+### The shapes are on Roblox
+The curved parts of the models (a car body, a duck, a crown) are drawn by code, and only Roblox can store them. After your OK for the screen **all of them are uploaded: 2,350 drawings.** It cost nothing.
+- [x] **Every single one checked:** loaded back from Roblox and compared with its drawing, 2,350 of 2,350 are the same
+- [x] **Both copies are built with them,** your private Roblox version and the place file. The models now stay when you press Play and when you close and open the place
+- [x] **The running game is tested with the real shapes:** every item with every mix of mistakes, speed by day and by night (numbers below)
+
+### Mistakes found in the running game, all fixed
+- [x] **The game's own code could not build a single item.** Only my test tool could, because it is allowed more. Now the test is written like real game code, and everything works
+- [x] **Items came too late.** Small copies for shelves took up to 1.4 seconds each, big ones up to half a second. Now all 47 small copies together take 0.07 seconds, and a big item about 0.005
+- [x] **Fakes on a shelf looked real.** Now you can see a wrong color there too
+- [x] **The fake Floaty '92 could not appear,** and later its studs were wrong. It has its own shapes now
+- [x] **Studs were cut off at the edges** of many big models. Now every big model has studs in exactly its size
+- [x] **Words hovered a little** in front of their plates. Now all 165 sit on them
+- [x] **Tiny cracks and spots** on six cars and one watch are closed. A new tool looks for such places by itself
+- [x] **The glass stand of the Nine Dragon Crown** hid the flaps behind it. Now you see them
 
 ### The models
 - [x] **All 47 items are built, each one from photos of the real thing.** 2 to 7 photos per item, measured first, then built
@@ -40,6 +49,10 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code. 
 | ![[Items Teddies.jpg\|400]] | ![[Items Cameras.jpg\|400]] |
 | ![[Items Handheld games.jpg\|400]] | ![[Items Watches.jpg\|400]] |
 | ![[Items Crowns.jpg\|400]] | |
+
+**New: every item beside its fake** with all four mistakes. All ten pictures are in the [[Item List]], section 2:
+
+![[Real or fake Cards.jpg|400]] ![[Real or fake Handheld games.jpg|400]]
 
 ### In the market
 - [x] **Shops, stalls and roofs show the real items** instead of simple stand-ins. Every shop has the family of its theme, and a car or a watch on the stand. Every one of the 47 stands somewhere in the market
@@ -59,15 +72,17 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code. 
 | Moving pieces of the 47 big models, each one watched | 397 of 397 |
 | Items that turn into the simple copy from far away | 105 of 105 |
 | Ways out of the map, places to get stuck, things in the way, flickering faces | 0, 0, 0 and 0 |
-| Speed on this PC | a steady 60 pictures a second in the running game, in eight places, day and night. With the real shapes in building mode: 57 to 60 |
-| Load | at most 333 draw calls and about 410,000 triangles, put together from two measurements. Our limits are 500 and 500,000 |
+| Items built in the running game by real game code | all 47 with every mix of mistakes, big and small: 1,504 built, 0 wrong |
+| Speed on this PC, with the real shapes | a steady 60 pictures a second in the running game, in eight places, day and night |
+| Load | at most 404 draw calls and 418,000 triangles. Our limits are 500 and 500,000 |
 | Error messages in play tests | none |
-| The running game with the uploaded shapes | **not tested yet,** see above |
+| Both copies compared | all 26,074 things are the same |
 | Real phone, several real players | **not tested** |
 
 ### Good to know
-- After the upload your Roblox account holds about 2,000 small shapes named "RoF ...". **Please do not delete them,** the items would lose their form
-- In the running game a copy on a shelf always looks like a real one. Mistakes show on the big model on the inspection table. Only the pairs at the stalls show them in small
+- Your Roblox account now holds 2,376 small shapes named "RoF ...". **Please do not delete them,** the items would lose their form. (49 of them are older versions that nothing uses any more)
+- When a model is changed later, only its new shapes have to be uploaded. That takes seconds
+- On a shelf you can only see a wrong color. All other mistakes show on the big model on the inspection table. Only the pairs at the stalls show them in small
 - The photos belong to other people, so they stay on this PC only: `References/Item Photos`. Which real thing an item comes from is in `Item Sources.md`, also only here
 - The new names are **not checked by a lawyer.** The closest to a real brand are Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag and Rollo Submarino
 
@@ -203,7 +218,6 @@ Roblox version 7. The game is private: only you can open it.
 
 # Left to do
 ## Only you can do these
-- [ ] **Say OK to 2 minutes of screen control,** so that the shapes of the collectibles can be uploaded (newest entry, "One step is missing")
 - [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, so do it first
 - [ ] **Server size from 50 to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar

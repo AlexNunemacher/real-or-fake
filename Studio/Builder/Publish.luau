@@ -16,11 +16,13 @@ local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), requir
 local Publish = {}
 local PAGE = 90000
 local list, order, clash = {}, {}, {}
--- the list is kept short, one line per shape: name, asset number and check number with the digits 0 to z. A script may only have 200000 letters
+-- the list is kept short, one line per shape: name, asset number, check number, size and middle (design units x 10000), with the digits 0 to z. A script may only have 200000 letters
 local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 local function short(n) local s = ""; repeat local d = n % 36; s = string.sub(DIGITS, d + 1, d + 1) .. s; n = (n - d) / 36 until n <= 0; return s end
+local function num(v) return (v < 0 and "-" or "") .. short(math.floor(math.abs(v) * 10000 + 0.5)) end
+local function room(d) return table.concat({ num(d.size.X), num(d.size.Y), num(d.size.Z), num(d.mid.X), num(d.mid.Y), num(d.mid.Z) }, ",") end
 local backup = dir:FindFirstChild("ShapeIdsNow")
-if backup then for n, id, h in string.gmatch(backup.Value, "(%S+) (%w+) (%w+)\n") do if not Shapes.IDS[n] then Shapes.IDS[n] = { tonumber(id, 36), tonumber(h, 36) } end end end
+if backup then for n, q in Shapes.readList(backup.Value) do if not Shapes.IDS[n] then Shapes.IDS[n] = q end end end
 
 local function keep(name, d, who, rank)
 	if string.find(name, "%s") then error("shape " .. name .. ": no spaces in names, please") end
@@ -37,6 +39,7 @@ function Publish.collect()
 	list, order, clash = {}, {}, {}
 	local f = Instance.new("Folder")
 	local function look(id, mask) -- mask = which of the four mistakes: 1 count, 2 color, 4 label, 8 seams
+		Items.forget() -- every version is really drawn again
 		local fake = {}
 		for i, kind in { "count", "color", "label", "seams" } do if bit32.btest(mask, 2 ^ (i - 1)) then fake[kind] = true end end
 		local rec = Items.recorder()
@@ -56,8 +59,7 @@ function Publish.collect()
 		look(id, 15)
 		if #order > before then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(id, mask) end end -- a shape that hangs on two mistakes at once: look at every mixture
 		local function melted(p, who) keep(p.name, Shapes.data(p.name, function() return p end), id .. who, 1) end
-		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do melted(p, " (light fake)") end end end
-		for _, p in Bake.recipe(id).pieces do melted(p, " (light)") end
+		for _, fake in Bake.versions(id) do for _, p in Bake.recipe(id, fake, true).pieces do melted(p, next(fake) and " (light fake)" or " (light)") end end
 		melted(Bake.far(id), " (far)")
 		melted(Bake.far(id, { color = true }), " (far fake)") -- from far away only a wrong color can be seen
 		task.wait()
@@ -83,12 +85,15 @@ local function rows()
 	local names = {}
 	for n in Shapes.IDS do if #order == 0 or list[n] then table.insert(names, n) end end -- shapes that nobody uses any more are left out
 	table.sort(names)
-	for i, n in names do names[i] = n .. " " .. short(Shapes.IDS[n][1]) .. " " .. short(Shapes.IDS[n][2]) .. "\n" end
+	for i, n in names do
+		local q = Shapes.IDS[n]
+		names[i] = string.format("%s %s %s %s\n", n, short(q[1]), short(q[2]), room(list[n] and list[n].data or q))
+	end
 	return table.concat(names)
 end
 function Publish.source()
-	return "-- made by Publish.luau. One line per shape: its name, its asset number on Roblox and the check number of its drawing (both with the digits 0 to z).\n-- A changed drawing gets a new check number and is uploaded again\nlocal t = {}\nfor name, id, sum in string.gmatch([[\n"
-		.. rows() .. "]], \"(%S+) (%w+) (%w+)\\n\") do t[name] = { tonumber(id, 36), tonumber(sum, 36) } end\nreturn t\n"
+	return "-- made by Publish.luau. One line per shape: its name, its asset number on Roblox, the check number of its drawing, its size and its middle (design units x 10000). All numbers with the digits 0 to z.\n-- A changed drawing gets a new check number and is uploaded again. The running game does not draw, it only reads this list (Shapes.luau)\nreturn [[\n"
+		.. rows() .. "]]\n"
 end
 function Publish.text(page) -- a short page gets filler behind the mark, so the tool always writes it into a file instead of showing it
 	local s = Publish.source()
@@ -152,7 +157,7 @@ function Publish.run(seconds, limit)
 	end
 	local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
 	m.Name, m.Source, m.Parent = "ShapeIds", Publish.source(), dir
-	return string.format("%d uploaded in %.0f s, %d were copies of others, %d left. %s", done, os.clock() - t0, same, #todo - done, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
+	return string.format("%d uploaded in %.0f s, %d were copies of others, %d left. The list has %d of 200000 letters. %s", done, os.clock() - t0, same, #todo - done, #m.Source, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
 end
 
 return Publish

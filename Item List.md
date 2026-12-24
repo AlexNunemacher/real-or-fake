@@ -82,6 +82,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 ### Robots (wind-up toys)
 ![[Items Robots.jpg]]
 
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Robots.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Boltbot** | teal wind-up robot with a red pan as a hat, wrench hands and a key in its side | **6 big rivets in the top row** / 5 | **left eye red** / orange | **BOLTBOT** / BOLTB0T | **straight fold on the chest** / crooked | **120 g** / 80 g | **star, left foot** / none or right foot | **B** / 8 |
@@ -92,6 +95,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 
 ### Cards (in a clear case)
 ![[Items Cards.jpg]]
+
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Cards.jpg]]
 
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
@@ -104,6 +110,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 ### Sneakers (single shoe)
 ![[Items Sneakers.jpg]]
 
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Sneakers.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Sky Hoopster 1** | red, white and black basketball high-top with a bolt on the side | **4 black lace bars** / 3 | **black collar** / blue | **SKY HOOPSTER** / SKY HOOPSTERR | **two straight stitch rows at the ankle** / jump out of line | **400 g** / 320 g | **bolt, tongue** / none or on the heel | **SH** / 5H |
@@ -114,6 +123,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 
 ### Cars (big collector's models, as long as the counter mat)
 ![[Items Cars.jpg]]
+
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Cars.jpg]]
 
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
@@ -128,6 +140,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 ### Ducks (bath toys)
 ![[Items Ducks.jpg]]
 
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Ducks.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Ruba Duck** | round yellow bath duck, squeaks now and then | **3 round feathers at the end of each wing** / 2 | **orange beak** / red | **RUBA DUCK** / RUBBA DUCK | **eyes at the same height** / one is lower | **60 g** / 40 g | **wave, bottom** / none or on the wing | **RD** / RO |
@@ -137,6 +152,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 
 ### Teddies
 ![[Items Teddies.jpg]]
+
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Teddies.jpg]]
 
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
@@ -148,6 +166,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 ### Cameras
 ![[Items Cameras.jpg]]
 
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Cameras.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Snappo** | flat family camera, a flash tower rises out of its top | **5 light rings in the lens** / 4 | **red badge** / orange | **SNAPPO** / SNAPO | **even squares in the left window** / crooked | **250 g** / 180 g | **eye, bottom** / none or on the lens | **S** / 5 |
@@ -157,6 +178,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 
 ### Handheld games
 ![[Items Handheld games.jpg]]
+
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Handheld games.jpg]]
 
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
@@ -168,6 +192,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 ### Watches
 ![[Items Watches.jpg]]
 
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Watches.jpg]]
+
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Walthum** | old silver pocket watch with an open lid and blue hands | **11 Roman numerals** / 10, the IX is missing | **blue hands** / black | **WALTHUM** / WALTHUN | **round badge on the lid** / narrow oval | **110 g** / 75 g | **gear, lid** / none or on the back | **WA** / VA |
@@ -178,6 +205,9 @@ In every box: **real** / fake. The first four columns can be checked with the to
 
 ### Crowns
 ![[Items Crowns.jpg]]
+
+Left the real one, right the fake with its four mistakes (a few are on a side you do not see here):
+![[Real or fake Crowns.jpg]]
 
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|

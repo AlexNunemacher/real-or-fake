@@ -13,7 +13,7 @@ Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2
 
 **Open it:** on Roblox it is your private game **Real or Fake** (Studio, start page). The same map is in the file `Real or Fake/Studio/Real or Fake.rbxl`. It has nothing to do with the Yoink place.
 
-> **One step is missing (2026-12-24):** the curved parts of the collectibles still have to be uploaded to Roblox. Until then they turn into plain blocks when you press Play or open the file again, and the Roblox version still shows the simple goods from before. → [[Change Log - Real or Fake]]
+> **Both are the same (2026-12-24):** the curved parts of the collectibles are uploaded to Roblox, so you see the real models in the building mode, when you press Play and after opening the place again.
 
 **What changed and what is left** → [[Change Log - Real or Fake]]
 
@@ -158,23 +158,23 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 **What counts in play is still short:** the bell rings 15 seconds before the auction, and every player reaches every bid stand in time, from any place on the map.
 
 ## 5. Speed
-Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe.
+Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe. Measured in the running game with the uploaded shapes, automatic graphics level.
 
-| Where you stand | Draw calls | Triangles |
-|---|---|---|
-| Spawn | 319 | 410,000 |
-| Spawn, zoomed out | 333 | 365,000 |
-| On the stage, looking back | 299 | 381,000 |
-| Top corner of the map | 279 | 328,000 |
-| Shop street | 309 | 375,000 |
-| Bid stand 5 | 157 | 151,000 |
-| At the stalls | 200 | 202,000 |
-| Inside a shop | 188 | 106,000 |
+| Where you stand | Draw calls day | night | Triangles day | night |
+|---|---|---|---|---|
+| Spawn | 390 | **404** | 379,000 | 381,000 |
+| Spawn, zoomed out | 319 | 323 | 224,000 | 221,000 |
+| On the stage, looking back | 324 | 348 | 413,000 | **418,000** |
+| Top corner of the map | 353 | 353 | 310,000 | 309,000 |
+| Shop street | 356 | 371 | 394,000 | 404,000 |
+| Bid stand 5 | 262 | 266 | 239,000 | 239,000 |
+| At the stalls | 364 | 381 | 299,000 | 301,000 |
+| Inside a shop | 231 | 231 | 153,000 | 153,000 |
 
-- **These numbers are put together from two measurements,** because the running game cannot show the real shapes before the upload: the picture in building mode at the highest graphics level, plus the shadows in the running game at the automatic level. They belong to the night, the day is a little lighter. After the upload they have to be measured again in one go.
+- **There is less room left than before:** the highest place uses 81% of the limit for draw calls and 84% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
 - **From far away every collectible turns into one simple piece** without studs and movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
-- This PC: a steady 60 pictures a second in the running game, in all eight places, day and night. With the real shapes in building mode at the highest graphics level: 57 to 60.
-- 13,966 parts, 2,503 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
+- This PC: a steady 60 pictures a second in all eight places, day and night. The slowest single picture took 21 thousandths of a second.
+- 13,966 parts, 2,509 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
 - **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 

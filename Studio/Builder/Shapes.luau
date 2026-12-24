@@ -792,8 +792,26 @@ local cache = {} -- name -> { part, size, mid, uploaded }
 Shapes.live = {} -- the meshes that only exist in this Studio session. The lab destroys them on its next run, they take a lot of memory
 Shapes.small = false -- Film.luau turns this on in the running game
 Shapes.used = {} -- name -> { data, hash, uploaded }: every shape that was built
-local IDS = script.Parent:FindFirstChild("ShapeIds") and require(script.Parent.ShapeIds) or {}
+-- the list of all uploaded shapes: name -> { asset number, check number of the drawing, size =, mid = }, size and middle in design units
+function Shapes.readList(text) -- as Publish.luau writes it, with the digits 0 to z
+	local function num(s) return (string.sub(s, 1, 1) == "-" and -tonumber(string.sub(s, 2), 36) or tonumber(s, 36)) / 10000 end
+	local t = {}
+	for name, id, sum, a, b, c, x, y, z in string.gmatch(text, "(%S+) (%w+) (%w+) (%w+),(%w+),(%w+),(%-?%w+),(%-?%w+),(%-?%w+)\n") do
+		t[name] = { tonumber(id, 36), tonumber(sum, 36), size = V3(num(a), num(b), num(c)), mid = V3(num(x), num(y), num(z)) }
+	end
+	return t
+end
+local IDS = script.Parent:FindFirstChild("ShapeIds") and Shapes.readList(require(script.Parent.ShapeIds)) or {}
 Shapes.IDS = IDS
+-- While building, every shape is drawn and compared with the list, so a changed drawing is noticed. The running game does not draw: it takes number, size and middle from the list.
+-- That is 60 times faster, and a color that lies exactly on a rounding border cannot give it another check number
+Shapes.quick = game:GetService("RunService"):IsRunning() -- Film.luau turns it off to show shapes that are not uploaded yet
+function Shapes.known(name) return Shapes.quick and IDS[name] or nil end -- the line of the list, when it may be used without drawing
+function Shapes.pieces(name) -- how many pieces name1, name2 ... of a studded body are in the list. nil = they have to be drawn
+	local n = 0
+	while Shapes.known(name .. (n + 1)) do n += 1 end
+	return n > 0 and n or nil
+end
 local function template(content)
 	local p = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
 	p.Anchored = true
@@ -833,6 +851,12 @@ function Shapes.warm()
 	for _ in Shapes.failed do bad += 1 end
 	return string.format("%d uploaded shapes loaded in %.0f s, %d could not be loaded", #todo, os.clock() - t0, bad)
 end
+local function block(name, why) -- stands where a shape is missing in the running game, so the rest of the item still appears
+	warn("Real or Fake: the shape " .. name .. " is missing, a plain block stands there. " .. tostring(why))
+	local p = Instance.new("Part")
+	p.Anchored = true
+	return p
+end
 -- make = nil: a ready shape from LIB. Otherwise a function(G) that draws it
 Shapes.strict = false -- the lab turns this on: it draws every shape again and notices when one name stands for two different drawings
 Shapes.clash = {}
@@ -841,6 +865,14 @@ function Shapes.get(name, make, crease)
 	if hit then
 		if Shapes.strict and make and not Shapes.clash[name] and hash(data(make(G), crease, name)) ~= Shapes.used[name].hash then Shapes.clash[name] = true end
 		return hit
+	end
+	local known = Shapes.known(name)
+	if known then
+		local p = fetch(known[1], name)
+		Shapes.used[name] = { uploaded = p ~= nil }
+		if not p then return { size = known.size, mid = known.mid, part = block(name, Shapes.failed[name]) } end -- not remembered: the next item tries again
+		cache[name] = { size = known.size, mid = known.mid, part = p, uploaded = true }
+		return cache[name]
 	end
 	local lib = LIB[name]
 	if not make and not lib then error("unknown shape " .. tostring(name)) end
@@ -853,14 +885,20 @@ function Shapes.get(name, make, crease)
 		if p then e.part, e.uploaded = p, true end
 	end
 	if not e.part then
-		local em = editable(d)
-		if Shapes.small then -- on a player's device only 8 open drawings fit into the memory. A closed one only needs what is in it, so about 140 thousand triangles fit
-			local open = em
-			em = AssetService:CreateEditableMeshAsync(Content.fromObject(open), { FixedSize = true })
-			open:Destroy()
+		local ok, err = pcall(function()
+			local em = editable(d)
+			if Shapes.small then -- on a player's device only 8 open drawings fit into the memory. A closed one only needs what is in it, so about 140 thousand triangles fit
+				local open = em
+				em = AssetService:CreateEditableMeshAsync(Content.fromObject(open), { FixedSize = true })
+				open:Destroy()
+			end
+			table.insert(Shapes.live, em)
+			e.part = template(Content.fromObject(em))
+		end)
+		if not ok then
+			if not Shapes.quick then error(err, 0) end
+			e.part = block(name, err) -- a game on Roblox may not draw
 		end
-		table.insert(Shapes.live, em)
-		e.part = template(Content.fromObject(em))
 	end
 	Shapes.used[name] = { data = d, hash = h, uploaded = e.uploaded }
 	cache[name] = e

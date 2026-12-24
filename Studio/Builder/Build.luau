@@ -74,7 +74,10 @@ function Build.run(names)
 			table.insert(report, name .. " (not written yet)")
 		end
 	end
-	if not names and dir:FindFirstChild("Collection") then table.insert(report, mod("Collection").library()) end
+	if not names and dir:FindFirstChild("Collection") then
+		table.insert(report, mod("Collection").library())
+		table.insert(report, mod("Collection").tidyMaterials() .. " stud pictures of exact sizes")
+	end
 	for _, l in CollectionService:GetTagged("LampLight") do l.Enabled = false end
 	local open = Shapes.open()
 	table.insert(report, #open == 0 and "every curved shape is uploaded" or string.format("ATTENTION: %d curved shapes are not uploaded. In the running game they are plain blocks, see HOW TO BUILD.md, Shapes. The first ones: %s", #open, table.concat(open, ", ", 1, math.min(#open, 12))))

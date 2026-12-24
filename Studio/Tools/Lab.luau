@@ -42,9 +42,10 @@ return function(what)
 		if n == "Kit" then
 			src = swap(src, "function Kit.new(name, parent, origin)", "local function rawNew(name, parent, origin)")
 			src = swap(src, "return Kit.new(name, self.model", "return rawNew(name, self.model")
+			-- everything on the map is moved, but not the drawings of the light copies (Bake, in a folder outside the game): far away from 0 they would come out a hair different and count as "not uploaded"
 			local at, from = nil, 1
 			while true do local i = string.find(src, "return Kit", from, true); if not i then break end; at = i; from = i + 1 end
-			src = string.sub(src, 1, at - 1) .. string.format("function Kit.new(n, p, o) return rawNew(n, p, CFrame.new(%d, %d, %d) * (o or CFrame.new())) end return Kit", SHIFT.X, SHIFT.Y, SHIFT.Z)
+			src = string.sub(src, 1, at - 1) .. string.format("function Kit.new(n, p, o) return rawNew(n, p, (p:IsDescendantOf(game) and CFrame.new(%d, %d, %d) or CFrame.new()) * (o or CFrame.new())) end return Kit", SHIFT.X, SHIFT.Y, SHIFT.Z)
 		elseif n == "Build" then
 			src = swap(swap(src, '"Map"', '"Plot_Main"'), '"ShopLevels"', '"Lab_ShopLevels"')
 		end

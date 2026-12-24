@@ -1170,7 +1170,7 @@ return function(Items)
 				{ G.lathe({ { 1.7, 1.5 }, { 2.3, 1.5 }, { 2.3, 1.8 }, { 1.95, 2.05 }, { 1.7, 2.05 } }, { n = 16, closed = true }), giltRing(0.7), 30 },
 			})
 		end, ALL, "Gloss")
-		s:cyl(0, 1.6, 0, 3.3, HIGH - 1.4, c(206, 232, 244), "Glass", { t = 0.62 })
+		s:cyl(0, 1.6, 0, 3.3, HIGH - 1.4, c(206, 232, 244), "Gloss", { t = 0.62 }) -- not Glass: in the running game it bends the view and the flaps behind it are gone
 
 		local cap = s:turn(CF(0, HIGH, 0))
 		cap:mesh("nine.cap", function() return turned(line, plain and 24 or 32, plain and 8 or 10) end, CLOTH, "Stud", { crease = 70 })

@@ -11,12 +11,20 @@
 
 	Bake.far(id, fake) is the whole item in ONE shape, for looking at it from far away: no studs, no movement, about 1500 triangles ("far.<item>").
 	Items.build(..., { far = true }) puts it in as the invisible part "Far", and the client script ItemIdle swaps it with the rest.
+
+	Melting one item takes up to a second and a half. While building that is fine, but a running game would stand still for that long. So a full build
+	writes down what every finished light copy is made of (Bake.write, one text per copy in ServerStorage.Collectibles.Recipes), and the running game
+	only reads that: one thousandth of a second. Bake.versions says which copies there are: the real one, the one with the wrong color, and the
+	fakes that stand on the map (Layout.LOW_FAKES). Any other fake looks like the real one on a shelf, and only a wrong color can be seen.
+	For the other mistakes a player has to look at the full item.
 ]]
 local Kit = require(script.Parent.Kit)
 local Shapes = require(script.Parent.Shapes)
 local Items = require(script.Parent.ItemKit)
 local Thin = require(script.Parent.Thin)
 local Hidden = require(script.Parent.Hidden)
+local Layout = require(script.Parent.Layout)
+local HttpService = game:GetService("HttpService")
 local V, CF, rad, sin, cos, pi = Vector3.new, CFrame.new, math.rad, math.sin, math.cos, math.pi
 local Bake = {}
 local WHITE = Color3.new(1, 1, 1)
@@ -147,13 +155,87 @@ local function strip(list)
 	end
 end
 
+local function letters(fake) -- "" = the real one, otherwise the first letters of the mistakes
+	local s = ""
+	for _, k in { "count", "color", "label", "seams" } do if fake and fake[k] then s ..= string.sub(k, 1, 2) end end
+	return s
+end
+local function fullName(id, mark) return mark == "" and id or id .. "-" .. mark end
+
+---------------------------------------------------------------- the finished copies, written down for the running game (see above)
+function Bake.versions(id)
+	local list, seen = { {}, { color = true } }, { [""] = true, co = true }
+	for _, q in Layout.LOW_FAKES do
+		local mark = letters(q[2])
+		if q[1] == id and not seen[mark] then seen[mark] = true; table.insert(list, q[2]) end
+	end
+	return list
+end
+local function pack(v) -- JSON only knows numbers, words and lists. Everything else gets the mark "="
+	local kind = typeof(v)
+	if kind == "CFrame" then
+		local t = { v:GetComponents() }
+		for i, n in t do t[i] = math.round(n * 1e5) / 1e5 end
+		return { ["="] = "CFrame", v = t }
+	elseif kind == "Color3" then return { ["="] = "Color3", v = v:ToHex() }
+	elseif kind == "EnumItem" then return { ["="] = "Enum", v = { tostring(v.EnumType), v.Name } }
+	elseif kind == "Font" then return { ["="] = "Font", v = { v.Family, v.Weight.Name, v.Style.Name } }
+	elseif kind == "table" then
+		local t = {}
+		for i, q in v do t[i] = pack(q) end
+		return t
+	end
+	return v
+end
+local function open(v)
+	if type(v) ~= "table" then return v end
+	local kind, q = v["="], v.v
+	if kind == "CFrame" then return CF(unpack(q))
+	elseif kind == "Color3" then return Color3.fromHex(q)
+	elseif kind == "Enum" then return (Enum :: any)[q[1]][q[2]]
+	elseif kind == "Font" then return Font.new(q[1], (Enum.FontWeight :: any)[q[2]], (Enum.FontStyle :: any)[q[3]]) end
+	for i, w in v do v[i] = open(w) end
+	return v
+end
+function Bake.write(folder) -- one text per light copy. Gives back how many
+	local n = 0
+	for _, id in Items.names do
+		for _, fake in Bake.versions(id) do
+			local r = Bake.recipe(id, fake, true)
+			local limbs, pieces, texts = {}, {}, {}
+			for i, l in r.limbs do limbs[i] = { name = l.name, up = l.up, rel = l.rel, idle = l.idle } end
+			for i, b in r.pieces do pieces[i] = { name = b.name, limb = b.limb, mat = b.mat, color = b.color, t = b.t } end
+			for i, t in r.texts do texts[i] = { limb = t.limb, at = t.at, w = t.w, h = t.h, str = t.str, o = t.o } end
+			local v = Instance.new("StringValue")
+			v.Name = fullName(id, letters(fake))
+			v.Value = HttpService:JSONEncode(pack({ fake = fake, limbs = limbs, pieces = pieces, texts = texts }))
+			v.Parent = folder
+			n += 1
+		end
+		task.wait()
+	end
+	return n
+end
+local finished = {}
+local function read(id, fake)
+	local full = fullName(id, letters(fake))
+	if finished[full] == nil then
+		local store = game:GetService("ServerStorage"):FindFirstChild("Collectibles")
+		store = store and store:FindFirstChild("Recipes")
+		local v = store and (store:FindFirstChild(full) or fake and fake.color and store:FindFirstChild(fullName(id, "co")) or store:FindFirstChild(id))
+		finished[full] = v and open(HttpService:JSONDecode(v.Value)) or false
+	end
+	return finished[full]
+end
+
 local recipes = {}
-function Bake.recipe(id, fake)
-	local mark = "" -- "" = the real one, otherwise the first letters of the mistakes
-	for _, k in { "count", "color", "label", "seams" } do if fake and fake[k] then mark ..= string.sub(k, 1, 2) end end
-	local full = mark == "" and id or id .. "-" .. mark
+function Bake.recipe(id, fake, draw) -- draw = true: really melts it, also in the running game
+	local written = Shapes.quick and not draw and read(id, fake)
+	if written then return written end
+	local mark = letters(fake)
+	local full = fullName(id, mark)
 	if recipes[full] then return recipes[full] end
-	local real = mark ~= "" and Bake.recipe(id) or nil
+	local real = mark ~= "" and Bake.recipe(id, nil, true) or nil
 	local f, rec, names = Instance.new("Folder"), Items.recorder(), {}
 	rec.light = true -- the items may draw small things simpler now (s.rec)
 	local draw = rec.shape
@@ -228,8 +310,9 @@ end
 -- the whole item in ONE part, for looking at it from far away: only outline and colors, no studs, no movement. ItemIdle swaps it in.
 -- A fake looks like the real one from there, only a wrong color can be seen
 Bake.FAR = { most = 1500, steps = { { 0.2, 0.6 }, { 0.3, 0.8 }, { 0.45, 0.9 }, { 0.6, 1 }, { 0.8, 1.3 } } } -- triangles, and what may be tried: { how far off the surface may be, loose pieces under this size are left out }
+function Bake.farName(id, fake) return "far." .. id .. (fake and fake.color and "-co" or "") end
 function Bake.far(id, fake)
-	local r = Bake.recipe(id, fake and fake.color and { color = true } or nil)
+	local r = Bake.recipe(id, fake and fake.color and { color = true } or nil, true)
 	if r.far then return r.far end
 	local at, hidden = { [0] = CF() }, {}
 	for i, l in r.limbs do
@@ -268,7 +351,7 @@ function Bake.far(id, fake)
 	local function try(step, all)
 		local f2, c2, lost = {}, {}, 0
 		for i, t in f do if all or size[i] >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) else lost += area[i] end end
-		best = { name = "far." .. id .. (fake and fake.color and "-co" or ""), raw = true, step = step, lost = lost / total }
+		best = { name = Bake.farName(id, fake), raw = true, step = step, lost = lost / total }
 		best.v, best.f, best.n, best.c = lean(v, f2, c2, function(size) return math.min(step[1], size * 0.17) end, 50) -- small pieces (ears, wheels) keep their form
 		strip({ best })
 		return #best.f <= Bake.FAR.most
@@ -288,7 +371,12 @@ function Bake.draw(id, s)
 	local r = Bake.recipe(id, s.fake)
 	local at = { [0] = s }
 	for i, l in r.limbs do at[i] = at[l.up]:limb(l.name, l.rel, l.idle) end
-	for _, b in r.pieces do at[b.limb]:mesh(b.name, function() return b end, b.color or WHITE, b.mat, { t = b.t }) end
+	local function drawing(b) -- a copy that was only read has no points. They are needed when its shape is not uploaded yet
+		if b.v then return b end
+		for _, q in Bake.recipe(id, r.fake, true).pieces do if q.name == b.name then return q end end
+		error("the light copy of " .. id .. " is older than its drawing: run a full Build.run() again", 0)
+	end
+	for _, b in r.pieces do at[b.limb]:mesh(b.name, function() return drawing(b) end, b.color or WHITE, b.mat, { t = b.t }) end
 	for _, t in r.texts do
 		if t.h * s.u >= 0.09 then -- smaller words are only dots on a shelf
 			local o = {}

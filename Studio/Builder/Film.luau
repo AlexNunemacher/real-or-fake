@@ -9,6 +9,7 @@
 	3. datamodel "Client":
 		local F = require(game.ReplicatedStorage:WaitForChild("FilmKit").Film)
 		F.show("Cars", { 255, 206, 160 })      a family, or a list of items: { "boltbot", "aibark" }. The numbers are the color of the wall
+		F.show("Cars", nil, true)              true = draws nothing and only takes what is uploaded, like the finished game
 		F.show(F.pairs("Cars"))                every item of a family beside its fake with all four mistakes. "boltbot?" with a ? is a fake
 		F.ride({ near = true })                the camera stands at the first item. near = closer, for flat things like cars
 		F.ride({ at = 1.5 })                   the camera stands between the first and the second place
@@ -54,7 +55,7 @@ function Film.pairs(family)
 	return list
 end
 
-function Film.show(what, rgb)
+function Film.show(what, rgb, uploaded)
 	Film.clear()
 	for _ = 1, 24 do -- the memory of the last row comes back a moment later
 		local em = AssetService:CreateEditableMesh()
@@ -64,7 +65,7 @@ function Film.show(what, rgb)
 	local dir = ReplicatedStorage:WaitForChild("FilmKit"):Clone() -- a new copy, so nothing is remembered from the last row
 	dir.Name, dir.Parent = "FilmNow", ReplicatedStorage
 	local Kit, Items, Shapes = require(dir.Kit), require(dir.Collection), require(dir.Shapes)
-	Shapes.small = true
+	Shapes.small, Shapes.quick = true, uploaded == true
 	local list = type(what) == "table" and what or Items.families[what] or error("no family " .. tostring(what))
 	local plot = Instance.new("Folder")
 	plot.Name, plot.Parent = "Plot_Film", workspace
@@ -89,7 +90,7 @@ function Film.show(what, rgb)
 		task.wait()
 	end
 	local triangles = 0
-	for _, u in Shapes.used do triangles += #u.data.f end
+	for _, u in Shapes.used do triangles += u.data and #u.data.f or 0 end
 	return string.format("%d items, %.0f thousand triangles, %s", #list, triangles / 1000, #bad == 0 and "all built" or "NOT BUILT " .. table.concat(bad, " | "))
 end
 

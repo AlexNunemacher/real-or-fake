@@ -6,12 +6,14 @@
 		cf      BOTTOM CENTRE of the free room, the front faces +Z
 		o       turn = degrees (nothing = the nicest side of the item), max = biggest size of one design unit in studs,
 		        full = true: with every part (big ones), otherwise the light copy.  fake = { ... } as in Items.build.  still = true: never moves
+		        A full one gets a round size (Items.step) and a stud picture of exactly that size, so every stud is whole. It can be up to 5 % smaller than its room
 		Every placed item also gets the one-part copy "Far" for players who are far away (Bake.far), ItemIdle swaps it in
 	Where the items stand is written in Layout (SHOPS: roof, shelf, stand. STALLS: top, goods. MYTHICS).
 
 	Items.library()     puts one finished copy of every item into ServerStorage.Collectibles, sorted by family. Runs at the end of a full Build.run()
 		Full    all parts, as big as on the inspection table. To look at, to drag into the map, and for the game code to clone
 		Shelf   the light copy, as big as on a shelf
+		Recipes what every light copy is made of, real and fake. The running game builds light copies from it, see Bake.luau
 ]]
 local dir = script.Parent
 local Items = require(dir.ItemKit)
@@ -29,8 +31,9 @@ end
 -- the unit that makes an item fit into this room when it is turned
 function Items.room(id, w, h, d, turn)
 	local s = Items.size(id)
-	local a = math.rad(math.abs(turn or 0))
-	local x, z = s.X * math.cos(a) + s.Z * math.sin(a), s.X * math.sin(a) + s.Z * math.cos(a)
+	local a = math.rad(turn or 0)
+	local along, across = math.abs(math.cos(a)), math.abs(math.sin(a))
+	local x, z = s.X * along + s.Z * across, s.X * across + s.Z * along
 	return math.min(w / x, h / s.Y, d / z)
 end
 
@@ -39,6 +42,7 @@ function Items.place(b, id, cf, w, h, d, o)
 	o = o or {}
 	local turn = o.turn or Items.info[id].yaw or 0
 	local unit = math.min(Items.room(id, w, h, d, turn), o.max or 1)
+	if o.full then unit = Items.step(unit) end
 	return Items.build(id, b, cf * CFrame.Angles(0, math.rad(turn), 0), unit, { low = not o.full, far = not o.still, fake = o.fake, still = o.still }).model
 end
 
@@ -62,10 +66,13 @@ function Items.library()
 			task.wait()
 		end
 	end
+	local list = Instance.new("Folder")
+	list.Name, list.Parent = "Recipes", root
+	local light = require(dir.Bake).write(list)
 	local old = store:FindFirstChild("Collectibles")
 	if old then old:Destroy() end
 	root.Parent = store
-	return string.format("Collectibles: %d models of %d items in ServerStorage", n, #Items.names)
+	return string.format("Collectibles: %d models of %d items in ServerStorage, %d light copies written down", n, #Items.names, light)
 end
 
 return Items

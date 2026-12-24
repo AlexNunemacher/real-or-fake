@@ -231,7 +231,7 @@ return function(Items)
 		q = 0 is the middle of the roof, 6 the start of the round shoulder, 11 its end, 16 the lower edge, below 0 the right side. bend = function(p), moves every point at the end
 		.at(x, q)  the point there
 		.mesh(o)   the skin. from, to, step = lines along the car, at = more of them, fine = up to this x twice as many lines across, k = how long one step of q is,
-		           holes = { outline (points on the car), ... }, deep = thickness. Gives back the outside, the inside with the edges of the openings, the first and the last edge, the bottom ]]
+		           holes = { outline (points on the car), ... }, deep = thickness. Gives back the outside, the inside with the edges of the openings, the first and the last edge, the bottom, a collar inside every opening ]]
 	local function hide(S, arches, bend)
 		local L, H = S.line, {}
 		local function dims(x) local w, e, b = L.wide(x), L.edge(x), L.low(x); return w, e, b, max(0.05, min(L.round(x), w * 0.7, (e - b) * 0.8)) end
@@ -356,8 +356,32 @@ return function(Items)
 				end
 				for _, q in once do if q then local a, b = q[1], q[2]; table.insert(inner.f, { N + b, N + a, a }); table.insert(inner.f, { N + b, a, b }) end end
 			end
+			-- the collar: from the exact edge of every opening a little way inwards, so nobody can look in under the skin
+			local collar, once, order, low, e = { v = {}, f = {} }, {}, {}, {}, 0.02
+			for _, t in m.f do
+				for k = 1, 3 do
+					local a, b = t[k], t[k % 3 + 1]
+					if D[a] == 0 and D[b] == 0 then
+						local key = min(a, b) * 65536 + max(a, b)
+						if once[key] == nil then once[key] = { a, b }; table.insert(order, key) else once[key] = false end
+					end
+				end
+			end
+			local function below(i)
+				if not low[i] then
+					local x, q = clamp(X[i], o.from + e, o.to - e), clamp(Q[i], e - 16, 16 - e)
+					table.insert(collar.v, m.v[i])
+					table.insert(collar.v, m.v[i] - (H.at(x, q + e) - H.at(x, q - e)):Cross(H.at(x + e, q) - H.at(x - e, q)).Unit * 0.13)
+					low[i] = #collar.v
+				end
+				return low[i]
+			end
+			for _, key in order do
+				local q = once[key]
+				if q then local a, b = below(q[1]), below(q[2]); table.insert(collar.f, { b - 1, a - 1, a }); table.insert(collar.f, { b - 1, a, b }) end
+			end
 			local function list(r) return table.move(r, 1, #r, 1, {}) end
-			return m, inner, list(rows[1]), list(rows[#rows]), under
+			return m, inner, list(rows[1]), list(rows[#rows]), under, collar
 		end
 		return H
 	end
@@ -688,7 +712,7 @@ return function(Items)
 		s:part(back(0, 2.88, 0.1), 3.62, 0.74, 0.26, c(116, 114, 114), "Smooth")
 		s:part(back(0, 2.88, 0.24), 3.44, 0.56, 0.08, c(17, 17, 20), "Smooth")
 		s:text(back(0, 2.88, 0.31), 3, 0.48, "NOIR", { color = c(206, 208, 214), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold) })
-		s:text(back(0, 4.03, 0.12), 4.7, 0.58, s:check("label", "B U G N O T T I", "B U G N O T I"), { color = c(236, 240, 255), stroke = false, pad = 0, lit = false, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+		s:text(back(0, 4.03, 0.04), 4.7, 0.58, s:check("label", "B U G N O T T I", "B U G N O T I"), { color = c(236, 240, 255), stroke = false, pad = 0, lit = false, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
 		local pipes = s:check("count", 6, 5)
 		s:mesh(pipes == 6 and "noir2.pipesb" or "noir2.pipesfake", function()
 			local list = {}
@@ -977,9 +1001,11 @@ return function(Items)
 		s:mesh(moons == 3 and "velo.moons" or "velo.moonsfake", function() -- half-moon openings: a red slope, then black
 			local a, b, n = {}, {}, top.ZVector
 			for i = 1, moons do
-				local r1, r2, r3, r4 = moon(i, 0.64, 0.4, 0.87, 0.02), moon(i, 0.55, 0.34, 0.66, 0.13), moon(i, 0.54, 0.33, 0.64, 0.2), moon(i, 0.5, 0.28, 0.56, 0.55)
+				local r1, r2, r3, r4 = moon(i, 0.74, 0.5, 0.99, 0.1), moon(i, 0.55, 0.34, 0.66, 0.13), -- the outer ring reaches far under the skin, whose openings have fewer corners
+					 moon(i, 0.54, 0.33, 0.64, 0.2), moon(i, 0.5, 0.28, 0.56, 0.55)
 				a[i], b[i] = pit({ r1, r2 }, n, true), pit({ r2, r3, r4 }, n)
 			end
+			table.insert(a, draw()[6])
 			return G.tint({ { shaded(sum(table.unpack(a))), DARK }, { shaded(sum(table.unpack(b))), HOLE } })
 		end, ALL, "Smooth")
 		s:mesh(tight and "velo.door" or "velo.doorfake", function()
@@ -1061,7 +1087,10 @@ return function(Items)
 		s:part(CF(-13.86, 1.4, 0) * ry(-90) * rx(-6), 2, 0.6, 0.14, c(28, 28, 34), "Smooth")
 		s:text(CF(-13.95, 1.41, 0) * ry(-90) * rx(-6), 1.7, 0.46, "V " .. year, { color = CREAM, stroke = false, pad = 0, font = number.font })
 		s:text(HOOD * CF(0, 0, 0.12), 2.2, 1.7, "62", number)
-		for _, z in { 1, -1 } do s:text((z > 0 and CF() or ry(180)) * onSide(body, z * 2.2, 3.46) * CF(0, 0, 0.16), 1.95, 1.5, "62", number) end
+		local side = onSide(body, 2.2, 3.46)
+		local r, u, n = side.RightVector, side.UpVector, -side.LookVector
+		local other = CFrame.fromMatrix(V(side.X, side.Y, -side.Z), V(-r.X, -r.Y, r.Z), V(u.X, u.Y, -u.Z), V(n.X, n.Y, -n.Z)) -- the same place on the right side, as in a mirror
+		for _, at in { side, other } do s:text(at * CF(0, 0, 0.12), 1.95, 1.5, "62", number) end
 
 		------------------------------ wire wheels: fat tire, wide polished rim, crossed spokes, nut with three wings. They turn slowly, as if the car was driving
 		local METAL = s:check("color", c(158, 156, 152), c(206, 134, 32))
@@ -1216,7 +1245,7 @@ return function(Items)
 		local name = { color = c(214, 217, 224), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold) }
 		local label = s:check("label", "ROLLS-CHOICE 0/1", "ROLLS-CHOICE 1/1")
 		s:text(nose * CF(0, 1.62, 0.16), 4.3, 0.46, label, name)
-		s:text(tail * CF(0, 2.98, 0.16), 4.4, 0.5, label, name)
+		s:text(tail * CF(0, 2.98, 0.08), 4.4, 0.5, label, name)
 		local light = s:limb("Lights", nil, "glow 0.6 6 up 0.5")
 		light:mesh("rolls2.strips", function() -- a line of light along the lower edge of the strip and up its outer end
 			local pts = {}
@@ -1317,7 +1346,10 @@ return function(Items)
 			do -- silver lip: along the front, softly round the block, on along the side to the wheel
 				local half = {}
 				for i = 0, 15 do local z = lerp(0, 4.34, i / 15); half[i + 1] = V(body.front(z, 0.64).X - 0.08 - 0.14 * clamp(3.05 - z, 0, 1), 0.64, z + 0.03) end
-				for _, x in { -13.12, -12.95, -12.7, -12.35, -11.95 } do local p = body.side(x, 0.64); table.insert(half, V(x, 0.64, p.Z + 0.06)) end
+				for _, q in { { -13.12, 0.06 }, { -12.95, 0.06 }, { -12.7, 0.05 }, { -12.4, 0.02 }, { -12.1, -0.1 } } do local p = body.side(q[1], 0.64); table.insert(half, V(q[1], 0.64, p.Z + q[2])) end -- the end dives under the body
+				local floor2 = {} -- a flat bottom between lip and body, or one could look through there from above
+				for i = 0, 15 do local z, p = lerp(0, 4.34, i / 15), half[i + 1]; local x = body.front(z, 0.64).X + 0.2; floor2[i + 1] = { p + V(0, 0.03, 0), p - V(0, 0.05, 0), V(x, 0.59, z * 0.97), V(x, 0.67, z * 0.97) } end
+				put(G.both(G.loft(floor2)), c(132, 128, 128))
 				local pts, r, n = {}, {}, #half
 				for i = n, 2, -1 do table.insert(pts, V(half[i].X, half[i].Y, -half[i].Z)) end
 				for i = 1, n do table.insert(pts, half[i]) end

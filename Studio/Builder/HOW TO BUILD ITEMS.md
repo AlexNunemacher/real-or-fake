@@ -9,9 +9,10 @@ Every item is one Luau function that builds the thing from studded parts, after 
 | `ItemKit.luau` | The builder `s` and the materials. Read the header and the function names |
 | `Shapes.luau` | Ready shapes and generators for own shapes. Read the header |
 | `Items<Family>.luau` | The items, one file per family |
-| `Bake.luau`, `Thin.luau`, `Hidden.luau` | Make two lighter versions of every item by themselves. The light copy for shelves: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces (the shelf copy in the lab is this one). The far copy: `{ far = true }` adds one more invisible part `Far`, the whole item in about 1,500 triangles. The client script `ItemIdle` shows it instead of the rest when a player is far away (a watch on a shelf from 35 studs, a car on a roof from 100) |
+| `Bake.luau`, `Thin.luau`, `Hidden.luau` | Make two lighter versions of every item by themselves. The light copy for shelves: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces (the shelf copy in the lab is this one). Of a fake there is only a light copy with the wrong color: on a shelf all other mistakes stay hidden, a player has to look at the full item. The far copy: `{ far = true }` adds one more invisible part `Far`, the whole item in about 1,500 triangles. The client script `ItemIdle` shows it instead of the rest when a player is far away (a watch on a shelf from 35 studs, a car on a roof from 100) |
 | `../Scripts/ItemMotion.luau` | The small movements. Read the header |
 | `../Tools/ItemLab.luau` | Your workbench: builds items far away from the map and reports problems |
+| `../Tools/ItemHoles.luau` | Looks for places where one can see right through an item, and for spots of a wrong color. See section 7 |
 | `Film.luau` | Films finished items while they move and counts which moving pieces really move (running game, lead only) |
 | `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |
 
@@ -63,7 +64,7 @@ end
 | `s:shCF(shape, cf, sx, sy, sz, ...)` | Ready shape around cf. Best for turned ones |
 | `s:mesh(name, draw, col, mat, { at, size, crease })` | Own shape, `draw` returns a mesh from `G`. It lands exactly where it was drawn, moved by `at` |
 | `s:studded(name, draw, col, mat, { room, bump, paint })` | The same for a big round body with studs (car, shoe, animal): keeps every stud square, see "Clean studs" below |
-| `s:text(cf, w, h, "WORDS", { color, stroke = false, pad = 0, font })` | Painted words, face +Z of cf. Lift them 0.05 above the surface |
+| `s:text(cf, w, h, "WORDS", { color, stroke = false, pad = 0, font })` | Painted words, face +Z of cf. Lift them 0.02 to 0.07 above the surface: less is swallowed, more hovers in front of it |
 | `s:pixels(rows, colors, cf, px, depth, mat)` | Picture from little blocks |
 | `s:around(cf, "z", n, function(sub, i, angle) ... end)` | n pieces in a circle |
 | `s:turn(cf)` | The same builder, but turned or moved: draw a tilted dial or an arm as if it stood straight |
@@ -90,10 +91,15 @@ end
 | Two-tone paint with an exact line, an opening in a thin panel | `G.split` |
 
 - **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
+  The same goes for the material: `Paint` and `Stud` lay out their studs differently, so a body that changes its material needs another name as well.
+- **A big drawing that you need more than once** goes into a table from `Items.memory()`, never into a plain `{}`. The uploader empties these tables between two versions of an item. With a plain table it does not notice that one name stands for two drawings, and the game then shows the wrong one.
 - No random numbers and no clock in a drawing, it must come out the same every time.
+- **The running game does not draw** (it reads number, size and middle of a shape from the list of uploads). So everything expensive belongs INTO the draw function of `s:mesh`, not beside it. If a helper of your own must know something about a drawing before it can place a part, ask the list first: `Shapes.known(name)` gives size and middle, `Shapes.pieces(name)` the number of pieces a studded body was cut into. Example: `STARS` in `ItemsDucks.luau`.
 - **A flat piece that is open at the back** (a label, a print, a white outline) must be drawn at z = 0 or in front of it, then moved with `at`. Drawn behind z = 0 the kit takes its front for its back, and it is invisible from the front.
 - **Studs on a flat shape look like long bars?** The box around it is far from a cube. Use `s:studded`, or add one tiny triangle inside the item that makes the box a cube (`speck` in `Items.crown`, `steady` in `ItemsCars.luau`).
+- **A round studded plate** (moon, coin, lid) stays flat and gets a narrow rim. Where a surface leans to the side its studs are smeared.
 - **Two sheets on top of each other** (smooth panel over a studded one) need the same rows and columns, otherwise the lower one pokes through.
+- **A lining behind a shiny edge** (the red leather in a silver door) ends 0.07 before the edge. If both end in the same place, spots of the lining shine through.
 - `G.skin` lifts a panel in the direction the surface looks. It finds that out from points close by, so a list that you read in steps has no direction and the panel goes the wrong way. Read values in between too (`lerp`).
 
 **Several colors in one shape.** A shape may bring its own color for every triangle. `G.tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes, a whole cockpit. Instead of a color you may give a `function(point)`. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. (The older `tint` in `Items.card`, `Items.handheld` and `Items.crown` does the same.)
@@ -102,6 +108,7 @@ end
 - `room = { lowest corner, highest corner }` of the whole item is needed: no cell may stick out of it, otherwise the item is measured too big.
 - `bump = 0.75` or `0.5` makes smaller studs, `paint = function(point) return color end` colors the body, then the color of the part is white.
 - **Only whole studs at the edges:** one stud with its gap is `bump` units long (0.75 on the cars). Make the box of a piece a whole number of studs long on every side, best an even one (the pattern starts in the middle of the box, with an odd number its edge cuts through a stud), give it as `room = { lo, hi }`, and put one tiny triangle (`speck`) into both corners of the box so it stays that big. Then the gaps lie exactly on the sides of the box, and you can place a door gap, a trim line or the end of a piece on such a gap. On a rounded shoulder the side studs turn into top studs at height = edge - 0.29 x round and depth = wide - 0.29 x round: put a gap there too.
+- The full model gets a stud picture of exactly its size, therefore the studs at its edges are whole at any size. `Items.place(..., { full = true })` takes the next round size for that (`Items.step`), so there are only a few such pictures.
 - A body in two or three pieces (nose, doors, back) may start its studs somewhere else in each piece. The door gap and the trim hide the joint.
 - Example: `piece(...)` with `charon.nose`, `charon.doors`, `charon.rear` and `charon.roof` in `ItemsCharon.luau`.
 
@@ -118,7 +125,7 @@ end
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter`. **Rich gold and stones:** draw a piece flat, `tint` gives it its tones and bends it onto the ring (`ringAt`) or the cap (`capAt`); `gold`, `gilt`, `jewel`, `pearl`, `pea`, `rope`, `layers`, `strip`. The header of the file explains it |
 | `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`. At the top of the file tools for real cabins: `ribs` body from your own cross sections, `net` and `finder` sheets through measured points, `rounded`, `holed`, `plate`, `wire`, `bumper`. **To save triangles:** `hollow`, `lid`, `inner`, `seen` throw away what nobody sees. `pile` many pieces with own colors in one shape, `polish` chrome with a bright top, a dark line and a darker lower half |
-| `ItemsCarsRare.luau` | For bodies with real openings: `hide` a car skin with holes for wheels, lamps and vents, `dent` and `pit` hollows behind them, `rim` the edge of a panel as a line, `strip` a bar on a round wall, `specks` choose where the rows of studs lie, `tub` a hollow that is right in the light copy too |
+| `ItemsCarsRare.luau` | For bodies with real openings: `hide` a car skin with holes for wheels, lamps and vents (its last value is the collar, a strip inside every opening: always add it, or one looks in under the skin), `dent` and `pit` hollows behind them, `rim` the edge of a panel as a line, `strip` a bar on a round wall, `specks` choose where the rows of studs lie, `tub` a hollow that is right in the light copy too |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look
@@ -132,7 +139,7 @@ end
 | `Gloss` | Smooth and glossy: glass eyes, windows, lenses, enamel |
 | `Chrome` | Polished metal, thin edges and rings |
 | `Neon` | Only real lights. It shines about twice as bright as its color, take a darker one |
-| `Glass` | Almost never. Words and other see-through things behind it vanish. For clear plastic take `Smooth` with `t = 0.6` |
+| `Glass` | Almost never. Words and other see-through things behind it vanish, and in the running game it bends the picture. For clear plastic take `Smooth` or `Gloss` with `t = 0.6` |
 
 **Colors come out brighter in the game than you write them.** Take them darker than on the photo:
 steel 142 147 156 · light steel 172 177 185 · dark steel 104 109 120 · gold 222 158 52 · deep gold 196 128 24 · rose gold 206 128 98 · navy 14 34 92 · blue paint 20 92 196 · red paint 176 20 26 · black 20 21 26 · white 236 232 224.
@@ -176,6 +183,11 @@ return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbo
 - More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes (each with its own shelf copy), `small = false` leaves out the shelf copy, `clear = true` takes everything away. `swap = { Bake = "Export/next/Bake" }` takes that file instead of the real one, to try a change of the kit without disturbing others.
 - The report names size, parts, triangles, problems and camera places. Fix every PROBLEM, FLOATING and TOO CLOSE, or know why it is right.
 - Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path. Words are often missing in the first picture after a build, take a second one. Thin white lines across a picture are an outline that Studio draws, not a fault of the model.
+- **Holes and spots:** the tool looks at the item from all sides, square by square (a square is 0.04 units). A crack is a place where one can look right through between two pieces. A crumb is a tiny spot of another color, nearly as high as the surface around it. Real openings (handles, laces, the lilies of a crown) and small drawings are reported too, so look at each place before you change something. All 47 items take 40 seconds.
+```lua
+local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemHoles.luau", true)
+return require(m)(game.ServerStorage.MapBuilder)({ "boltbot" })        -- (..., true) looks at the fake with all four mistakes
+```
 - **Side by side** (photo left, model right), then look at it with the Read tool. Take the same view as the photo:
 ```bash
 ffmpeg -y -v error -i "photo.jpg" -i "capture.jpg" -filter_complex "[0:v]scale=-2:720[a];[1:v]crop=iw*0.6:ih*0.9,scale=-2:720[b];[a][b]hstack" "side_by_side.jpg"

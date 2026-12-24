@@ -533,6 +533,14 @@ return function(Items)
 		local function lens(r) return 0.2 - 0.5 * r * r end -- how far the lamp glass bulges out
 		chrome.add(function() return G.both(G.move(G.lathe({ { 0.51, 0 }, { 0.61, 0 }, { 0.6, 0.14 }, { 0.56, 0.19 }, { 0.51, 0.13 } }, { n = 24, closed = true }), LENS)) end, METAL)
 		soft.add(function() return G.both(G.move(G.lathe({ { 0.44, 0.04 }, { 0.455, 0.12 }, { 0.52, 0.15 } }, { n = 24, closed = true }), LENS)) end, c(62, 66, 78)) -- dark ring between glass and chrome
+		soft.add(function() return G.both(G.move(G.lathe({ { 0.64, -0.34 }, { 0, -0.34 } }, { n = 24 }), LENS)) end, LACK) -- floor of the hole around the lamp, it hides the studs of the body
+		soft.add(function() -- closes the seam between roof and side windows from inside
+			local t = {}
+			for i = 0, 18 do local x = lerp(-1.5, 4.5, i / 18); t[i + 1] = V(x, roofY(x) - 0.045, roofZ(x) - 0.05) end
+			local post = {} -- and the one between the two side windows
+			for i = 0, 6 do local p = side(4.2, lerp(5.2, 7.12, i / 6)); post[i + 1] = p - V(0, 0, 0.06) end
+			return G.both(G.join(G.tube(t, 0.05, { n = 4 }), G.tube(post, 0.05, { n = 4 })))
+		end, LACK)
 		local light = s:limb("Lamps", CF(), "glow 0.72 4 up")
 		light:mesh("mustank.lamps", function() -- glass with fine lines and the cap of the bulb
 			local t = { G.lathe({ { 0.11, 0.19 }, { 0.1, 0.23 }, { 0, 0.24 } }, { n = 12 }) }
@@ -1078,7 +1086,7 @@ return function(Items)
 			for i = 0, N - 1 do
 				local a, b = i * 360 / N, 360 / N
 				table.insert(t, brick(a, a + b * 0.74, 0.04, 0.42, 9, r0, r1))
-				table.insert(t, brick(a + b * 0.5, a + b * 1.14, 0.5, 0.86, 4, r0 - 0.06, r1, 0.09))
+				table.insert(t, brick(a + b * 0.5, a + b * 1.14, 0.5, 0.86, 4, 1.94, r1, 0.09)) -- down to the side of the tire, or one could look in under its outer edge
 			end
 			local one = G.join(table.unpack(t))
 			return G.move(G.join(one, G.move(one, rz(180) * ry(360 / N * 0.25))), rx(90))
@@ -1524,7 +1532,7 @@ return function(Items)
 			return seen(G.both(G.join(G.tube(a, 0.04, { n = 3 }), G.tube(b, 0.03, { n = 3 }))), function(p) return V(1.9, 5, p.Z * 1.3) - p end, 0)
 		end, SHADE)
 		leather.add(function() -- hollow behind the seats, up to the back window
-			local P = { { 4.75, 1.6 }, { 4.98, 3.95 }, { 6.3, 4.3 }, { 7, 4.82 }, { 7.55, 5.36 }, { 8.62, 5.42 } }
+			local P = { { 4.75, 1.6 }, { 4.98, 3.95 }, { 6.3, 4.3 }, { 7, 4.82 }, { 7.55, 5.36 }, { 8.7, 5.51 } } -- the end lies on the rubber of the window
 			return hollow(G.skin(function(p, t)
 				local u, g = 2 * p - 1, t * 5; local k = min(floor(g + 1e-6), 4)
 				local x, y = lerp(P[k + 1][1], P[k + 2][1], g - k), lerp(P[k + 1][2], P[k + 2][2], g - k)
@@ -1628,9 +1636,10 @@ return function(Items)
 			local p = DOOR.at(i, j)
 			return n:Dot(p - hub(p)) < 0 and -n or n
 		end
-		local function sheet(j0, j1, across, out, deep) return DOOR.mesh({ along = 2, across = across, from = I0, to = I1, first = j0, last = j1, out = out, deep = deep, mid = hub }) end
-		local function frame(out, deep) -- the part around the window
+		local function sheet(j0, j1, across, out, deep, less) return DOOR.mesh({ along = 2, across = across, from = I0 + (less or 0), to = I1 - (less or 0), first = j0, last = j1, out = out, deep = deep, mid = hub }) end -- less = ends this much before the edge of the door
+		local function frame(out, deep, less) -- the part around the window
 			local t = {}
+			local I0, I1 = I0 + (less or 0), I1 - (less or 0)
 			local function put(i, j) local p = DOOR.at(i, j); table.insert(t, { p.X, p.Y }) end
 			for k = 0, 8 do put(lerp(I0, I1, k / 8), 6) end
 			for j = 6.5, 10, 0.5 do put(I1, j) end
@@ -1658,10 +1667,10 @@ return function(Items)
 			local d = s:limb(k > 0 and "LeftDoor" or "RightDoor", CF(0, HY, HZ * k) * rx(-WIDE * k), "turn x " .. 5 * k .. " 5")
 			local function sided(m) return k > 0 and m or flip(m) end
 			d:mesh(name .. "skin", function() return sided(steady(hollow(G.join(sheet(1, 6, 2), frame(0, 0.2), sheet(10.5, 14, 2))), V(2, 2.6, 3))) end, SILVER, "Paint", { at = at })
-			d:mesh(name .. "lining", function() return tint({ { sided(behind(G.join(sheet(1, 6, 1, -0.03, 0.19), frame(-0.03, 0.19)))), LIGHT } }) end, LEATHER, "Smooth", { at = at })
+			d:mesh(name .. "lining", function() return tint({ { sided(behind(G.join(sheet(1, 6, 1, -0.03, 0.19, 0.07), frame(-0.03, 0.19, 0.07)))), LIGHT } }) end, LEATHER, "Smooth", { at = at })
 			local trim, bright = pile(d, name .. "trim", "Smooth", { at = at }), pile(d, name .. "chrome", "Chrome", { at = at })
 			trim.add(function() return sided(band()) end, SATIN)
-			trim.add(function() return sided(behind(sheet(10.5, 14, 1, -0.03, 0.19))) end, TAN)
+			trim.add(function() return sided(behind(sheet(10.5, 14, 1, -0.03, 0.19, 0.07))) end, TAN)
 			bright.add(function() return sided(G.join(wire(WINDOW, function(a, b) return onFrame(a, b, 0.03) end, 0.06, true, { n = 4 }), wire({ { 2, 7.2 }, { 1.74, 5.6 } }, function(a, b) return onFrame(a, b, -0.02) end, 0.05, false, { n = 4 }))) end, TRIM, 75)
 			bright.add(function() -- handle between two rows of studs, grip on the inside
 				return sided(G.join(G.tube({ onPanel(0.68, 4.33, 0.05), onPanel(1.3, 4.32, 0.09), onPanel(1.75, 4.31, 0.05) }, 0.055, { n = 5 }), G.tube({ onPanel(1.7, 4.31, 0.05), onPanel(1.76, 4.31, 0.08), onPanel(1.9, 4.31, 0.08), onPanel(1.96, 4.31, 0.05) }, { 0.05, 0.11, 0.11, 0.05 }, { n = 6 }), G.tube({ onPanel(1.6, 4.7, -0.2), onPanel(1.9, 4.7, -0.45), onPanel(2.6, 4.7, -0.45), onPanel(2.9, 4.7, -0.2) }, 0.06, { n = 5 })))
