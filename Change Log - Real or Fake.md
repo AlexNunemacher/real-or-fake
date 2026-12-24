@@ -11,7 +11,7 @@ _Newest first. One entry per session. "Left to do" at the bottom is always the c
 > **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
 
 ## 2026-12-23, evening: more space everywhere
-Your wish: "right now the map feels cramped, expand the space between stores, the streets and all the space." The place file and GitHub have it. The Roblox version still shows the old small map (version 7), the copy comes next.
+Your wish: "right now the map feels cramped, expand the space between stores, the streets and all the space." Saved in three places: Roblox (version 10, still private), the place file and GitHub. The two maps were compared at the end: all 19,351 things are the same.
 
 ### Wider
 - [x] **Between two shops:** 26 studs of free space, was 8
