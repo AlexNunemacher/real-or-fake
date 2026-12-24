@@ -221,6 +221,14 @@ function Items.build(id, parent, cf, unit, o)
 		info.fn(s)
 		info.checks = s.checks
 	end
+	if not o.record then -- a little film shows its first picture until ItemMotion takes over. The others wait hidden, otherwise all lie on top of each other
+		for _, m in b.model:GetDescendants() do
+			local nr = m:IsA("Model") and string.match(m:GetAttribute("Idle") or "", "frame%s+(%d+)")
+			if nr and nr ~= "1" then
+				for _, p in m:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then p:SetAttribute("Seen", p.Transparency); p.Transparency = 1 end end
+			end
+		end
+	end
 	b.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- arrives in one piece on the player's device
 	b.model:SetAttribute("Item", id)
 	b.model:SetAttribute("Family", info.family)

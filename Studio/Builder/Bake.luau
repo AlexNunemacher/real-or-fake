@@ -83,10 +83,13 @@ local function corner(s) -- the tall edge stands at +X -Z
 end
 
 local function allowed(size) return Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1) end
+local WORDS = { "name", "title", "word", "letter", "number", "oneof", "hundred", "sign", "plates", "hit", "power" } -- shapes with raised letters have one of these in their name
+local function fine() return 0.05 end -- letters are as thin as the thinning is coarse: with the normal value FARNEL turns into HARNEL
+local function lettered(name) for _, w in WORDS do if string.find(string.lower(name), w, 1, true) then return true end end return false end
 local thinned = {}
-local function thin(d) -- the same shape with as few triangles as possible
+local function thin(d, name) -- the same shape with as few triangles as possible
 	if not thinned[d] then
-		local v, f, from = Thin.mesh(d.v, d.f, allowed, d.c)
+		local v, f, from = Thin.mesh(d.v, d.f, lettered(name) and fine or allowed, d.c)
 		local n, c
 		-- shapes that carry their own colors keep them. Each face is found again by the sum of its three points
 		local tone = {}
@@ -118,7 +121,9 @@ function Bake.recipe(id, fake)
 	local full = mark == "" and id or id .. "-" .. mark
 	if recipes[full] then return recipes[full] end
 	local real = mark ~= "" and Bake.recipe(id) or nil
-	local f, rec = Instance.new("Folder"), Items.recorder()
+	local f, rec, names = Instance.new("Folder"), Items.recorder(), {}
+	local draw = rec.shape
+	function rec.shape(name, make, crease) local d = draw(name, make, crease); names[d] = name; return d end
 
 	local base = Kit.new("Bake", f, CF())
 	Items.build(id, base, CF(), 1, { still = true, record = rec, fake = fake })
@@ -135,7 +140,7 @@ function Bake.recipe(id, fake)
 			local v, tri, cf, own
 			local shape = rec.at[p]
 			if shape then
-				local d = thin(shape.data)
+				local d = thin(shape.data, names[shape.data])
 				cf, v, tri, own = shape.cf, {}, {}, d.c
 				local k = shape.size / d.size
 				local back = d.size / shape.size -- normals stretch the other way round

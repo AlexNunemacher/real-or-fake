@@ -103,7 +103,7 @@ function Motion.rig(model)
 				if limb then
 					table.insert(limb.parts, c)
 					table.insert(limb.off, limb.joint:ToObjectSpace(c.CFrame))
-					limb.shine[c] = { c.Color, c.Transparency }
+					limb.shine[c] = { c.Color, c:GetAttribute("Seen") or c.Transparency } -- Seen: a picture of a film that is hidden now
 					r.parts += 1
 				end
 				walk(c, up, upCF, limb)
