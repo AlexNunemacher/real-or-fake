@@ -6,7 +6,8 @@
 	Publish.collect()        looks through every item, real, fake and light copy, and writes down which shapes it needs. Makes nothing in the place
 	Publish.run(600)         uploads what has no number yet, for at most 600 seconds, four at a time. Call it again until nothing is left
 	Publish.text(1)          the finished ShapeIds.luau in pieces of 25000 letters: page 1, 2 ...
-	Every upload is written into the module ShapeIds of the place at once, so nothing is lost when something breaks.
+	Every 25 uploads the list is kept in the text value ShapeIdsNow, and at the end in the module ShapeIds. So nothing is lost when something breaks.
+	(Not in the module each time: Studio checks a changed script in the background and loses memory for every change.)
 ]]
 local AssetService = game:GetService("AssetService")
 local dir = script.Parent
@@ -15,6 +16,8 @@ local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), requir
 local Publish = {}
 local PAGE = 25000
 local list, order, clash = {}, {}, {}
+local backup = dir:FindFirstChild("ShapeIdsNow")
+if backup then for n, id, h in string.gmatch(backup.Value, '%["([^"]+)"%] = { (%d+), (%-?%d+) }') do if not Shapes.IDS[n] then Shapes.IDS[n] = { tonumber(id), tonumber(h) } end end end
 
 local function keep(name, d, who)
 	local h = Shapes.hash(d)
@@ -72,13 +75,22 @@ function Publish.text(page) local s = Publish.source(); return string.sub(s, (pa
 function Publish.run(seconds, limit)
 	if #order == 0 then Publish.collect() end
 	local t0, nextOne, done, failed, stop, running = os.clock(), 1, 0, {}, false, 0
-	local todo = {}
-	for _, n in order do local id = Shapes.IDS[n]; if not (id and id[2] == list[n].hash) then table.insert(todo, n) end end
+	local todo, twins, same = {}, {}, 0
+	local function key(n) return list[n].hash .. ":" .. #list[n].data.f .. ":" .. #list[n].data.v end
+	for _, n in order do local id = Shapes.IDS[n]; if id and id[2] == list[n].hash then twins[key(n)] = id[1] end end
+	for _, n in order do
+		local id = Shapes.IDS[n]
+		if not (id and id[2] == list[n].hash) then
+			if twins[key(n)] then Shapes.IDS[n] = { twins[key(n)], list[n].hash }; same += 1 -- the same drawing under another name: one upload is enough
+			else table.insert(todo, n) end
+		end
+	end
 	local function worker()
 		running += 1
 		while not stop and nextOne <= math.min(#todo, limit or #todo) and os.clock() - t0 < (seconds or 600) do
 			local name = todo[nextOne]
 			nextOne += 1
+			if twins[key(name)] then Shapes.IDS[name] = { twins[key(name)], list[name].hash }; done += 1; continue end
 			local ok, res
 			for try = 1, 5 do
 				local em
@@ -93,7 +105,7 @@ function Publish.run(seconds, limit)
 				task.wait(math.min(type(res) == "table" and res.RetryAfter or 5 * try, 60))
 			end
 			local id = ok and tonumber(string.match(tostring(res.Uri), "(%d+)"))
-			if id then Shapes.IDS[name] = { id, list[name].hash }; done += 1
+			if id then Shapes.IDS[name] = { id, list[name].hash }; twins[key(name)] = id; done += 1
 			else
 				table.insert(failed, name .. ": " .. (type(res) == "table" and (tostring(res.Code) .. " " .. tostring(res.Message)) or tostring(res)))
 				if #failed > 12 then stop = true end
@@ -107,11 +119,13 @@ function Publish.run(seconds, limit)
 		task.wait(1)
 		if done - saved >= 25 or running == 0 then
 			saved = done
-			local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
-			m.Name, m.Source, m.Parent = "ShapeIds", Publish.source(), dir
+			local v = dir:FindFirstChild("ShapeIdsNow") or Instance.new("StringValue")
+			v.Name, v.Value, v.Parent = "ShapeIdsNow", Publish.source(), dir
 		end
 	end
-	return string.format("%d uploaded in %.0f s, %d left. %s", done, os.clock() - t0, #todo - done, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
+	local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
+	m.Name, m.Source, m.Parent = "ShapeIds", Publish.source(), dir
+	return string.format("%d uploaded in %.0f s, %d were copies of others, %d left. %s", done, os.clock() - t0, same, #todo - done, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
 end
 
 return Publish
