@@ -11,7 +11,7 @@ _Newest first. One entry per session. "Left to do" at the bottom is always the c
 > **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
 
 ## 2026-12-23: idea, plans, style and the whole map
-Roblox version 4. The game is private: only you can open it.
+Roblox version 7. The game is private: only you can open it.
 
 ### Plans
 - [x] **Market research:** 926 games compared, trend video and both websites checked → [[2026-12-23 Market Research - New Game]]
@@ -67,12 +67,14 @@ Roblox version 4. The game is private: only you can open it.
 - The clock did not explain itself. Now: red hand on gold = bell, purple = auction.
 - Shelves and signs stood in the camera in some places. Moved, and the camera comes closer inside shops.
 - White parts on the stage burned out on weak devices. The lamps are softer now and only lamps glow.
+- When a player hosts the auction, the rooster was gone but still in the way. Now his spot is really free.
+- Several parts of the game were in no building step: a shop for every player, buying and selling, computer bidders, two tools, the leaderboards, the Roblox page. They are in the list below now.
 
 ### Saved
 | Where | What |
 |---|---|
 | **GitHub** (private) | This whole folder: plans, scripts, art, pictures, the place file → [AlexNunemacher/real-or-fake](https://github.com/AlexNunemacher/real-or-fake) |
-| **Roblox** (private game "Real or Fake") | The map, version 4 |
+| **Roblox** (private game "Real or Fake") | The map, version 7 |
 | **This PC** | `Real or Fake/Studio/Real or Fake.rbxl`, the same map |
 
 - Compared at the end: all 34 scripts and all 10,826 parts are identical in the file and in the Roblox version.
@@ -98,7 +100,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **3. Auction prototype** (M): first close the five holes in the rules
 - [ ] 🚦 **Test 2: is fooling people fun?** 4 or more people
 - [ ] **4. Haggling** (M)
-- [ ] **4b. Buying and selling** (M): pick stock at the market stalls, put it on your shelves, customers buy it
+- [ ] **4b. Your shop** (M): every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it
 - [ ] **5. Economy** (S): prices and fake rates, run through a simulation
 - [x] **6. Day clock and map**
 - [ ] **7. Art test** (M): one finished item, one finished shop corner, on a phone. The shops are ready, the close-up item is missing
@@ -109,7 +111,12 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **12. 12 items for launch** (L), each with at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
 - [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
 - [ ] **14. Robux shop** (S). Before anything goes on sale, finish the 7 points in the [[Monetization Plan]], section 9
-- [ ] **15. Playtest and launch to 16+** (M). Needs Roblox's content questionnaire, only you can fill it in
+- [ ] **15. Playtest and launch to 16+** (M): icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8. Needs Roblox's content questionnaire, only you can fill it in
+
+## After launch
+- [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the style shop gets its job)
+- [ ] **Month 2:** gifts, private markets
+- [ ] **Later:** Fake Files, Wanted board, 24 items, restoring items, seasons
 
 ## The map, later
 - [ ] A spot near the stage for the **auction board** (sells Crowd Throws and Host the Next Auction, step 14)

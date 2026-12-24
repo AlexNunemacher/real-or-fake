@@ -222,7 +222,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the five holes in section 6 first. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
 | 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
-| 4b | **Buying and selling:** pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
+| 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
 | 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |
 | 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Any walk takes under 10 seconds (longest measured: 9.5) |
 | 7 | **Art test:** one finished item, one finished shop corner | M | You like the look on a phone |
@@ -233,7 +233,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 12 | **Items for launch:** 12 items in 3 families (24 later). The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
 | 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
-| 15 | **Playtest, then launch to 16+** | M | No blocker bugs, first weekly drop is ready |
+| 15 | **Playtest, then launch to 16+.** Also icon, pictures and text for the Roblox page, and counting the numbers from the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |
 
 **If Test 1 fails:** change the items and tools once, test again, then stop.
 **If Test 2 fails:** don't build the plain shop version. That is the one that keeps failing.
