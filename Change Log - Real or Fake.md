@@ -18,6 +18,7 @@ You asked if there will be rarer items, and who picks the items for the auction.
 - [x] **Numbers checked** with a small calculation: earnings stay the way they were planned
 - [x] Colors for the tags → [[Style Guide]], section 3
 - [x] **Your idea: a special item from the game** closes every auction. Always Rare or better, and it can be fake. The day stays 6 minutes: auction 2:55, shop time 2:35 → [[Game Plan]], section 6
+- [x] **Your idea: Mythic items,** a fifth level that only the special item can bring (15% chance)
 
 Only the plan changed. Map and scripts are the same: the board, clock and stage screen still count 4 items until step 3.
 
@@ -163,7 +164,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **9. First 5 minutes** (M), with computer bidders for the practice auction and for empty servers
 - [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards
 - [ ] **11. Saving and safety** (L)
-- [ ] **12. 12 items for launch** (L): 3 families, each with a Common, Rare, Epic and Legendary item. Every item has at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
+- [ ] **12. 12 items for launch** (L): 3 families, each with a Common, Rare, Epic and Legendary item, plus 1 Mythic. Every item has at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
 - [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
 - [ ] **14. Robux shop** (S). Before anything goes on sale, finish the 7 points in the [[Monetization Plan]], section 9
 - [ ] **15. Playtest and launch to 16+** (M): icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8. Needs Roblox's content questionnaire, only you can fill it in
