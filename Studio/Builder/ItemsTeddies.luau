@@ -250,23 +250,28 @@ return function(Items)
 		end
 		return cord(list, r, o)
 	end
+	local function top(m) -- G.skin without its lower side (every second point), for layers that lie on a surface: nobody can see it
+		local r = { v = m.v, f = {} }
+		for _, t in m.f do if t[1] % 2 + t[2] % 2 + t[3] % 2 > 0 then table.insert(r.f, t) end end
+		return r
+	end
 	local function patch(S, on, x, y, w, h, o) -- an oval panel on a surface. w, h = half width and height, o.turn in degrees, o.sq = true: with corners, o.edge(angle) = uneven edge
 		o = o or {}
 		local t = rad(o.turn or 0)
-		return G.skin(function(p, q)
+		return top(G.skin(function(p, q)
 			local u, v = 2 * p - 1, 2 * q - 1
 			if not o.sq then u, v = u * sqrt(1 - v * v / 2), v * sqrt(1 - u * u / 2) end
 			if o.edge then local k = 1 + o.edge(math.atan2(u, v)) * sqrt(u * u + v * v); u, v = u * k, v * k end
 			u, v = u * w, v * h
 			return on(x + u * cos(t) - v * sin(t), y + u * sin(t) + v * cos(t))
-		end, { nu = o.nu or 10, nv = o.nv or 10, out = o.out or 0.07, deep = o.deep or 0.12, mid = S.mid })
+		end, { nu = o.nu or 10, nv = o.nv or 10, out = o.out or 0.07, deep = o.deep or 0.12, mid = S.mid }))
 	end
 	local function cover(S, t0, t1, a0, a1, o) -- a layer on the surface from row t0 to t1 and angle a0 to a1. t0, t1 may be functions of the angle
 		o = o or {}
-		return G.skin(function(p, q)
+		return top(G.skin(function(p, q)
 			local a = lerp(a0, a1, p)
 			return S.at(lerp(type(t0) == "function" and t0(a) or t0, type(t1) == "function" and t1(a) or t1, q), a)
-		end, { nu = o.nu or 24, nv = o.nv or 8, out = o.out or 0.07, deep = o.deep or 0.15, mid = S.mid })
+		end, { nu = o.nu or 24, nv = o.nv or 8, out = o.out or 0.07, deep = o.deep or 0.15, mid = S.mid }))
 	end
 
 	-- a place on the surface at row t and angle a, z axis = away from it. level() turns such a place around its z axis until y shows up as far as possible
@@ -395,10 +400,12 @@ return function(Items)
 		["-"] = { 0.34, { { 0, 0.48 }, { 0.34, 0.48 } } },
 		[" "] = { 0.3 },
 	}
+	local CLOSER = { FA = 0.2, EA = 0.06, LD = -0.05 } -- some letters need less room between them, or they look torn apart
 	local function word(str, w, h, r, o) -- w = width of the whole word, h = height of the letters, r = half thickness of the thread. Middle = 0, 0, 0. o.gap = room between the letters
 		o = o or {}
 		local gap, total, list = o.gap or 0.4, 0, {}
-		for i = 1, #str do total += ABC[string.sub(str, i, i)][1] + (i > 1 and gap or 0) end
+		local function after(i) return i < #str and gap - (CLOSER[string.sub(str, i, i + 1)] or 0) or 0 end
+		for i = 1, #str do total += ABC[string.sub(str, i, i)][1] + after(i) end
 		local x, kx, ky = 0, (w - 2 * r) / total, h - 2 * r
 		for i = 1, #str do
 			local L = ABC[string.sub(str, i, i)]
@@ -407,7 +414,7 @@ return function(Items)
 				for j, p in ipairs(L[k]) do pts[j] = V((x + p[1] - total / 2) * kx, (p[2] - 0.5) * ky, 0) end
 				table.insert(list, cord(L[k].curve and through(pts, o.step or 3) or pts, r, { n = o.n or 5, flat = o.flat }))
 			end
-			x += L[1] + gap
+			x += L[1] + after(i)
 		end
 		return all(list)
 	end
@@ -505,7 +512,7 @@ return function(Items)
 			inside = { { 0, -0.2 * d }, { 0.87, 0 }, { 0.88, 0.2 * d }, { 0.74, 0.34 * d }, { 0.4, 0.43 * d }, { 0, 0.45 * d } }
 		end
 		B.head:mesh(id .. ".ears", function() return paint(B.even("head", twin(B.dish(bowl))), function(q) return clamp(0.72 + B.Head.near(q) * 0.5, 0.6, 1) end) end, fur("ears"), "Stud")
-		B.head:mesh(id .. ".earsin", function() return paint(B.even("head", twin(B.dish(inside, 22))), function(q) return clamp((e.pad and 0.65 or 0.45) + B.Head.near(q) * 0.55, 0.4, 1) end) end, e.inner, e.mat or "Smooth", { bump = 0.5 })
+		B.head:mesh(id .. ".earsin", function() return paint(B.even("head", twin(B.dish(inside, 22))), function(q) return e.pad and clamp(0.85 + B.Head.near(q) * 0.3, 0.8, 1) or clamp(0.45 + B.Head.near(q) * 0.55, 0.4, 1) end) end, e.inner, e.mat or "Smooth", { bump = 0.5 })
 		return B
 	end
 	local function pea(d, n) local t = {}; for i = 0, 4 do local a = rad(-90 + 45 * i); t[i + 1] = { cos(a) * d / 2, sin(a) * d / 2 } end; return G.lathe(t, { n = n or 8 }) end -- a very small ball
@@ -635,7 +642,7 @@ return function(Items)
 		local s = base:turn(CF(0, 0, -2.2))
 		local FUR, SHORT, SOLE = c(212, 160, 98), c(226, 182, 126), c(208, 166, 112)
 		local JACKET, HELMET, DARK, SUEDE = c(94, 61, 43), c(102, 70, 51), c(56, 37, 29), c(186, 132, 78)
-		local BLACK, GOLD, STEEL, SILK = c(32, 27, 28), c(214, 164, 62), c(150, 150, 158), c(232, 228, 218)
+		local BLACK, GOLD, STEEL, SILK, BACK = c(32, 27, 28), c(214, 164, 62), c(126, 120, 118), c(232, 228, 218), c(242, 226, 198) -- the scarf on the back hangs in the shade, there white turns blue
 		local WHITE, FADE = Color3.new(1, 1, 1), Color3.new(FUR.R / SHORT.R, FUR.G / SHORT.G, FUR.B / SHORT.B)
 		local B = bear(s, {
 			id = "farnel", fur = FUR, k = 3, hide = { body = true, armL = true, armR = true }, room = { V(-8.2, 0.02, -5), V(8.2, 19.2, 9) },
@@ -682,8 +689,8 @@ return function(Items)
 		local tail = body:limb("Scarf", CF(-1.5, 11, -3.5), "turn x 9 2.2 up; turn z 3 2.2")
 		tail:mesh("farnel.scarfend", function()
 			return G.skin(function(p, q) local x = 2 * p - 1; return V(x * (0.9 + 0.2 * q) - 0.5 * q, -3.2 * q, -1.75 * sqrt(q) - 0.14 * (1 - cos(q * pi * 2.6)) + 0.16 * cos(x * pi * 2) * min(1, q * 3)) end, { nu = 12, nv = 8, out = 0.06, deep = 0.06, mid = V(0, -2, 40) })
-		end, SILK, "Gloss", { crease = 60, reflect = 0.02 })
-		tail:mesh("farnel.fringe", function() local list = {}; for i = 0, 6 do local x = -1.42 + i * 0.31; table.insert(list, cord({ V(x, -3.1, -1.85), V(x * 1.04, -3.55, -1.78), V(x * 1.08, -4, -1.84) }, 0.1, { n = 5 })) end; return all(list) end, c(206, 202, 192), "Smooth")
+		end, BACK, "Gloss", { crease = 60, reflect = 0.02 })
+		tail:mesh("farnel.fringe", function() local list = {}; for i = 0, 6 do local x = -1.42 + i * 0.31; table.insert(list, cord({ V(x, -3.1, -1.85), V(x * 1.04, -3.55, -1.78), V(x * 1.08, -4, -1.84) }, 0.1, { n = 5 })) end; return all(list) end, Items.shade(BACK, 0.9), "Smooth")
 
 		-- zipper, straight down the middle. The fake one runs down beside it, there the left pocket and the round patch make room
 		local zx = s:check("seams", 0, -1.55)
@@ -723,8 +730,8 @@ return function(Items)
 		local function badge(b, at)
 			b:mesh("farnel.badge", function() return G.move(G.lathe({ { 0, -0.13 }, { 0.94, -0.13 }, { 1, -0.06 }, { 1, 0.06 }, { 0.86, 0.13 }, { 0.45, 0.19 }, { 0, 0.21 } }, { n = 20 }), rx(90)) end, c(34, 42, 62), "Smooth", { at = at })
 			b:mesh("farnel.propeller", function()
-				local list = { ringOf(G.circle(0.94, 20), 0.12, 0.08, 4), G.move(G.scale(pea(1), 0.42, 0.42, 0.34), CF(0, 0, 0.2)) }
-				for i = 0, 1 do table.insert(list, G.move(G.extrude(blob({ { -0.06, 0.08 }, { -0.27, 0.32 }, { -0.27, 0.56 }, { -0.08, 0.7 }, { 0.1, 0.58 }, { 0.12, 0.3 }, { 0.06, 0.08 } }, 2), 0.1), rz(180 * i + 35) * CF(0, 0, 0.2))) end -- two wide blades: three thin ones in a ring look like the badge of a car maker
+				local list = { ringOf(G.circle(0.94, 20), 0.12, 0.08, 4), G.move(G.scale(pea(1), 0.36, 0.36, 0.36), CF(0, 0, 0.22)) }
+				for i = 0, 1 do table.insert(list, G.move(G.extrude({ { -0.07, 0.05 }, { -0.13, 0.22 }, { -0.2, 0.45 }, { -0.16, 0.66 }, { -0.03, 0.78 }, { 0.09, 0.72 }, { 0.14, 0.5 }, { 0.12, 0.25 }, { 0.07, 0.05 } }, 0.09), rz(180 * i + 40) * CF(0, 0, 0.21) * ry(16))) end -- two wide blades: three thin ones in a ring look like the badge of a car maker
 				return all(list)
 			end, GOLD, "Smooth", { at = at, crease = 40 })
 		end
@@ -760,7 +767,7 @@ return function(Items)
 		end
 
 		-- face: short fur around the nose, amber glass eyes, big black nose, a soft smile
-		H:mesh("farnel.muzzle", function() return paint(cover(HS, HS.find(4.5), 9.98, 0, 360, { nu = 24, nv = 7, out = 0.05 }), function(q) return FADE:Lerp(WHITE, clamp((q.Z - 4.5 - 0.15 * cos(q.X * 2)) / 1.1, 0, 1)) end) end, SHORT, "Smooth")
+		H:mesh("farnel.muzzle", function() return paint(cover(HS, HS.find(4.4), 9.98, 0, 360, { nu = 26, nv = 18, out = 0.05 }), function(q) return FADE:Lerp(WHITE, clamp((q.Z - 4.5 - 0.15 * cos(q.X * 2)) / 1.5, 0, 1)) end) end, SHORT, "Smooth")
 		eyes(H, HS, "farnel", 2.3, 4.3, 1.08, EYE, { iris = c(190, 104, 26), lift = 0.2 })
 		H:mesh("farnel.nose", function()
 			return warp(G.scale(G.super(2.5, 2.3, { n = 10 }), 2.35, 1.95, 1.3), function(q) return V(q.X * (1 + 0.24 * q.Y), q.Y + 0.1 * (q.X / 1.2) ^ 2, q.Z) end)
@@ -790,7 +797,7 @@ return function(Items)
 		H:mesh("farnel.piping", function()
 			local pts = {}
 			for i = 1, 45 do local a = -180 + 8 * i; local at = spot(HS, low(a), a); pts[i] = at.Position + at.ZVector * 0.14 end
-			return G.join(G.tube(pts, 0.19, { n = 5, closed = true }), run(HS, low(0), 1.02, 0, 0, 0.1, 12, { lift = 0.29, n = 4 }), run(HS, 1.02, low(180), 180, 180, 0.1, 5, { lift = 0.29, n = 5 }), cord(belt(HS, function() return 2.35 end, 108, 252, 14, 0.3), 0.1, { n = 4 }))
+			return G.join(G.tube(pts, 0.19, { n = 5, closed = true }), run(HS, low(0), 1.02, 0, 0, 0.1, 12, { lift = 0.29, n = 4 }), run(HS, 1.02, low(180), 180, 180, 0.1, 5, { lift = 0.29, n = 5 }), cord(belt(HS, function() return 2.35 end, 121, 239, 12, 0.3), 0.1, { n = 4 }))
 		end, DARK, "Smooth", SOFT)
 		local function flap(p, q)
 			local r = V(3.95, 3.7, -2.1):Lerp(V(4.4, 5.7, 1.15), p):Lerp(V(3.2, 1.25, -2.4):Lerp(V(6.75, 0.1, 3.9), p), q)
@@ -813,7 +820,7 @@ return function(Items)
 			return G.join(strip(through({ V(6.35, 1.15, 2.9), V(7.25, -0.45, 3.85), V(7.95, -2.15, 3.95) }, 4), 0.72, V(0.35, 0.25, -0.9).Unit, { mid = V(0, 0, 0) }),
 				strip(through({ V(-6.35, 1.15, 2.9), V(-7.05, -0.25, 3.8), V(-7.55, -1.3, 3.95) }, 3), 0.72, V(-0.35, 0.25, -0.9).Unit, { mid = V(0, 0, 0) }))
 		end, DARK, "Smooth")
-		H:mesh("farnel.buckle", function() return G.join(G.frame(G.roundRect(1.15, 0.95, 0.2, 3), G.roundRect(0.78, 0.58, 0.1, 3), 0.17, { bevel = 0.04 }), G.move(G.cube(0.1, 0.8, 0.12), CF(0, 0, 0.1))) end, c(176, 176, 184), "Chrome", { at = CF(8, -2.3, 3.95) * ry(52) * rz(-24), crease = 40 })
+		H:mesh("farnel.buckle", function() return G.join(G.frame(G.roundRect(1.15, 0.95, 0.2, 3), G.roundRect(0.78, 0.58, 0.1, 3), 0.17, { bevel = 0.04 }), G.move(G.cube(0.1, 0.8, 0.12), CF(0, 0, 0.1))) end, c(122, 120, 126), "Chrome", { at = CF(8, -2.3, 3.95) * ry(52) * rz(-24), crease = 40 })
 
 		-- goggles, pushed up on the forehead, their band runs around the helmet
 		local GLASS = s:check("color", c(244, 150, 30), c(44, 116, 220))
@@ -828,8 +835,8 @@ return function(Items)
 		for i = 1, 2 do
 			H:mesh("farnel.lens", function() return G.extrude(G.roundRect(2.6, 1.35, 0.48, 4), 0.3, { bevel = 0.08 }) end, GLASS, "Gloss", { at = frames[i] * CF(0, 0, 0.12), reflect = 0.03 })
 			H:mesh("farnel.streak", function() return G.join(G.move(G.extrude({ { -0.12, -0.52 }, { 0.12, -0.52 }, { 0.4, 0.52 }, { 0.12, 0.52 } }, 0.03), CF(-0.5, 0, 0)), G.move(G.extrude({ { -0.05, -0.52 }, { 0.05, -0.52 }, { 0.3, 0.52 }, { 0.2, 0.52 } }, 0.03), CF(-0.12, 0, 0))) end, GLASS:Lerp(WHITE, 0.5), "Smooth", { at = frames[i] * CF(0, 0, 0.28) })
-			local flash = H:limb("Flash" .. i, frames[i] * CF(-1.43, 0, 0.31), "slide x 2.86 6 pulse")
-			flash:mesh("farnel.flash", function() return G.cube(0.2, 0.95, 0.05) end, c(255, 250, 236), "Neon")
+			local flash = H:limb("Flash" .. i, frames[i] * CF(-1.42, 0, 0.31), "slide x 2.84 6 pulse")
+			flash:mesh("farnel.flash", function() return G.cube(0.15, 0.8, 0.05) end, c(255, 250, 236), "Neon")
 		end
 	end)
 
@@ -843,12 +850,12 @@ return function(Items)
 		local B = bear(s, {
 			id = "buildit", fur = { body = BLUE, ears = LINEN }, k = 3, hide = { body = true, head = true, armL = true, armR = true, legL = true, legR = true }, room = { V(-9, 0.02, -3.6), V(9, 18.6, 8.4) },
 			body = { { 0, 0 }, { 0.45, 3.3, 2.9, 2.7 }, { 1.7, 4.45, 4, 3.6 }, { 3.8, 4.85, 4.4, 3.8 }, { 6, 4.5, 4, 3.45 }, { 8, 3.65, 3.2, 2.85 }, { 9.7, 2.6, 2.2, 2.2 }, { 10.7, 1.8, 1.5, 1.6 }, { 11.2, 0 } },
-			head = { at = CF(0, 10.1, 0) * rx(-9) * rz(4), idle = "turn z 5 5; turn y 5 5 sine 0.25", push = function(x, y) return 1.1 * math.exp(-(x / 1.45) ^ 2 - ((y - 1.9) / 1.45) ^ 2) end, rows = {
+			head = { at = CF(0, 10.1, 0) * rx(0) * rz(4), idle = "turn z 5 5; turn y 5 5 sine 0.25", push = function(x, y) return 1.1 * math.exp(-(x / 1.45) ^ 2 - ((y - 1.9) / 1.45) ^ 2) end, rows = {
 				{ 0.15, 0 }, { 0.6, 1.55, 2, 1.55 }, { 1.65, 2.2, 2.75, 2.2 }, { 2.9, 2.8, 3.2, 2.7 }, { 4.3, 3.25, 3.35, 3 }, { 5.6, 3.35, 3.2, 3.05 }, { 6.95, 2.9, 2.65, 2.7 }, { 7.85, 1.8, 1.6, 1.75 }, { 8.25, 0 } } },
-			ear = { x = 3.5, y = 6.45, z = -0.1, w = 3.5, h = 3.7, d = 1.05, out = 10, roll = 55, lean = 0, cup = 0.05, inner = INSIDE, mat = "Stud", pad = true },
+			ear = { x = 3.15, y = 6.45, z = -0.1, w = 3.2, h = 3.5, d = 1.6, out = 10, roll = 55, lean = 0, cup = 0.05, inner = INSIDE, mat = "Stud", pad = true },
 			arm = { at = V(1.6, 9.75, 0), along = true, L = ry(14) * rz(-45), R = ry(-14) * rz(49), idleL = "turn z -8 4 up; turn y 9 4 up", idleR = "turn z 8 4 up; turn y -9 4 up", rows = {
 				{ -9.4, 0 }, { -8.95, 1.05 }, { -7.8, 1.62 }, { -5.7, 1.78, 1.6, 1.6, 0.35 }, { -3.4, 1.64, 1.48, 1.48, 0.5 }, { -1.3, 1.35, 1.3, 1.3, 0.25 }, { 0.2, 1.05 }, { 0.95, 0 } } },
-			leg = { at = V(2.5, 2.1, 0.5), along = true, L = ry(-19), R = ry(25), roll = { L = -48, R = 30 }, rows = {
+			leg = { at = V(2.5, 2.1, 0.5), along = true, L = ry(-10), R = ry(25), roll = { L = -48, R = 30 }, rows = {
 				{ -1.1, 0 }, { -0.5, 1.3 }, { 1.2, 1.65, 1.65, 1.6 }, { 3.3, 1.65, 1.7, 1.62 }, { 4.8, 1.85, 2.35, 1.72 }, { 6, 2.15, 3.2, 1.88 }, { 6.8, 2.2, 3.45, 1.95 }, { 7.1, 2.1, 3.3, 1.85 } } },
 		})
 		local body, BS, H, HS = B.body, B.Body, B.head, B.Head
@@ -961,10 +968,10 @@ return function(Items)
 		cloth("head", "cheekL", TEAL, lo, hi, function() return { HS.mesh({ n = 17, k = 4, from = 180, to = 360 }) } end)
 		cloth("head", "cheekR1", NAVY, lo, hi, function() return stripes(HS, 0.1, 8.25, 0, 7, { n = 17, from = 0, to = 180 }) end)
 		cloth("head", "cheekR2", CREAM, lo, hi, function() return stripes(HS, 0.1, 8.25, 1, 7, { n = 17, from = 0, to = 180 }) end)
-		local wide = { 0.62, 1.1, 1.62, 2.02, 2.2, 2.1, 1.45 }
+		local wide = { 0.5, 0.85, 1.22, 1.55, 1.72, 1.68, 1.2 }
 		local function half(q) local t = q * 6; local i = min(floor(t), 5); return smooth(wide[max(i, 1)], wide[i + 1], wide[i + 2], wide[min(i + 3, 7)], t - i) end
 		local Y0, Y1 = 2.1, 7.9
-		H:mesh("buildit.forehead", function() return G.skin(function(p, q) return HS.front((2 * p - 1) * half(q), lerp(Y0, Y1, q)) end, { nu = 10, nv = 16, out = 0.12, deep = 0.12, mid = HS.mid }) end, LINEN, "Stud", { crease = 60, bump = 0.5 })
+		H:mesh("buildit.forehead", function() return G.skin(function(p, q) return HS.front((2 * p - 1) * half(q), lerp(Y0, Y1, q)) end, { nu = 10, nv = 16, out = 0.12, deep = 0.12, mid = HS.mid }) end, LINEN, "Stud", { crease = 60, bump = 0.75 })
 		H:mesh("buildit.headseam", function()
 			local list = { run(HS, HS.n - 0.05, 1.6, 180, 180, 0.08, 14, { n = 5 }), run(HS, HS.find(1.05), 1.5, 0, 0, 0.07, 4, { n = 5 }) }
 			local top = {}
@@ -974,17 +981,18 @@ return function(Items)
 				local pts = {}
 				for i = 0, 14 do local q = i / 14; pts[i + 1] = { d * (half(q) + 0.02), lerp(Y0 + 0.03, Y1 - 0.02, q) } end
 				table.insert(list, sewn(HS, HS.front, pts, 0.06, { step = 1, lift = 0.1, n = 5 }))
-				for i = 0, 5 do local q = 0.12 + i * 0.145; local x, y = half(q), lerp(Y0, Y1, q); table.insert(list, sewn(HS, HS.front, { { d * (x - 0.32), y + 0.06 }, { d * (x + 0.32), y - 0.12 } }, 0.065, { step = 2, lift = 0.15, n = 4 })) end
+				for i = 0, 4 do local q = 0.14 + i * 0.17; local x, y = half(q), lerp(Y0, Y1, q); table.insert(list, sewn(HS, HS.front, { { d * (x - 0.2), y + 0.05 }, { d * (x + 0.2), y - 0.07 } }, 0.05, { step = 2, lift = 0.14, n = 4 })) end
 			end
 			return all(list)
 		end, NAVY, "Smooth", SOFT)
 		-- stitched eyes and nose, a small smile
-		local function round(x) return 0.48 * sqrt(max(0, 1 - (x / 0.52) ^ 2)) end
-		H:mesh("buildit.eyes", function() return twin(threads(HS, 1.22, 0.45, 8, 0.095, function(x) return 5.05 + round(x) end, function(x) return 5.05 - round(x) end, 2, 0.1)) end, BROWN, "Smooth", SOFT)
-		H:mesh("buildit.eyebase", function() return twin(patch(HS, HS.front, 1.22, 5.05, 0.5, 0.5, { nu = 6, nv = 6, out = 0.18 })) end, c(40, 24, 19), "Smooth", SOFT)
-		H:mesh("buildit.glint", function() return G.join(sewn(HS, HS.front, { { -1.44, 5.18 }, { -1.28, 5.34 } }, 0.1, { step = 2, lift = 0.32, n = 5 }), sewn(HS, HS.front, { { 1, 5.18 }, { 1.16, 5.34 } }, 0.1, { step = 2, lift = 0.32, n = 5 })) end, c(244, 244, 240), "Smooth", SOFT)
-		woolnose(H, HS, "buildit", 0.62, 9, 0.09, function(x) return 2.6 - 0.25 * (x / 0.62) ^ 4 end, function(x) return 1.78 + 0.42 * abs(x / 0.62) ^ 1.5 end, BROWN, c(40, 24, 19), 0.1)
-		H:mesh("buildit.mouth", function() return G.join(sewn(HS, HS.front, { { 0, 1.78 }, { 0, 1.42 } }, 0.085, { step = 2 }), twin(sewn(HS, HS.front, { { 0, 1.42 }, { 0.46, 1.16 }, { 0.95, 1.42 } }, 0.085))) end, BROWN, "Smooth", SOFT)
+		local EX, EY = 1.05, 4.7
+		local function round(x) return 0.39 * sqrt(max(0, 1 - (x / 0.42) ^ 2)) end
+		H:mesh("buildit.eyes", function() return twin(threads(HS, EX, 0.36, 7, 0.085, function(x) return EY + round(x) end, function(x) return EY - round(x) end, 2, 0.1)) end, BROWN, "Smooth", SOFT)
+		H:mesh("buildit.eyebase", function() return twin(patch(HS, HS.front, EX, EY, 0.4, 0.4, { nu = 6, nv = 6, out = 0.18 })) end, c(40, 24, 19), "Smooth", SOFT)
+		H:mesh("buildit.glint", function() local list = {}; for i, x in { -EX, EX } do list[i] = sewn(HS, HS.front, { { x - 0.18, EY + 0.11 }, { x - 0.06, EY + 0.23 } }, 0.085, { step = 2, lift = 0.31, n = 5 }) end; return all(list) end, c(244, 244, 240), "Smooth", SOFT)
+		woolnose(H, HS, "buildit", 0.5, 8, 0.08, function(x) return 2.5 - 0.2 * (x / 0.5) ^ 4 end, function(x) return 1.82 + 0.36 * abs(x / 0.5) ^ 1.5 end, BROWN, c(40, 24, 19), 0.1)
+		H:mesh("buildit.mouth", function() return G.join(sewn(HS, HS.front, { { 0, 1.84 }, { 0, 1.48 } }, 0.07, { step = 2 }), twin(sewn(HS, HS.front, { { 0, 1.48 }, { 0.4, 1.24 }, { 0.82, 1.46 } }, 0.07))) end, BROWN, "Smooth", SOFT)
 
 		-- arms: striped one with a red paw, one from three fabrics with dots
 		lo, hi = V(-1.9, -9.4, -1.7), V(1.9, 1, 1.7)
@@ -995,7 +1003,7 @@ return function(Items)
 		cloth("armR", "armR1", SUN, lo, hi, function() return { piece(AR, -3.2, nil, { n = 18, k = 3 }) } end)
 		cloth("armR", "armR2", RED, lo, hi, function() return { piece(AR, -6.2, -3.2, { n = 18, k = 3 }) } end)
 		cloth("armR", "pawR", TEAL, lo, hi, function() return { piece(AR, nil, -6.2, { n = 18 }) } end)
-		B.armL:mesh("buildit.armseamL", function() return G.join(ring(AL, -7.2, 0.08), ring(AL, 0, 0.07)) end, SUN, "Smooth", SOFT)
+		B.armL:mesh("buildit.armseamL", function() return ring(AL, -7.2, 0.08) end, SUN, "Smooth", SOFT)
 		B.armR:mesh("buildit.armseamR", function()
 			local list = { ring(AR, -3.2, 0.08), ring(AR, -6.2, 0.08) }
 			for i = 0, 2 do for _, x in { -0.7, 0, 0.7 } do table.insert(list, dot(AR, AR.front, AR.row(AR.find(-3.7 - i))[5] + x + (i % 2 == 0 and 0 or 0.1), -3.7 - i, 0.34, 0.03)) end end
@@ -1009,7 +1017,7 @@ return function(Items)
 		cloth("legR", "legR2", CREAM, lo, hi, function() return stripes(B.LegR, -0.9, 7.1, 1, 7, { n = 24, k = 3 }) end)
 		for _, k in { "L", "R" } do
 			local at = CF(0, 0.74, 7.1)
-			B["foot" .. k]:mesh("buildit.sole" .. k, function() return B.roll(k, G.move(G.extrude(sole(2.02, 2.52, 0.06), 0.34, { bevel = 0.1 }), at)) end, LINEN, "Stud", { bump = 0.5 })
+			B["foot" .. k]:mesh("buildit.sole" .. k, function() return B.roll(k, G.move(G.extrude(sole(2.02, 2.52, 0.06), 0.34, { bevel = 0.1 }), at)) end, LINEN, "Stud", { bump = 0.75 })
 			B["foot" .. k]:mesh("buildit.solestitch" .. k, function()
 				local list = {}
 				for i = 0, 15 do
@@ -1028,7 +1036,7 @@ return function(Items)
 			for d = 1, -1, -2 do for i = 0, 6 do local y = d * lerp(-0.8, 0.8, i / 6); table.insert(out, { d * 2.6 * sqrt(1 - (y / 2.12) ^ 2), y }) end end
 			return B.roll("L", G.move(G.extrude(out, 0.22, { bevel = 0.05 }), at))
 		end, NAVY, "Smooth")
-		B.footL:mesh(name == "BUILD-IT" and "buildit.name" or "buildit.name.fake", function() return B.roll("L", G.move(word(name, 4.6, 1.02, 0.1), at * CF(0, 0, 0.13))) end, CREAM, "Smooth")
+		B.footL:mesh(name == "BUILD-IT" and "buildit.name" or "buildit.name.fake", function() return B.roll("L", tied(G.move(word(name, 4.75, 1.02, 0.085, { gap = 0.42 }), at * CF(0, 0, 0.13)), V(0, 0.5, 5.8), V(0, 0, 0.4))) end, CREAM, "Smooth")
 
 		-- card tag on a string at the left ear, with a needle and thread
 		H:mesh("buildit.string", function() return cord(through({ V(-4.3, 5.4, 0.35), V(-4.62, 4.9, 0.62), V(-4.72, 4.3, 0.55), V(-4.58, 4.32, 0.35), V(-4.5, 4.9, 0.45), V(-4.2, 5.45, 0.2) }, 3), 0.075, { n = 5 }) end, c(206, 178, 134), "Smooth", SOFT)

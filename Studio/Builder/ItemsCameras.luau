@@ -397,7 +397,7 @@ return function(Items)
 			add(G.move(slab(1.3, 0.85, 0.5, 0.1, 0.06), CF(-9.45, 9.35, 3.35))); add(G.move(slab(1.2, 0.3, 0.3, 0.05, 0.04), CF(-9.45, 9, 3.62)))
 			add(G.move(housing(2.1, 1.2, 1.3, 0.25, 0.16, 3), CF(-6.95, 11.45, 2.5)))
 			-- left side: hinge plate. Right side: plate with the latch. Back: door latch with its axle
-			add(G.move(slab(3.2, 7.2, 0.7, 0.2, 0.1), CF(-11.6, 6.8, -3.4) * ry(90))); add(G.move(slab(5.4, 7.4, 0.8, 1.9, 0.14), CF(11.65, 5.6, -3.2) * ry(90)))
+			add(G.move(slab(3.2, 7.2, 0.7, 0.2, 0.1), CF(-11.6, 6.8, -3.4) * ry(90))); add(G.move(slab(5.4, 7.4, 0.8, 1.9, 0.14), CF(11.65, 5.6, -3.2) * ry(90))); add(G.move(G.extrude(G.circle(1.36, 20), 0.1), CF(12.25, 5, -3.2) * ry(90)))
 			add(G.move(G.extrude(soften({ { -4, 9 }, { -5.3, 1.3 }, { -11, 1.3 }, { -11, 9 } }, 0.5, 4), 0.7, { bevel = 0.12 }), CF(0, 0, -7.25)))
 			add(turned({ { 0.45, 1.2 }, { 0.68, 1.35 }, { 0.68, 1.95 }, { 0.5, 2.05 }, { 0.5, 8.35 }, { 0.68, 8.45 }, { 0.68, 9.05 }, { 0.45, 9.2 } }, -11.25, -6.95, 18))
 			for _, q in { { -11.65, 9.7 }, { 11.65, 10.6 } } do add(G.move(slab(1.5, 1.5, 0.7, 0.3, 0.1), CF(q[1], q[2], -1.6) * ry(90))) end -- under the strap lugs
@@ -432,9 +432,9 @@ return function(Items)
 		local hand = lens:limb("Arrow", CF(0, 0, 6.87), "turn z 22 8 hold")
 		hand:mesh("nikonaut.arrow", function() return arrow(16, 82) end, WHITE, "Smooth")
 		local function dome(z, x, y, w, h, color, o) lens:mesh("cameras.dome", glassdome, color, "Gloss", { at = CF(x, y, z) * rx(90), size = V(w, h, w) / 5, reflect = o }) end
-		dome(5.42, 0, 0, 3.2, 0.6, c(24, 25, 36), 0.02)
-		dome(5.87, 0.04, -0.06, 1.9, 0.2, c(34, 35, 60))
-		dome(6, 0.1, -0.04, 0.9, 0.12, c(42, 50, 84))
+		dome(5.42, 0, 0, 3.2, 0.6, c(22, 23, 32), 0.02)
+		dome(5.87, 0.04, -0.06, 1.9, 0.2, c(29, 30, 50))
+		dome(6, 0.1, -0.04, 0.9, 0.12, c(36, 41, 70))
 		lens:shCF("egg", CF(0.62, -0.72, 5.98) * rz(40), 0.42, 0.16, 0.12, c(98, 78, 150), "Smooth")
 		local glint = lens:limb("Glint", CF(0, 0, 6.08), "turn z -65 8 hold; glow 1.4 8 pulse")
 		glint:shCF("egg", CF(-0.6, 0.58, 0) * rz(45), 0.6, 0.3, 0.2, c(148, 156, 176), "Smooth")
@@ -466,9 +466,9 @@ return function(Items)
 
 		-- finder window with the picture in it
 		local view = s:turn(CF(TX, 11.6, 2.12) * rx(-12.53) * CF(0, 2.2, 0))
-		view:box(0, -1.35, -0.02, 4, 2.7, 0.16, c(33, 33, 44), "Smooth")
+		view:box(0, -1.35, -0.02, 4, 2.7, 0.16, c(23, 23, 28), "Smooth")
 		view:mesh("nikonaut.view", function() return slab(2.1, 1.5, 0.1, 0.16, 0.03) end, c(170, 166, 152), "Smooth", { at = CF(-0.16, 0.36, 0.1) })
-		view:mesh("nikonaut.viewshade", function() return G.extrude({ { -1.7, -1.05 }, { 1.7, -1.05 }, { 1.15, -0.5 }, { -1.35, -0.5 } }, 0.08) end, c(36, 38, 58), "Smooth", { at = CF(0, 0, 0.1) })
+		view:mesh("nikonaut.viewshade", function() return G.extrude({ { -1.7, -1.05 }, { 1.7, -1.05 }, { 1.15, -0.5 }, { -1.35, -0.5 } }, 0.08) end, c(31, 33, 49), "Smooth", { at = CF(0, 0, 0.1) })
 		s:box(TX, 12.7, -6.72, 3.2, 2.4, 0.3, c(34, 36, 48), "Gloss")
 
 		-- silver: flash shoe with four screws, handle of the right dial, latch, knobs

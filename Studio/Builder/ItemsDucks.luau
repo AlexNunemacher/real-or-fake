@@ -639,9 +639,20 @@ return function(Items)
 		D.neck, D.joint = 54.4 * K, CF(0, 54.4 * K, 13 * K) -- here the head is cut off, so it can turn
 		D.floor = function(_, y) return -y end
 		D.above = function(_, y) return D.neck - y end
-		D.under = function(_, y) return y - D.neck end
+		D.under = function(_, y) return y - D.neck - 0.3 end -- the body goes on a little inside the head, so no gap opens when the head turns
 		-- a place on the face (percent). yaw and pitch = where it looks
-		D.face = function(x, y, yaw, pitch) return ray(CF((hit(D.head, V(x * K, y * K, 60 * K), V(0, 0, -1), 60 * K))) * ry(yaw) * rx(-pitch) * CF(0, 0, 2)) end
+		D.spot = function(x, y, yaw, pitch) return CF((hit(D.head, V(x * K, y * K, 60 * K), V(0, 0, -1), 60 * K))) * ry(yaw) * rx(-pitch) * CF(0, 0, 2) end
+		D.face = function(...) return ray(D.spot(...)) end
+		-- does the beak or an eye cover this place? There are no half studs around them. y, big as in eyes()
+		D.covered = function(y, big)
+			local eye, B = D.spot(10, y or 79.6, 34, 15), K * (big or 1)
+			return function(p)
+				if p.Z < 0 then return false end
+				local q, a, h = eye:PointToObjectSpace(V(abs(p.X), p.Y, p.Z)), abs(p.X) / (17.6 * K + 0.2), p.Y / K
+				if (q.X / (3.5 * B + 0.12)) ^ 2 + (q.Y / (4.6 * B + 0.12)) ^ 2 < 1 then return true end
+				return a < 1 and h < 68 + 4.9 * sqrt(1 - a ^ 10) + 6.6 * (1 - a ^ 1.3) and h > 64 - 2.2 * sqrt(1 - a ^ 10) - 3.3 * (1 - a ^ 2.4) - 1.8 * (1 - a * a)
+			end
+		end
 		-- a place on the right side of the body, { s, y } in percent
 		D.side = function(f) return function(s0, y) return V(60 * K, y * K, (50 - s0) * K), V(-1, 0, 0) end end
 		return D
@@ -705,23 +716,24 @@ return function(Items)
 		local K = 0.18
 		local D = once("classic", function() return classic(K) end)
 		local duck = s:limb("Duck", CF(), "turn z 2.4 5; slide y 0.2 2.5 up") -- rocks on the water, always touching it
-		studded(duck, "ruba.body", function() return skin(D.all, V(-8.4, -0.6, -9.6), V(8.4, 10.6, 9.6), 0.5, { cuts = { D.floor, D.under }, specks = { V(0, 15, 2.2) } }) end, YELLOW, { crease = 50 })
+		studded(duck, "ruba.body", function() return skin(D.all, V(-8.4, -0.6, -9.6), V(8.4, 10.9, 9.6), 0.5, { cuts = { D.floor, D.under }, specks = { V(0, 14.9, 2.2) } }) end, YELLOW, { crease = 50 }, { off = function(p) return p.Y > D.neck - 0.1 or p.Z > 0 and (p.X / 4) ^ 2 + ((p.Y - 28.5 * K) / 2.4) ^ 2 < 1 end })
 		-- wings: low on the sides, under the back edge three round feathers come out, like steps
 		local feathers = s:check("count", 3, 2)
 		local wingWay = ray(CF(60 * K, 21 * K, -4 * K) * ry(90)) -- x = towards the tail, y = up, middle at { 54, 21 }
 		local function units(t) for _, p in t do p[1], p[2] = (p[1] - 54) * K, (p[2] - 21) * K end return t end
-		local function tongues(n, more, out)
-			local list = {}
-			for _, q in n == 3 and { { 62, 24.6, 77.5, 31.4, 2.9 }, { 62, 16.8, 79, 23.8, 3.7 }, { 60, 8, 76.5, 14.2, 3.6 } } or { { 62, 21.8, 78, 29.2, 4.7 }, { 61, 10.6, 77, 17.6, 4.9 } } do
-				local t, r = { { q[1], q[2] + q[5] + more }, { q[1], q[2] - q[5] - more } }, q[5] + more
-				for i = 0, rough() and 5 or 11 do local a = rad(-90 + i * (rough() and 36 or 180 / 11)); table.insert(t, { q[3] + more - r + cos(a) * r, q[4] + sin(a) * r }) end
+		local function tongues(n, more, out) -- they lie side by side and rise a little to the back
+			local list, along, up = {}, V(cos(rad(20)), sin(rad(20)), 0), V(-sin(rad(20)), cos(rad(20)), 0)
+			for _, q in n == 3 and { { 73.4, 29.6, 3.9 }, { 74.8, 21, 3.9 }, { 74.2, 12, 3.9 } } or { { 71.6, 27.6, 6.1 }, { 72.6, 14.4, 6.1 } } do -- middle of the round tip, half width
+				local mid, r, t = V(q[1], q[2], 0), q[3] + more, {}
+				for i = 0, 12 do local a = rad(15 * i - 90); local p = mid + along * cos(a) * r + up * sin(a) * r; t[i + 1] = { p.X, p.Y } end
+				for i = 14, 15 do local p = mid - along * 14 + up * (i == 14 and r or -r); t[i] = { p.X, p.Y } end
 				table.insert(list, plate(D.body, wingWay, units(t), { out = out, edge = 0.28 }))
 			end
 			return pairX(G.join(table.unpack(list)))
 		end
 		studded(duck, "ruba.wings", function()
 			local t = round({ { 32.6, 11.4 }, { 29, 16 }, { 28.4, 21.4 }, { 31.2, 26.8 }, { 38, 31 }, { 47, 33.6 }, { 54, 34.4 }, { 61, 34 }, { 65.6, 30.6 }, { 67.4, 24.5 }, { 66.8, 17.6 }, { 63.6, 11 }, { 58.5, 7.4 }, { 52, 6.6 }, { 45, 7 }, { 38.4, 8.4 } }, 4)
-			return pairX(plate(D.body, wingWay, units(t), { out = 0.42, edge = 0.7, mid = { -6 * K, 0 }, rings = 5 }))
+			return specks(pairX(plate(D.body, wingWay, units(t), { out = 0.42, edge = 0.7, mid = { -6 * K, 0 }, rings = 5 })), { V(0, 7.25, 0), V(0, 4, -3.99) })
 		end, WING, { crease = 50 })
 		duck:mesh(feathers == 3 and "ruba.feathers" or "ruba.feathers.fake", function() return tongues(feathers, 0, 0.3) end, FEATHER, "Smooth", { crease = 50 })
 		duck:mesh(feathers == 3 and "ruba.grooves" or "ruba.grooves.fake", function() return tongues(feathers, 0.7, 0.1) end, LINE, "Smooth", { crease = 50 })
@@ -736,7 +748,8 @@ return function(Items)
 		-- head: turns a little, the beak opens for a short squeak
 		local head = duck:limb("Head", D.joint, "turn y 6 7; turn x 2 9")
 		local home = { at = D.joint:Inverse(), crease = 50 }
-		studded(head, "ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above } }) end, YELLOW, home)
+		local covered = D.covered()
+		studded(head, "ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above }, specks = { V(0, 8.3, 2), V(0, 13, 7.4) } }) end, YELLOW, home, { off = function(p) return p.Y < D.neck + 0.35 or covered(p) end })
 		head:cyl(0, -0.8, -0.05, 5, 1.2, YELLOW, "Smooth") -- keeps the neck closed while the head moves
 		local lips = once("ruba.beak", function() return beak(D) end)
 		head:mesh("ruba.beak", function() return once("ruba.beak", function() return beak(D) end).up end, ORANGE, "Gloss", { at = home.at, crease = 80 })

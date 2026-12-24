@@ -88,6 +88,16 @@ end
 - **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
 - No random numbers and no clock in a drawing, it must come out the same every time.
 
+**Several colors in one shape.** A shape may bring its own color for every triangle. `tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. `tint` is in `Items.card`, `Items.handheld` and `Items.crown`.
+
+**Tools other families have made,** open the top of the file to see how they are used:
+| Where | What |
+|---|---|
+| `Items.card` (`ItemsCards.luau`) | `smooth` soft outline through a few points, `puff` cushion with this outline (creatures, petals, clouds), `patch` colored field that lies on a cushion (belly, mouth, pupil), `cap` piece of a ball (eyes, lids), `band` flat line with sharp corners, `letters` raised letters and numbers |
+| `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
+| `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter` |
+| `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel` |
+
 ## 4. Look
 **Studs on most of the surface, smooth accents.** About 60 to 75 % of what you see carries studs: `Stud` (toys, cloth, wood, plastic) or `Paint` (car paint, lacquer, metal, gold). Smooth are glass, eyes, dials, screens, trims, edges and tiny parts.
 

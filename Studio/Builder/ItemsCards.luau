@@ -360,9 +360,15 @@ return function(Items)
 		local eye = CF(0, 3.88, wearing()(0, 3.88) - 0.68)
 		put(b, "winklo.eye" .. (o.id or ""), function()
 			local look = ry(o.look or 0) * rx(o.up or 4)
-			return tint({ { cap(1.32, 100, 24, 7), c(246, 246, 240), 60 }, { G.move(cap(1.345, 38, 22, 3), look), c(30, 150, 176), 60 }, { G.move(cap(1.365, 22, 18, 2), look), INK, 60 }, { G.move(cap(1.385, 7.5, 10, 1), look * ry(14) * rx(-15)), c(255, 255, 255), 60 } })
+			return tint({ { cap(1.32, 100, 24, 7), c(246, 246, 240), 60 }, { G.move(cap(1.345, 38, 22, 3), look), c(30, 150, 176), 60 }, { G.move(cap(1.365, 22, 18, 2), look), INK, 60 }, { G.move(cap(1.385, 7.5, 10, 1), look * ry(14) * rx(-15)), c(255, 255, 255), 60 },
+				{ G.move(cap(1.43, 90, 22, 5), rx(133)), ROSE, 60 } }) -- lower lid, it stays
 		end, ALL, "Gloss", eye)
-		put(b:limb("Lid", big(eye), "turn x 104 " .. (o.wink or "4.5 pulse 0.2")), "winklo.lid", function() return G.move(cap(1.46, 90, 22, 5), rx(-128)) end, ROSE, "Smooth")
+		put(b:limb("Lid", big(eye), "turn x 80 " .. (o.wink or "4.5 pulse 0.2")), "winklo.lid", function() -- with a dark line at the edge, so a closed eye does not look like a nose
+			local n, edge = few(22, 12), { v = {}, f = {} }
+			for _, a in { 82, 92 } do for i = 0, n - 1 do local q, w = rad(a), 2 * pi * i / n; table.insert(edge.v, V(cos(w) * sin(q) * 1.5, sin(w) * sin(q) * 1.5, cos(q) * 1.5)) end end
+			for i = 1, n do local j = i % n + 1; table.insert(edge.f, { i, n + i, n + j }); table.insert(edge.f, { i, n + j, j }) end
+			return tint({ { G.move(cap(1.46, 90, 22, 5), rx(-128)), ROSE, 60 }, { G.move(edge, rx(-128)), c(74, 12, 40), 60 } })
+		end, ALL, "Smooth")
 		-- arms
 		local function arm(name, q, joint, line, idle)
 			put(b:limb(name, big(joint), idle), "winklo." .. string.lower(name), function()

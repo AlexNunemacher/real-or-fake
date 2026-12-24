@@ -57,20 +57,20 @@ Layout.DAILY = { item = "captainduckworth", fake = { count = true, label = true 
 Layout.STAGE = at(0, 0, -112, 0)
 Layout.LANDMARK = at(0, 0, 22, 0)
 -- six market stalls, open to the north and the south. top, goods = collectibles (Items...), or tools and snacks from Stall (mini).
--- goods 1 to 3 stand on the north counter, 4 to 6 on the south one. A name with ? at the end is a fake with two mistakes (STALL_FAKE): it stands on the same counter as the real one
+-- The stalls sell Commons only, the picture on the roof may be anything that fits. Goods 1 to 3 stand on the north counter, 4 to 6 on the south one. A name with ? at the end is a fake with two mistakes (STALL_FAKE): it stands on the same counter as the real one
 Layout.STALLS = {
 	{ id = "Toys", keeper = "rabbit", name = "TOYS", a = "pink", cf = at(-32, 0, 70, 0), top = "rubaduck", goods = { "boltbot", "rubaduck", "boltbot?", "theodore1902", "winklo", "captainduckworth" } },
 	{ id = "Tools", keeper = "mole", name = "TOOLS", a = "blue", cf = at(32, 0, 70, 0), top = "magnifier", goods = { "magnifier", "scale", "uvlamp", "stamp", "book", "magnifier" } },
 	{ id = "Lost", keeper = "raccoon", name = "LOST & FOUND", a = "orange", cf = at(-37, 0, 21, 0), top = "skyhoopster1", wall = "notes", goods = { "skyhoopster1", "snappo", "skyhoopster1?", "tamagotcha", "theodore1902", "winklo" } },
-	{ id = "Antiques", keeper = "owl", name = "ANTIQUES", a = "teal", cf = at(37, 0, 21, 0), top = "walthum", wall = "paintings", goods = { "walthum", "theodore1902", "walthum?", "snappo", "tincrownoflombardo", "boltbot" } },
+	{ id = "Antiques", keeper = "owl", name = "ANTIQUES", a = "teal", cf = at(37, 0, 21, 0), top = "walthum", wall = "paintings", goods = { "theodore1902", "snappo", "theodore1902?", "boltbot", "captainduckworth", "winklo" } },
 	{ id = "Snacks", keeper = "penguin", name = "SNACKS", a = "curtain", cf = at(-32, 0, -27, 0), top = "popcorn", goods = { "popcorn", "cup", "icecream", "donut", "popcorn", "cup" } },
-	{ id = "Gadgets", keeper = "fox", name = "GADGETS", a = "yellow", cf = at(32, 0, -27, 0), top = "bleepo", goods = { "bleepo", "tamagotcha", "bleepo?", "snappo", "bleepogrape", "aibark" } },
+	{ id = "Gadgets", keeper = "fox", name = "GADGETS", a = "yellow", cf = at(32, 0, -27, 0), top = "bleepo", goods = { "bleepo", "tamagotcha", "bleepo?", "snappo", "boltbot", "tamagotcha" } },
 }
 
 Layout.STALL_FAKE = { count = true, label = true }
 -- light copies of fakes that stand on the map: guidebook, belt of the fake factory, stalls. Publish.luau uploads their shapes too
 Layout.LOW_FAKES = { { "boltbot", { count = true, color = true, label = true, seams = true } }, { "boltbot", { color = true } },
-	{ "boltbot", Layout.STALL_FAKE }, { "skyhoopster1", Layout.STALL_FAKE }, { "walthum", Layout.STALL_FAKE }, { "bleepo", Layout.STALL_FAKE } }
+	{ "boltbot", Layout.STALL_FAKE }, { "skyhoopster1", Layout.STALL_FAKE }, { "theodore1902", Layout.STALL_FAKE }, { "bleepo", Layout.STALL_FAKE } }
 
 Layout.KEEPER = at(2, 0.3, 0) -- where the shopkeeper stands inside a stall: between two goods, so the face stays visible
 Layout.HOST = Layout.STAGE * at(-10, 5.5, -1, 8) -- the auction host, on the round front of the stage: his face is free from all eight bid stands

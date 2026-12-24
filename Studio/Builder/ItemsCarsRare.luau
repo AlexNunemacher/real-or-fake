@@ -673,7 +673,7 @@ return function(Items)
 			for i = 1, bars do list[i] = G.move(G.extrude(G.roundRect(0.15, 2.04, 0.06, 2), 0.1), CF((i - (bars + 1) / 2) * 4.5 / bars, 0, 0)) end
 			return G.join(table.unpack(list))
 		end, c(136, 139, 148), "Chrome", { at = nose * CF(0, 2.84, 0.285) })
-		s:part(nose * CF(0, 2.84, 0.16), 4.66, 2.1, 0.18, c(12, 11, 16), "Smooth")
+		s:part(nose * CF(0, 2.84, 0.15), 4.66, 2.1, 0.26, c(12, 11, 16), "Smooth")
 		s:mesh("rolls.grilleframe", function() return G.frame(G.roundRect(4.86, 2.28, 0.1, 2), G.roundRect(4.62, 2.06, 0.05, 2), 0.3, { bevel = 0.04 }) end, SILVER, "Chrome", { at = nose * CF(0, 2.84, 0.3) })
 		local name = { color = c(214, 217, 224), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold) }
 		local label = s:check("label", "ROLLS-CHOICE 0/1", "ROLLS-CHOICE 1/1")
