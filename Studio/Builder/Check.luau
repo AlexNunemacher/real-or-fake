@@ -34,11 +34,14 @@ end
 
 -- the scan is shared by flicker (report) and repair
 -- twins = also report pairs of the same colour when they carry studs (two stud patterns can lie across each other)
+-- The collectibles on shelves and stages are left out: they are checked one by one in the lab (Tools/ItemLab.luau), and their parts must stay exactly where they are
 local function scan(root, minArea, twins)
-	local list, cells, big = {}, {}, {}
+	local list, cells, big, skip = {}, {}, {}, {}
 	local CELL = 8
-	for i, p in root:GetDescendants() do
-		if p:IsA("BasePart") and (p:GetAttribute("T") or p.Transparency) < 0.95 then -- T: the moon is hidden by day
+	local all = root:GetDescendants()
+	for _, m in all do if m:IsA("Model") and m:GetAttribute("Item") then for _, p in m:GetDescendants() do skip[p] = true end end end
+	for i, p in all do
+		if p:IsA("BasePart") and not skip[p] and (p:GetAttribute("T") or p.Transparency) < 0.95 then -- T: the moon is hidden by day
 			local k = kind(p)
 			if k then
 				local q = { p = p, cf = p.CFrame, size = p.Size, kind = k }

@@ -88,7 +88,7 @@ function Props.crown(b, cf, M) -- a crown on a cushion
 	s:part(CF(0, 2.6, 1.12) * rz(45), V(0.5, 0.5, 0.25), C.red, "Smooth", DECO)
 end
 
-function Props.sneaker(b, cf, M, Goods) -- a leaning tower of shoe boxes
+function Props.sneaker(b, cf, M) -- a leaning tower of shoe boxes
 	local s = foot(b, "Prop shoe boxes", cf, M)
 	for i, q in { { C.orange, C.white, 4, 0 }, { C.white, C.red, -10, 0.15 }, { C.navyLight, C.yellow, 8, -0.1 } } do
 		local k = s:sub("Box" .. i, CF(q[4], (i - 1) * 1.15, 0) * ry(q[3]))
@@ -166,10 +166,10 @@ function Props.handheld(b, cf, M) -- an arcade machine
 end
 
 function Props.build(parent, origin) -- all eight in a row, for a look
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
+
 	local b = Kit.new("Shop props", parent, origin)
 	for i, q in { { "robot", C.red }, { "card", C.orange }, { "duck", C.teal }, { "crown", C.purple }, { "sneaker", C.blue }, { "teddy", C.pink }, { "camera", C.yellow }, { "handheld", C.green } } do
-		Props[q[1]](b, CF((i - 4.5) * 6.5, 0, 0), q[2], Goods)
+		Props[q[1]](b, CF((i - 4.5) * 6.5, 0, 0), q[2])
 	end
 	return b
 end

@@ -593,7 +593,7 @@ return function(Items)
 		local around = function(a, b) local d = V(sin(a) * cos(b), sin(b), cos(a) * cos(b)); return mid + d * 60 * K, -d end
 		duck:mesh("capt.scarf", function()
 			local t, u = {}, {}
-			for _, p in round({ { -180, 24 }, { -130, 24 }, { -100, 22.4 }, { -78, 19 }, { -54, 14 }, { -31, 7.4 }, { -14, 0 }, { 0, -7, true }, { 14, 0 }, { 31, 7.4 }, { 54, 14 }, { 78, 19 }, { 100, 22.4 }, { 130, 24 }, { 180, 24 } }, 4, true) do
+			for _, p in round({ { -183, 24 }, { -130, 24 }, { -100, 22.4 }, { -78, 19 }, { -54, 14 }, { -31, 7.4 }, { -14, 0 }, { 0, -7, true }, { 14, 0 }, { 31, 7.4 }, { 54, 14 }, { 78, 19 }, { 100, 22.4 }, { 130, 24 }, { 183, 24 } }, 4, true) do
 				table.insert(t, { rad(p[1]), rad(p[2]) })
 				table.insert(u, { rad(p[1]), rad(p[2] + 2.2), 0.14 })
 			end
@@ -641,7 +641,7 @@ return function(Items)
 		local head = duck:limb("Head", D.joint, "turn y 5 9")
 		local home = { at = D.joint:Inverse(), crease = 50 }
 		local capAt = CF(0, 84.6 * K, 4 * K) * rx(-40)
-		local function hidden(x, y, z) return (V(x, y, z) - capAt.Position):Dot(capAt.YVector) - 0.5 end -- under the cap
+		local function hidden(x, y, z) return (V(x, y, z) - capAt.Position):Dot(capAt.YVector) + 0.35 end -- under the cap
 		head:mesh("capt.head", function() return once("capt.head", function() return skin(D.all, V(-5, 8.6, -3.2), V(5, 17.4, 7), 0.5, { cuts = { D.above, hidden } }) end) end, YELLOW, "Stud", home)
 		head:mesh("capt.beak", function() local b = once("capt.lips", function() return beak(D) end); return G.join(b.up, b.low) end, c(240, 98, 10), "Gloss", { at = home.at, crease = 80 })
 		head:mesh("capt.mouth", function() return once("capt.lips", function() return beak(D) end).dark end, c(120, 34, 10), "Smooth", home)
@@ -692,5 +692,212 @@ return function(Items)
 		end, c(30, 27, 26), "Gloss", { crease = 50, reflect = 0.02 })
 		local crooked = s:check("seams", 0, 20)
 		cap:mesh(crooked == 0 and "capt.anchor" or "capt.anchor.fake", function() return anchor(solid(once("capt.crown", crown)), ray(CF(0, 8.8 * T, 24 * T) * rx(31) * CF(0, 0, 2)), 10.5 * T, 0.16, crooked, 1.15) end, GOLD, "Gloss", { crease = 50 })
+	end)
+
+	------------------------------------------------------------------------------------------------
+	-- FLOATY '92: the hard plastic duck that fell off a ship and drifted for years. A boat with a sharp rim, a ball head, bleached by the sun
+	local function boat(K) -- percent of the height: s = place from the tip of the beak (0) to the stern (124), y = height
+		local D = { K = K }
+		local function Z(s) return (62 - s) * K end
+		D.Z = Z
+		local rungs = {}
+		for i, r in { { 3, 34, 34, 0 }, { 4.4, 23, 47, 9.5 }, { 8.7, 13.4, 66, 21.5 }, { 16.4, 6.6, 79, 34 }, { 27.6, 2.2, 85, 42.5 }, { 43, 0.1, 88, 48 }, { 61.5, -0.6, 88.6, 49.6 }, { 80, 0, 86, 47.8 }, { 92, 1.8, 80, 43.4 }, { 101.4, 4.4, 70, 37 }, { 107.6, 7.4, 61.6, 31, 0.48 }, { 113.8, 12.2, 54, 24, 0.48 }, { 118.9, 18, 46, 16.4 }, { 122.4, 23.6, 38.6, 9.4 }, { 124, 31, 31, 0 } } do
+			rungs[i] = { r[2] * K, Z(r[1]), r[3] * K, Z(r[1]), r[4] * K, r[5] or 0.5 }
+		end
+		D.shell = ladder(rungs, { tip0 = true, tip1 = true, up = 1.35, low = 2.5 })
+		function D.deck(x, z) -- the top of the boat: a shallow dish inside the rim, it climbs to the head and to the point at the stern
+			local s = 62 - z / K
+			x = abs(x) / K
+			local r = min(sqrt((x / 48.4) ^ 2 + ((s - 58) / 54) ^ 2), 1)
+			local k = math.clamp((sqrt(x * x + (s - 50) ^ 2) - 20) / 24, 0, 1)
+			return (39 + 22.5 * max(1 - sqrt(x * x + (s - 109.6) ^ 2) / 37, 0) ^ 1.4 - 4.8 * (1 - r ^ 8) + 13.5 * (1 - k * k * (3 - 2 * k))) * K
+		end
+		D.top = function(x, y, z) return (y - D.deck(x, z)) * 0.85 end
+		D.floor = function(_, y) return -y end
+		D.hull = function(x, y, z) return max(D.shell(x, y, z), D.top(x, y, z)) end
+		-- the head is a ball, cut by the outline of the side photo: that leaves the flat band from the beak over the top
+		local ball = ellipsoid(0, 70.8 * K, Z(46.9), 27.6 * K, 33 * K, 33 * K)
+		local line = round({ { 13, 38 }, { 13, 52 }, { 14.2, 65 }, { 17, 70.6 }, { 19.8, 77.4 }, { 22.6, 83.4 }, { 26.4, 89 }, { 31.4, 93.6 }, { 37, 97 }, { 43, 99.2 }, { 49.6, 100 }, { 57, 99.2 }, { 64, 96.4 }, { 70.4, 91.6 }, { 75.4, 85 }, { 78.8, 77.4 }, { 80, 69.6 }, { 79, 61.4 }, { 76, 54 }, { 71, 46.6 }, { 64, 38 } }, 3)
+		local n, A, B = #line, {}, {}
+		for i, p in line do A[i], B[i] = Z(p[1]), p[2] * K end
+		local function outline(_, y, z) -- distance to this line, below 0 inside
+			local best, inside = 1e9, false
+			local za, ya = A[n], B[n]
+			for i = 1, n do
+				local zb, yb = A[i], B[i]
+				local ez, ey = zb - za, yb - ya
+				local t = math.clamp(((z - za) * ez + (y - ya) * ey) / (ez * ez + ey * ey + 1e-9), 0, 1)
+				local dz, dy = z - za - ez * t, y - ya - ey * t
+				best = min(best, dz * dz + dy * dy)
+				if (ya > y) ~= (yb > y) and z < za + (y - ya) / (yb - ya) * ez then inside = not inside end
+				za, ya = zb, yb
+			end
+			return inside and -sqrt(best) or sqrt(best)
+		end
+		D.ball, D.outline = ball, outline
+		D.head = function(x, y, z) return max(ball(x, y, z), outline(x, y, z)) end
+		return D
+	end
+
+	Items.add("floaty92", { name = "Floaty '92", family = "Ducks", level = "Rare", yaw = -35 }, function(s)
+		local PALE, WHITE = c(236, 214, 146), c(240, 240, 242)
+		local SKIN = s:check("color", PALE, WHITE)
+		local salty = s:check("seams", true, false) -- rough and dull from the salt. A fake is smooth and shiny
+		local bleached = SKIN == PALE
+		local LINE, LIGHT, OLD = bleached and c(170, 134, 72) or c(168, 168, 174), bleached and c(246, 232, 188) or c(246, 246, 248), bleached and c(220, 172, 66) or c(222, 222, 228)
+		local WEED, STEM, SHELL = c(66, 104, 40), c(104, 78, 36), c(214, 206, 190)
+		local body, plain = salty and "Stud" or "Paint", salty and "Smooth" or "Gloss"
+		local K = 0.165
+		local D = once("boat", function() return boat(K) end)
+		local Z = D.Z
+		local duck = s:limb("Duck", CF(), "turn z 3 6; turn x 1.6 6 sine 0.3; slide y 0.2 3 up")
+		duck:mesh("floaty.hull", function() return once("floaty.hull", function() return skin(D.shell, V(-8.6, -0.6, -10.8), V(8.6, 10.8, 10.4), 0.56, { cuts = { D.floor, D.top } }) end) end, SKIN, body, { crease = 40 })
+		duck:mesh("floaty.head", function() return once("floaty.head", function() return skin(D.ball, V(-5.2, 6.6, -3.4), V(5.2, 17, 9), 0.52, { cuts = { D.outline, function(_, y) return 41 * K - y end } }) end) end, SKIN, body, { crease = 24 })
+		-- beak: one flat shelf with crisp edges
+		duck:mesh("floaty.beak", function()
+			local rows = {}
+			for i, q in { { 0.2, 57.6, 56.2, 11.6 }, { 0.9, 58.6, 54.8, 13.6 }, { 2.6, 59.3, 53.4, 15 }, { 7, 60.8, 51.8, 16 }, { 11.5, 63.2, 51, 16.8 }, { 16, 66.6, 50.6, 17.4 }, { 21, 70, 50.6, 17.8 }, { 28, 70, 50.6, 17.8 } } do
+				local r, h = {}, (q[2] - q[3]) / 2
+				local e = min(h * 0.8, 1.3)
+				for _, k in { { 1, -1, -90 }, { 1, 1, 0 }, { -1, 1, 90 }, { -1, -1, 180 } } do
+					for j = 0, 2 do local a = rad(k[3] + 45 * j); table.insert(r, V((k[1] * (q[4] - e) + cos(a) * e) * K, (q[3] + h + k[2] * (h - e) + sin(a) * e) * K, Z(q[1]))) end
+				end
+				rows[i] = r
+			end
+			return G.loft(rows)
+		end, SKIN, plain, { crease = 40 })
+
+		-- round cheeks low on the sides, a small eye above them with its lid. Nothing is painted, only the lines are darker
+		local function cheek(a, b) return D.head, ray(CF((hit(D.head, V(60 * K, 63.5 * K, Z(38)), V(-1, 0, 0), 60 * K))) * ry(66) * rx(8) * CF(a or 0, b or 0, 2)) end
+		duck:mesh("floaty.cheeks", function() local f, way = cheek(); return pairX(plate(f, way, oval(11 * K, 11 * K, 32), { out = 0.26, edge = 0.34, rings = 3 })) end, SKIN, body, { crease = 50 })
+		local eyeWay = ray(CF((hit(D.ball, V(60 * K, 76 * K, Z(29.4)), V(-1, 0, 0), 60 * K))) * ry(50) * rx(-10) * CF(0, 0, 2))
+		duck:mesh("floaty.eyes", function() return pairX(plate(D.ball, eyeWay, oval(3 * K, 4.2 * K, 20, -6), { out = 0.24, edge = 0.3, rings = 1 })) end, LIGHT, plain, { crease = 50 })
+		duck:mesh("floaty.lines", function()
+			local f, way = cheek()
+			local brow = ray(CF((hit(D.ball, V(60 * K, 81.5 * K, Z(38)), V(-1, 0, 0), 60 * K))) * ry(62) * rx(-22) * CF(0, 0, 2))
+			return pairX(G.join(
+				ribbon(f, way, bow(0, 0, 11.7 * K, 11.7 * K, 0, 360, 36), 0.16, 0.05, { flat = true }),
+				ribbon(D.ball, eyeWay, bow(0, 0, 3.9 * K, 5 * K, -50, 196, 16), function(k) return 0.1 + 0.16 * sin(k * pi) end, 0.1),
+				ribbon(D.ball, eyeWay, bow(0, -0.4 * K, 1.1 * K, 1.7 * K, 0, 360, 12), 0.13, 0.27, { flat = true }),
+				ribbon(D.ball, brow, bow(0, -5 * K, 7 * K, 6 * K, 50, 122, 7), function(k) return 0.06 + 0.12 * sin(k * pi) end, 0.06)
+			))
+		end, LINE, "Smooth", { crease = 50 })
+
+		-- the name on the right side
+		local label = s:check("label", "FLOATY 92", "FLOATY 29")
+		duck:mesh(label == "FLOATY 92" and "floaty.name" or "floaty.name.fake", function()
+			return letters(D.shell, ray(CF(60 * K, 20.5 * K, Z(67)) * ry(90) * rx(20) * CF(0, 0, 0)), label, 1.15, 0.27, 0.07, 0.16, 0.86)
+		end, LINE, "Smooth")
+
+		-- thirty years at sea: leftover yellow in the shade, pale worn spots, pits and scratches
+		if salty then
+			local down = function(a, b) return V(a, 60 * K, b), V(0, -1, 0) end
+			local function blob(x, y, r, n, seed, flat) -- an uneven spot
+				local t = {}
+				for i = 1, n do local a = 2 * pi * (i - 1) / n; local q = r * (1 + 0.22 * sin(a * 2 + seed) + 0.13 * sin(a * 3 + seed * 2.3)); t[i] = { x + cos(a) * q, y + sin(a) * q * (flat or 1) } end
+				return t
+			end
+			duck:mesh("floaty.old", function()
+				local o = { out = 0.03, deep = 0.12, edge = 0.1, rings = 3 }
+				return G.join(plate(D.hull, down, blob(0, Z(15.5), 8 * K, 18, 0.6, 0.62), o), plate(D.hull, down, blob(-15 * K, Z(90), 9 * K, 18, 2, 0.6), o), plate(D.hull, down, blob(17 * K, Z(87), 7 * K, 16, 4, 0.7), o))
+			end, OLD, "Smooth", { crease = 50 })
+			duck:mesh("floaty.salt", function()
+				local o = { out = 0.03, deep = 0.12, edge = 0.1, rings = 2 }
+				local right, left, front = ray(CF(60 * K, 0, 0) * ry(90)), ray(CF(-60 * K, 0, 0) * ry(-90)), ray(CF(0, 0, 80 * K))
+				local list = {}
+				for _, q in { { D.shell, right, -5, 32, 3.4, 1 }, { D.shell, right, 40, 31, 4.2, 2.6 }, { D.shell, right, 33, 12, 3, 4 }, { D.shell, left, -34, 30, 4.4, 0.4 }, { D.shell, left, 4, 14, 4, 5 }, { D.shell, left, 22, 30, 3, 2 }, { D.head, right, -6, 87, 3.4, 3 }, { D.head, right, 4, 72, 2.6, 1.4 }, { D.head, left, 4, 86, 4, 0.8 }, { D.head, left, -4, 70, 2.4, 2.2 }, { D.head, front, 5, 90, 3, 5.4 } } do
+					table.insert(list, plate(q[1], q[2], blob(q[3] * K, q[4] * K, q[5] * K, 14, q[6], 0.75), o))
+				end
+				return G.join(table.unpack(list))
+			end, LIGHT, "Smooth", { crease = 50 })
+			duck:mesh("floaty.pits", function()
+				local m = { v = {}, f = {} }
+				local function pit(p, n, r) -- a small dark dent
+					local u = n:Cross(abs(n.Y) > 0.9 and Vector3.xAxis or Vector3.yAxis).Unit
+					local w, b = n:Cross(u), #m.v
+					table.insert(m.v, p + n * 0.035); table.insert(m.v, p - n * 0.1)
+					for i = 1, 7 do local a = 2 * pi * i / 7; table.insert(m.v, p + (u * cos(a) + w * sin(a) * 0.8) * r + n * 0.012) end
+					for i = 1, 7 do local j = i % 7 + 1; table.insert(m.f, { b + 1, b + 2 + i, b + 2 + j }); table.insert(m.f, { b + 2, b + 2 + j, b + 2 + i }) end
+				end
+				for i = 1, 74 do -- spread evenly over hull and head
+					local a = i * 2.39996
+					local d
+					if i <= 46 then
+						d = V(sin(a), 0, cos(a))
+						local p, n = hit(D.shell, V(d.X * 60 * K, (7 + 29 * ((i * 0.618) % 1)) * K, d.Z * 70 * K), -d, 80 * K)
+						pit(p, n, 0.1 + 0.11 * ((i * 0.37) % 1))
+					else
+						local h = -0.25 + 1.2 * ((i * 0.618) % 1)
+						local q = sqrt(max(1 - h * h, 0))
+						d = V(sin(a) * q, h, cos(a) * q).Unit
+						local mid = V(0, 70.8 * K, Z(50))
+						local p, n = hit(D.head, mid + d * 50 * K, -d, 50 * K)
+						if d.Z < 0.62 or h > 0.45 then pit(p, n, 0.09 + 0.1 * ((i * 0.37) % 1)) end
+					end
+				end
+				return m
+			end, LINE, "Smooth")
+		end
+
+		-- barnacles low at the back
+		duck:mesh("floaty.barnacles", function()
+			local list = {}
+			for _, q in { { 148, 12, 0.62 }, { 157, 17, 0.44 }, { 141, 18.5, 0.4 }, { 214, 13, 0.55 }, { 223, 18, 0.38 } } do
+				local d, r = V(sin(rad(q[1])), 0, cos(rad(q[1]))), q[3]
+				local p, n = hit(D.shell, V(0, q[2] * K, 0) + d * 70 * K, -d, 70 * K)
+				local rows = {}
+				for i, w in { { 1, -0.1 }, { 0.92, 0.25 }, { 0.62, 0.95 }, { 0.42, 1 }, { 0.34, 0.6 } } do
+					local t = {}
+					for k = 1, 16 do local a = 2 * pi * k / 16; local g = r * w[1] * (k % 2 == 0 and 1 or 0.84); t[k] = V(cos(a) * g, w[2] * r, sin(a) * g) end
+					rows[i] = t
+				end
+				local up = n.Unit
+				local side = up:Cross(Vector3.zAxis).Unit
+				table.insert(list, G.move(G.loft(rows), CFrame.fromMatrix(p, side, up, side:Cross(up))))
+			end
+			return G.join(table.unpack(list))
+		end, SHELL, "Smooth", { crease = 25 })
+
+		-- a string of seaweed over the front rim, the leaves hang side by side and sway one after the other
+		local leaves = s:check("count", 5, 4)
+		local function wall(x, y) -- a place on the front of the hull
+			return hit(D.shell, V(x * K, y * K, 80 * K), V(0, 0, -1), 80 * K)
+		end
+		duck:mesh("floaty.string", function()
+			local t, n = {}, rough() and 12 or 28
+			for i = -n, n do
+				local x = 34 * i / n
+				local p, u = wall(x, 36.4 + 2.6 * (abs(x) / 34) ^ 2)
+				t[i + n + 1] = p + V(u.X, 0, u.Z).Unit * 0.16
+			end
+			for _, x in { -1, 1 } do -- both ends go over the rim into the dish
+				local e = x < 0 and t[1] or t[#t]
+				local a, b = e + V(-0.1 * x, 0.42, -0.45), e + V(0.5 * x, 0.1, -1.5)
+				if x < 0 then table.insert(t, 1, a); table.insert(t, 1, b) else table.insert(t, a); table.insert(t, b) end
+			end
+			return G.tube(t, 0.17, { n = 7 })
+		end, STEM, "Smooth", { crease = 60 })
+		for i = 1, leaves do
+			local x = (i - (leaves + 1) / 2) * (leaves == 5 and 12.4 or 16)
+			local p, u = wall(x, 36.4 + 2.6 * (abs(x) / 34) ^ 2)
+			local out = V(u.X, 0, u.Z).Unit
+			local at = CFrame.lookAlong(p + out * 0.26, -out)
+			local leaf = duck:limb("Leaf" .. i, at, string.format("turn z 7 5 sine %.2f; turn x -4 5 up %.2f", i / leaves, i / leaves))
+			leaf:ball(0, 0, 0, 0.62, STEM, "Smooth")
+			leaf:mesh("floaty.leaf", function()
+				local rows, n = {}, rough() and 7 or 14
+				for k = 0, n do
+					local t = k / n
+					local w = 0.68 * (sin(pi * t ^ 0.72)) ^ 0.75 + 0.07
+					local z = 0.16 * sin(t * 7) + 0.25 * t * t
+					local r = {}
+					for j, q in { { -1, 0 }, { -0.5, 0.07 }, { -0.12, 0.09 }, { 0, 0.17 }, { 0.12, 0.09 }, { 0.5, 0.07 }, { 1, 0 }, { 0.5, -0.05 }, { 0, -0.07 }, { -0.5, -0.05 } } do
+						r[j] = V(q[1] * w + 0.12 * sin(t * 5), -3.5 * t, z + q[2] * min(w * 2, 1) + 0.13 * abs(q[1]) * sin(t * 17 + (q[1] > 0 and 0 or 1.8)))
+					end
+					rows[k + 1] = r
+				end
+				return G.loft(rows)
+			end, WEED, "Smooth", { crease = 40, size = V(i % 2 == 0 and 1.06 or 0.96, i % 2 == 0 and 0.94 or 1.04, 1) })
+		end
 	end)
 end

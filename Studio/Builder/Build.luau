@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - puts the whole market together
 	local Build = require(ServerStorage.MapBuilder.Build)
-	Build.run()                          everything
+	Build.run()                          everything, and a finished copy of every collectible in ServerStorage.Collectibles
 	Build.run({ "Stalls", "Decor" })     only these pieces (the old version of each piece is replaced)
 	Everything lands in Workspace.Map.<Piece>.
 ]]
@@ -72,6 +72,7 @@ function Build.run(names)
 			table.insert(report, name .. " (not written yet)")
 		end
 	end
+	if not names and dir:FindFirstChild("Collection") then table.insert(report, mod("Collection").library()) end
 	for _, l in CollectionService:GetTagged("LampLight") do l.Enabled = false end
 	return table.concat(report, "\n") .. "\nmade now: " .. total
 end

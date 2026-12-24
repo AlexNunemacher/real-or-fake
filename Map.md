@@ -176,7 +176,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 **Pieces that can be rebuilt one by one:** `Ground`, `Shops`, `Gardens`, `Stage`, `Yard`, `Landmark`, `Stalls`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon`, `Arrows`, `Folk`, `Visitors`
 
-- Shared parts are in `Kit`, positions and walking routes in `Layout`, items in `Goods`.
+- Shared parts are in `Kit`, positions and walking routes in `Layout`, collectibles in `Items...` (see `HOW TO BUILD ITEMS.md`).
 - `Install` puts back the outer walls, scripts, light and settings, and repairs flickering faces.
 - The technical guide is `Studio/Builder/HOW TO BUILD.md`. It also has the checks: holes in the walls, traps, flicker, blocked ways, camera views and walking times.
 - To try something first, `Studio/Tools/Lab.luau` builds a second market far away from the real one.

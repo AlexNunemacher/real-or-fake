@@ -179,7 +179,7 @@ function Stage.build(parent, origin)
 	d:cyl(0, 6, 0, 5, 2, WHITE, "Plain")
 	d:cyl(0, 8, 0, 7, 0.75, GOLD, "Smooth", SOFT)
 	d:cyl(0, 8.5, 0, 6, 0.5, C.curtain, "Smooth", { solid = false, shadow = false, name = "Turntable" })
-	b:marker("ItemSlot", 0, 9, 0, 0, { Scale = 0.6 }) -- Scale on a slot = the size for Goods, so nothing pokes into its neighbour
+	b:marker("ItemSlot", 0, 9, 0, 0, { Scale = 0.6 }) -- Scale on a slot = the size of the item, so nothing pokes into its neighbour
 	-- between two auctions a covered item waits here. Game code hides the model "Mystery item" (tag MysteryItem) when the first lot comes
 	local my = b:sub("Mystery item", CFrame.new(0, 9, 0))
 	CollectionService:AddTag(my.model, "MysteryItem")

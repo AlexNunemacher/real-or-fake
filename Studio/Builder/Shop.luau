@@ -233,7 +233,7 @@ function Shop.build(parent, origin, o)
 	local side = (o.n or 1) <= 4 and -1 or 1
 	local Props = script.Parent:FindFirstChild("ShopProps") and require(script.Parent.ShopProps)
 	if Props and Props[o.item] then
-		Props[o.item](e, CFrame.new(side * 12.5, 0.1, 13.2) * CFrame.Angles(0, math.rad(side * 20), 0), M, script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods))
+		Props[o.item](e, CFrame.new(side * 12.5, 0.1, 13.2) * CFrame.Angles(0, math.rad(side * 20), 0), M)
 	else
 		e:planter(side * 12.5, 0.1, 13, 4, 3, M, { trim, C.yellow, L })
 	end

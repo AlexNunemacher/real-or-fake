@@ -364,6 +364,44 @@ return function(Items)
 			return r
 		end
 
+		--[[ a flat island on the surface: outline in photo pixels, its corners get cut once so it looks soft. out = height of its top. Follows the curve of the shoe also when it is big ]]
+		function S.blob(pts, out, o_)
+			local list, cx, cy = {}, 0, 0
+			for i, p in pts do local a, b = pts[(i - 2) % #pts + 1], pts[i % #pts + 1]; local k = o_ and o_.cut or 0.25; table.insert(list, { lerp(p[1], a[1], k), lerp(p[2], a[2], k) }); if k > 0 then table.insert(list, { lerp(p[1], b[1], k), lerp(p[2], b[2], k) }) end; cx += p[1] / #pts; cy += p[2] / #pts end
+			if many(100) < 100 then local t = {}; for i = 1, #list, 2 do local a, b = list[i], list[i % #list + 1]; table.insert(t, { (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 }) end; list = t end
+			local mu, mv = S.uv(cx, cy)
+			local uv, n = {}, #list
+			for i, p in list do local x, y = o.px(p[1], p[2]); local u, v = S.uvAt(x, y, { mu, mv }); uv[i] = { u, v } end
+			local m = { v = {}, f = {} }
+			local function put(k, h) local r = {}; for i, q in uv do local u, v = lerp(mu, q[1], k), lerp(mv, q[2], k); table.insert(m.v, S.at(u, v, h)); r[i] = #m.v end return r end
+			local rings = { put(1, out - 0.2), put(1, out - 0.03), put(0.9, out), put(0.45, out) }
+			table.insert(m.v, S.at(mu, mv, out))
+			local mid = #m.v
+			for r = 1, 3 do for i = 1, n do local j = i % n + 1; local a, b = rings[r], rings[r + 1]; table.insert(m.f, { a[i], a[j], b[j] }); table.insert(m.f, { a[i], b[j], b[i] }) end end
+			for i = 1, n do table.insert(m.f, { mid, rings[4][i], rings[4][i % n + 1] }) end
+			local a, b, d = m.v[rings[3][1]], m.v[rings[3][floor(n / 3) + 1]], m.v[rings[3][floor(2 * n / 3) + 1]]
+			if (b - a):Cross(d - a):Dot(S.normal(mu, mv)) < 0 then for _, t in m.f do t[2], t[3] = t[3], t[2] end end
+			return m
+		end
+		--[[ a cord over the shoe: from a hole on the outer side { px, py } over the middle line (cx = photo pixel there) to a hole on the inner side. r = radius, lift = how high it runs over the middle ]]
+		function S.cord(h1, h2, cx, cy, r, lift, n)
+			local u1, v1 = S.uv(h1[1], h1[2])
+			local u2, v2 = S.uv(h2[1], h2[2])
+			local uc = along(EDGE.rim, cx, cy)
+			local P = {}
+			n = many(n or 18, 9)
+			for i = 0, n do
+				local s = i / n
+				local k = s < 0.5 and s * 2 or (1 - s) * 2
+				local e = k * k * (3 - 2 * k)
+				local u, v = lerp(s < 0.5 and u1 or u2, uc, lerp(k, e, 0.5)), lerp(s < 0.5 and v1 or v2, 1, k)
+				local h = (i == 0 or i == n) and -0.15 or r * 0.92 + lift * sin(pi * s)
+				if s > 0.5 then u = 2 - u end
+				P[i + 1] = S.at(u, v, h)
+			end
+			return G.tube(P, r, { n = 8 })
+		end
+
 		---- the sole: the outline of the upper, moved outwards by d
 		local arc
 		local function table_() if not arc then arc = { { 0, 0 } }; local l, p = 0, raw(0, 0); for i = 1, 400 do local q = raw(i / 200, 0); l += (V(q.X, 0, q.Z) - V(p.X, 0, p.Z)).Magnitude; arc[i + 1] = { l, i / 200 }; p = q end end return arc end
@@ -377,9 +415,9 @@ return function(Items)
 			return V(p.X, 0, p.Z) + n * d, n
 		end
 		function S.us(n) local t, l = {}, S.round(); for i = 1, n do t[i] = S.uAt(l * (i - 1) / n) end; return t end
-		-- layers of the sole. rows from the bottom up: { how far out, height }, each a number or a function(x, u)
-		function S.slab(rows, n)
-			local us, list = S.us(many(n or 76, 28)), {}
+		-- layers of the sole. rows from the bottom up: { how far out, height }, each a number or a function(x, u). exact = take n as it is (ribs)
+		function S.slab(rows, n, exact)
+			local us, list = S.us(exact and n or many(n or 76, 28)), {}
 			for j, r in rows do
 				list[j] = {}
 				for i, u in us do
@@ -676,5 +714,199 @@ return function(Items)
 			end, c(22, 22, 27), "Smooth")
 			fn("hoop.tip" .. i, function() local q = ends[i]; return G.tube({ q[1]:Lerp(q[2], 0.55), q[2], q[2] + (q[2] - q[1]).Unit * 0.42 }, { 0.2, 0.22, 0.16 }, { n = 8 }) end, c(196, 198, 204), "Chrome")
 		end
+	end)
+
+	------------------------------------------------------------------------------------------------
+	-- YETI 350: ice-blue sock shoe with see-through windows on a thick milky ribbed sole
+	Items.add("yeti350", { name = "Yeti 350", family = "Sneakers", level = "Rare", yaw = 28 }, function(s)
+		local ICE, BAND, WINDOW, MILK, CREAM = c(184, 209, 224), c(142, 178, 204), c(110, 124, 156), c(224, 218, 188), c(228, 222, 204)
+		local K = 27 / 1198
+		local S = shoe({
+			px = function(x, y) return (601 - x) * K, (610 - y) * K end, pc = 0.27,
+			base = { { 1186, 480 }, { 1172, 482 }, { 1150, 487 }, { 1050, 500 }, { 950, 508 }, { 800, 511 }, { 650, 506 }, { 550, 497 }, { 450, 481 }, { 350, 462 }, { 250, 438 }, { 150, 420 }, { 59, 408 } },
+			heel = { { 59, 412 }, { 60, 395 }, { 64, 370 }, { 72, 345 }, { 90, 300 }, { 112, 258 }, { 130, 222 }, { 139, 185 }, { 138, 150 }, { 135, 120 }, { 133, 97 } },
+			bend = { { 0, -1.5 }, { 10, -1 }, { 18, 0.2 }, { 27, 1.1 }, { 35, 1.9 }, { 43, 2.3 }, { 50, 2.2 }, { 58, 1.4 }, { 67, 0.2 }, { 80, -1 }, { 100, -1 } },
+			rows = {
+				{ 0, 1182, 0, 1085, 381, 0, 2.2, 0 }, { 0.03, 1172, 3.6, 1074, 377, 0, 2.2, 0 }, { 0.06, 1148, 7, 1055, 369, 0, 2.2, 0 }, { 0.1, 1110, 10.3, 1020, 359, 0, 2.2, 0 }, { 0.15, 1054, 13.4, 975, 346, 0, 2.2, 0 },
+				{ 0.2, 991, 15.4, 925, 332, 0, 2.2, 0 }, { 0.26, 911, 16.5, 860, 308, 0, 2.2, 0 }, { 0.32, 837, 16.4, 800, 281, 0, 2.2, 0 }, { 0.38, 761, 15.2, 742, 247, 0, 2.2, 0 }, { 0.44, 687, 13.8, 688, 201, 0, 2.2, 0 },
+				{ 0.5, 613, 12.7, 635, 142, 0, 2.2, 0, 0, 0.3 }, { 0.55, 550, 12.2, 590, 82, 0, 2.2, 0.05, 0, 0.5 }, { 0.58, 513, 12, 562, 36, 0, 2.2, 0.1, 0, 0.6 }, { 0.6, 489, 12, 547, 6, 0, 2.2, 0.15, 0, 0.7 },
+				{ 0.612, 474, 12, 543, 5, 2.2, 2.2, 0.18, 0, 0.7 }, { 0.625, 459, 12.05, 535, 11, 4, 2.2, 0.2, 0, 0.8 }, { 0.64, 441, 12.1, 520, 29, 5.8, 2.2, 0.25, 0, 0.8 }, { 0.66, 416, 12.2, 492, 68, 7.8, 2.3, 0.35, 0, 0.9 },
+				{ 0.68, 391, 12.35, 464, 109, 9.2, 2.3, 0.45, 0, 0.9 }, { 0.7, 366, 12.5, 437, 152, 10.2, 2.4, 0.55, 0, 0.9 }, { 0.72, 341, 12.6, 412, 189, 10.9, 2.4, 0.65, 0, 0.9 }, { 0.74, 316, 12.6, 384, 211, 11.3, 2.5, 0.75, 0, 0.9 },
+				{ 0.76, 291, 12.6, 355, 221, 11.5, 2.5, 0.82, 0, 0.9 }, { 0.79, 255, 12.5, 310, 226, 11.4, 2.5, 0.9, 0, 0.9 }, { 0.82, 219, 12.2, 268, 216, 10.7, 2.5, 0.95, 0, 0.8 }, { 0.85, 183, 11.5, 232, 193, 9.6, 2.5, 1, 0.1, 0.7 },
+				{ 0.88, 149, 10.3, 203, 154, 8.3, 2.5, 1, 0.25, 0.6 }, { 0.905, 122, 8.8, 184, 118, 7.3, 2.5, 1, 0.45, 0.5 }, { 0.925, 102, 7.3, 168, 99, 6.7, 2.5, 1, 0.6, 0.4 }, { 0.945, 84, 5.5, 152, 93, 6.1, 2.5, 1, 0.75, 0.2 },
+				{ 0.965, 70.5, 3.7, 141, 94, 4.8, 2.5, 1, 0.88, 0.1 }, { 0.985, 62, 1.7, 135, 96, 2.4, 2.5, 1, 0.97, 0 }, { 1, 59, 0, 133, 97, 0, 2.5, 1, 1, 0 },
+			},
+		})
+		local W, X, Y = S.W, S.X, S.Y
+		local TIP = 0.6
+
+		-- the sole: a fat ribbed cushion that swells out at the heel, with a lip that climbs up the toe
+		local ground = S.over({ { 2, 590 }, { 50, 592 }, { 100, 600 }, { 200, 608 }, { 300, 610 }, { 800, 610 }, { 900, 602 }, { 1000, 590 }, { 1100, 572 }, { 1150, 556 }, { 1198, 538 } })
+		local swell = G.curve({ { 0, 0.4 }, { 0.03, 0.5 }, { 0.06, 0.62 }, { 0.1, 0.75 }, { 0.2, 0.85 }, { 0.3, 0.85 }, { 0.4, 0.72 }, { 0.5, 0.62 }, { 0.6, 0.62 }, { 0.7, 0.72 }, { 0.8, 0.85 }, { 0.9, 1 }, { 0.95, 1.13 }, { 1, 1.26 } })
+		local shape = G.curve({ { 0, 0.1 }, { 0.07, 0.6 }, { 0.16, 0.86 }, { 0.26, 0.97 }, { 0.4, 1 }, { 0.5, 0.95 }, { 0.72, 0.77 }, { 0.86, 0.51 }, { 1, 0.2 } })
+		local function toe(u) return abs((u + 1) % 2 - 1) end
+		local function top(u) local k = clamp((0.07 - toe(u)) / 0.018, 0, 1); return lerp(S.base(S.raw(u, 0).X), Y(441), k * k * (3 - 2 * k)) end
+		local RIBS = many(64)
+		local function cushion(n, wave) -- wave(u) = how far the ribs stand out there
+			local rows = { { -1.7, ground }, { -0.5, ground } }
+			for _, t in { 0, 0.07, 0.17, 0.3, 0.45, 0.62, 0.78, 0.91, 1 } do
+				local k = min(1, (1 - t) * 5 + 0.15)
+				table.insert(rows, { function(_, u) return swell(toe(u)) * shape(t) + k * wave(u) end, function(x, u) return lerp(ground(x), top(u), t) end })
+			end
+			table.insert(rows, { -0.6, function(_, u) return top(u) - 0.02 end })
+			return W(S.slab(rows, n, true))
+		end
+		local fresh = s:check("color", true, false)
+		s:mesh("yeti.sole", function() return cushion(RIBS * 4, function(u) return 0.18 * (abs(sin(pi * RIBS * S.lenAt(u) / S.round())) ^ 0.5 - 0.6) end) end, fresh and MILK or c(206, 166, 94), "Smooth", { crease = 50 })
+		s:mesh("yeti.grooves", function() return cushion(many(132, 52), function() return -0.05 end) end, fresh and c(178, 174, 150) or c(150, 112, 56), "Smooth")
+		s:mesh("yeti.under", function() -- the windows in the bottom
+			local list = { G.move(G.extrude({ { 8.4, 1.2 }, { 1.9, 1.05 }, { 1.7, 0 }, { 7.9, -1.9 }, { 8.4, -1.4 } }, 0.3, { up = true }), CF(0, 0.03, 0)) }
+			for i = 0, 8 do for j = -2, 2 do if not ((i == 0 or i == 8) and abs(j) == 2) then
+				local x = lerp(-1.6, -10.4, i / 8)
+				table.insert(list, G.move(G.cube(0.5, 0.4, 0.86), CF(x, ground(x) + 0.22, j * 1.24 + (i % 2) * 0.12)))
+			end end end
+			return W(glue(list))
+		end, c(150, 184, 204), "Smooth")
+
+		-- everything above the sole breathes a little
+		local up = s:limb("Upper", CF(0, 0, 0), "slide y 0.1 4")
+		up:mesh("yeti.body", function() return W(S.body({ thick = 0.34, deep = 3.4, n = 112 })) end, ICE, "Stud")
+		up:mesh("yeti.edge", function() -- soft line where the cloth meets the sole
+			local P = {}
+			local n = many(90)
+			for i = 1, n do local u = S.uAt(S.round() * (i - 1) / n); local p = S.rim(u, 0.1); P[i] = V(p.X, top(u) + 0.02, p.Z) end
+			local Q, N = {}, {}
+			for i = 0, 12 do Q[i + 1], N[i + 1] = S.at(1, 0.06 + 0.88 * i / 12, 0.02), S.normal(1, 0.06 + 0.88 * i / 12) end
+			return W(glue({ G.tube(P, 0.13, { n = 6, closed = true }), band(Q, N, 0.22, 0.14, { n = 6 }) }))
+		end, c(178, 204, 204), "Smooth")
+		up:mesh("yeti.piping", function()
+			local P = {}
+			for _, u in many(2) == 2 and { 0.6, 0.606, 0.612, 0.618, 0.625, 0.632, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.775, 0.79, 0.805, 0.82, 0.835, 0.85, 0.865, 0.88, 0.892, 0.905, 0.915, 0.925, 0.935, 0.945, 0.955, 0.965, 0.975, 0.985 } or { 0.6, 0.612, 0.625, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.79, 0.82, 0.85, 0.88, 0.905, 0.925, 0.945, 0.965, 0.985 } do table.insert(P, S.raw(u, 1) + S.inward(u) * 0.12 + V(0, 0.05, 0)) end
+			local n = #P
+			table.insert(P, S.raw(1, 1) + S.inward(1) * 0.12 + V(0, 0.05, 0))
+			for i = n, 2, -1 do table.insert(P, V(P[i].X, P[i].Y, -P[i].Z)) end
+			return W(G.tube(P, 0.33, { n = 9, closed = true }))
+		end, CREAM, "Smooth")
+		up:mesh("yeti.lining", function() return W(S.lining(TIP + 0.004, { floor = 3.6, inset = 0.36, n = 44, lift = -0.05 })) end, c(186, 186, 176), "Smooth")
+
+		-- the wide band on the outer side with our name and the snowflake
+		up:mesh("yeti.band", function()
+			local a = S.line({ { 150, 360 }, { 640, 360 } }, { straight = true, step = 30 })
+			local b = S.line({ { 190, 277 }, { 628, 277 } }, { straight = true, step = 30 })
+			return W(S.patch(a, b, { nu = 44, nv = 5, out = 0.1, deep = 0.2 }))
+		end, BAND, "Stud")
+		local label = s:check("label", "YETI 350", "YETI 530")
+		up:mesh(label == "YETI 350" and "yeti.name" or "yeti.name.fake", function() return W(S.decal(word(label, 1.08, 0.2, 0.12, 0.14, 0.94), 465, 319, 0.1)) end, c(40, 54, 84), "Smooth")
+		local arms = s:check("count", 6, 5)
+		up:mesh(arms == 6 and "yeti.flake" or "yeti.flake.fake", function()
+			local list = {}
+			for i = 1, arms do
+				local a = rad(90 + 360 * (i - 1) / arms)
+				local function at(r, d) return { cos(a) * r - sin(a) * d, sin(a) * r + cos(a) * d } end
+				table.insert(list, bar({ { 0, 0 }, at(1.3, 0) }, 0.27, 0, 0.16 + i * 0.002))
+				table.insert(list, bar({ at(1.12, 0.42), at(0.7, 0), at(1.12, -0.42) }, 0.19, 0, 0.14))
+			end
+			return W(S.decal(glue(list), 246, 318, 0.1))
+		end, c(238, 242, 244), "Smooth")
+
+		-- see-through windows, they shimmer from the toe to the heel. Outer side: around the band, inner side: all of them
+		local WIN = {
+			{ -- toe
+				{ { 962, 392 }, { 985, 398 }, { 1010, 414 }, { 1034, 432 }, { 1024, 447 }, { 1000, 446 }, { 978, 430 } }, { { 1052, 430 }, { 1064, 432 }, { 1072, 444 }, { 1062, 449 }, { 1052, 440 } }, { { 1085, 430 }, { 1102, 436 }, { 1117, 447 }, { 1106, 453 }, { 1092, 443 } },
+				{ { 1125, 431 }, { 1142, 438 }, { 1154, 447 }, { 1142, 450 }, { 1130, 441 } }, { { 996, 372 }, { 1018, 377 }, { 1040, 393 }, { 1052, 410 }, { 1040, 417 }, { 1018, 405 }, { 1002, 390 } }, { { 1056, 394 }, { 1082, 401 }, { 1112, 414 }, { 1108, 421 }, { 1078, 413 } },
+				{ { 1128, 412 }, { 1146, 416 }, { 1160, 425 }, { 1146, 427 } }, { { 936, 395 }, { 946, 404 }, { 950, 428 }, { 958, 450 }, { 940, 456 }, { 918, 453 }, { 917, 436 }, { 925, 410 } }, { { 938, 350 }, { 953, 355 }, { 964, 371 }, { 954, 377 }, { 943, 366 } },
+			}, {
+				{ { 862, 388 }, { 884, 386 }, { 899, 393 }, { 899, 425 }, { 894, 452 }, { 884, 464 }, { 872, 450 }, { 862, 420 } }, { { 830, 403 }, { 846, 416 }, { 849, 440 }, { 840, 464 }, { 820, 474 }, { 803, 465 }, { 800, 443 }, { 810, 414 } },
+				{ { 868, 340 }, { 882, 343 }, { 902, 358 }, { 900, 367 }, { 884, 358 } }, { { 780, 397 }, { 789, 410 }, { 783, 436 }, { 770, 460 }, { 750, 474 }, { 740, 466 }, { 746, 440 }, { 762, 412 } }, { { 818, 364 }, { 816, 346 }, { 825, 334 }, { 834, 342 }, { 832, 360 } },
+			}, {
+				{ { 728, 364 }, { 727, 392 }, { 716, 420 }, { 700, 446 }, { 690, 440 }, { 692, 414 }, { 706, 382 } }, { { 672, 432 }, { 676, 447 }, { 668, 463 }, { 657, 466 }, { 654, 452 } }, { { 678, 342 }, { 678, 372 }, { 664, 406 }, { 640, 444 }, { 616, 467 }, { 605, 452 }, { 607, 412 }, { 630, 368 } },
+				{ { 722, 299 }, { 728, 308 }, { 723, 330 }, { 711, 347 }, { 702, 340 }, { 708, 316 } }, { { 738, 352 }, { 736, 336 }, { 746, 320 }, { 755, 325 }, { 752, 344 } }, { { 632, 254 }, { 631, 276 }, { 620, 299 }, { 608, 303 }, { 604, 288 }, { 616, 264 } },
+				{ { 660, 270 }, { 659, 296 }, { 646, 317 }, { 635, 312 }, { 638, 288 } }, { { 682, 192 }, { 679, 212 }, { 664, 226 }, { 644, 222 }, { 638, 208 }, { 656, 194 } },
+			}, {
+				{ { 326, 371 }, { 390, 371 }, { 460, 371 }, { 450, 386 }, { 428, 407 }, { 402, 428 }, { 370, 443 }, { 331, 449 }, { 325, 420 } }, { { 507, 371 }, { 502, 398 }, { 484, 422 }, { 462, 444 }, { 437, 448 }, { 430, 434 }, { 448, 408 }, { 482, 380 } },
+				{ { 602, 371 }, { 592, 396 }, { 574, 424 }, { 552, 449 }, { 531, 452 }, { 525, 432 }, { 530, 398 }, { 548, 372 } }, { { 500, 427 }, { 508, 441 }, { 500, 461 }, { 489, 467 }, { 486, 450 } }, { { 582, 446 }, { 589, 457 }, { 578, 469 }, { 565, 465 }, { 567, 452 } },
+				{ { 446, 232 }, { 444, 251 }, { 430, 266 }, { 415, 268 }, { 414, 254 }, { 428, 238 } }, { { 540, 206 }, { 541, 228 }, { 524, 252 }, { 500, 267 }, { 482, 266 }, { 484, 250 }, { 510, 226 } }, { { 574, 213 }, { 573, 234 }, { 560, 250 }, { 549, 246 }, { 554, 226 } }, { { 507, 168 }, { 502, 186 }, { 488, 195 }, { 481, 187 }, { 492, 172 } },
+			},
+		}
+		for i, list in WIN do
+			local l = up:limb("Shine" .. i, nil, "glow 0.68 4 sine " .. (i - 1) * 0.12)
+			l:mesh("yeti.window" .. i, function()
+				local t = {}
+				for _, q in list do local m = S.blob(q, 0.045); table.insert(t, m); table.insert(t, G.mirrorZ(m)) end
+				if i == 4 then for _, q in { { { 536, 268 }, { 528, 296 }, { 504, 322 }, { 476, 332 }, { 466, 318 }, { 484, 290 }, { 512, 268 } }, { { 466, 272 }, { 452, 292 }, { 426, 302 }, { 410, 296 }, { 424, 278 }, { 448, 268 } }, { { 578, 300 }, { 574, 320 }, { 552, 336 }, { 530, 332 }, { 526, 314 }, { 548, 300 } }, { { 356, 340 }, { 400, 340 }, { 466, 344 }, { 464, 361 }, { 400, 361 }, { 334, 361 } } } do table.insert(t, G.mirrorZ(S.blob(q, 0.045))) end end
+				return W(glue(t))
+			end, WINDOW, "Smooth")
+		end
+
+		-- two seam lines down the middle of the toe
+		local lines = s:check("seams", { 1.4, -1.4 }, { 0 })
+		up:mesh(#lines == 2 and "yeti.seams" or "yeti.seams.fake", function()
+			local list = {}
+			for _, z in lines do
+				local P, N = {}, {}
+				for i, x in { 1168, 1150, 1125, 1100, 1060, 1020, 970, 920, 870, 830, 790, 750, 715, 680, 655, 630, 610, 590, 572, 556 } do
+					local u, v = S.uvTop(x, abs(z))
+					if z < 0 then u = -u end
+					P[i], N[i] = S.at(u, v, 0.04), S.normal(u, v)
+				end
+				table.insert(list, band(P, N, 0.2, 0.16, { n = 6, sq = 2.4 }))
+			end
+			return W(glue(list))
+		end, c(92, 116, 150), "Smooth")
+
+		-- lace holes and round cream laces
+		local HOLES = { { 810, 305 }, { 775, 358 }, { 700, 262 }, { 672, 322 }, { 615, 208 }, { 580, 275 }, { 545, 168 }, { 490, 222 } }
+		up:mesh("yeti.holes", function()
+			local list = {}
+			for i, q in HOLES do local u, v = S.uv(q[1], q[2]); list[i] = { u, v } end
+			return W(S.rings(S.both(list), 0.5, 0.17, 0.02, 0.1, 14))
+		end, c(150, 196, 200), "Smooth")
+		up:mesh("yeti.laces", function()
+			local list, r = {}, 0.26
+			table.insert(list, S.cord(HOLES[1], HOLES[1], 800, 281, r, 0.16))
+			for _, q in { { 2, 3, 742, 247 }, { 4, 5, 684, 197 }, { 6, 7, 634, 141 } } do
+				table.insert(list, S.cord(HOLES[q[1]], HOLES[q[2]], q[3], q[4], r, 0.08))
+				table.insert(list, S.cord(HOLES[q[2]], HOLES[q[1]], q[3], q[4], r, 0.58))
+			end
+			for _, z in { 1, -1 } do -- the ends are tucked into the shoe
+				local P = {}
+				for i, q in { { 490, 222, -0.15 }, { 480, 222, 0.2 }, { 460, 216, 0.32 }, { 436, 206, 0.36 }, { 414, 195, 0.46 } } do local u, v = S.uv(q[1], q[2]); P[i] = S.at(u, v, q[3]) end
+				local u = S.edge("rim", { 398, 200 }, 1)(0)
+				local p, w = S.raw(u, 1), S.inward(u)
+				table.insert(P, p + V(0, 0.62, 0) + w * 0.1); table.insert(P, p + V(0.15, 0.5, 0) + w * 0.6); table.insert(P, p + V(0.25, -0.2, 0) + w * 0.95); table.insert(P, p + V(0.3, -1.2, 0) + w * 1.05)
+				local m = G.tube(P, r, { n = 8 })
+				table.insert(list, z == 1 and m or G.mirrorZ(m))
+			end
+			return W(glue(list))
+		end, c(232, 228, 214), "Smooth")
+
+		-- pull loop at the heel with its two stitched patches
+		up:mesh("yeti.patch", function() local m = S.decal(G.extrude({ { 0.07, 1.08 }, { -0.95, 0.63 }, { -0.05, -1.17 }, { 0.9, -0.5 } }, 0.12), 155, 283, 0.12); return W(glue({ m, G.mirrorZ(m) })) end, c(116, 122, 148), "Smooth")
+		up:mesh("yeti.patchline", function()
+			local P, N = S.run(S.line({ { 153, 246 }, { 187, 260 }, { 156, 323 }, { 124, 303 }, { 153, 246 } }, { straight = true }), 0.17, 40)
+			local m = dashes(P, N, { len = 0.24, gap = 0.14, w = 0.09, h = 0.05 })
+			return W(glue({ m, G.mirrorZ(m) }))
+		end, c(226, 228, 232), "Smooth")
+		local joint = CF(X(132), Y(272), 0)
+		local loop = moving(up, "Loop", joint, "turn z 8 2.6")
+		local LP, LN = {}, {}
+		do
+			local u, v = S.uv(140, 276)
+			local zs = S.raw(u, v).Z
+			local pts = { { 146, 280, zs + 0.1 }, { 128, 269, zs + 0.16 }, { 102, 253, zs * 0.98 }, { 76, 237, zs * 0.88 }, { 53, 223, zs * 0.62 }, { 40, 215, zs * 0.31 }, { 36, 213, 0 } }
+			for i, q in pts do LP[i] = V(X(q[1]), Y(q[2]), q[3]) end
+			for i = 6, 1, -1 do table.insert(LP, V(LP[i].X, LP[i].Y, -LP[i].Z)) end
+			for i, p in LP do local t = ((LP[i + 1] or p) - (LP[i - 1] or p)).Unit; LN[i] = t:Cross(V(-0.515, 0.857, 0)).Unit end
+		end
+		loop("yeti.loop", function() return W(band(LP, LN, 2.05, 0.16, { n = 8, sq = 6 })) end, c(154, 158, 182), "Smooth")
+		loop("yeti.loopline", function()
+			local list = {}
+			for _, d in { 0.76, -0.76 } do
+				local P, N = {}, {}
+				for i = 3, #LP - 2 do table.insert(P, LP[i] + LN[i] * 0.08 + V(-0.515, 0.857, 0) * d); table.insert(N, LN[i]) end
+				table.insert(list, dashes(P, N, { len = 0.26, gap = 0.16, w = 0.09, h = 0.04 }))
+			end
+			return W(glue(list))
+		end, c(222, 224, 230), "Smooth")
 	end)
 end

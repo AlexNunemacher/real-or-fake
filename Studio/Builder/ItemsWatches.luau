@@ -571,19 +571,14 @@ return function(Items)
 	-- ROYAL ACORN: eight-sided steel ring with 8 golden screws, no dial: one looks into the turning golden wheels
 	Items.add("royalacorn", { name = "Royal Acorn", family = "Watches", level = "Legendary", yaw = -28 }, function(base)
 		foot(base, 9, 13)
-		local s = base:turn(CF(0, 12.2, 0) * rx(-10) * CF(0, 0, 3.4)) -- middle of the opening, leaning back
-		local GOLD_L, GOLD, GOLD_D, DEEP = c(188, 116, 60), c(164, 92, 42), c(92, 52, 32), c(24, 19, 23)
-		local RUBY, INK, DARK = s:check("color", c(136, 6, 48), c(14, 52, 168)), c(24, 24, 30), c(46, 48, 58)
-		local BRIGHT, FLAT, WARM = c(192, 197, 205), c(114, 118, 126), { reflect = 0.05 }
+		local s = base:turn(CF(0, 12.5, 0) * rx(-10) * CF(0, 0, 3.4)) -- middle of the opening, leaning back
+		local GOLD_L, GOLD, GOLD_D, DEEP, WARM = c(188, 116, 60), c(164, 92, 42), c(112, 64, 36), c(24, 19, 23), { reflect = 0.05 }
+		local RUBY, INK, DARK = s:check("color", c(136, 6, 48), c(14, 52, 168)), c(24, 24, 30), c(46, 46, 52)
+		local METAL, SHINY, SHADE, FLAT = c(143, 142, 143), c(196, 195, 196), c(60, 61, 67), c(122, 121, 122) -- a warmer steel, the sky makes it blue again
 		-- case: stands out behind the slanted sides of the ring, polished line on its edge
-		local rows = {}
-		for _, y in { -7.7, -6.6, -5.5, -4.4, -3.3, -1.6, 0, 1.6, 3.3, 4.4, 5.5, 6.6, 7.7 } do
-			local a = abs(y)
-			local w = a <= 3.3 and 7.42 or 7.42 - (a - 3.3) * 0.505
-			table.insert(rows, { y, -w, w, 1.05, -1.35 })
-		end
+		local E, X, M, Y = 5, 7.42, 3.3, 7.8 -- half width at the top, in the middle, height where it starts to get narrower, half height
 		s:mesh("acorn.case", function()
-			local t, line8, X, M, E, Y = {}, {}, 7.42, 3.3, 5.2, 7.7
+			local t, line8 = {}, {}
 			local eck = { { X, -M }, { X, M }, { E, Y }, { -E, Y }, { -X, M }, { -X, -M }, { -E, -Y }, { E, -Y } }
 			for i, p in eck do local q = eck[i % 8 + 1]; for k = 0, 7 do table.insert(line8, { lerp(p[1], q[1], k / 8), lerp(p[2], q[2], k / 8) }) end end
 			for i, p in line8 do
@@ -592,34 +587,42 @@ return function(Items)
 				t[i] = { V(x * k, y * k, -1.35), V(x, y, -1.35), V(x, y, 0.75), V(xi, y, 1.05), V(x * k, y * k, 1.05) }
 			end
 			return G.loft(t, { closed = true })
-		end, STEEL, "Paint", { crease = 25 })
-		s:mesh("acorn.shine", function() return G.join(shineEdge(rows, 0.3, 1), shineEdge(rows, 0.3, -1)) end, BRIGHT, "Chrome", { crease = 25 })
-		-- the eight-sided ring: dark seal, flat face, polished slanted edge
-		local function around(fn) local t = {}; for i = 1, 64 do t[i] = {}; for k, q in fn(i) do local a = rad(q[3]); t[i][k] = V(cos(a) * q[1], sin(a) * q[1], q[2]) end end; return G.loft(t, { closed = true }) end
-		s:mesh("acorn.seal", function() return around(function(i) local r, a = eight(7.36, 8, i); return { { 5.9, 0.9, a }, { r, 0.9, a }, { r, 1.3, a }, { 5.9, 1.3, a } } end) end, DARK, "Smooth", { crease = 20 })
-		s:mesh("acorn.face", function() return around(function(i) local r, a = eight(7.02, 8, i); return { { 5.95, 1.2, a }, { r, 1.2, a }, { r, 2.3, a }, { 6.02, 2.3, a }, { 5.95, 2.22, a } } end) end, FLAT, "Chrome", { crease = 20, reflect = 0.06 })
-		s:mesh("acorn.edge", function() return around(function(i) local r, a = eight(7, 8, i); local o = eight(7.62, 8, i); return { { r, 1.2, a }, { o, 1.2, a }, { o, 1.68, a }, { r, 2.29, a } } end) end, BRIGHT, "Chrome", { crease = 20 })
+		end, METAL, "Paint", { crease = 25 })
+		-- the eight-sided ring: dark seal, flat face, polished slanted edge. The straight sides shine, the slanted ones mirror the dark, as in the photo
+		local function corner(r, k, z) local a = rad(-22.5 + 45 * k); local q = r / cos(rad(22.5)); return V(cos(a) * q, sin(a) * q, z) end
+		s:mesh("acorn.seal", function() local t = {}; for k = 0, 7 do t[k + 1] = { corner(6.2, k, 0.9), corner(7.36, k, 0.9), corner(7.36, k, 1.3), corner(6.2, k, 1.3) } end; return G.loft(t, { closed = true }) end, DARK, "Smooth", { crease = 20 })
+		s:mesh("acorn.face", function()
+			local t = {}
+			for i = 1, 64 do
+				t[i] = {}
+				local r, a = eight(7.02, 8, i)
+				for k, q in { { 5.95, 1.2 }, { r, 1.2 }, { r, 2.3 }, { 6.02, 2.3 }, { 5.95, 2.22 } } do t[i][k] = V(cos(rad(a)) * q[1], sin(rad(a)) * q[1], q[2]) end
+			end
+			return G.loft(t, { closed = true })
+		end, FLAT, "Chrome", { crease = 20, reflect = 0.06 })
+		local function side(k) local t = {}; for i = 0, 1 do t[i + 1] = { corner(6.98, k + i, 1.2), corner(7.64, k + i, 1.2), corner(7.64, k + i, 1.62), corner(6.98, k + i, 2.3) } end; return G.loft(t) end
+		s:mesh("acorn.edge", function()
+			local rows, list = {}, { side(0), side(2), side(4), side(6) }
+			for i, y in { -Y, -M, M, Y } do local w = abs(y) == M and X or E; rows[i] = { y, -w, w, 1.05, -1.35 } end
+			table.insert(list, shineEdge(rows, 0.3, 1)); table.insert(list, shineEdge(rows, 0.3, -1))
+			return G.join(table.unpack(list))
+		end, SHINY, "Chrome", { crease = 20 })
+		s:mesh("acorn.edgedark", function() return G.join(side(1), side(3), side(5), side(7)) end, SHADE, "Chrome", { crease = 20 })
 		-- 8 golden screws, six-sided with a slot that follows the circle. In the fake one corner is empty
 		local screws = s:check("count", 8, 7)
 		local function corners(fn) local t = {}; for i = 0, 7 do if screws == 8 or i ~= 7 then table.insert(t, G.move(fn(), rz(22.5 + 45 * i) * CF(6.8, 0, 0))) end end; return G.join(table.unpack(t)) end
-		s:mesh(screws == 8 and "acorn.screws" or "acorn.screws.fake", function() return corners(function() return G.move(G.extrude(G.poly(6, 0.5, 0), 0.3, { bevel = 0.05 }), CF(0, 0, 2.24)) end) end, GOLD_L, "Chrome", WARM)
-		s:mesh(screws == 8 and "acorn.slots" or "acorn.slots.fake", function() return corners(function() return G.join(G.move(G.extrude(G.poly(6, 0.57, 0), 0.3), CF(0, 0, 2.165)), G.move(G.cube(0.13, 0.84, 0.1), CF(0, 0, 2.355))) end) end, INK, "Smooth")
+		s:mesh(screws == 8 and "acorn.screws" or "acorn.screws.fake", function() return corners(function() return G.move(G.extrude(G.poly(6, 0.47, 0), 0.3, { bevel = 0.05 }), CF(0, 0, 2.24)) end) end, GOLD_L, "Chrome", WARM)
+		s:mesh(screws == 8 and "acorn.slots" or "acorn.slots.fake", function() return corners(function() return G.join(G.move(G.extrude(G.poly(6, 0.54, 0), 0.3), CF(0, 0, 2.165)), G.move(G.cube(0.13, 0.78, 0.1), CF(0, 0, 2.355))) end) end, INK, "Smooth")
 		-- opening: golden wall, golden ring with minute lines, steel bars, name
-		s:mesh("acorn.wall", function() return ringZ({ { 5.5, 1.2 }, { 6, 1.2 }, { 6, 2.14 }, { 5.92, 2.14 } }, 72) end, c(150, 78, 26), "Chrome", WARM)
-		s:mesh("acorn.lines", function()
-			local list = {}
-			for m = 5, 55 do if m % 5 ~= 0 then table.insert(list, G.move(G.cube(0.075, 0.5, 0.06), rz(-6 * m) * CF(0, 5.24, 1.36))) end end
-			return G.join(table.unpack(list))
-		end, INK, "Smooth")
-		s:mesh("acorn.bars", function() return G.spin(nil, 12, "z", function(i) return i > 1 and G.move(G.extrude(G.roundRect(0.32, 0.7, 0.1, 2), 0.3, { bevel = 0.09 }), CF(0, 5.06, 1.4)) end) end, c(204, 208, 215), "Chrome")
+		s:mesh("acorn.wall", function() return ringZ({ { 5.72, 1.2 }, { 6, 1.2 }, { 6, 2.14 }, { 5.93, 2.14 } }, 72) end, c(170, 98, 44), "Chrome", WARM)
 		local name = s:check("label", "ROYAL ACORN", "ROYAL ACRON")
-		s:mesh(name == "ROYAL ACORN" and "acorn.name" or "acorn.name.fake", function() return roundWord(name, 5.03, 0.36, 0.62, 0.1, 0.07, 0.095, 0.16) end, INK, "Smooth", { at = CF(0, 0, 1.365) })
+		s:mesh(name == "ROYAL ACORN" and "acorn.name" or "acorn.name.fake", function() return roundWord(name, 5.27, 0.37, 0.64, 0.105, 0.07, 0.1, 0.17) end, INK, "Smooth", { at = CF(0, 0, 1.365) })
 
-		-- THE WORKS, from the bottom up: dark ground, dark plate with wheels that stand still, lower wheels, upper wheels, bridges with stones
-		s:cylZ(0, 0, -1.15, 11.4, 0.4, DEEP, "Smooth")
+		-- THE WORKS, from the bottom up: dark ground, plate with wheels that stand still, lower wheels, upper wheels, bridges with stones, steel levers
+		s:cylZ(0, 0, -1.12, 11.4, 0.36, DEEP, "Smooth")
 		s:mesh("acorn.plate", function()
-			local list = { ringZ({ { 4.05, -0.74 }, { 5.7, -0.74 }, { 5.7, -0.5 }, { 4.05, -0.5 } }, 48), G.move(G.extrude(G.circle(1.3, 28), 0.24), CF(0, 0, -0.62)) }
-			for i = 0, 6 do local e = polar(4.3, 25 + i * 360 / 7); local m = polar(2.6, 25 + 14 + i * 360 / 7); table.insert(list, G.move(ribbon(through({ 0, 0 }, m, e, 8), 0.6, 0.55, 1.1, 0.24, 0), CF(0, 0, -0.62))) end
+			local list = { ringZ({ { 4.3, -0.74 }, { 5.7, -0.74 }, { 5.7, -0.5 }, { 4.3, -0.5 } }, 40), G.move(G.extrude(G.circle(1.3, 24), 0.24), CF(0, 0, -0.62)) }
+			for i = 0, 6 do local e = polar(4.5, 25 + i * 360 / 7); local m = polar(2.7, 25 + 14 + i * 360 / 7); table.insert(list, G.move(ribbon(through({ 0, 0 }, m, e, 6), 0.7, 0.6, 1.2, 0.24, 0), CF(0, 0, -0.62))) end
 			table.insert(list, G.move(wheel(27, 1.8, 5, 0.3, 0.3, 0.2), CF(3.05, -1.75, -0.4)))
 			table.insert(list, G.move(wheel(24, 1.6, 5, 0.26, 0.3, 0.2), CF(-2.95, 1.75, -0.4)))
 			return G.join(table.unpack(list))
@@ -639,111 +642,148 @@ return function(Items)
 		wC:mesh("acorn.wheel15", function() return wheel(15, 1, 4, 0.26, 0.4, 0.28) end, GOLD, "Chrome", WARM)
 		wC:mesh("acorn.wheel15", function() return wheel(15, 1, 4, 0.26, 0.4, 0.28) end, GOLD, "Chrome", { at = CF(0, 0, LOW - UP), reflect = 0.05 })
 		local drum = turning("Barrel", pB, aB, LOW, 28, 1)
-		drum:mesh("acorn.wheel28", function() return G.join(wheel(28, 28 / 15, 0, 0.5, 0.3, 0.28), G.move(plateZ({ { 0, -0.1 }, { 1.58, -0.1 }, { 1.58, 0.42 }, { 1.48, 0.5 }, { 0, 0.5 } }, 40), CF())) end, c(40, 38, 42), "Gloss")
+		drum:mesh("acorn.wheel28", function() return G.join(wheel(28, 28 / 15, 0, 0.5, 0.3, 0.28), G.move(plateZ({ { 0, -0.1 }, { 1.58, -0.1 }, { 1.58, 0.42 }, { 1.48, 0.5 }, { 0, 0.5 } }, 36), CF())) end, c(38, 36, 38), "Smooth")
 		drum:mesh("acorn.coils", function()
 			local list = {}
-			for k = 0, 2 do for i, r in { 0.72, 0.94, 1.16, 1.38 } do table.insert(list, line(G.arc(0, 0, r, k * 120 + i * 9, k * 120 + i * 9 + 78, 9), 0.1, 0.08)) end end
+			for k = 0, 2 do for i, r in { 0.72, 0.94, 1.16, 1.38 } do table.insert(list, line(G.arc(0, 0, r, k * 120 + i * 9, k * 120 + i * 9 + 78, 8), 0.1, 0.08)) end end
 			return G.join(table.unpack(list))
-		end, c(134, 132, 134), "Chrome", { at = CF(0, 0, 0.51) })
+		end, c(132, 129, 128), "Chrome", { at = CF(0, 0, 0.51) })
 		local wD = turning("WheelD", loose and polar(3.3, -58) or pD, aD, UP, 24, not loose and 1 or nil)
-		wD:mesh("acorn.wheel24", function() return G.join(wheel(24, 1.6, 5, 0.3, 0.44, 0.28), ringZ({ { 0.3, 0 }, { 0.5, 0 }, { 0.5, 0.3 }, { 0.42, 0.36 }, { 0.3, 0.3 } }, 20)) end, GOLD_L, "Chrome", WARM)
-		wD:mesh("acorn.stone", function() return plateZ({ { 0.34, 0 }, { 0.34, 0.26 }, { 0.2, 0.36 }, { 0, 0.4 } }, 18) end, RUBY, "Gloss")
+		wD:mesh("acorn.wheel24", function() return G.join(wheel(24, 1.6, 5, 0.3, 0.44, 0.28), ringZ({ { 0.3, 0 }, { 0.5, 0 }, { 0.5, 0.3 }, { 0.42, 0.36 }, { 0.3, 0.3 } }, 18)) end, GOLD_L, "Chrome", WARM)
+		wD:ball(0, 0, 0.16, 0.64, RUBY, "Gloss")
 		turning("WheelF", pF, aF, UP, 18, 1):mesh("acorn.wheel18", function() return wheel(18, 1.2, 4, 0.26, 0.36, 0.28) end, GOLD, "Chrome", WARM)
 		small("WheelE", pE, aE, UP, -1, GOLD); small("WheelH", pH, aH, UP, -1, GOLD_L); small("WheelI", pI, aI, UP, -1, GOLD)
 		small("WheelJ", pJ, aJ, LOW, -1, GOLD); small("WheelK", pK, aK, LOW, 1, GOLD_L)
 		-- balance wheel at 8 o'clock: swings to and fro, with a fine spring below
-		local pW = { -2.36, -1.84 }
+		local pW = { -2.4, -1.9 }
 		local swing = s:limb("Balance", CF(pW[1], pW[2], 0.5), "turn z 60 2")
 		swing:mesh("acorn.balance", function()
-			local list = { ringZ({ { 1.26, -0.1 }, { 1.5, -0.1 }, { 1.5, 0.16 }, { 1.26, 0.16 } }, 40), ringZ({ { 1.32, -0.42 }, { 1.5, -0.42 }, { 1.5, -0.3 }, { 1.32, -0.3 } }, 40), G.extrude(G.circle(0.3, 16), 0.3) }
+			local list = { ringZ({ { 1.26, -0.1 }, { 1.52, -0.1 }, { 1.52, 0.16 }, { 1.26, 0.16 } }, 36), ringZ({ { 1.32, -0.42 }, { 1.5, -0.42 }, { 1.5, -0.3 }, { 1.32, -0.3 } }, 36), G.extrude(G.circle(0.3, 14), 0.3) }
 			for i = 0, 2 do table.insert(list, G.move(G.cube(1.3, 0.24, 0.16), rz(90 + 120 * i) * CF(0.68, 0, 0.02))) end
-			for i = 0, 5 do table.insert(list, G.move(G.extrude(G.circle(0.15, 10), 0.34), rz(30 + 60 * i) * CF(1.38, 0, 0.04))) end
+			for i = 0, 5 do table.insert(list, G.move(G.extrude(G.circle(0.16, 10), 0.34), rz(30 + 60 * i) * CF(1.4, 0, 0.04))) end
 			return G.join(table.unpack(list))
-		end, c(222, 164, 112), "Chrome", WARM)
-		swing:mesh("acorn.spring", function() local t = {}; for i = 0, 54 do local a = 2 * pi * i / 18; local r = 0.4 + 0.62 * i / 54; t[i + 1] = V(cos(a) * r, sin(a) * r, 0) end; return G.tube(t, 0.035, { n = 4 }) end, c(150, 154, 166), "Smooth", { at = CF(0, 0, -0.2) })
-		-- bridges: bright gold, they carry the stones. One piece with the minute ring
-		local pX = { -3.02, 2.56 }
+		end, c(206, 146, 92), "Chrome", WARM)
+		swing:mesh("acorn.spring", function() local t = {}; for i = 0, 48 do local a = 2 * pi * i / 16; local r = 0.4 + 0.62 * i / 48; t[i + 1] = V(cos(a) * r, sin(a) * r, 0) end; return G.tube(t, 0.035, { n = 4 }) end, c(150, 150, 156), "Smooth", { at = CF(0, 0, -0.2) })
+		-- bridges: bright gold, they carry the stones. One piece with the minute ring and small cups for steel pins
+		local pX, R = { -3.08, 2.62 }, 4.94
 		local stones = { pB, pF, pH, pX, pI, pW, pE, pJ }
+		local pins = { { 0.52, 4.32 }, { 3.98, -2.44 }, { 3.42, -3.18 }, { 2.7, -3.82 }, { -4.24, 1.72 } }
 		s:mesh("acorn.bridges", function()
-			local z, d, b = 1.06, 0.26, 0.05
-			local list = { ringZ({ { 4.5, 1.02 }, { 5.56, 1.02 }, { 5.56, 1.35 }, { 4.56, 1.35 }, { 4.5, 1.29 } }, 72) }
-			local function arm(p, m, q, w0, w1, w2) table.insert(list, G.move(ribbon(through(p, m, q, 10), w0, w1, w2, d, b), CF(0, 0, z))) end
-			for _, p in stones do table.insert(list, G.move(ringZ({ { 0.33, 0.92 }, { 0.6, 0.92 }, { 0.6, 1.23 }, { 0.53, 1.3 }, { 0.4, 1.3 }, { 0.33, 1.23 } }, 24), CF(p[1], p[2], 0))) end
-			arm(polar(4.66, 94), { 0.98, 3.62 }, pB, 1.05, 0.5, 0.62); arm(pB, { 2.78, 1.2 }, polar(4.66, 13), 0.62, 0.5, 1.05) -- S over the barrel
-			arm(polar(4.66, 187), pW, polar(4.66, 249), 1.1, 0.62, 1.1) -- over the balance wheel
-			arm(polar(4.66, 110), { -1.72, 3.7 }, pH, 0.8, 0.44, 0.5); arm(pH, { -2.05, 2.05 }, pF, 0.5, 0.42, 0.5); arm(pF, { -2.7, 1.9 }, pX, 0.5, 0.42, 0.5); arm(pX, { -3.3, 2.95 }, polar(4.66, 137), 0.5, 0.46, 0.8)
-			arm(polar(4.66, 175), { -4.2, 0.36 }, pI, 0.8, 0.5, 0.5)
-			arm(polar(4.66, 262), { -0.85, -4.05 }, pE, 0.8, 0.46, 0.5); arm(pE, { 0.2, -4 }, polar(4.66, 281), 0.5, 0.46, 0.8)
-			arm(polar(4.66, -9), { 3.95, -0.42 }, pJ, 0.8, 0.46, 0.5)
+			local list = { ringZ({ { 4.78, 1.02 }, { 5.8, 1.02 }, { 5.8, 1.35 }, { 4.84, 1.35 }, { 4.78, 1.29 } }, 72) }
+			local function arm(p, m, q, w0, w1, w2) table.insert(list, G.move(ribbon(through(p, m, q, 9), w0, w1, w2, 0.26, 0.05), CF(0, 0, 1.06))) end
+			for _, p in stones do table.insert(list, G.move(ringZ({ { 0.33, 0.92 }, { 0.6, 0.92 }, { 0.6, 1.23 }, { 0.53, 1.3 }, { 0.4, 1.3 }, { 0.33, 1.23 } }, 20), CF(p[1], p[2], 0))) end
+			for _, p in pins do table.insert(list, G.move(ringZ({ { 0.2, 0.9 }, { 0.4, 0.9 }, { 0.4, 1.24 }, { 0.2, 1.24 } }, 16), CF(p[1], p[2], 0))) end
+			arm(polar(R, 95), { 0.92, 3.72 }, pB, 1.05, 0.5, 0.62); arm(pB, { 2.84, 1.2 }, polar(R, 13), 0.62, 0.5, 1.05) -- S over the barrel
+			arm(polar(R, 187), pW, polar(R, 249), 1.2, 0.62, 1.2) -- over the balance wheel
+			arm(polar(R, 110), { -1.72, 3.8 }, pH, 0.8, 0.44, 0.5); arm(pH, { -2.05, 2.05 }, pF, 0.5, 0.42, 0.5); arm(pF, { -2.7, 1.9 }, pX, 0.5, 0.42, 0.5); arm(pX, { -3.4, 3.02 }, polar(R, 137), 0.5, 0.46, 0.8)
+			arm(polar(R, 175), { -4.3, 0.36 }, pI, 0.8, 0.5, 0.5)
+			arm(polar(R, 262), { -0.85, -4.15 }, pE, 0.8, 0.46, 0.5); arm(pE, { 0.2, -4.1 }, polar(R, 281), 0.5, 0.46, 0.8)
+			arm(polar(R, -9), { 4.05, -0.42 }, pJ, 0.8, 0.46, 0.5)
 			return G.join(table.unpack(list))
 		end, GOLD_L, "Chrome", WARM)
-		s:mesh("acorn.stones", function() local t = {}; for i, p in stones do t[i] = G.move(plateZ({ { 0.37, 0.95 }, { 0.37, 1.21 }, { 0.22, 1.33 }, { 0, 1.38 } }, 18), CF(p[1], p[2], 0)) end; return G.join(table.unpack(t)) end, RUBY, "Gloss")
-		-- steel: two big screws on the balance bridge, small ones, a bent lever
-		local bolts = { { -3.62, -1.0, 0.36, 20 }, { -1.98, -3.2, 0.36, 75 }, { -0.2, 4.2, 0.2, 40 }, { 4.2, 1.1, 0.2, 100 }, { 4.15, -0.72, 0.19, 10 }, { 0.72, -4.2, 0.19, 60 }, { -1.55, 4.08, 0.18, 0 } }
+		s:mesh("acorn.stones", function() local t = {}; for i, p in stones do t[i] = G.move(plateZ({ { 0.37, 0.95 }, { 0.37, 1.21 }, { 0.22, 1.33 }, { 0, 1.38 } }, 16), CF(p[1], p[2], 0)) end; return G.join(table.unpack(t)) end, RUBY, "Gloss")
+		-- steel: hour bars, two big screws on the balance bridge, small ones, two bent levers on the right
+		local bolts = { { -3.78, -1.02, 0.38, 20 }, { -2.02, -3.4, 0.38, 75 }, { -0.24, 4.3, 0.2, 40 }, { 4.0, 0.98, 0.19, 100, 0.1 }, { 3.92, -0.86, 0.19, 10, 0.1 }, { 0.78, -4.36, 0.2, 60 }, { -1.56, 4.24, 0.18, 0 }, { 2.62, -3.02, 0.2, 130, 0.02 } }
 		s:mesh("acorn.steel", function()
-			local list = { G.move(ribbon(through({ 2.35, -4 }, { 3.55, -3.02 }, { 3.02, -1.2 }, 12), 0.5, 0.34, 0.62, 0.2, 0.04), CF(0, 0, 1.03)) }
-			for _, q in bolts do table.insert(list, G.move(plateZ({ { q[3], 1.13 }, { q[3], 1.28 }, { q[3] - 0.05, 1.32 }, { 0, 1.32 } }, 18), CF(q[1], q[2], 0))) end
+			local list = {
+				G.move(ribbon(through({ 4.62, -1.2 }, { 3.2, -1.72 }, { 2.66, -2.9 }, 12), 0.42, 0.36, 0.6, 0.2, 0.04), CF(0, 0, 1.13)), G.move(G.extrude(G.circle(0.42, 18), 0.2, { bevel = 0.04 }), CF(2.62, -3.02, 1.13)),
+				G.move(ribbon(through({ 3.94, 1.06 }, { 4.66, 0.1 }, { 3.86, -0.94 }, 12), 0.46, 0.34, 0.5, 0.18, 0.04), CF(0, 0, 1.24)),
+				G.spin(nil, 12, "z", function(i) return i > 1 and G.move(G.extrude(G.roundRect(0.3, 0.68, 0.1, 2), 0.3, { bevel = 0.09 }), CF(0, 5.3, 1.4)) end),
+			}
+			for _, q in bolts do table.insert(list, G.move(plateZ({ { q[3], 1.13 }, { q[3], 1.28 }, { q[3] - 0.05, 1.32 }, { 0, 1.32 } }, 16), CF(q[1], q[2], q[5] or 0))) end
+			for _, p in pins do table.insert(list, G.move(plateZ({ { 0.21, 0.9 }, { 0.21, 1.14 }, { 0, 1.14 } }, 12), CF(p[1], p[2], 0))) end
 			return G.join(table.unpack(list))
-		end, c(168, 173, 181), "Chrome")
-		s:mesh("acorn.boltslots", function() local t = {}; for i, q in bolts do t[i] = G.move(G.cube(q[3] * 1.7, 0.09, 0.05), CF(q[1], q[2], 1.315) * rz(q[4])) end; return G.join(table.unpack(t)) end, INK, "Smooth")
+		end, c(178, 177, 180), "Chrome")
+		s:mesh("acorn.ink", function() -- minute lines and the slots of these screws
+			local t = {}
+			for m = 5, 55 do if m % 5 ~= 0 then table.insert(t, G.move(G.cube(0.075, 0.46, 0.06), rz(-6 * m) * CF(0, 5.48, 1.36))) end end
+			for _, q in bolts do table.insert(t, G.move(G.cube(q[3] * 1.7, 0.09, 0.05), CF(q[1], q[2], 1.315 + (q[5] or 0)) * rz(q[4]))) end
+			return G.join(table.unpack(t))
+		end, INK, "Smooth")
 
-		-- hands: plain steel bars with round ends, a light stripe in the middle
+		-- hands: steel bars, narrow at the middle, with a light stripe
+		local PALE = c(206, 205, 206)
 		local hour = s:limb("HourHand", CF(0, 0, 1.7) * rz(-304), "spin z -1440")
-		blade(hour, "acorn.hour", { { -0.8, 0.12 }, { -0.5, 0.17 }, { 2.9, 0.22 }, { 3.18, 0.17 }, { 3.32, 0 } }, 0.14, STEEL_L, STEEL_D)
-		hour:mesh("acorn.hourstripe", function() return G.extrude(G.roundRect(0.17, 2.2, 0.08, 3), 0.1) end, c(214, 219, 224), "Smooth", { at = CF(0, 1.8, 0.05) })
-		local minute = s:limb("MinuteHand", CF(0, 0, 1.87) * rz(-47), "spin z -240")
-		blade(minute, "acorn.minute", { { -0.9, 0.12 }, { -0.6, 0.17 }, { 4.55, 0.2 }, { 4.85, 0.16 }, { 5, 0 } }, 0.14, STEEL_L, STEEL_D)
-		minute:mesh("acorn.minutestripe", function() return G.extrude(G.roundRect(0.15, 3.7, 0.07, 3), 0.1) end, c(214, 219, 224), "Smooth", { at = CF(0, 2.6, 0.05) })
-		local second = s:limb("SecondHand", CF(0, 0, 2.02) * rz(-212), "spin z -40")
-		second:mesh("acorn.second", function() return G.join(G.extrude({ { -0.09, -1.5 }, { 0.09, -1.5 }, { 0.03, 5.15 }, { -0.03, 5.15 } }, 0.08), G.extrude(G.circle(0.3, 20), 0.2)) end, STEEL_L, "Chrome")
-		s:cylZ(0, 0, 1.42, 0.7, 1.2, STEEL, "Chrome")
+		blade(hour, "acorn.hour", { { 0, 0.12 }, { 0.7, 0.13 }, { 1.5, 0.25 }, { 3, 0.27 }, { 3.24, 0.2 }, { 3.36, 0 } }, 0.16, c(168, 167, 169), c(92, 93, 98))
+		hour:part(CF(0, 2.2, 0.06), 0.2, 1.5, 0.1, PALE, "Smooth")
+		local minute = s:limb("MinuteHand", CF(0, 0, 1.88) * rz(-47), "spin z -240")
+		blade(minute, "acorn.minute", { { 0, 0.11 }, { 0.8, 0.12 }, { 1.8, 0.22 }, { 4.7, 0.22 }, { 4.98, 0.16 }, { 5.1, 0 } }, 0.16, c(168, 167, 169), c(92, 93, 98))
+		minute:part(CF(0, 3.3, 0.06), 0.16, 2.6, 0.1, PALE, "Smooth")
+		local second = s:limb("SecondHand", CF(0, 0, 2.04) * rz(-212), "spin z -40")
+		second:mesh("acorn.second", function() return G.join(G.extrude({ { -0.1, -1.4 }, { 0.1, -1.4 }, { 0.035, 5.3 }, { -0.035, 5.3 } }, 0.08), G.extrude(G.circle(0.3, 20), 0.2)) end, STEEL_L, "Chrome")
+		s:cylZ(0, 0, 1.42, 0.74, 1.24, METAL, "Chrome")
 		-- crown with six sides
-		s:cylX(7.7, 0, 0, 1.7, 0.9, STEEL_D, "Smooth")
-		s:mesh("acorn.crown", function() return G.move(G.extrude(G.poly(6, 1.26, 0), 1.3, { bevel = 0.16 }), ry(90)) end, STEEL, "Chrome", { at = CF(8.6, 0, 0), crease = 20 })
-		s:cylX(9.24, 0, 0, 1.4, 0.12, BRIGHT, "Chrome")
+		s:cylX(7.7, 0, 0, 1.7, 0.9, DARK, "Smooth")
+		s:mesh("acorn.crown", function() return G.move(G.extrude(G.poly(6, 1.26, 0), 1.3, { bevel = 0.16 }), ry(90)) end, METAL, "Chrome", { at = CF(8.6, 0, 0), crease = 20 })
+		s:cylX(9.24, 0, 0, 1.4, 0.12, SHINY, "Chrome")
+		-- back: eight-sided plate with steel screws, a golden weight swings behind the window
+		s:mesh("acorn.back", function()
+			local t = {}
+			for i = 1, 64 do
+				t[i] = {}
+				local r, a = eight(6.75, 8, i)
+				for k, q in { { 5.1, -1.3 }, { r, -1.3 }, { r, -1.42 }, { r - 0.4, -1.7 }, { 5.2, -1.7 }, { 5.1, -1.6 } } do t[i][k] = V(cos(rad(a)) * q[1], sin(rad(a)) * q[1], q[2]) end
+			end
+			local list = { G.loft(t, { closed = true }) }
+			for i = 0, 7 do table.insert(list, G.move(plateZ({ { 0.42, -1.6 }, { 0.42, -1.78 }, { 0.36, -1.82 }, { 0, -1.82 } }, 16), rz(22.5 + 45 * i) * CF(5.95, 0, 0))) end
+			return G.join(table.unpack(list))
+		end, SHINY, "Chrome", { crease = 20 })
+		s:mesh("acorn.backslots", function() local t = {}; for i = 0, 7 do t[i + 1] = G.move(G.cube(0.12, 0.7, 0.05), rz(22.5 + 45 * i) * CF(5.95, 0, -1.82) * rz(35)) end; return G.join(table.unpack(t)) end, INK, "Smooth")
+		s:limb("Rotor", CF(0, 0, -1.4), "turn z 45 7"):mesh("acorn.rotor", function()
+			local o, i = {}, {}
+			for k = 0, 24 do local a = rad(172 + 196 * k / 24); o[k + 1] = V(cos(a) * 5, sin(a) * 5, 0); i[k + 1] = V(cos(a) * 3.7, sin(a) * 3.7, 0) end
+			local t = {}
+			for k = 1, 25 do t[k] = { i[k] - V(0, 0, 0.1), o[k] - V(0, 0, 0.1), o[k] + V(0, 0, 0.12), i[k] + V(0, 0, 0.12) } end
+			return G.loft(t)
+		end, GOLD, "Chrome", WARM)
 
 		-- bracelet: grows out of the case and gets narrower, two small blocks join the links. Whole studs on every link, polished slanted sides
-		local A, B, ZC, Y0, N = 10.2, 6, -4.7, 7.66, 18
+		local A, B, ZC, Y0, N = 10.5, 6, -4.7, 7.72, 18
 		local at = {}
 		strap(A, B, ZC, Y0, N, function(cf, i) at[i] = cf end)
-		local half = { 5.16, 4.78, 4.42, 4.08, 3.78, 3.56, 3.5 }
+		local half = { 4.98, 4.62, 4.28, 3.96, 3.66, 3.4, 3.3 }
 		local function wide(k) return half[min(k, 7)] end -- half width at the k-th gap, counted from the case
 		local function skip(i) return i > 7 and i < 12 end -- the clasp takes this place
-		s:mesh("acorn.band", function() return band(A, B, ZC, Y0, 6.4, 0.7, -0.12) end, DARK, "Smooth")
+		s:mesh("acorn.band", function() return band(A, B, ZC, Y0, 6, 0.7, -0.12) end, DARK, "Smooth")
 		for i = 1, N do if not skip(i) then
 			local k = min(i, N + 1 - i)
-			s:part(at[i], math.floor(2 * wide(k + 1) - 0.5), 2, 1.3, STEEL, "Paint")
+			s:part(at[i], math.floor(2 * wide(k + 1) - 0.4), 1.9, 1.3, METAL, "Paint")
 		end end
 		s:mesh("acorn.linkedges", function()
 			local list = {}
 			for i = 1, N do if not skip(i) then
 				local k = min(i, N + 1 - i)
-				local f = math.floor(2 * wide(k + 1) - 0.5) / 2 - 0.01
+				local f = math.floor(2 * wide(k + 1) - 0.4) / 2 - 0.01
 				local up, low = i <= N / 2 and wide(k + 1) or wide(k), i <= N / 2 and wide(k) or wide(k + 1) -- +y runs from the upper to the lower end of the strap
 				for _, x in { -1, 1 } do
 					local t = {}
-					for h, q in { { -1, low }, { 1, up } } do t[h] = { at[i] * V(x * f, q[1], -0.62), at[i] * V(x * q[2], q[1], -0.62), at[i] * V(x * q[2], q[1], 0.2), at[i] * V(x * (f + 0.1), q[1], 0.66), at[i] * V(x * f, q[1], 0.66) } end
+					for h, q in { { -0.95, low }, { 0.95, up } } do t[h] = { at[i] * V(x * f, q[1], -0.62), at[i] * V(x * q[2], q[1], -0.62), at[i] * V(x * q[2], q[1], 0.2), at[i] * V(x * (f + 0.1), q[1], 0.66), at[i] * V(x * f, q[1], 0.66) } end
+					table.insert(list, G.loft(t))
+				end
+			end end
+			-- the small blocks bend over the gap like a roof, so they stand out by the same height everywhere
+			for i = 1, N - 1 do if not (skip(i) and skip(i + 1)) then
+				local cf, w = at[i]:Lerp(at[i + 1], 0.5), wide(min(i, N - i) + 1)
+				local h = math.acos(math.clamp(at[i].YVector:Dot(at[i + 1].YVector), -1, 1)) / 2
+				local top = 0.65 / cos(h) + (at[i + 1].Position - at[i].Position).Magnitude / 2 * math.tan(h) + 0.13
+				for _, x in { -1, 1 } do
+					local t = {}
+					for k = 0, 6 do
+						local u = -1 + k / 3
+						local l = 0.58 + 0.3 * sqrt(max(0, 1 - u * u * 0.9))
+						local z = top - l * math.tan(h)
+						local p = cf * CF(x * w * 0.37 + u * 0.64, 0, 0)
+						t[k + 1] = { p * V(0, -l, z - 0.6), p * V(0, l, z - 0.6), p * V(0, l, z - 0.09), p * V(0, l - 0.09, z + 0.09 * math.tan(h)), p * V(0, 0, top), p * V(0, -l + 0.09, z + 0.09 * math.tan(h)), p * V(0, -l, z - 0.09) }
+					end
 					table.insert(list, G.loft(t))
 				end
 			end end
 			return G.join(table.unpack(list))
-		end, STEEL_L, "Chrome", { crease = 20 })
-		s:mesh("acorn.blocks", function()
-			local list = {}
-			for i = 1, N - 1 do if not (skip(i) and skip(i + 1)) then
-				local cf, w = at[i]:Lerp(at[i + 1], 0.5), wide(min(i, N - i) + 1)
-				local t = {}
-				for _, p in through({ -0.66, 0.62 }, { 0, 0.84 }, { 0.66, 0.62 }, 6) do table.insert(t, p) end
-				for _, p in through({ 0.66, -0.62 }, { 0, -0.84 }, { -0.66, -0.62 }, 6) do table.insert(t, p) end
-				local one = G.extrude(t, 0.7, { bevel = 0.08 })
-				for _, x in { -1, 1 } do table.insert(list, G.move(one, cf * CF(x * w * 0.37, 0, 0.42))) end
-			end end
-			return G.join(table.unpack(list))
-		end, BRIGHT, "Chrome")
+		end, SHINY, "Chrome", { crease = 20 })
 		-- clasp at the back with our sign: an acorn
 		strap(A, B, ZC, Y0, 1, function(cf)
-			s:mesh("acorn.clasp", function() return G.extrude(G.roundRect(7.6, 8.8, 0.5, 3), 1.5, { bevel = 0.3 }) end, STEEL, "Paint", { at = cf * CF(0, 0, 0.1) })
-			s:mesh("acorn.medal", function() return plateZ({ { 0, 0.3 }, { 1.86, 0.3 }, { 1.92, 0.42 }, { 2.1, 0.42 }, { 2.2, 0.3 }, { 2.2, -0.2 }, { 0, -0.2 } }, 48) end, STEEL_L, "Chrome", { at = cf * CF(0, 0, 0.9) })
+			s:mesh("acorn.clasp", function() return G.extrude(G.roundRect(7.6, 8.8, 0.5, 3), 1.5, { bevel = 0.3 }) end, METAL, "Paint", { at = cf * CF(0, 0, 0.1) })
+			s:mesh("acorn.medal", function() return plateZ({ { 0, 0.3 }, { 1.86, 0.3 }, { 1.92, 0.42 }, { 2.1, 0.42 }, { 2.2, 0.3 }, { 2.2, -0.2 }, { 0, -0.2 } }, 44) end, SHINY, "Chrome", { at = cf * CF(0, 0, 0.9) })
 			s:mesh("acorn.nut", function()
 				local t = { { -0.9, 0.22 } }
 				for _, p in { { -0.92, -0.1 }, { -0.8, -0.55 }, { -0.5, -0.98 }, { -0.16, -1.2 }, { 0, -1.42 }, { 0.16, -1.2 }, { 0.5, -0.98 }, { 0.8, -0.55 }, { 0.92, -0.1 }, { 0.9, 0.22 } } do table.insert(t, p) end
@@ -756,6 +796,6 @@ return function(Items)
 			end, GOLD, "Chrome", { at = cf * CF(0, 0, 1.28) * rz(180) })
 		end)
 		-- cushion inside the strap
-		s:shCF("pillow", CF(0, 0, -5.55), 7.8, 17.4, 8.4, CREAM, "Stud")
+		s:shCF("pillow", CF(0, 0, -5.95), 7.4, 17.8, 8.1, CREAM, "Stud")
 	end)
 end

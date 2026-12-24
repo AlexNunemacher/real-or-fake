@@ -57,6 +57,17 @@ function mini.stamp(b, cf, u)
 	m.cyl(0, 2.4, 0, 2, 3, C.wood)
 	m.ball(0, 6.4, 0, 3.6, C.wood)
 end
+function mini.book(b, cf, u)
+	local m = maker(b, cf, u, "Book")
+	local red = Color3.fromRGB(150, 40, 70)
+	m.box(0.2, 0.5, 0, 7.2, 10, 3.6, C.cream)
+	for _, z in { -2.1, 2.1 } do m.box(0, 0, z, 8, 11, 0.8, red) end
+	m.box(-4, 0, 0, 1, 11.2, 5.2, shade(red, 0.72))
+	for _, y in { 1.8, 8.2 } do m.box(-4.2, y, 0, 1.2, 1, 5.5, C.gold) end
+	m.box(3.9, 4.8, 0, 0.7, 1.6, 5.3, C.gold)
+	m.part(CFrame.new(0, 5.7, 2.6) * CFrame.Angles(0, 0, math.rad(45)), Vector3.new(2.8, 2.8, 0.5), C.gold)
+	m.part(CFrame.new(0, 5.7, 2.8) * CFrame.Angles(0, 0, math.rad(45)), Vector3.new(1.7, 1.7, 0.5), C.sky)
+end
 function mini.popcorn(b, cf, u)
 	local m = maker(b, cf, u, "Popcorn")
 	m.box(0, 0, 0, 5, 6.4, 5, C.white)
@@ -91,23 +102,17 @@ function mini.donut(b, cf, u)
 	for i = 1, 4 do local a = i * 1.57 + 0.5; m.box(math.cos(a) * 2.3, 4.8 + math.sin(a) * 2.3, 1.45, 0.9, 0.5, 0.3, i % 2 == 0 and C.white or C.yellow) end
 end
 
-local function placeItem(b, name, cf, unit, Goods, extra) -- unit = size for the old props (10 high). Collectibles are made to fit into the same room
+local function placeItem(b, name, cf, unit) -- unit = size for tools and snacks (about 10 high). Collectibles are made to fit into the same room
 	if mini[name] then return mini[name](b, cf, unit) end
 	local id, fake = string.gsub(name, "%?$", "")
 	local item = require(script.Parent.Collection).place(b, id, cf, unit * 13, unit * 11.5, unit * 11, { fake = fake > 0 and require(script.Parent.Layout).STALL_FAKE or nil })
 	if item then return item end
-	if Goods and Goods[name] then
-		local o = { low = true }
-		for k, v in extra or {} do o[k] = v end
-		return Goods[name](b, cf, unit, o)
-	end
 	b:part(cf * CFrame.new(0, unit * 5, 0), Vector3.new(unit * 6, unit * 10, unit * 6), C.stone, "Smooth", DECO) -- not built yet
 end
 Stall.placeItem = placeItem
 
 ------------------------------------------------------------------ the stall
 function Stall.build(parent, origin, o)
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
 	local A = C[o.a] or C.orange
 	local D, P = shade(A, 0.72), shade(A, 1.5)
 	local b = Kit.new("Stall " .. o.id, parent, origin)
@@ -138,11 +143,11 @@ function Stall.build(parent, origin, o)
 	for _, s in { -1, 1 } do
 		b:cylX(s * 7.45, 10.5, 0, 3.4, 0.5, C.gold, "Smooth", DECO)
 		b:cylX(s * 7.55, 10.5, 0, 2.9, 0.55, C.navy, "Smooth", DECO)
-		placeItem(b, o.top, CFrame.new(s * 7.95, 9.55, 0) * CFrame.Angles(0, s * math.pi / 2, 0), 0.19, Goods)
+		placeItem(b, o.top, CFrame.new(s * 7.95, 9.55, 0) * CFrame.Angles(0, s * math.pi / 2, 0), 0.19)
 		for i, z in { -1.5, 1.5 } do b:box(s * 7.55, 0.5, z, 0.3, 2, 2, i == 1 and A or C.white, "Plain", DECO) end
 	end
 	local inner = origin.Position.X < 0 and 1 or -1
-	for i, z in { -1.7, 1.7 } do placeItem(b, o.goods[i == 1 and 2 or 5], CFrame.new(inner * 7, 3.55, z) * CFrame.Angles(0, inner * math.pi / 2, 0), 0.19, Goods) end
+	for i, z in { -1.7, 1.7 } do placeItem(b, o.goods[i == 1 and 2 or 5], CFrame.new(inner * 7, 3.55, z) * CFrame.Angles(0, inner * math.pi / 2, 0), 0.19) end
 
 	--[[ the two stalls opposite shop 2 and 6 are closed towards the street. Whoever looks at such a shop has the camera exactly here:
 		it stops at this wall instead of looking at the shop from behind a post ]]
@@ -199,7 +204,7 @@ function Stall.build(parent, origin, o)
 	b:box(0, 16.5, 0, 14, 0.5, 1.5, C.gold, "Smooth", DECO)
 	b:box(0, 13.8, 0, 12.2, 2.4, 1.3, C.ink, "Smooth", DECO)
 	for _, yaw in { 0, 180 } do b:text(CFrame.new(0, 15, 0) * CFrame.Angles(0, math.rad(yaw), 0) * CFrame.new(0, 0, 0.72), 12, 3.1, o.name, { strokeW = 0.05 }) end -- higher than the board on purpose: letters fill only 60 % of their line
-	placeItem(b, o.top, CFrame.new(0, 17, 0), 0.38, Goods)
+	placeItem(b, o.top, CFrame.new(0, 17, 0), 0.38)
 
 	-- counters with goods, front and back
 	for side, yaw in { 0, 180 } do
@@ -211,7 +216,7 @@ function Stall.build(parent, origin, o)
 			local n = (side - 1) * 3 + i
 			s:box(x, 3.5, 3.6, 3.2, 0.3, 3, i == 2 and D or P, "Smooth", DECO)
 			Kit.priceTag(s, x, 2.6, 5.7, 2, 1.2, 0.9)
-			placeItem(s, o.goods[n], CFrame.new(x, 3.8, 3.5) * CFrame.Angles(0, math.rad((n % 3 - 1) * 14), 0), 0.24, Goods)
+			placeItem(s, o.goods[n], CFrame.new(x, 3.8, 3.5) * CFrame.Angles(0, math.rad((n % 3 - 1) * 14), 0), 0.24)
 			local mk = s:marker("PickSlot_" .. n, x, 3.8, 3.5, 0, { Slot = n, Scale = 0.24 })
 			mk.Parent = b.model
 		end

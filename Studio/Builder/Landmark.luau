@@ -5,6 +5,7 @@
 	Named for game code: Lens (magnifier glass), Water
 ]]
 local Kit = require(script.Parent.Kit)
+local Items = require(script.Parent.ItemKit)
 local C, shade = Kit.C, Kit.shade
 local CollectionService = game:GetService("CollectionService")
 local Landmark = {}
@@ -65,8 +66,7 @@ function Landmark.build(parent, origin)
 	local p = b:sub("Pedestal")
 	-- low on purpose: a higher pedestal hides the AUCTION sign from the main path
 	p:box(0, 0, 0, 10, 2, 10, C.stoneDark, "Stone")
-	p:box(0, 2, 0, 9, 1, 9, C.stone, "Stone", SOFT)
-	p:box(0, 2.25, 0, 9.4, 0.5, 9.4, C.gold, "Smooth", DECO)
+	p:box(0, 1.35, 0, 10.4, 0.4, 10.4, C.gold, "Smooth", DECO)
 	-- signs on the outside of the basin
 	for i = 0, 3 do
 		local s = p:sub("Plaque", CFrame.Angles(0, i * math.pi / 2, 0))
@@ -83,34 +83,51 @@ function Landmark.build(parent, origin)
 	end
 
 	-------------------------------------------------------------- statue and magnifier
-	local st = b:sub("Statue", CFrame.new(0, 3, 0.75))
-	local G = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
-	if G and G.robot then
-		G.robot(st, CFrame.new(), 1, { colors = { main = C.gold, dark = C.goldDark, accent = C.white }, statue = true })
+	-- the statue is the collectible Golden Boltbot, and of course the fake one: 6 rivets instead of 8, one orange eye, BOLTBOT G0LD, brush marks.
+	-- sb = its item builder: from here on numbers are design units (0.5 studs), y = 0 is the stone, the back faces -Z
+	local stand = CFrame.new(0, 2, 0.6)
+	local _, sb = require(script.Parent.Collection).build("goldenboltbot", b, stand, 0.5, { fake = { count = true, color = true, label = true, seams = true } })
+	-- the punch line, seen from the auction yard through the magnifier: the gold is only paint
+	local TIN, TINDARK, RED, SUN = Color3.fromRGB(22, 150, 146), Color3.fromRGB(14, 104, 108), Color3.fromRGB(204, 28, 38), Color3.fromRGB(236, 176, 30)
+	local G, V, CF = Items.G, Vector3.new, CFrame.new
+	local BACK = CF(0, 0, -3.62) * CFrame.Angles(0, math.pi, 0) -- flat on the back of the chest, x runs as seen from behind
+	-- flakes where the paint came off
+	sb:mesh("statue.flakes", function()
+		local t = {}
+		for i, q in { { -2.9, 18.2, 1.3, 0.9 }, { 2.85, 17.7, 1, 1.5 }, { -2.8, 12.2, 1.2, 1.3 }, { 2.9, 11.9, 1.1, 0.9 }, { -1.1, 18.75, 1.5, 0.5 } } do
+			local o = {}
+			for k = 0, 8 do local a = math.rad(40 * k); local r = 0.72 + 0.28 * ((k * 5 + i * 3) % 4) / 3; table.insert(o, { math.cos(a) * q[3] / 2 * r, math.sin(a) * q[4] / 2 * r }) end
+			table.insert(t, G.move(G.extrude(o, 0.1), BACK * CF(q[1], q[2], 0.03)))
+		end
+		return G.join(table.unpack(t))
+	end, TIN, "Smooth")
+	-- wires hang out of the control box
+	for i, w in { { -1.3, 7.2, -0.9, TIN }, { -0.45, 5.6, 0.5, RED }, { 0.45, 6.6, 1.1, SUN }, { 1.25, 8, -0.4, TINDARK } } do
+		sb:mesh("statue.wire" .. i, function()
+			local p = {}
+			for k = 0, 12 do local t = k / 12; table.insert(p, BACK * V(w[1] + w[3] * math.sin(t * 2.6) * t, 12.9 - (12.9 - w[2]) * t, 0.75 + 0.9 * math.sin(math.pi * t))) end
+			return G.tube(p, 0.2, { n = 8 })
+		end, w[4], "Smooth")
+		sb:part(BACK * CF(w[1] + w[3] * math.sin(2.6), w[2] - 0.3, 0.75), 0.18, 0.7, 0.18, Color3.fromRGB(190, 112, 60), "Chrome")
 	end
-	-- the punch line, seen from the auction yard through the magnifier: the gold is only paint. x and y as seen from behind
-	local back = st:sub("Punchline", CFrame.Angles(0, math.pi, 0))
-	local TIN, TINDARK = Color3.fromRGB(26, 186, 208), Color3.fromRGB(16, 128, 146)
-	-- an open hatch with loose wires
-	back:box(0, 2.4, 2.65, 4.4, 3.2, 0.25, C.goldDark, "Smooth", DECO)
-	back:box(0, 2.6, 2.75, 4, 2.8, 0.25, C.ink, "Smooth", DECO)
-	back:part(CFrame.new(-2.1, 4, 2.8) * CFrame.Angles(0, math.rad(-62), 0) * CFrame.new(-1.9, 0, 0), Vector3.new(3.8, 2.8, 0.3), C.gold, "Smooth", DECO)
-	for i, w in { { -1.3, 3.9, 24, 2.1, C.teal }, { -0.3, 3.6, -16, 2.4, C.red }, { 0.7, 4.1, 32, 1.9, C.yellow }, { 1.4, 3.5, -28, 1.7, C.teal } } do
-		back:part(CFrame.new(w[1], w[2], 2.98 + i * 0.05) * CFrame.Angles(0, 0, math.rad(w[3])), Vector3.new(0.38, w[4], 0.3), w[5], "Smooth", DECO)
+	-- a cardboard sign on a string round the neck
+	local SIGN = BACK * CF(0, 16.2, 1.3) * CFrame.Angles(math.rad(-4), 0, math.rad(4))
+	sb:part(SIGN, 9.6, 4.8, 0.3, C.cream, "Smooth")
+	for _, y in { -2.4, 2.4 } do sb:part(SIGN * CF(0, y, 0.02), 9.9, 0.25, 0.42, Color3.fromRGB(196, 160, 110), "Smooth") end
+	for _, x in { -1, 1 } do
+		sb:beam(SIGN * V(x * 4.2, 2.3, 0), V(-x * 1.9, 20.6, -1.9), 0.18, 0.18, C.wood, "Smooth")
+		sb:cylCF(SIGN * CF(x * 4.2, 2, 0.1) * CFrame.Angles(0, math.rad(90), 0), 0.7, 0.4, C.gold, "Smooth")
 	end
-	back:box(1.35, 2.75, 3, 0.7, 0.7, 0.5, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
-	-- a note on the head
-	local note = back:sub("Note", CFrame.new(0.5, 8.7, 3.1) * CFrame.Angles(0, 0, math.rad(8)))
-	note:box(0, -1.35, 0, 5.4, 2.7, 0.2, C.cream, "Smooth", DECO)
-	note:text(CFrame.new(0, 0, 0.13), 5.2, 2.5, "MADE OF\nPAINT", { color = C.ink, stroke = false, lines = 2 })
-	note:box(0, 1.1, 0.05, 0.6, 0.6, 0.4, C.red, "Smooth", DECO)
-	-- spots where the paint came off: x, y, z (robot units, z = the side it lies on), width, height
-	for i, q in { { -3.1, 10.2, 1, 1.4, 1 }, { 3.2, 7, 1, 1, 1.4 }, { -2.4, 6.6, 1, 1.6, 0.7 }, { 3, 10.6, 1, 1, 0.6 } } do
-		back:box(q[1], q[2] - q[5] / 2, 3.02, q[4], q[5], 0.12, i % 2 == 0 and TIN or TINDARK, "Smooth", DECO)
-	end
-	for i, q in { { -3.5, 10.7, 3.02, 1, 0.8 }, { 3.55, 6.5, 3.02, 0.9, 0.6 }, { -2.5, 2.5, 2.02, 0.8, 1 } } do -- and a few on the front
-		st:box(q[1], q[2] - q[5] / 2, q[3], q[4], q[5], 0.12, i % 2 == 0 and TINDARK or TIN, "Smooth", DECO)
-	end
+	sb:text(SIGN * CF(0, 0, 0.17), 9.2, 4.4, "MADE OF\nPAINT", { color = C.ink, stroke = false, lines = 2 })
+	-- the evidence: a bucket of gold paint and a brush, forgotten on the stone
+	local pot = b:sub("Paint bucket", CF(-3.6, 2, -3.3) * CFrame.Angles(0, math.rad(200), 0))
+	pot:cyl(0, 0, 0, 1.9, 1.7, Color3.fromRGB(150, 156, 166), "Plain", SOFT)
+	for _, y in { 0, 1.55 } do pot:cyl(0, y, 0, 2.05, 0.2, Color3.fromRGB(112, 118, 128), "Smooth", DECO) end
+	pot:cyl(0, 1.6, 0, 1.75, 0.2, C.gold, "Smooth", DECO)
+	for _, q in { { -0.5, 1.1, 0.8 }, { 0, 0.75, 0.9 }, { 0.45, 0.95, 0.83 } } do pot:part(CF(q[1], 1.7 - q[2] / 2, q[3]), V(0.32, q[2], 0.24), C.gold, "Smooth", DECO) end -- drips
+	pot:part(CF(0.55, 2.15, 0.1) * CFrame.Angles(0, 0, math.rad(-28)), V(0.34, 2, 0.34), C.wood, "Smooth", DECO)
+	pot:part(CF(0.2, 1.45, 0.1) * CFrame.Angles(0, 0, math.rad(-28)), V(0.8, 0.7, 0.4), C.goldDark, "Smooth", DECO)
+	pot:cyl(1.6, 0, 0.5, 1.3, 0.08, C.gold, "Smooth", DECO) -- a puddle
 	magnifier(b, CFrame.new(0, 10, -3), 5.6, 4.4)
 	b:box(0, 2, -4.4, 3, 2.4, 2, C.gold, "Plain", SOFT)
 	b:marker("LandmarkTop", 0, 17, -3)

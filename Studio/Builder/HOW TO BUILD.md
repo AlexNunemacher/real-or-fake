@@ -1,13 +1,18 @@
 # How to build a map piece (for helpers)
 
-Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API), then `Shop.luau` (the quality bar). For small props and figures look at `Goods.luau`.
+Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API), then `Shop.luau` (the quality bar). For small props look at the top of `Stall.luau`, for figures at `Folk.luau`.
 
 ## Files here
 | File | What it is |
 |---|---|
 | `Kit` | Building blocks: boxes, text, letters, awnings, lamps, trees |
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
-| `Goods` | The 22 items on shelves and stalls |
+| `Items<Family>` (11 files) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
+| `ItemKit`, `Shapes` | The builder for collectibles, and the curved shapes they are made of |
+| `Bake`, `Thin` | Make the light copy of an item for shelves: fewer parts, fewer triangles, looks the same |
+| `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
+| `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
+
 | `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |
 | `ShopProps` | One big thing in front of every shop: wind-up key, card boxes, duck tub, crown, shoe boxes, toy chest, camera, arcade |
 | `Gardens` | The six little gardens between the shops |
@@ -52,6 +57,22 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 - Changing only looks? Never publish by accident: saving is enough while the game is private.
 - The GitHub repo is public (the owner switched it on 2026-12-23). No private data in files, and commit with the no-reply address of GitHub.
 
+## Shapes (the curved parts of the collectibles)
+A curved shape is drawn by code. In the building mode of Studio you see it at once, but such a shape is not saved with the place and the running game does not show it. So every shape is uploaded to Roblox once and gets a number. The numbers are in `ShapeIds.luau`: name, number, and a check number of the drawing. When a drawing changes, its check number changes too and the shape has to be uploaded again.
+
+**After changing or adding collectibles:**
+1. Local place: load the files (`Reload` with `{}`), copy `ServerStorage.MapBuilder` into the Roblox version (see "Scripts into the Roblox version"). Uploading only works there, a local file may not upload.
+2. Roblox version, with `execute_luau`:
+```lua
+local Publish = require(game.ServerStorage.MapBuilder.Publish)
+print(Publish.collect())    -- looks through all items and says how many shapes have no number yet
+print(Publish.run(600))     -- uploads them, at most 10 minutes long. Call it again until 0 are left
+return Publish.text(1)      -- the new ShapeIds file in pages of 25000 letters: 1, 2, ...
+```
+3. Write the pages into `Studio/Builder/ShapeIds.luau`, then rebuild everything in both copies.
+- Forgot the upload? The collectibles look right in Studio but are plain blocks or missing when you press play.
+- The uploads belong to the owner of the game and cost nothing.
+
 ## Scripts (`Studio/Scripts`)
 | File | Lands in | Job |
 |---|---|---|
@@ -60,7 +81,9 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | `MarketLife.client` | StarterPlayerScripts | Light, clock, moon, arrows, water, pigeons, balloons, shops that build themselves |
 | `MarketFolk.client` | StarterPlayerScripts | Shopkeepers, visitors, cardboard audience |
 | `ShopCamera.client` | StarterPlayerScripts | Starts the game with the camera 16 studs away and brings it closer inside shops (rooms are listed in `Layout.ROOMS`) |
-| `MarketTools` | ReplicatedStorage | Small helpers for both client scripts |
+| `ItemIdle.client` | StarterPlayerScripts | Lets the collectibles move a little (watch hands, wheels, heads). Only those near the camera |
+| `ItemMotion` | ReplicatedStorage | The movements themselves. What moves is written on the item (attribute `Idle`) |
+| `MarketTools` | ReplicatedStorage | Small helpers for the client scripts |
 
 ## Figures that move
 - A figure is one Model with its pivot between the feet, looking to the front.
@@ -122,7 +145,7 @@ local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"
 local H = game:GetService("HttpService")
 local folder = game:GetService("ServerStorage"):FindFirstChild("Lab_<YourName>") or Instance.new("Folder")
 folder.Name = "Lab_<YourName>"; folder.Parent = game:GetService("ServerStorage"); folder:ClearAllChildren()
-for _, n in { "Kit", "Layout", "Landmark", "Goods", "ShopProps", "<YourModule>" } do -- everything your module needs
+for _, n in { "Kit", "Layout", "Landmark", "ShopProps", "<YourModule>" } do -- everything your module needs
 	local m = Instance.new("ModuleScript"); m.Name = n
 	m.Source = H:GetAsync("http://localhost:8766/Studio/Builder/" .. n .. ".luau", true); m.Parent = folder
 end

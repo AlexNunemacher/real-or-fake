@@ -113,7 +113,7 @@ function ShopStall.build(parent, origin, o)
 	for _, x in { -7.5, 0, 7.5 } do i:box(x, 3.1, -4.3, 0.6, 0.9, 1.2, C.woodDark, "Smooth", DECO) end
 	for k = 1, 4 do
 		local x = place(k)
-		b:marker("ShelfSlot_" .. k, x, 4.75, -5, 0, { Slot = k, Scale = 0.2 }) -- Scale: the size for Goods. Bigger ones poke into each other
+		b:marker("ShelfSlot_" .. k, x, 4.75, -5, 0, { Slot = k, Scale = 0.2 }) -- Scale: the size of the item that a player puts there. Bigger ones poke into each other
 		Kit.priceTag(i, x, 3.75, -3.4, 1.8, 0.9, 0.7)
 	end
 	-- an order book and a pile of coins lie flat on the free half

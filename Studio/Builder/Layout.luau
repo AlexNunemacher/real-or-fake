@@ -56,7 +56,7 @@ Layout.DAILY = { item = "captainduckworth", fake = { count = true, label = true 
 
 Layout.STAGE = at(0, 0, -112, 0)
 Layout.LANDMARK = at(0, 0, 22, 0)
--- six market stalls, open to the north and the south. top, goods = collectibles (Items...), tools from Goods, or snacks from Stall.
+-- six market stalls, open to the north and the south. top, goods = collectibles (Items...), or tools and snacks from Stall (mini).
 -- goods 1 to 3 stand on the north counter, 4 to 6 on the south one. A name with ? at the end is a fake with two mistakes (STALL_FAKE): it stands on the same counter as the real one
 Layout.STALLS = {
 	{ id = "Toys", keeper = "rabbit", name = "TOYS", a = "pink", cf = at(-32, 0, 70, 0), top = "rubaduck", goods = { "boltbot", "rubaduck", "boltbot?", "theodore1902", "winklo", "captainduckworth" } },
