@@ -155,6 +155,7 @@ function Bake.recipe(id, fake)
 	if recipes[full] then return recipes[full] end
 	local real = mark ~= "" and Bake.recipe(id) or nil
 	local f, rec, names = Instance.new("Folder"), Items.recorder(), {}
+	rec.light = true -- the items may draw small things simpler now (s.rec)
 	local draw = rec.shape
 	function rec.shape(name, make, crease) local d = draw(name, make, crease); names[d] = name; return d end
 

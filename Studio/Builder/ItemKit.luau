@@ -79,10 +79,11 @@ function S:finish(p, mat, o)
 	p.CastShadow = self.shadow and mat ~= "Neon" and mat ~= "Glass" and not (o and o.t and o.t > 0.3) and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 1.6
 	if o and o.t then p.Transparency = o.t end
 	if o and o.name then p.Name = o.name elseif p.Name == "" or p.Name == "Smooth" then p.Name = mat or "Stud" end
-	if self.rec then table.insert(self.rec.parts, { part = p, mat = mat or "Stud", o = o, limb = self.li }) end
+	if self.log then table.insert(self.log.parts, { part = p, mat = mat or "Stud", o = o, limb = self.li }) end
 	return p
 end
-local function derive(self, b, li) return setmetatable({ b = b, u = self.u, fake = self.fake, shadow = self.shadow, id = self.id, checks = self.checks, home = self.home, rec = self.rec, li = li or self.li }, S) end
+-- log = a recorder (Items.recorder) writes down what is drawn. rec = the same, but only while the light copy for the shelves is drawn: then an item may draw small things simpler
+local function derive(self, b, li) return setmetatable({ b = b, u = self.u, fake = self.fake, shadow = self.shadow, id = self.id, checks = self.checks, home = self.home, log = self.log, rec = self.rec, li = li or self.li }, S) end
 local RAW = { solid = false, shadow = false }
 local KEEP = { solid = false, shadow = false, keep = true }
 function S:turn(cf) -- the same item, turned or moved working space
@@ -106,8 +107,8 @@ function S:limb(name, cf, idle)
 		idle = string.gsub(idle, "(slide%s+%S+%s+)([%-%d%.]+)", function(a, n) return a .. string.format("%.5g", tonumber(n) :: number * u) end)
 		b.model:SetAttribute("Idle", idle)
 	end
-	if self.rec then table.insert(self.rec.limbs, { name = name, up = self.li, joint = b.origin, idle = idle }) end
-	return derive(self, b, self.rec and #self.rec.limbs or nil)
+	if self.log then table.insert(self.log.limbs, { name = name, up = self.li, joint = b.origin, idle = idle }) end
+	return derive(self, b, self.log and #self.log.limbs or nil)
 end
 -- the place where a fake can be wrong. kind = "count", "color", "label" or "seams"
 function S:check(kind, real, fake)
@@ -142,10 +143,10 @@ function S:sh(shape, cx, y0, cz, sx, sy, sz, col, mat, o)
 end
 local function meshed(self, name, make, cf, size, col, mat, o)
 	local p, e
-	if self.rec then -- Bake.luau and Items.size only want to know what is where: a plain box takes the place of the shape
-		p, e = Instance.new("Part"), self.rec.shape(name, make, o and o.crease)
+	if self.log then -- Bake.luau, Publish.luau and Items.size only want to know what is where: a plain box takes the place of the shape
+		p, e = Instance.new("Part"), self.log.shape(name, make, o and o.crease)
 		p.Anchored, p.Size, p.CFrame = true, size * self.u, self.b.origin * grow(cf, self.u)
-		self.rec.at[p] = { data = e, cf = self.b.origin * grow(cf, self.u), size = size * self.u }
+		self.log.at[p] = { data = e, cf = self.b.origin * grow(cf, self.u), size = size * self.u }
 	else
 		p, e = Shapes.part(name, self.b.origin * grow(cf, self.u), size * self.u, make, o and o.crease)
 	end
@@ -159,7 +160,7 @@ function S:shCF(shape, cf, sx, sy, sz, col, mat, o) return meshed(self, shape, n
 -- an own shape, drawn in design units, it lands exactly where it was drawn. name must be unique in the whole game: "mustank.body"
 -- the same name with the same drawing can be used again (left and right wheel). o.at = CFrame to move it, o.size = Vector3 to stretch it
 function S:mesh(name, draw, col, mat, o)
-	local e = self.rec and self.rec.shape(name, draw, o and o.crease) or Shapes.get(name, draw, o and o.crease)
+	local e = self.log and self.log.shape(name, draw, o and o.crease) or Shapes.get(name, draw, o and o.crease)
 	local k = o and o.size or V(1, 1, 1)
 	return (meshed(self, name, draw, (o and o.at or CF()) * CF(e.mid * k), e.size * k, col, mat, o))
 end
@@ -169,7 +170,7 @@ function S:text(cf, w, h, str, o)
 	o = o or {}
 	o.pps, o.dist = math.clamp(44 / u, 30, 400), math.clamp(260 * u, 40, 260)
 	if o.lit == nil then o.lit = true end -- words take the light of the place, only lamps and screens shine
-	if self.rec then table.insert(self.rec.texts, { cf = self.b.origin * grow(cf, u), w = w, h = h, str = str, o = o, limb = self.li }) end
+	if self.log then table.insert(self.log.texts, { cf = self.b.origin * grow(cf, u), w = w, h = h, str = str, o = o, limb = self.li }) end
 	return self.b:text(grow(cf, u), w * u, h * u, str, o)
 end
 -- flat picture made of little blocks, rows = { "..RR..", ... }, colours = { R = color }. px = size of one block. depths = { R = 1.5 } makes a color thicker
@@ -217,7 +218,7 @@ function Items.build(id, parent, cf, unit, o)
 	root.Parent = b.model
 	b.model.PrimaryPart = root
 	root.PivotOffset = A(0, math.pi, 0) -- so PivotTo(marker.CFrame) shows the front to where the marker looks
-	local s = setmetatable({ b = b, u = unit, fake = o.fake or {}, shadow = unit >= 0.45, id = id, checks = {}, home = b.origin, rec = o.record, li = o.record and 0 }, S)
+	local s = setmetatable({ b = b, u = unit, fake = o.fake or {}, shadow = unit >= 0.45, id = id, checks = {}, home = b.origin, log = o.record, rec = o.record and o.record.light and o.record or nil, li = o.record and 0 }, S)
 	if o.low then require(script.Parent.Bake).draw(id, s) else
 		info.fn(s)
 		info.checks = s.checks

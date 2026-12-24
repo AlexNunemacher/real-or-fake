@@ -312,9 +312,10 @@ return function(Items)
 		return m
 	end
 	-- a flat band with round edges that runs over the skin through points { x, y, how much higher }. w = width (number or fn(0..1)), out = height
+	-- o.closed = a loop, the last point is the neighbour of the first. o.flat = no round ends
 	local function ribbon(f, way, points, w, out, o)
 		o = o or {}
-		local deep, P, N = o.deep or 0.15, {}, {}
+		local deep, P, N, loop = o.deep or 0.15, {}, {}, o.closed
 		for i, p in points do P[i], N[i] = hit(f, way(p[1], p[2])); P[i] += N[i] * (p[3] or 0) end
 		local rows, n = {}, #points
 		local function section(p, t, u, r, h)
@@ -324,13 +325,13 @@ return function(Items)
 		local len, all = { 0 }, 0
 		for i = 2, n do all += (P[i] - P[i - 1]).Magnitude; len[i] = all end
 		for i = 1, n do
-			local t = (P[min(i + 1, n)] - P[max(i - 1, 1)]).Unit
+			local t = ((P[i + 1] or loop and P[1] or P[n]) - (P[i - 1] or loop and P[n] or P[1])).Unit
 			local r = (type(w) == "function" and w(len[i] / all) or w) / 2
 			if i == 1 and not o.flat then for _, a in { 80, 45 } do table.insert(rows, section(P[1] - t * r * sin(rad(a)), t, N[1], r * cos(rad(a)), out)) end end
 			table.insert(rows, section(P[i], t, N[i], r, out))
 			if i == n and not o.flat then for _, a in { 45, 80 } do table.insert(rows, section(P[n] + t * r * sin(rad(a)), t, N[n], r * cos(rad(a)), out)) end end
 		end
-		return G.loft(rows)
+		return G.loft(rows, loop and { closed = true } or nil)
 	end
 	-- round letters that stand out of the skin: strokes in a field of height 1
 	local function line(a, b, d, e) return { { a, b }, { (a + d) / 2, (b + e) / 2 }, { d, e } } end
@@ -424,7 +425,8 @@ return function(Items)
 		meet, and at every edge. whole(m, crease) looks at every single stud. Where there is room for it, it stays in one piece: the few triangles that would
 		take another way are tilted by a hair, which nobody sees, because the light still follows the round skin. The pieces of all other studs are taken out,
 		and a smooth skin closes these places. Gives back two meshes for the same place: stud and bare.
-		o.off(p) = true where something lies on the skin (an eye, a badge): no studs there, or half of them would look out ]]
+		o.off(p, g) = true where something lies on the skin (an eye, a badge): no studs there, or half of them would look out. g = where the skin looks: { x, y, z }
+		o.lone = true: other things lie on the left side than on the right. o.tone(p) = color of the skin at this place, when it is not the same everywhere: the part itself is white then ]]
 	local ACROSS = { { 3, 2 }, { 1, 3 }, { 1, 2 } } -- the two other axes
 	local function clip(poly, k, at, side) -- cuts off everything beyond p[k] = at. Points: x, y, z and how much of the three corners is in them
 		local out, n = {}, #poly
@@ -455,7 +457,8 @@ return function(Items)
 		return abs(s) / 2
 	end
 	local function whole(m, crease, o)
-		local RIM, PLATE, LEAN = 0.13, 0.08, o and o.lean or 0.6 -- a stud with its shadow fills its square from 0.13 to 0.87. PLATE = the same for moved studs. LEAN = how far a triangle may be tilted
+		local tiles = o ~= nil and o.mat == "Paint" -- no smooth material looks like the ground between shiny studs. So each of them gets a plate of its own that ends where the stud ends
+		local RIM, PLATE, LEAN = 0.13, tiles and 0.12 or 0.08, o and o.lean or 0.6 -- a stud with its shadow fills its square from 0.13 to 0.87. PLATE = the same for moved studs. LEAN = how far a triangle may be tilted
 		local v, f, n = Shapes.prepare(m, crease or 50)
 		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
 		for _, p in v do lo, hi = lo:Min(p), hi:Max(p) end
@@ -478,15 +481,14 @@ return function(Items)
 						local a, b, d = poly[1], poly[2], poly[3]
 						for u = floor(min(a[i], b[i], d[i])), floor(max(a[i], b[i], d[i])) do for w = floor(min(a[j], b[j], d[j])), floor(max(a[j], b[j], d[j])) do
 							local key = (((u + 99) * 200 + w + 99) * 3 + k) * 2 + (g[k] > 0 and 1 or 0)
-							local c = cells[key] or { k = k, u = u, v = w, key = key, cover = 0, own = 0, parts = {} }
+							local c = cells[key] or { k = k, u = u, v = w, key = key, parts = {} }
 							local piece = inner(poly, c, RIM)
 							local area = spread(piece, k)
 							if area > 1e-6 then
 								if not cells[key] then cells[key] = c; table.insert(list, c) end
-								c.cover += area
-								if k == e.own then c.own += area; table.insert(e.all, c) end
-								table.insert(c.parts, { t, piece })
-								if o and o.off and not c.hidden then for _, p in piece do if o.off(V(p[1], p[2], p[3]) + mid) then c.hidden = true end end end
+								local deep, off = 0, false
+								for _, p in piece do deep += p[k] / #piece; off = off or o ~= nil and o.off ~= nil and o.off(V(p[1], p[2], p[3]) + mid, g) end
+								table.insert(c.parts, { t, piece, area, k == e.own, off, deep })
 							end
 						end end
 					elseif k == e.own then e.steep = true end
@@ -494,31 +496,115 @@ return function(Items)
 				T[t] = e
 			end
 		end
-		-- which studs have room? The ones that lie completely in their own way first
+		-- two skins one behind the other, like the outside of one wing and the inside of the other, carry two studs
+		local all, by = {}, {}
+		for _, c in list do
+			table.sort(c.parts, function(a, b) if a[6] ~= b[6] then return a[6] < b[6] end return a[1] < b[1] end)
+			local d, last = nil, -1e9
+			for _, q in c.parts do
+				if q[6] - last > 1.5 then
+					d = { k = c.k, u = c.u, v = c.v, key = c.key, id = #all, cover = 0, own = 0, deep = 0, parts = {} }
+					by[c.key] = by[c.key] or {}
+					table.insert(all, d); table.insert(by[c.key], d)
+				end
+				last = q[6]
+				d.cover += q[3]; d.deep += q[3] * q[6]
+				if q[4] then d.own += q[3]; table.insert(T[q[1]].all, d) end
+				if q[5] then d.hidden = true end
+				table.insert(d.parts, q)
+			end
+		end
+		list = all
+		-- a plate that carries one stud: 3 x 3 squares that lie on the skin. Where the skin is too steep, Roblox would take another way: there the plate rises a little above it
+		local N, wide = 3, (1 - 2 * PLATE) / 3
+		local function sheet(c)
+			local k, i, j = c.k, ACROSS[c.k][1], ACROSS[c.k][2]
+			local si, sj = 0.93 * S[k] / S[i] * wide, 0.93 * S[k] / S[j] * wide -- the steepest step from point to point
+			local side = c.key % 2 == 1 and 1 or -1 -- which way it looks
+			local P = {}
+			for a = 0, N do for b = 0, N do
+				local x, y = c.u + PLATE + a * wide, c.v + PLATE + b * wide
+				local best, p = -1e9, nil
+				for _, q in c.parts do
+					local t, id = T[q[1]].poly, n[q[1]]
+					local A, B, D = t[1], t[2], t[3]
+					local x1, y1, x2, y2 = B[i] - A[i], B[j] - A[j], D[i] - A[i], D[j] - A[j]
+					local area = x1 * y2 - x2 * y1
+					local w2, w3 = ((x - A[i]) * y2 - (y - A[j]) * x2) / area, ((y - A[j]) * x1 - (x - A[i]) * y1) / area
+					local w1 = 1 - w2 - w3
+					local least = min(w1, w2, w3)
+					if least > best then
+						best = least
+						if least < 0 then w1, w2, w3 = max(w1, 0), max(w2, 0), max(w3, 0); local s = w1 + w2 + w3; w1, w2, w3 = w1 / s, w2 / s, w3 / s end -- beside the skin it goes on level
+						p = { x = x, y = y, h = (A[k] * w1 + B[k] * w2 + D[k] * w3) * side, dir = id[1] * w1 + id[2] * w2 + id[3] * w3 }
+					end
+				end
+				P[a * (N + 1) + b] = p
+			end end
+			local lift = 0
+			for a = 0, N do for b = 0, N do
+				local p = P[a * (N + 1) + b]
+				p.up = p.h
+				for a2 = 0, N do for b2 = 0, N do p.up = max(p.up, P[a2 * (N + 1) + b2].h - abs(a - a2) * si - abs(b - b2) * sj) end end
+				lift = max(lift, p.up - p.h)
+			end end
+			local bump = 0 -- no corner of the skin may look through the plate
+			for _, q in c.parts do for _, p in q[2] do
+				local x, y = (p[i] - c.u - PLATE) / wide, (p[j] - c.v - PLATE) / wide
+				local a, b = math.clamp(floor(x), 0, N - 1), math.clamp(floor(y), 0, N - 1)
+				x -= a; y -= b
+				local at = a * (N + 1) + b
+				local h, d = P[at].up, P[at + N + 2].up
+				h += x >= y and (P[at + N + 1].up - h) * x + (d - P[at + N + 1].up) * y or (P[at + 1].up - h) * y + (d - P[at + 1].up) * x
+				bump = max(bump, p[k] * side - h)
+			end end
+			c.sheet, c.side, c.bump = P, side, bump
+			return lift + bump
+		end
+		-- which studs have room? The ones that lie completely in their own way first. Left and right side get the same, unless o.lone: then only where nothing lies on either
 		local full, good = (1 - 2 * RIM) ^ 2, {}
 		for _, c in list do
-			if c.cover > full * 0.985 and not c.hidden then c.rank = floor(c.own / c.cover * 40 + 0.5); table.insert(good, c) end
+			c.deep /= max(c.cover, 1e-9)
+			c.good = c.cover > full * 0.985 and not c.hidden
+			if c.good and c.own < c.cover * 0.999 and sheet(c) > 0.2 then c.good = false end
+		end
+		for _, c in list do
+			local flat, sign = c.k == 1, c.key % 2
+			for _, d in by[(((flat and c.u or -c.u - 1) + 99) * 200 + c.v + 99) * 6 + c.k * 2 + (flat and 1 - sign or sign)] or {} do
+				if abs(d.deep - (flat and -c.deep or c.deep)) < 0.5 and not (o and o.lone and (c.hidden or d.hidden)) then c.twin = d end
+			end
+		end
+		for _, c in list do
+			local d = c.twin or c
+			if c.good and d.good then c.rank = floor((c.own + d.own) / (c.cover + d.cover) * 40 + 0.5); table.insert(good, c) end
 		end
 		table.sort(good, function(a, b)
 			if a.rank ~= b.rank then return a.rank > b.rank end
 			if a.k ~= b.k then return a.k < b.k end
 			if a.v ~= b.v then return a.v > b.v end
 			if abs(a.u + 0.5) ~= abs(b.u + 0.5) then return abs(a.u + 0.5) < abs(b.u + 0.5) end
-			return a.key < b.key
+			return a.id < b.id
 		end)
-		for _, c in good do
+		local function free(c)
 			local clash = 0
 			for _, q in c.parts do for _, d in T[q[1]].on do if d.k ~= c.k then clash += spread(inner(q[2], d, RIM - 0.03), c.k) end end end
-			if clash < full * 0.01 then
-				c.ok = true
-				for _, q in c.parts do table.insert(T[q[1]].on, c) end
+			return clash < full * 0.01
+		end
+		for _, c in good do
+			local d = c.twin or c
+			if not c.done and free(c) and (d == c or free(d)) then
+				for _, e in d == c and { c } or { c, d } do
+					e.ok = true
+					for _, q in e.parts do table.insert(T[q[1]].on, e) end
+				end
 			end
+			c.done, d.done = true, true
 		end
 		-- triangles that only carry whole studs of their own way stay as they are
 		local stud, bare = { v = {}, f = {}, n = {}, raw = true }, { v = {}, f = {}, n = {}, raw = true }
 		local known = { {}, {} }
 		for t, q in f do
-			local e, keep = T[t], true
+			local e, keep = T[t], not tiles
 			if e then
 				if e.steep or e.unsure and (#e.all > 0 or #e.on > 0) then keep = false end
 				for _, c in e.all do if not c.ok then keep = false end end
@@ -532,69 +618,27 @@ return function(Items)
 			end
 			table.insert(to.f, r); table.insert(to.n, n[t])
 		end
-		-- the moved studs: thin plates on the smooth skin
+		-- the plates
 		for _, c in list do
 			if c.up then
-				local k, i, j = c.k, ACROSS[c.k][1], ACROSS[c.k][2]
-				local function skinAt(x, y) -- height of the skin under this point of the square, and its normal
-					local best, high, dir = -1e9, 0, nil
-					for _, q in c.parts do
-						local p, id = T[q[1]].poly, n[q[1]]
-						local a, b, d = p[1], p[2], p[3]
-						local x1, y1, x2, y2 = b[i] - a[i], b[j] - a[j], d[i] - a[i], d[j] - a[j]
-						local area = x1 * y2 - x2 * y1
-						local w2, w3 = ((x - a[i]) * y2 - (y - a[j]) * x2) / area, ((y - a[j]) * x1 - (x - a[i]) * y1) / area
-						local w1 = 1 - w2 - w3
-						local least = min(w1, w2, w3)
-						if least > best then best, high, dir = least, a[k] * w1 + b[k] * w2 + d[k] * w3, id[1] * max(w1, 0) + id[2] * max(w2, 0) + id[3] * max(w3, 0) end
-					end
-					return high, dir.Unit
-				end
-				local function put(x, y, high, dir, lift)
-					local p = {}
-					p[i], p[j], p[k] = x, y, high
-					table.insert(stud.v, (V(p[1], p[2], p[3]) + mid + dir * lift):Max(lo):Min(hi))
-					return #stud.v
-				end
-				local side = c.key % 2 == 1 and 1 or -1 -- which way it looks
-				local function tri(a, b, d, na, nb, nd) -- turned outwards
-					local x = (stud.v[b] - stud.v[a]):Cross(stud.v[d] - stud.v[a])
-					local out = (k == 1 and x.X or k == 2 and x.Y or x.Z) * side > 0
-					table.insert(stud.f, out and { a, b, d } or { a, d, b }); table.insert(stud.n, out and { na, nb, nd } or { na, nd, nb })
-				end
-				-- steeper than this, and Roblox would take another way
-				local si, sj = 0.95 * S[k] / S[i], 0.95 * S[k] / S[j]
-				local function sheet(N)
-					local h, d, wide = {}, {}, (1 - 2 * PLATE) / N
-					for a = 0, N do h[a], d[a] = {}, {}; for b = 0, N do h[a][b], d[a][b] = skinAt(c.u + PLATE + a * wide, c.v + PLATE + b * wide) end end
-					return h, d, wide
-				end
-				local h, d, wide = sheet(3)
-				local steep = false
-				for a = 0, 2 do for b = 0, 2 do
-					if max(abs(h[a + 1][b] - h[a][b]), abs(h[a + 1][b + 1] - h[a][b + 1])) > si * wide or max(abs(h[a][b + 1] - h[a][b]), abs(h[a + 1][b + 1] - h[a + 1][b])) > sj * wide then steep = true end
+				if not c.sheet then sheet(c) end
+				local k, i, j, ids = c.k, ACROSS[c.k][1], ACROSS[c.k][2], {}
+				for a = 0, N do for b = 0, N do
+					local at, p = a * (N + 1) + b, {}
+					local q = c.sheet[at]
+					q.dir = q.dir.Unit
+					p[i], p[j], p[k] = q.x, q.y, (q.up + c.bump) * c.side
+					table.insert(stud.v, (V(p[1], p[2], p[3]) + mid + q.dir * 0.02):Max(lo):Min(hi))
+					ids[at] = #stud.v
 				end end
-				if steep then -- small plates like shingles, each one a little less steep than the skin
-					h, d, wide = sheet(4)
-					for a = 0, 3 do for b = 0, 3 do
-						local mh = (h[a][b] + h[a + 1][b] + h[a][b + 1] + h[a + 1][b + 1]) / 4
-						local gi = math.clamp((h[a + 1][b] + h[a + 1][b + 1] - h[a][b] - h[a][b + 1]) / 2 / wide, -si, si)
-						local gj = math.clamp((h[a][b + 1] + h[a + 1][b + 1] - h[a][b] - h[a + 1][b]) / 2 / wide, -sj, sj)
-						local ids = {}
-						for m, q in { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } } do
-							local x, y = (q[1] - 0.5) * (wide + 0.03), (q[2] - 0.5) * (wide + 0.03)
-							ids[m] = put(c.u + PLATE + (a + 0.5) * wide + x, c.v + PLATE + (b + 0.5) * wide + y, mh + x * gi + y * gj, d[a + q[1]][b + q[2]], 0.035)
-						end
-						local n1, n2, n3, n4 = d[a][b], d[a + 1][b], d[a + 1][b + 1], d[a][b + 1]
-						tri(ids[1], ids[2], ids[3], n1, n2, n3); tri(ids[1], ids[3], ids[4], n1, n3, n4)
-					end end
-				else
-					local ids = {}
-					for a = 0, 3 do ids[a] = {}; for b = 0, 3 do ids[a][b] = put(c.u + PLATE + a * wide, c.v + PLATE + b * wide, h[a][b], d[a][b], 0.02) end end
-					for a = 0, 2 do for b = 0, 2 do
-						tri(ids[a][b], ids[a + 1][b], ids[a + 1][b + 1], d[a][b], d[a + 1][b], d[a + 1][b + 1]); tri(ids[a][b], ids[a + 1][b + 1], ids[a][b + 1], d[a][b], d[a + 1][b + 1], d[a][b + 1])
-					end end
+				local function tri(a, b, d) -- turned outwards
+					local x, y, z = ids[a], ids[b], ids[d]
+					local u = (stud.v[y] - stud.v[x]):Cross(stud.v[z] - stud.v[x])
+					local out = (k == 1 and u.X or k == 2 and u.Y or u.Z) * c.side > 0
+					local na, nb, nd = c.sheet[a].dir, c.sheet[b].dir, c.sheet[d].dir
+					table.insert(stud.f, out and { x, y, z } or { x, z, y }); table.insert(stud.n, out and { na, nb, nd } or { na, nd, nb })
 				end
+				for a = 0, N - 1 do for b = 0, N - 1 do local at = a * (N + 1) + b; tri(at, at + N + 1, at + N + 2); tri(at, at + N + 2, at + 1) end end
 			end
 		end
 		-- tiny grains keep the box as it was, or all rows would move
@@ -606,18 +650,37 @@ return function(Items)
 			stud.v[base + 1], stud.v[base + 2], stud.v[base + 3] = best, best + V(d.X < 0 and -0.004 or 0.004, 0, 0), best + V(0, d.Y < 0 and -0.004 or 0.004, d.Z < 0 and -0.004 or 0.004)
 			table.insert(stud.f, { base + 1, base + 2, base + 3 }); table.insert(stud.n, { Vector3.yAxis, Vector3.yAxis, Vector3.yAxis })
 		end end
+		if o and o.tone then for _, m in { stud, bare } do m.c = {}; for i, t in m.f do m.c[i] = o.tone((m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3) end end end
 		return { stud = stud, bare = bare }
+	end
+	-- several pieces with their own colors in one shape: { { mesh, color or function(point), crease }, ... }. The part itself is white then
+	local function tint(list)
+		local out = { v = {}, f = {}, n = {}, c = {}, raw = true }
+		for _, q in list do
+			local v, f, n = Shapes.prepare(q[1], q[3] or 50)
+			local first = #out.v
+			for _, p in v do table.insert(out.v, p) end
+			for i, t in f do
+				table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, n[i])
+				table.insert(out.c, type(q[2]) == "function" and q[2]((v[t[1]] + v[t[2]] + v[t[3]]) / 3) or q[2])
+			end
+		end
+		return out
 	end
 	-- the ground between the studs is a little darker than the color of the part. A smooth place next to them needs this tone
 	local function ground(col) return Color3.new(col.R * 0.855, col.G * 0.867, col.B * 0.894) end
 	local plain = false -- true while Bake.luau makes the light copy for the shelf: it thins the meshes out, so it gets simple ones. Every item sets it first: plain = light(s)
 	local function light(s) local p = s.b.model.Parent; return p ~= nil and p.Name == "Bake" end
-	-- a body with whole studs only. make = draws its plain mesh, o as in s:mesh, how as in whole()
+	-- a body with whole studs only. make = draws its plain mesh, o as in s:mesh, how as in whole(). how.mat = "Paint" makes it shiny
 	local function studded(s, name, make, col, o, how)
-		if plain then s:mesh(name .. ".plain", make, col, "Stud", o) return end
-		local function both() return once(name, function() return whole(make(), o and o.crease, how) end) end
-		s:mesh(name, function() return both().stud end, col, "Stud", o)
-		if #both().bare.f > 0 then s:mesh(name .. ".bare", function() return both().bare end, ground(col), "Smooth", o).Material = Enum.Material.Plastic end -- as dull as the ground between the studs
+		local mat, tone, crease = how and how.mat or "Stud", how and how.tone, o and o.crease
+		if plain then s:mesh(name .. ".plain", tone and function() return tint({ { make(), tone, crease } }) end or make, col, mat, o) return end
+		local function both() return once(name, function() return whole(make(), crease, how) end) end
+		s:mesh(name, function() return both().stud end, col, mat, o)
+		if #both().bare.f > 0 then
+			local p = s:mesh(name .. ".bare", function() return both().bare end, ground(col), mat == "Paint" and "Gloss" or "Smooth", o)
+			if mat ~= "Paint" then p.Material = Enum.Material.Plastic end -- as dull as the ground between the studs
+		end
 	end
 
 	------------------------------------------------------------------------------------------------ the classic bath duck
@@ -712,7 +775,7 @@ return function(Items)
 	-- RUBA DUCK: the yellow bath duck everybody knows
 	Items.add("rubaduck", { name = "Ruba Duck", family = "Ducks", level = "Common", yaw = -35 }, function(s)
 		plain = light(s)
-		local YELLOW, WING, FEATHER, GROOVE, LINE = c(255, 186, 28), c(254, 180, 24), c(252, 176, 26), c(184, 112, 6), c(206, 134, 14)
+		local YELLOW, WING, FEATHER, GROOVE, LINE = c(255, 194, 38), c(254, 188, 34), c(252, 184, 36), c(184, 112, 6), c(206, 134, 14)
 		local ORANGE = s:check("color", c(246, 104, 8), c(200, 30, 36))
 		local K = 0.18
 		local D = once("classic", function() return classic(K) end)
@@ -734,8 +797,8 @@ return function(Items)
 		end
 		studded(duck, "ruba.wings", function()
 			local t = round({ { 32.6, 11.4 }, { 29, 16 }, { 28.4, 21.4 }, { 31.2, 26.8 }, { 38, 31 }, { 47, 33.6 }, { 54, 34.4 }, { 61, 34 }, { 65.6, 30.6 }, { 67.4, 24.5 }, { 66.8, 17.6 }, { 63.6, 11 }, { 58.5, 7.4 }, { 52, 6.6 }, { 45, 7 }, { 38.4, 8.4 } }, 4)
-			return specks(pairX(plate(D.body, wingWay, units(t), { out = 0.42, edge = 0.7, mid = { -6 * K, 0 }, rings = 5 })), { V(0, 7.25, 0), V(0, 4, -3.99) })
-		end, WING, { crease = 50 })
+			return specks(pairX(plate(D.body, wingWay, units(t), { out = 0.42, edge = 0.7, mid = { -6 * K, 0 }, rings = 5 })), { V(0, 7.45, 0), V(0, 4, -3.99) })
+		end, WING, { crease = 50 }, { off = function(p, g) return p.X * g[1] < 0 end }) -- no studs on the inside
 		duck:mesh(feathers == 3 and "ruba.feathers" or "ruba.feathers.fake", function() return tongues(feathers, 0, 0.3) end, FEATHER, "Smooth", { crease = 50 })
 		duck:mesh(feathers == 3 and "ruba.grooves" or "ruba.grooves.fake", function() return tongues(feathers, 0.7, 0.1) end, LINE, "Smooth", { crease = 50 })
 		-- the name on the breast
@@ -750,7 +813,7 @@ return function(Items)
 		local head = duck:limb("Head", D.joint, "turn y 6 7; turn x 2 9")
 		local home = { at = D.joint:Inverse(), crease = 50 }
 		local covered = D.covered()
-		studded(head, "ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above }, specks = { V(0, 8.3, 2), V(0, 13, 7.4) } }) end, YELLOW, home, { off = function(p) return p.Y < D.neck + 0.35 or covered(p) end })
+		studded(head, "ruba.head", function() return skin(D.all, V(-5.2, 9.2, -3.4), V(5.2, 18.6, 7.4), 0.5, { cuts = { D.above }, specks = { V(0, 8.59, 2) } }) end, YELLOW, home, { off = function(p) return p.Y < D.neck + 0.35 or covered(p) end })
 		head:cyl(0, -0.8, -0.05, 5, 1.2, YELLOW, "Smooth") -- keeps the neck closed while the head moves
 		local lips = once("ruba.beak", function() return beak(D) end)
 		head:mesh("ruba.beak", function() return once("ruba.beak", function() return beak(D) end).up end, ORANGE, "Gloss", { at = home.at, crease = 80 })
@@ -765,7 +828,7 @@ return function(Items)
 	-- CAPTAIN DUCKWORTH: the bath duck in a captain's uniform
 	Items.add("captainduckworth", { name = "Captain Duckworth", family = "Ducks", level = "Common", yaw = -35 }, function(s)
 		plain = light(s)
-		local YELLOW, CLOTH, GOLD, DARK = c(255, 186, 28), c(232, 228, 216), c(230, 164, 34), c(16, 24, 62)
+		local YELLOW, CLOTH, GOLD, DARK = c(255, 194, 38), c(232, 228, 216), c(230, 164, 34), c(16, 24, 62)
 		local BLUE = s:check("color", c(26, 46, 88), c(26, 122, 58))
 		local K = 0.168
 		local T = K / 0.827 -- one percent of the height with the cap, the body alone is 82.7 of it
@@ -774,23 +837,27 @@ return function(Items)
 		local function hem(_, y, z) return (50 - 69 - 9 * y / (46 * K)) * K - z end -- behind this the yellow tail comes out
 		local front = ray(CF(0, 0, 60 * K)) -- x, y seen from the front
 		local duck = s:limb("Duck", CF(), "turn z 3 5")
-		local strip = CF(0, 21 * K, 60 * K) -- the name
-		local buttons = { 39, 30.5, 22, 13.5 }
-		local bx = 23.5
+		-- the studs sit in rows of 1, name and buttons take the places of whole studs
+		local strip, wide, high = CF(0, 3.4, 60 * K), 5.8, 1.22 -- the name
+		local buttons, bx, dot = { 7.4, 5.4, 3.4, 1.4 }, 3.5, 0.36
 		local pos, up = hit(jacket, V(29.5, 45, 0) * K + V(1, 1, 0) * 25 * K + V(0, 0, 10.5 * K), V(-0.7071, -0.7071, 0), 60 * K)
 		local along = (V(0.72, -0.69, -0.06) - up * up:Dot(V(0.72, -0.69, -0.06))).Unit
 		local shoulder = CFrame.fromMatrix(pos + up * 2, along, up:Cross(along), up) -- x = from the collar down to the sleeve
 		local function covered(p) -- by the collar, the name, a button or a shoulder board
-			if p.Y > 48.5 * K then return true end
+			if p.Y > 48.5 * K then -- how high the neckerchief lies, seen from the middle of the collar
+				local d = p - V(0, 42 * K, 13 * K)
+				local a = 180 - abs(math.deg(math.atan2(d.X, d.Z))) -- 0 = behind
+				if math.deg(math.asin(d.Unit.Y)) > 20.5 - 0.11 * max(a - 50, 0) - 3.1 * min(a / 90, 1) then return true end
+			end
 			if p.Z > 0 then
-				if abs(p.X) < 17.3 * K and abs(p.Y - strip.Y) < 4 * K then return true end
-				for _, y in buttons do if (abs(p.X) - bx * K) ^ 2 + (p.Y - y * K) ^ 2 < (2.1 * K + 0.04) ^ 2 then return true end end
+				if abs(p.X) < wide / 2 and abs(p.Y - strip.Y) < high / 2 then return true end
+				for _, y in buttons do if (abs(p.X) - bx) ^ 2 + (p.Y - y) ^ 2 < (dot + 0.04) ^ 2 then return true end end
 			end
 			local q = shoulder:PointToObjectSpace(V(abs(p.X), p.Y, p.Z))
 			return abs(q.X) < 8.5 * K and abs(q.Y) < 4.7 * K
 		end
-		studded(duck, "capt.jacket", function() return skin(jacket, V(-8, -0.6, -7), V(8, 9.8, 9.4), 0.61, { cuts = { D.floor, function(_, y) return y - D.neck end, hem }, specks = { V(0, 9.75, 2) } }) end, CLOTH, { crease = 50 }, { off = covered })
-		studded(duck, "capt.tail", function() return skin(D.all, V(-7, -0.6, -9.4), V(7, 9.6, -1.6), 0.6, { cuts = { D.floor, function(_, y, z) return z - (50 - 67.5 - 9 * y / (46 * K)) * K end } }) end, YELLOW, { crease = 50 })
+		studded(duck, "capt.jacket", function() return skin(jacket, V(-8, -0.6, -7), V(8, 9.8, 9.4), 0.61, { cuts = { D.floor, function(_, y) return y - D.neck end, hem }, specks = { V(0, 13.84, 2), V(0, 4, -5.06), V(-7.66, 3.8, 0.3), V(7.64, 3.8, 0.3) } }) end, CLOTH, { crease = 50 }, { off = covered })
+		studded(duck, "capt.tail", function() return skin(D.all, V(-7, -0.6, -9.4), V(7, 9.6, -1.6), 0.6, { cuts = { D.floor, function(_, y, z) return z - (50 - 67.5 - 9 * y / (46 * K)) * K end }, specks = { V(0, 4, -1.18) } }) end, YELLOW, { crease = 50 })
 
 		-- sleeves: low bumps like the wings, with gold stripes near the end
 		local side = ray(CF(60 * K, 21 * K, -4 * K) * ry(90)) -- x = towards the tail, y = up, middle at { 54, 21 }
@@ -823,12 +890,13 @@ return function(Items)
 			end
 			return pairX(G.join(table.unpack(list)))
 		end
-		local function braid(p) -- is there a stripe?
+		local function braid(p, g) -- is there a stripe? And no studs on the inside
 			local x, y = -4 * K - p.Z, p.Y - 21 * K
+			if p.X * g[1] < 0 then return true end
 			for i = 1, stripes do if abs(x - stripe(i, y)) < broad + 0.04 then return true end end
 			return false
 		end
-		studded(duck, stripes == 2 and "capt.sleeves" or "capt.sleeves.fake", function() return pairX(plate(jacket, side, sleeve(), { out = 0.6, edge = 0.5, mid = { -5 * K, 0 }, rings = 5 })) end, CLOTH, { crease = 50 }, { off = braid })
+		studded(duck, stripes == 2 and "capt.sleeves" or "capt.sleeves.fake", function() return specks(pairX(plate(jacket, side, sleeve(), { out = 0.6, edge = 0.5, mid = { -5 * K, 0 }, rings = 5 })), { V(0, 6.25, 0), V(0, 3.4, 4.19) }) end, CLOTH, { crease = 50 }, { off = braid })
 
 		-- collar
 		duck:mesh("capt.collar", function()
@@ -853,13 +921,12 @@ return function(Items)
 		duck:mesh("capt.scarf", function()
 			local t, u = {}, {}
 			for _, p in round({ { -180, 24 }, { -130, 24 }, { -100, 22.4 }, { -78, 19 }, { -54, 14 }, { -31, 7.4 }, { -14, 0 }, { 0, -7, true }, { 14, 0 }, { 31, 7.4 }, { 54, 14 }, { 78, 19 }, { 100, 22.4 }, { 130, 24 }, { 180, 24 } }, 4, true) do
-				table.insert(t, { rad(p[1]), rad(p[2]) })
-				table.insert(u, { rad(p[1]), rad(p[2] + 2.2), 0.14 })
+				if p[1] < 179.9 then table.insert(t, { rad(p[1]), rad(p[2]) }); table.insert(u, { rad(p[1]), rad(p[2] + 2.2), 0.14 }) end
 			end
 			local function w(k) return (4 + 1.8 * math.clamp(abs(k - 0.5) * 6, 0, 1)) * K end
 			local knot = {}
 			for _, p in label(7.2 * K, 6.4 * K, 2.6 * K) do table.insert(knot, { p[1], p[2] + 37.4 * K }) end
-			return G.join(ribbon(jacket, around, t, w, 0.16, { flat = true }), ribbon(jacket, around, u, function(k) return w(k) * 0.4 end, 0.12, { flat = true }), plate(jacket, front, knot, { out = 0.6, edge = 0.42 }))
+			return G.join(ribbon(jacket, around, t, w, 0.16, { flat = true, closed = true }), ribbon(jacket, around, u, function(k) return w(k) * 0.4 end, 0.12, { flat = true, closed = true }), plate(jacket, front, knot, { out = 0.6, edge = 0.42 }))
 		end, BLUE, "Smooth", { crease = 60 })
 		local joint = CF((hit(jacket, V(0, 37 * K, 60 * K), V(0, 0, -1), 60 * K))) -- the ends hang on the knot
 		local ends = duck:limb("Scarf", joint, "turn x -7 4 up; turn z 4 6")
@@ -878,14 +945,14 @@ return function(Items)
 
 		-- name strip and shoulder boards
 		local board = ray(shoulder)
-		duck:mesh("capt.dark", function() return G.join(plate(jacket, ray(strip), label(34.5 * K, 8 * K, 1.6 * K), { out = 0.14, edge = 0.12, rings = 3 }), pairX(plate(jacket, board, label(17 * K, 9.4 * K, 1.8 * K), { out = 0.2, edge = 0.12, rings = 2 }))) end, DARK, "Smooth", { crease = 50 })
+		duck:mesh("capt.dark", function() return G.join(plate(jacket, ray(strip), label(wide, high, 0.26), { out = 0.14, edge = 0.12, rings = 3 }), pairX(plate(jacket, board, label(17 * K, 9.4 * K, 1.8 * K), { out = 0.2, edge = 0.12, rings = 2 }))) end, DARK, "Smooth", { crease = 50 })
 		local name = s:check("label", "DUCKWORTH", "DUCKWROTH")
 		duck:mesh(name == "DUCKWORTH" and "capt.name" or "capt.name.fake", function() return letters(jacket, ray(strip), name, 0.8, 0.16, 0.24, 0.1, 0.62) end, GOLD, "Gloss")
 		duck:mesh(stripes == 2 and "capt.gold" or "capt.gold.fake", function()
 			local list = { rings() }
 			for _, y in buttons do -- two rows
-				local o = oval(2.1 * K, 2.1 * K, 14)
-				for _, p in o do p[1] += bx * K; p[2] += y * K end
+				local o = oval(dot, dot, 14)
+				for _, p in o do p[1] += bx; p[2] += y end
 				table.insert(list, pairX(plate(jacket, front, o, { out = 0.32, edge = 0.18, rings = 1 })))
 			end
 			local function bar(x) return ribbon(jacket, board, { { x * K, -3.4 * K }, { x * K, 0 }, { x * K, 3.4 * K } }, 0.24, 0.3) end
@@ -899,7 +966,7 @@ return function(Items)
 		local capAt = CF(0, 84.6 * K, 4 * K) * rx(-40)
 		local function hidden(x, y, z) return (V(x, y, z) - capAt.Position):Dot(capAt.YVector) + 0.35 end -- under the cap
 		local face = D.covered(82.6, 1.12)
-		studded(head, "capt.head", function() return skin(D.all, V(-5, 8.6, -3.2), V(5, 17.4, 7), 0.5, { cuts = { D.above, hidden } }) end, YELLOW, home, { off = function(p) return p.Y < 56.8 * K or hidden(p.X, p.Y, p.Z) > 0.3 - 3.4 * T or face(p) end })
+		studded(head, "capt.head", function() return skin(D.all, V(-5, 8.6, -3.2), V(5, 17.4, 7), 0.5, { cuts = { D.above, hidden }, specks = { V(0, 8.74, 2), V(0, 11.1, 6.98) } }) end, YELLOW, home, { off = function(p) return p.Y < 56.8 * K or hidden(p.X, p.Y, p.Z) > 0.3 - 3.4 * T or face(p) end })
 		head:mesh("capt.beak", function() local b = once("capt.lips", function() return beak(D) end); return G.join(b.up, b.low) end, c(240, 98, 10), "Gloss", { at = home.at, crease = 80 })
 		head:mesh("capt.mouth", function() return once("capt.lips", function() return beak(D) end).dark end, c(120, 34, 10), "Smooth", home)
 		eyes(D, head, home, "capt.eyes", 0, 0, 82.6, 1.12)
@@ -920,7 +987,7 @@ return function(Items)
 			return G.loft(rows)
 		end
 		local badge = CF(0, 8.8 * T, 24 * T) * rx(31) -- the anchor
-		studded(cap, "capt.crown", crown, CLOTH, { crease = 60 }, { off = function(p) local q = badge:PointToObjectSpace(p) / T; return (q.X / 5.4) ^ 2 + (q.Y / 5.8) ^ 2 < 1 and abs(q.Z) < 4 or p.Y < 2.4 * T end })
+		studded(cap, "capt.crown", function() return specks(crown(), { V(0, -2.69, -5.03) }) end, CLOTH, { crease = 60 }, { off = function(p) local q = badge:PointToObjectSpace(p) / T; return (q.X / 5.4) ^ 2 + (q.Y / 5.8) ^ 2 < 1 and abs(q.Z) < 4 or p.Y < 2.4 * T end })
 		cap:mesh("capt.cord", function() -- double gold cord, two buttons at the ends of the visor
 			local list = {}
 			for _, y in { 0, 1.55 } do
@@ -985,28 +1052,37 @@ return function(Items)
 			D.rim[i] = lo
 		end
 		function D.on(i, r, up) local a = 2 * pi * (i - 1) / D.n; local x, z = sin(a) * r, Z(52) + cos(a) * r; return V(x, D.deck(x, z) + (up or 0), z) end
-		-- a ring of the deck. from, to: 0 = under the head, 1 = at the rim, or a function of the angle
-		function D.ring(from, to, n)
-			local rows = {}
-			if rough() then n = ceil(n / 2) end
-			for j = 0, n do
-				local r = {}
-				for i = 1, D.n do
-					local a = 2 * pi * (i - 1) / D.n
-					local neck = 1 / sqrt((sin(a) / 17) ^ 2 + (cos(a) / 21) ^ 2) + 4 * cos(a) -- the head covers it up to here
-					local p, q = type(from) == "function" and from(a) or from, type(to) == "function" and to(a) or to
-					r[i] = D.on(i, lerp(neck * K, D.rim[i], lerp(p, q, j / n)))
-				end
-				rows[j + 1] = r
-			end
+		local function neck(a) return (1 / sqrt((sin(a) / 17) ^ 2 + (cos(a) / 21) ^ 2) + 4 * cos(a)) * K end -- the head covers it up to here
+		function D.dish(n) -- the mesh of the deck, from under the head to the rim
 			local m = { v = {}, f = {} }
-			for _, r in rows do for _, p in r do table.insert(m.v, p) end end
+			for j = 0, n do for i = 1, D.n do table.insert(m.v, D.on(i, lerp(neck(2 * pi * (i - 1) / D.n), D.rim[i], lerp(-0.12, 1, j / n)))) end end
 			for j = 0, n - 1 do for i = 1, D.n do
 				local k = i % D.n + 1
 				local a, b, d, e = j * D.n + i, j * D.n + k, (j + 1) * D.n + k, (j + 1) * D.n + i
 				table.insert(m.f, { a, d, b }); table.insert(m.f, { a, e, d })
 			end end
-			return specks(m, { V(0, 0.8, Z(50)), V(0, 15.4, Z(46)) })
+			return m
+		end
+		function D.place(p) -- where a point of the deck lies: 0 = next to the head, 1 = at the rim, and the angle, 0 = front
+			local x, z = p.X, p.Z - Z(52)
+			local a = math.atan2(x, z)
+			local i = a / (2 * pi) * D.n % D.n
+			local far = lerp(D.rim[floor(i) % D.n + 1], D.rim[(floor(i) + 1) % D.n + 1], i % 1)
+			return (sqrt(x * x + z * z) - neck(a)) / (far - neck(a)), a
+		end
+		-- the beak: one flat shelf, as wide as the band on the head. Rows from the tip: s, top, bottom, half width at the top and at the bottom
+		D.bill = { { 0.1, 60, 58, 13.2, 13.2 }, { 0.8, 61, 56, 14.4, 14.5 }, { 2.4, 61.9, 54, 14.9, 15.4 }, { 4.8, 63, 52.5, 15, 16.1 }, { 8, 64.6, 51.6, 14.9, 16.8 }, { 11.5, 66.6, 51, 14.8, 17.6 }, { 14.6, 68.6, 50.8, 14.7, 18.2 }, { 17.4, 70.8, 50.8, 14.6, 18.6 }, { 21, 72.4, 51, 14.2, 19 }, { 25, 72, 51.8, 13.4, 18.4 }, { 30, 70, 53, 11, 16.4 } }
+		function D.side(s, y) -- half width of the beak, or nil when there is no beak at this height
+			for i = 2, #D.bill do
+				local a, b = D.bill[i - 1], D.bill[i]
+				if s <= b[1] then
+					local k, q = max((s - a[1]) / (b[1] - a[1]), 0), {}
+					for j = 2, 5 do q[j] = lerp(a[j], b[j], k) end
+					if y > q[2] or y < q[3] then return nil end
+					return lerp(q[5], q[4], (y - q[3]) / (q[2] - q[3]))
+				end
+			end
+			return nil
 		end
 		-- the head is a ball, cut by the outline of the side photo: that leaves the flat band from the beak over the top
 		local ball = ellipsoid(0, 66 * K, Z(45.7), 27.6 * K, 38 * K, 32.3 * K)
@@ -1055,38 +1131,120 @@ return function(Items)
 		return t
 	end
 
-	Items.add("floaty92", { name = "Floaty '92", family = "Ducks", level = "Rare", yaw = -35 }, function(s)
-		local PALE, WHITE = c(250, 216, 146), c(240, 240, 242)
+	Items.add("floaty92", { name = "Floaty '92", family = "Ducks", level = "Rare", yaw = 55 }, function(s)
+		plain = light(s)
+		local PALE, WHITE = c(250, 209, 124), c(240, 240, 242)
 		local SKIN = s:check("color", PALE, WHITE)
 		local salty = s:check("seams", true, false) -- rough and dull from the salt. A fake is smooth and shiny
 		local words = s:check("label", "FLOATY 92", "FLOATY 29")
 		local cream = SKIN == PALE
-		local LIGHT, WARM, OLD = cream and c(248, 226, 170) or c(244, 244, 247), cream and c(246, 202, 118) or c(234, 234, 238), cream and c(240, 184, 92) or c(228, 228, 234)
-		local LINE = cream and c(118, 92, 54) or c(150, 150, 158)
-		local WEED, STEM, SHELL, WATER = c(86, 102, 36), c(98, 80, 34), c(218, 202, 172), c(150, 206, 236)
-		local body, plain = salty and "Stud" or "Paint", salty and "Smooth" or "Gloss"
+		local LIGHT = cream and c(248, 224, 158) or c(244, 244, 247)
+		-- the sun bleached it from above. 0 = yellow like on the first day, 1 = nearly white. A fake is white all over
+		local AGE = cream and { { 0, c(240, 170, 58) }, { 0.3, c(246, 192, 84) }, { 0.6, PALE }, { 1, c(251, 224, 152) } } or { { 0, c(228, 228, 234) }, { 0.6, WHITE }, { 1, WHITE } }
+		local function age(k, p)
+			local n = plain and 6 or 24
+			k = floor(math.clamp(k + 0.03 * sin(p.X * 1.3 + p.Z * 0.9) + 0.025 * sin(p.Z * 2.1 - p.X * 0.8 + p.Y), 0, 1) * n + 0.5) / n
+			for i = 2, #AGE do local a, b = AGE[i - 1], AGE[i]; if k <= b[1] then return a[2]:Lerp(b[2], (k - a[1]) / (b[1] - a[1])) end end
+			return AGE[#AGE][2]
+		end
+		local LINE, RING, ALL = cream and c(118, 92, 54) or c(150, 150, 158), cream and c(150, 118, 70) or c(168, 168, 176), c(255, 255, 255)
+		local WEED, STEM, SHELL, WATER = c(96, 92, 34), c(104, 92, 40), c(226, 204, 160), c(150, 206, 236)
+		local mat, bald = salty and "Stud" or "Paint", salty and "Smooth" or "Gloss"
+		local dye = cream and "" or ".white" -- other colors in the same shape: that is another drawing
+		local cut = (salty and "" or ".new") .. dye -- without worn places the studs are laid out differently
 		local K = 0.165
 		local D = once("boat", function() return boat(K) end)
 		local Z = D.Z
 		local duck = s:limb("Duck", CF(), "turn z 3 6; turn x 1.6 6 sine 0.3; slide y 0.2 3 up")
-		duck:mesh("floaty.hull", function()
-			return once("floaty.hull", function()
-				local m = skin(D.shell, V(-8.6, -0.6, -10.8), V(8.6, 10.8, 10.4), 0.56, { cuts = { D.floor, D.top }, specks = { V(0, 15.4, Z(46)) } })
-				local f = {}
-				for _, t in m.f do local q = (m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3; if D.top(q.X, q.Y, q.Z) < -0.05 or q.Y > 15 then table.insert(f, t) end end -- the deck is drawn by itself
-				return { v = m.v, f = f }
-			end)
-		end, SKIN, body, { crease = 40 })
-		-- the dish: bleached at the rim, still yellow where the head gave shade
-		local function stain(a, w) return function(q) return a + w * (0.07 * sin(3 * q + 0.6) + 0.05 * sin(5 * q + 2) + 0.03 * sin(8 * q)) end end
-		duck:mesh("floaty.deck1", function() return D.ring(-0.12, stain(0.3, 1), 3) end, OLD, body, { crease = 60 })
-		duck:mesh("floaty.deck2", function() return D.ring(stain(0.3, 1), stain(0.6, 0.9), 3) end, WARM, body, { crease = 60 })
-		duck:mesh("floaty.deck3", function() return D.ring(stain(0.6, 0.9), 1, 5) end, SKIN, body, { crease = 60 })
-		duck:mesh("floaty.head", function() return once("floaty.head", function() return skin(D.ball, V(-5.2, 5.6, -3.4), V(5.2, 17, 9), 0.52, { cuts = { D.outline, function(_, y) return 37 * K - y end } }) end) end, SKIN, body, { crease = 24 })
-		-- beak: one flat shelf, as wide as the band on the head
+
+		---------------- where things sit on the skin. There it has no studs, or half of them would look out
+		-- round cheeks low on the sides, a small eye above them. Nothing is painted, only dirt sits in the lines
+		local spot = hit(D.ball, V(60 * K, 62.5 * K, Z(38.4)), V(-1, 0, 0), 60 * K)
+		local out = V(0.93, -0.12, 0.35).Unit
+		local across = Vector3.yAxis:Cross(out).Unit
+		local cheekAt = CFrame.fromMatrix(spot, across, out:Cross(across), out)
+		local eyeAt = CF((hit(D.ball, V(60 * K, 75.4 * K, Z(30)), V(-1, 0, 0), 60 * K))) * ry(48) * rx(-10)
+		local browAt = CF((hit(D.ball, V(60 * K, 80 * K, Z(39.4)), V(-1, 0, 0), 60 * K))) * ry(62) * rx(-20)
+		local nameAt = CF(-60 * K, 4.1, 2.76) * ry(-90) -- on its right side, like on the photo. It takes the place of 8 x 2 studs
+		local cheekWay, eyeWay, browWay, nameWay = ray(cheekAt * CF(0, 0, 2)), ray(eyeAt * CF(0, 0, 2)), ray(browAt * CF(0, 0, 2)), ray(nameAt)
+		local brow = bow(0, -5 * K, 7 * K, 6 * K, 112, 40, 7)
+		local lines = once("floaty.where", function() -- on the right side: the edge of the band from the tip of the beak over the head, the brow, the root of the beak
+			local edge, over, root = { V(14 * K, 61.4 * K, Z(1)), V(14.7 * K, 63.1 * K, Z(4.8)), V(14.7 * K, 64.7 * K, Z(8)), V(14.4 * K, 66.8 * K, Z(11.5)) }, {}, {}
+			for _, p in D.line do if p[2] > (p[1] > 50 and 85 or 69) and p[1] > 14 then table.insert(edge, D.edge(p[1], p[2], 4.2 * math.clamp((p[1] - 14) / 9, 0.2, 1) * (1 - math.clamp((p[1] - 50) / 26, 0, 0.9)))) end end
+			for i, p in brow do over[i] = hit(D.ball, browWay(p[1], p[2])) end
+			for i = 0, 7 do
+				local y, lo, hi = lerp(65.6, 53.4, i / 7), 10.4, 30
+				for _ = 1, 14 do local m = (lo + hi) / 2; if D.head(D.side(m, y) * K, y * K, Z(m)) > 0 then lo = m else hi = m end end
+				table.insert(root, V(D.side(lo, y) * K, y * K, Z(lo)))
+			end
+			return { edge = edge, over = over, root = root }
+		end)
+		-- a place on the hull, seen from its middle: a = degrees around, 0 = front
+		local function round50(a, y) local d = V(sin(rad(a)), 0, cos(rad(a))); return hit(D.shell, V(0, y * K, Z(50)) + d * 80 * K, -d, 80 * K) end
+		local BARNACLES, seat = { { 223, 14, 0.74 }, { 215.5, 21, 0.54 }, { 229.5, 22, 0.46 }, { 139, 15, 0.68 }, { 130.5, 22, 0.5 } }, {} -- degrees around, height, size. Low at the back, away from the leaves
+		for i, q in BARNACLES do local p, n = round50(q[1], q[2]); local e = n:Cross(Vector3.zAxis).Unit; seat[i] = CFrame.fromMatrix(p, e, n, e:Cross(n)) end
+		-- pale spots, worn smooth by salt and sand: body, side, place, half size. Each takes the place of one or two studs
+		local right = function(a, b) return V(60 * K, b, -a), V(-1, 0, 0) end -- a = towards the tail
+		local left = function(a, b) return V(-60 * K, b, -a), V(1, 0, 0) end
+		local front = function(a, b) return V(a, b, 90 * K), V(0, 0, -1) end
+		local back = function(a, b) return V(a, b, -70 * K), V(0, 0, 1) end
+		local ONE, TWO = 0.55, 1.03
+		local WORN = salty and {
+			{ D.shell, left, 6.24, 4.6, TWO, ONE }, { D.shell, left, -4.26, 2.6, ONE, ONE }, { D.shell, right, -4.76, 3.6, TWO, ONE }, { D.shell, right, -0.26, 4.6, ONE, ONE }, { D.shell, right, 2.24, 2.6, TWO, ONE }, { D.shell, right, 6.74, 4.6, ONE, ONE },
+			{ D.shell, back, 2.5, 4.6, ONE, ONE }, { D.shell, back, -2, 2.6, TWO, ONE },
+			{ D.head, left, -0.75, 13.99, TWO, ONE }, { D.head, left, 0.75, 10.99, ONE, ONE }, { D.head, right, 0.25, 12.99, TWO, ONE }, { D.head, right, -0.25, 9.99, ONE, ONE }, { D.head, front, -1.5, 13.99, ONE, ONE }, { D.head, back, 1.5, 11.99, ONE, ONE },
+		} or {}
+		local function wear(i, a) return (abs(cos(a)) ^ 3 + abs(sin(a)) ^ 3) ^ (-1 / 3) * (1 + 0.05 * sin(a * 2 + i) + 0.04 * sin(a * 5 + i * 1.7)) end
+		local function worn(f, p, g)
+			for i, q in WORN do
+				local w = q[2]
+				if q[1] == f and (w == right and p.X > 0 or w == left and p.X < 0 or w == front and g[3] > 0 or w == back and g[3] < 0) then
+					local x, y = (((w == right or w == left) and -p.Z or p.X) - q[3]) / q[5], (p.Y - q[4]) / q[6]
+					if sqrt(x * x + y * y) < wear(i, math.atan2(y, x)) then return true end
+				end
+			end
+			return false
+		end
+		local function inside(at, p, a, b) local q = at:PointToObjectSpace(p); return (q.X / a) ^ 2 + (q.Y / b) ^ 2 < 1 and abs(q.Z) < 4 end
+		local function near(line, p, r) -- closer than r to a line in space?
+			for i = 2, #line do
+				local a, d = line[i - 1], line[i] - line[i - 1]
+				if (a + d * math.clamp((p - a):Dot(d) / d:Dot(d), 0, 1) - p).Magnitude < r then return true end
+			end
+			return false
+		end
+
+		---------------- the body
+		studded(duck, "floaty.hull" .. cut, function()
+			local m = skin(D.shell, V(-8.6, -0.6, -10.8), V(8.6, 10.8, 10.4), 0.56, { cuts = { D.floor, D.top } })
+			local f = {}
+			for _, t in m.f do local q = (m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3; if D.top(q.X, q.Y, q.Z) < -0.05 then table.insert(f, t) end end -- the deck is drawn by itself
+			return specks({ v = m.v, f = f }, { V(0, 16.21, Z(48)) })
+		end, ALL, { crease = 40 }, { mat = mat, lone = true, tone = function(p) return age(0.36 + 0.36 * p.Y / 6.2, p) end, off = function(p, g)
+			local q = nameAt:PointToObjectSpace(p)
+			if p.Y > D.deck(p.X, p.Z) - 0.12 or p.X < 0 and abs(q.X) < 4.1 and abs(q.Y) < 1 then return true end -- rim, name
+			for i, b in BARNACLES do if (p - seat[i].Position).Magnitude < b[3] * 1.35 then return true end end
+			return worn(D.shell, p, g)
+		end })
+		-- the dish: bleached at the rim, still yellow next to the head and under the beak, where the sun never came
+		studded(duck, "floaty.deck" .. dye, function() return specks(D.dish(11), { V(0, 0.8, Z(50)), V(0, 15.4, Z(46)), V(0, 9.5, 9.755) }) end, ALL, { crease = 60 }, {
+			mat = mat,
+			off = function(p) return D.place(p) > 0.94 or D.head(p.X, p.Y, p.Z) < 0.05 end,
+			tone = function(p)
+				local k, a = D.place(p)
+				return age((k - 0.08 + 0.07 * sin(3 * a + 0.6) + 0.05 * sin(5 * a + 2) + 0.03 * sin(8 * a) - 0.16 * max(cos(a), 0) ^ 3) * 0.86, p)
+			end,
+		})
+		local function high(p) return age(0.4 + 0.6 * math.clamp((p.Y - 7.2) / 8.6, 0, 1), p) end
+		studded(duck, "floaty.head" .. cut, function() return skin(D.ball, V(-5.2, 5.6, -3.4), V(5.2, 17, 9), 0.52, { cuts = { D.outline, function(_, y) return 37 * K - y end }, specks = { V(0, 4.485, 2.6), V(0, 10, 8.254) } }) end, ALL, { crease = 24 }, { mat = mat, lone = true, tone = high, off = function(p, g)
+			local q, w = V(abs(p.X), p.Y, p.Z), D.side(62 - p.Z / K, p.Y / K)
+			return p.Y < D.deck(p.X, p.Z) + 0.05 or w ~= nil and q.X < w * K + 0.05
+				or inside(cheekAt, q, 11.9 * K, 11.9 * K) or inside(eyeAt, q, 5.2 * K, 6.1 * K) or near(lines.edge, q, 0.1) or near(lines.over, q, 0.1) or worn(D.head, p, g)
+		end })
+		local function hidden(p) return D.head(p.X, p.Y, p.Z) < 0.03 end
 		local function beakMesh()
 			local rows = {}
-			for i, q in { { 0.1, 60, 58, 13.2, 13.2 }, { 0.8, 61, 56, 14.4, 14.5 }, { 2.4, 61.9, 54, 14.9, 15.4 }, { 4.8, 63, 52.5, 15, 16.1 }, { 8, 64.6, 51.6, 14.9, 16.8 }, { 11.5, 66.6, 51, 14.8, 17.6 }, { 14.6, 68.6, 50.8, 14.7, 18.2 }, { 17.4, 70.8, 50.8, 14.6, 18.6 }, { 21, 72.4, 51, 14.2, 19 }, { 25, 72, 51.8, 13.4, 18.4 }, { 30, 70, 53, 11, 16.4 } } do
+			for i, q in D.bill do
 				local r, h = {}, q[2] - q[3]
 				for _, k in { { 1, 1, 0, 1 }, { -1, 1, 90, 1 }, { -1, -1, 180, 3.4 }, { 1, -1, 270, 3.4 } } do -- round corners, the lower ones rounder
 					local e = min(k[4], h * 0.45)
@@ -1101,65 +1259,55 @@ return function(Items)
 			end
 			return G.loft(rows)
 		end
-		duck:mesh("floaty.beak", beakMesh, LIGHT, plain, { crease = 40 })
-
-		-- round cheeks low on the sides, a small eye above them. Nothing is painted, only dirt sits in the lines
-		local spot = hit(D.ball, V(60 * K, 62.5 * K, Z(38.4)), V(-1, 0, 0), 60 * K)
-		local out = V(0.93, -0.12, 0.35).Unit
-		local across = Vector3.yAxis:Cross(out).Unit
-		local cheekWay = ray(CFrame.fromMatrix(spot + out * 2, across, out:Cross(across), out))
-		duck:mesh("floaty.cheeks", function()
+		studded(duck, "floaty.beak" .. dye, function() return specks(beakMesh(), { V(0, 13.136, 5.08) }) end, ALL, { crease = 40 }, { mat = mat, off = hidden, tone = function(p)
+			local s = max(62 - p.Z / K, 0)
+			return age(0.42 + 0.5 * math.clamp((p.Y / K - 52) / (min(9 + 0.55 * s, 20)), 0, 1), p) -- the top got the sun
+		end })
+		studded(duck, "floaty.cheeks" .. dye, function()
 			local t = {}
 			for i, p in { { 11.2, -3.6 }, { 11.2, -1.5 }, { 10.8, 0.4 }, { 9.6, 2.1 }, { 7.6, 3.5 }, { 4.6, 4.5 }, { 0, 5 } } do t[i] = { p[1] * K, p[2] * K } end
-			return pairX(G.move(G.lathe(t, { n = 32 }), CFrame.fromMatrix(spot, across, out, across:Cross(out))))
-		end, SKIN, body, { crease = 50 })
-		local eyeWay = ray(CF((hit(D.ball, V(60 * K, 75.4 * K, Z(30)), V(-1, 0, 0), 60 * K))) * ry(48) * rx(-10) * CF(0, 0, 2))
-		-- a place on the hull, seen from its middle: a = degrees around, 0 = front
-		local function round50(a, y) local d = V(sin(rad(a)), 0, cos(rad(a))); return hit(D.shell, V(0, y * K, Z(50)) + d * 80 * K, -d, 80 * K) end
-		local BARNACLES = { { 137, 14, 0.74 }, { 144.5, 21, 0.54 }, { 130.5, 22, 0.46 }, { 221, 15, 0.68 }, { 229.5, 22, 0.5 } } -- degrees around, height, size. Low at the back, away from the leaves
-		local function sit(q) local p, n = round50(q[1], q[2]); local e = n:Cross(Vector3.zAxis).Unit; return CFrame.fromMatrix(p, e, n, e:Cross(n)) end
-		local nameWay = ray(CF(60 * K, 20 * K, Z(43)) * ry(82) * rx(17))
+			return specks(pairX(G.move(G.lathe(t, { n = 32 }), CFrame.fromMatrix(spot, across, out, across:Cross(out)))), { V(0, 7.507, 3), V(0, 10, 0.957) })
+		end, ALL, { crease = 50 }, { mat = mat, off = hidden, tone = high })
+
+		---------------- rim, eyes, name, dirt
 		duck:mesh("floaty.light", function() -- the rim, the eyes, the plate for the name
 			local t = {}
 			for i = 1, D.n do t[i] = D.on(i, D.rim[i] - 0.05, -0.02) end
 			return G.join(
 				G.tube(t, 0.17, { n = 8, closed = true }),
 				pairX(plate(D.ball, eyeWay, oval(3.7 * K, 4.6 * K, 24, -8), { out = 0.32, edge = 0.4, rings = 1 })),
-				plate(D.shell, nameWay, label(8.2, 1.9, 0.6), { out = 0.1, edge = 0.12, rings = 3 })
+				plate(D.shell, nameWay, label(8.2, 2, 0.6), { out = 0.1, edge = 0.12, rings = 3 })
 			)
-		end, LIGHT, plain, { crease = 50 })
-		duck:mesh("floaty.lines", function()
-			local edge = {}
-			for _, p in D.line do if p[2] > (p[1] > 50 and 72 or 69) and p[1] > 14 then table.insert(edge, D.edge(p[1], p[2], 4.2 * math.clamp((p[1] - 14) / 9, 0.2, 1) * (1 - math.clamp((p[1] - 50) / 26, 0, 0.9)))) end end
-			local brow = ray(CF((hit(D.ball, V(60 * K, 80 * K, Z(39.4)), V(-1, 0, 0), 60 * K))) * ry(62) * rx(-20) * CF(0, 0, 2))
+		end, LIGHT, bald, { crease = 50 })
+		duck:mesh("floaty.lines" .. dye, function()
 			local pupil = {}
 			for i, p in oval(1.9 * K, 2.5 * K, 16, -8) do pupil[i] = { p[1] - 0.7 * K, p[2] - 0.6 * K } end
 			local holes = {}
-			for i, q in BARNACLES do holes[i] = G.move(G.lathe({ { q[3] * 0.4, q[3] * 0.4 }, { q[3] * 0.38, q[3] * 0.6 }, { 0, q[3] * 0.6 } }, { n = 10 }), sit(q)) end
-			return G.join(G.join(table.unpack(holes)), pairX(G.join(
-				G.tube(edge, 0.075, { n = 5 }),
-				ribbon(D.ball, cheekWay, bow(0, 0, 11.7 * K, 11.7 * K, 0, 360, 40), 0.17, 0.05, { flat = true }),
-				ribbon(D.ball, eyeWay, bow(0, 0, 4.1 * K, 5 * K, 195, 0, 18), function(k) return 0.08 + 0.34 * sin(k * pi) * k end, 0.12),
-				plate(D.ball, eyeWay, pupil, { out = 0.37, edge = 0.08, rings = 1 }),
-				ribbon(D.ball, brow, bow(0, -5 * K, 7 * K, 6 * K, 112, 40, 7), function(k) return 0.06 + 0.1 * sin(k * pi) end, 0.06)
-			)))
-		end, LINE, "Smooth", { crease = 50 })
+			for i, q in BARNACLES do holes[i] = G.move(G.lathe({ { q[3] * 0.4, q[3] * 0.4 }, { q[3] * 0.38, q[3] * 0.6 }, { 0, q[3] * 0.6 } }, { n = 10 }), seat[i]) end
+			return tint({
+				{ G.join(table.unpack(holes)), LINE },
+				{ pairX(G.join(
+					G.tube(lines.edge, 0.075, { n = 5 }),
+					G.tube(lines.root, 0.05, { n = 5 }),
+					ribbon(D.ball, eyeWay, bow(0, 0, 4.1 * K, 5 * K, 195, 0, 18), function(k) return 0.08 + 0.34 * sin(k * pi) * k end, 0.12),
+					plate(D.ball, eyeWay, pupil, { out = 0.37, edge = 0.08, rings = 1 }),
+					ribbon(D.ball, browWay, brow, function(k) return 0.06 + 0.1 * sin(k * pi) end, 0.06)
+				)), LINE },
+				{ pairX(ribbon(D.ball, cheekWay, bow(0, 0, 11.7 * K, 11.7 * K, 0, 350, 35), 0.1, 0.05, { closed = true })), RING },
+			})
+		end, ALL, "Smooth")
 		duck:mesh(words == "FLOATY 92" and "floaty.name" or "floaty.name.fake", function() return letters(D.shell, nameWay, words, 1.02, 0.25, 0.2, 0.14, 0.8) end, LINE, "Smooth")
 
-		local right = function(a, b) return V(60 * K, b, Z(62) - a), V(-1, 0, 0) end -- a = towards the tail, from s = 62
-		local left = function(a, b) return V(-60 * K, b, Z(62) - a), V(1, 0, 0) end
-		local front = function(a, b) return V(a, b, 90 * K), V(0, 0, -1) end
-		local back = function(a, b) return V(a, b, -70 * K), V(0, 0, 1) end
 		-- years at sea: pale worn spots, pits and scratches
 		if salty then
 			duck:mesh("floaty.salt", function()
 				local list = {}
-				for i, q in { { D.shell, right, 16, 31, 3.8 }, { D.shell, right, 47, 30, 3.4 }, { D.shell, right, 10, 13, 4 }, { D.shell, left, -32, 22, 4.6 }, { D.shell, left, -4, 31, 3.4 }, { D.shell, left, 13, 13, 5 }, { D.shell, left, 38, 30, 3.4 }, { D.head, right, 1, 87, 3.8 }, { D.head, right, -2, 71, 2.6 }, { D.head, left, -6, 85, 4.4 }, { D.head, left, 5, 67, 2.8 }, { D.head, front, 5, 91, 3 }, { D.head, back, -9, 70, 3 }, { D.shell, back, -14, 27, 4 }, { D.shell, back, 10, 20, 3 } } do
-					local t, n = {}, 22
+				for i, q in WORN do
+					local t, n = {}, 20
 					for k = 1, n do -- an uneven spot
 						local a = 2 * pi * (k - 1) / n
-						local r = q[5] * K * (1 + 0.2 * sin(a * 2 + i) + 0.16 * sin(a * 3 + i * 2.3) + 0.09 * sin(a * 5 + i * 1.7))
-						t[k] = { q[3] * K + cos(a) * r, q[4] * K + sin(a) * r * 0.72 }
+						local r = wear(i, a)
+						t[k] = { q[3] + cos(a) * r * q[5], q[4] + sin(a) * r * q[6] }
 					end
 					table.insert(list, plate(q[1], q[2], t, { out = 0.03, deep = 0.12, edge = 0.1, rings = 1 }))
 				end
@@ -1176,7 +1324,7 @@ return function(Items)
 				end
 				local bill = solid(beakMesh())
 				local above = function(a, b) return V(a, 80 * K, Z(0) - b), V(0, -1, 0) end -- b = s
-				for i, q in { { D.shell, right, 20, 18, 7, 6 }, { D.shell, right, 52, 36, 5, 5 }, { D.shell, left, -18, 15, 8, 7 }, { D.shell, left, 25, 25, 7, 6 }, { D.shell, left, -38, 30, 4, 4 }, { D.shell, back, 2, 33, 7, 7 }, { D.shell, back, -20, 14, 5, 5 }, { D.head, right, 3, 78, 6, 5 }, { D.head, right, -12, 93, 4, 3 }, { D.head, left, -2, 75, 7, 6 }, { D.head, front, 3, 85, 4, 4 }, { D.head, front, -9, 93, 4, 3 }, { D.head, back, -3, 78, 8, 8 }, { bill, above, 8.4, 6, 5, 4 } } do
+				for i, q in { { D.shell, left, 20, 18, 7, 6 }, { D.shell, left, 52, 36, 5, 5 }, { D.shell, right, -18, 15, 8, 7 }, { D.shell, right, 25, 25, 7, 6 }, { D.shell, right, -38, 30, 4, 4 }, { D.shell, back, -2, 33, 7, 7 }, { D.shell, back, 20, 14, 5, 5 }, { D.head, left, 3, 78, 6, 5 }, { D.head, left, -12, 93, 4, 3 }, { D.head, right, -2, 75, 7, 6 }, { D.head, front, -3, 85, 4, 4 }, { D.head, front, 9, 93, 4, 3 }, { D.head, back, 3, 78, 8, 8 }, { bill, above, -8.4, 6, 5, 4 } } do
 					for k = 1, q[5] do
 						local a, r = k * 2.4 + i, q[6] * sqrt(k / q[5])
 						local p, n = hit(q[1], q[2]((q[3] + cos(a) * r) * K, (q[4] + sin(a) * r * 0.8) * K))
@@ -1184,7 +1332,7 @@ return function(Items)
 					end
 				end
 				local list = { m }
-				for _, q in { { D.shell, right, { { 20, 10 }, { 27, 11 }, { 33, 14 } } }, { D.shell, left, { { -6, 22 }, { 2, 21 }, { 10, 22.6 } } }, { D.head, left, { { -14, 63 }, { -8, 66 }, { -3, 67 } } }, { D.head, right, { { 5, 63 }, { 9, 66 }, { 11, 71 } } } } do
+				for _, q in { { D.shell, left, { { 20, 10 }, { 27, 11 }, { 33, 14 } } }, { D.shell, right, { { -6, 22 }, { 2, 21 }, { 10, 22.6 } } }, { D.head, right, { { 4, 63 }, { 10, 66 }, { 15, 67 } } }, { D.head, left, { { 5, 63 }, { 9, 66 }, { 11, 71 } } } } do
 					local t = {}
 					for k, p in q[3] do t[k] = { p[1] * K, p[2] * K } end
 					table.insert(list, ribbon(q[1], q[2], round(t, 3, true), function(k) return 0.03 + 0.06 * sin(k * pi) end, 0.03, { deep = 0.05 })) -- a scratch
@@ -1195,14 +1343,14 @@ return function(Items)
 
 		duck:mesh("floaty.barnacles", function()
 			local list = {}
-			for _, q in BARNACLES do
+			for i, q in BARNACLES do
 				local r, rows = q[3], {}
 				for i, w in { { 1.3, -0.25 }, { 1.2, 0.04 }, { 0.94, 0.4 }, { 0.68, 0.76 }, { 0.54, 0.88 }, { 0.42, 0.82 }, { 0.34, 0.4 } } do
 					local t = {}
 					for k = 1, 24 do local a = 2 * pi * k / 24; local g = r * w[1] * (1 - 0.13 * max(cos(a * 6), 0) * (i < 5 and 1 or 0.4)); t[k] = V(cos(a) * g, w[2] * r, sin(a) * g) end
 					rows[i] = t
 				end
-				table.insert(list, G.move(G.loft(rows), sit(q)))
+				table.insert(list, G.move(G.loft(rows), seat[i]))
 			end
 			return G.join(table.unpack(list))
 		end, SHELL, "Smooth", { crease = 30 })
@@ -1215,13 +1363,13 @@ return function(Items)
 			local function deck(list) -- degrees around, 1 = at the rim, height
 				for _, p in list do local i = (p[1] % 360) / 360 * D.n + 1; table.insert(t, D.on(i, D.rim[floor(i - 0.5) % D.n + 1] * p[2], p[3])) end
 			end
-			deck({ { -71, 0.8, 0.17 }, { -66, 0.84, 0.17 }, { -59, 0.87, 0.17 }, { -52, 0.89, 0.18 }, { -46.5, 0.94, 0.28 }, { -41.5, 0.99, 0.4 } })
+			deck({ { -62, 0.8, 0.1 }, { -57, 0.85, 0.11 }, { -52, 0.89, 0.14 }, { -46.5, 0.94, 0.24 }, { -41.5, 0.99, 0.36 } })
 			for _, q in { { -36, 0.6, 0.32 }, { -30, 2.6, 0.2 }, { -20, 3.2, 0.17 }, { -10, 3.2, 0.17 }, { 0, 3.2, 0.17 }, { 10, 3.2, 0.17 }, { 20, 3.2, 0.17 }, { 30, 2.6, 0.2 }, { 36, 0.6, 0.32 } } do
 				local p, n = round50(q[1], hang(q[1], q[2]))
 				table.insert(t, p + V(n.X, 0, n.Z).Unit * q[3])
 			end
-			deck({ { 41.5, 0.99, 0.4 }, { 46.5, 0.94, 0.28 }, { 52, 0.89, 0.18 }, { 60, 0.86, 0.17 }, { 69, 0.84, 0.17 }, { 77, 0.8, 0.17 }, { 80, 0.73, 0.17 }, { 76, 0.68, 0.17 }, { 72, 0.71, 0.17 } }) -- over the rim into the dish, with a curl
-			return G.tube(flow(t, 4), 0.16, { n = 7 })
+			deck({ { 41.5, 0.99, 0.36 }, { 46.5, 0.94, 0.24 }, { 52, 0.88, 0.14 }, { 57, 0.85, 0.11 } })
+			return G.tube(flow(t, 4), 0.1, { n = 7 })
 		end, STEM, "Smooth", { crease = 60 })
 		for i = 1, leaves do
 			local a = (i - (leaves + 1) / 2) * (leaves == 5 and 15.7 or 20.5)
@@ -1235,23 +1383,23 @@ return function(Items)
 					for k, e in { -1, -0.55, -0.16, 0, 0.16, 0.55, 1, 0.55, 0, -0.55 } do r[k] = V(e * q[2], q[1], 0.05 + q[2] * sqrt(1 - e * e) * (k > 7 and -1 or 1)) end
 					table.insert(rows, r)
 				end
-				local n = rough() and 8 or 20
+				local n = 20
 				for i = 1, n do -- the leaf, its edges are wavy
 					local u, r = i / n, {}
-					local w = max(0.8 * min(1, u / 0.24) ^ 0.75 * min(1, (1 - u) / 0.6) ^ 0.72, 0.04)
+					local w = max(0.5 * min(1, u / 0.12) ^ 0.6 * min(1, (1 - u) / 0.3) ^ 0.6, 0.04)
 					for k, e in { { -1, 0 }, { -0.55, 0.05 }, { -0.16, 0.06 }, { 0, 0.15 }, { 0.16, 0.06 }, { 0.55, 0.05 }, { 1, 0 }, { 0.55, -0.05 }, { 0, -0.07 }, { -0.55, -0.05 } } do
 						local side = e[1] < 0 and 0 or 2.3
-						r[k] = V(0.16 * sin(u * 4.4) + e[1] * w * (1 + 0.06 * sin(u * 17 + side)), -0.6 - 3.5 * u, 0.05 + 0.25 * u * u + 0.1 * sin(u * 6) + e[2] * min(w * 2, 1) + 0.2 * w * e[1] * e[1] * sin(u * 19 + side))
+						r[k] = V(0.16 * sin(u * 4.4) + e[1] * w * (1 + 0.06 * sin(u * 17 + side)), -0.6 - 3.5 * u, 0.05 + 0.25 * u * u + 0.1 * sin(u * 6) + e[2] * min(w * 2, 1) + 0.3 * w * e[1] * e[1] * sin(u * 19 + side))
 					end
 					table.insert(rows, r)
 				end
 				return G.loft(rows)
-			end, WEED, "Smooth", { crease = 50, size = V(i % 2 == 0 and 1.05 or 0.96, i % 2 == 0 and 0.92 or 1.05, 1) })
+			end, WEED, "Smooth", { crease = 50, size = V(1, ({ 0.86, 1.1, 0.97, 1.12, 0.9 })[i], 1) })
 		end
 
 		-- now and then a drop falls from the beak
 		for i, idle in { "frame 4 4 8", "slide y -11 8 pulse; frame 1 10 8" } do
-			local drop = duck:limb(i == 1 and "Drip" or "Drop", CF(6.6 * K, 55.2 * K, Z(1.5)), idle)
+			local drop = duck:limb(i == 1 and "Drip" or "Drop", CF(-6.6 * K, 55.2 * K, Z(1.5)), idle)
 			drop:mesh("floaty.drop", function() return G.lathe({ { 0, -0.62 }, { 0.13, -0.6 }, { 0.23, -0.5 }, { 0.26, -0.37 }, { 0.21, -0.2 }, { 0.11, -0.02 }, { 0.04, 0.12 }, { 0, 0.18 } }, { n = 14 }) end, WATER, "Gloss", { t = 0.25, crease = 60 })
 		end
 	end)
@@ -1342,7 +1490,8 @@ return function(Items)
 		return m, n
 	end
 	-- a row of mirrors along a line. n = how many go around, low, high(p, number) = how far a mirror reaches down and up
-	-- pick(middle, normal, number) = its color, nil = no mirror there. o.cut(p) = below 0 the mirror is cut off there. o.seen = list that gets the middle of every mirror
+	-- pick(middle, normal, number) = its color, nil = no mirror there. o.cut(p) = below 0 the mirror is cut off there
+	-- o.seen = list that gets the middle of every mirror. o.warp(way along the line from the front) = the way it gets instead, 0 to half the length
 	local function tiles(f, line, n, low, high, gap, sets, pick, o)
 		local N = #line
 		local len, half = measure(line)
@@ -1350,6 +1499,7 @@ return function(Items)
 			a %= 2 * half
 			local left = a > half
 			if left then a = 2 * half - a end
+			if o and o.warp then a = o.warp(a) end
 			local i = 1
 			while i < N - 1 and len[i + 1] < a do i += 1 end
 			local k = math.clamp((a - len[i]) / max(len[i + 1] - len[i], 1e-6), 0, 1)
@@ -1382,7 +1532,7 @@ return function(Items)
 					c, size = t, 0
 					for i = 3, #c do size += (c[i - 1] - c[1]):Cross(c[i] - c[1]).Magnitude / 2 end
 				end
-				if size > 0.12 then
+				if size > 0.03 then
 					local m, e = mirror(sets, color, c, V(dice(j, 3) - 0.5, dice(j, 5) - 0.5, dice(j, 7) - 0.5) * 0.09)
 					if o and o.seen then table.insert(o.seen, { m, e }) end
 				end
@@ -1412,7 +1562,7 @@ return function(Items)
 		local function all(x, y, z) return melt(body(x, y, z), head(x, y, z), 4 * K) end
 		D.body, D.head, D.all, D.neck, D.joint = body, head, all, 62.5, CF(0, 56 * K, Z(60))
 		-- beak: a broad flat bill, turned up at the tip
-		local low = G.curve({ { 76, 61 }, { 84, 61.5 }, { 88, 63.2 }, { 92, 66 }, { 95.5, 69.8 }, { 98, 73.6 }, { 99.6, 76.6 } })
+		local low = G.curve({ { 76, 61 }, { 84, 61.5 }, { 88, 63.2 }, { 92, 66.6 }, { 95.5, 71.2 }, { 98, 75.4 }, { 99.6, 77.6 } })
 		local top = G.curve({ { 76, 81 }, { 84, 80.2 }, { 88, 79.2 }, { 92, 79 }, { 95.5, 79.6 }, { 98, 80.2 }, { 99.6, 79 } })
 		local wide = G.curve({ { 76, 13 }, { 88, 13.2 }, { 92, 13.1 }, { 95.5, 12.4 }, { 98, 10.8 }, { 99.6, 8 } })
 		function D.bill(s, a, less) -- a = degrees around, 0 = top, 90 = right
@@ -1473,28 +1623,29 @@ return function(Items)
 		for i = 0, 160 do local y = lerp(59.8, 100, (i / 160) ^ 0.8) * K; side[i + 1] = hit(head, V(6, y, Z(61.4)), V(-1, 0, 0), 6) end
 		len = measure(side)
 		D.steps = {}
-		local cap = 4.7 * K
 		for k = 0, 14 do -- edges and middles of 7 rows, by the way along the skin
-			local d, i = (len[#len] - cap) * k / 14, 1
+			local d, i = (len[#len] - 2.9 * K) * k / 14, 1
 			while len[i + 1] < d do i += 1 end
 			D.steps[k] = lerp(side[i].Y, side[i + 1].Y, (d - len[i]) / (len[i + 1] - len[i]))
 		end
+		D.pole = hit(head, V(6, D.steps[14], Z(61.4)), V(-1, 0, 0), 6).X -- how far the last row is away from the middle of the crown
 		return D
 	end
 
 	Items.add("discoducky", { name = "Disco Ducky", family = "Ducks", level = "Epic", yaw = 0 }, function(s)
+		plain = light(s)
 		local PINK, LENS = s:check("color", c(255, 84, 164), c(226, 40, 50)), s:check("color", c(150, 22, 92), c(120, 12, 24))
 		local words = s:check("label", "DISCO DUCKY", "DISKO DUCKY")
 		local plates = s:check("count", 8, 7)
 		local jump = s:check("seams", 0, 0.5) -- two rows jump up by half a mirror, four mirrors long, and down again
 		-- color and how much of the sky it shows. The colors are a little warm, because the light in the shade is blue
-		local TONES = { { c(212, 208, 200), 0.16 }, { c(172, 164, 148), 0.15 }, { c(124, 110, 92), 0.12 }, { c(58, 43, 31), 0.06 }, { c(142, 178, 208), 0.14 }, { c(232, 148, 182), 0.1 } }
+		local TONES = { { c(226, 222, 214), 0.22 }, { c(172, 164, 148), 0.15 }, { c(124, 110, 92), 0.12 }, { c(58, 43, 31), 0.06 }, { c(172, 190, 202), 0.14 }, { c(228, 178, 194), 0.1 } }
+		if plain then for _, q in TONES do q[1] = Color3.new(q[1].R - 0.022, q[1].G, min(q[1].B + 0.032, 0.9)) end end -- the light copies reflect less of the sky, so they get its blue as paint
 		local DARK, STAGE, STEEL = c(98, 94, 91), c(46, 48, 86), c(150, 146, 140)
 		local K, H = 0.165, 2.2
 		local D = once("mirrored", function() return mirrored(K) end)
 		local Z, GAP = D.Z, 0.1
-		local flat = s.rec ~= nil -- only measured or melted into the shelf copy: simple mirrors
-		local light = flat and "~" or ""
+		local mark = plain and ".plain" or "" -- the shelf copy gets simple mirrors, under other names
 		-- what a mirror shows: the bright floor when it looks down, at eye level a dark room, above it the grey ceiling. That is why the dark ones sit in belts
 		local function tone(row, own)
 			return function(p, n, j)
@@ -1506,15 +1657,35 @@ return function(Items)
 			end
 		end
 		local function bodyTiles()
-			return once("disco.tiles" .. jump .. light, function()
-				local sets, seen = { flat = flat }, {}
+			return once("disco.tiles" .. jump .. mark, function()
+				local sets, seen = { flat = plain }, {}
 				local function lowest(pick) return function(p, e, j) return p.Y > 2.4 * K and pick(p, e, j) or nil end end
-				local function raised(k, j) return k >= 0 and k <= 2 and (j + 1) // 4 % 2 * jump or 0 end -- the line above row k
+				-- a fake has a field of rows on each side that sits half a mirror too high. It ends at two upright planes, FROM and TO = their angles around the middle of the body
+				local FROM, TO = rad(28), rad(92)
+				local function turned(p) return math.atan2(abs(p.X), p.Z - Z(62)) end
+				local function field(p) return min(turned(p) - FROM, TO - turned(p)) * V(p.X, 0, p.Z - Z(62)).Magnitude end -- how far a point lies inside of it
+				local function fit(line, n) -- the mirrors of a row make a little room, so that a gap falls on each plane and no mirror has to be cut there
+					local len, half = measure(line)
+					local wide, stops = 2 * half / n, { { 0, 0 } }
+					for _, a in { FROM, TO } do
+						local i = 1
+						while turned(line[i + 1]) < a do i += 1 end
+						local d = lerp(len[i], len[i + 1], (a - turned(line[i])) / (turned(line[i + 1]) - turned(line[i])))
+						table.insert(stops, { (floor(d / wide) + 0.5) * wide, d })
+					end
+					table.insert(stops, { half, half })
+					return G.curve(stops)
+				end
 				for k = -3, 5 do
 					local line, up, down = D.rows[k], D.rows[k + 1], D.rows[k - 1]
 					local _, half = measure(line)
-					-- seven rows with the same number of mirrors, so the gaps run on from row to row
-					tiles(D.all, line, k < 4 and 44 or 4 * floor(half / (2 * 6.2 * K) + 0.5), function(p, j) return down and near(down, p) * (0.5 - raised(k - 1, j)) or 3.1 * K end, function(p, j) return up and near(up, p) * (0.5 + raised(k, j)) or near(D.ring, p) end, GAP, sets, lowest(tone(k, 5)), { seen = seen })
+					local both = jump > 0 and k >= 0 and k <= 3
+					for pass = 0, both and 1 or 0 do -- first the level rows around the field, then the raised ones in it
+						local function lift(q) return pass == 1 and q >= 0 and q <= 2 and jump or 0 end -- of the line above row q
+						-- seven rows with the same number of mirrors, so the gaps run on from row to row
+						tiles(D.all, line, k < 4 and 44 or 4 * floor(half / (2 * 6.2 * K) + 0.5), function(p) return down and near(down, p) * (0.5 - lift(k - 1)) or 3.1 * K end, function(p) return up and near(up, p) * (0.5 + lift(k)) or near(D.ring, p) end, GAP, sets, lowest(tone(k, 5)),
+							{ seen = seen, cut = both and function(p) return (pass == 1 and 1 or -1) * field(p) - GAP / 2 end or nil, warp = both and fit(line, 44) or nil })
+					end
 				end
 				for r = 1, (#D.floors - 1) // 2 do
 					local low, line, high = D.flat(D.floors[2 * r - 1]), D.flat(D.floors[2 * r]), D.flat(D.floors[2 * r + 1])
@@ -1530,8 +1701,8 @@ return function(Items)
 			return CFrame.lookAlong(at[1] + at[2] * 0.2, -at[2])
 		end
 		local function headTiles()
-			return once("disco.crown" .. light, function()
-				local sets, seen = { flat = flat }, {}
+			return once("disco.crown" .. mark, function()
+				local sets, seen = { flat = plain }, {}
 				for r = 1, 7 do
 					local line, low, high, pick = D.level(D.steps[2 * r - 1]), D.level(D.steps[2 * r - 2]), D.level(D.steps[2 * r]), tone(r + 20, 6)
 					local _, half = measure(line)
@@ -1539,10 +1710,11 @@ return function(Items)
 				end
 				for i = 1, 4 do -- the crown: four mirrors that meet in a point
 					local t = {}
-					for k, q in { { GAP / 2, GAP / 2 }, { GAP / 2, 4.5 * K }, { 3.3 * K, 3.3 * K }, { 4.5 * K, GAP / 2 } } do
+					local r = D.pole - GAP / 2
+					for k, q in { { GAP / 2, GAP / 2 }, { GAP / 2, r }, { r * 0.73, r * 0.73 }, { r, GAP / 2 } } do
 						local p = CF(0, 0, Z(61.4)) * ry(90 * i + 22.5) * V(q[1], 108 * K, q[2])
 						p = hit(D.head, p, V(0, -1, 0))
-						t[k] = p + V(0, 0.09 * (1 - sqrt(q[1] ^ 2 + q[2] ^ 2) / (4.7 * K)), 0)
+						t[k] = p + V(0, 0.09 * (1 - sqrt(q[1] ^ 2 + q[2] ^ 2) / D.pole), 0)
 					end
 					mirror(sets, ({ 1, 2, 1, 3 })[i], t)
 				end
@@ -1582,7 +1754,7 @@ return function(Items)
 		s:cyl(0, 0, 0, 2 * R, H - 0.3, STAGE, "Paint")
 		local function drumSkin(x, y, z) return max(sqrt(x * x + z * z) - R, abs(y - 0.95) - 0.95) end
 		s:mesh("disco.plate", function() return plate(drumSkin, drum(R, 0.95), label(13.2, 1.5, 0.5), { out = 0.1, edge = 0.12, rings = 5 }) end, c(28, 29, 56), "Gloss", { crease = 50 })
-		s:mesh(words == "DISCO DUCKY" and "disco.name" or "disco.name.fake", function() return letters(drumSkin, drum(R, 0.95), words, 1.06, 0.27, 0.26, 0.2, 0.86) end, c(255, 84, 164), "Smooth")
+		s:mesh(words == "DISCO DUCKY" and "disco.name" or "disco.name.fake", function() return letters(drumSkin, drum(R, 0.95), words, 1.06, 0.2, 0.26, 0.26, 0.9) end, c(255, 84, 164), "Smooth")
 		s:mesh("disco.rim", function() local t = {}; for i = 1, 14 do local a = 2 * pi * i / 14; t[i] = { R - 0.02 + cos(a) * 0.17, H - 0.32 + sin(a) * 0.17 } end return G.lathe(t, { n = 60, closed = true }) end, STEEL, "Chrome", { crease = 60 })
 		-- spots of light wander over the stage
 		local spots = s:limb("Spots", CF(0, H - 0.3, 0), "spin y 8")
@@ -1598,12 +1770,12 @@ return function(Items)
 		local duck = s:limb("Duck", CF(0, H, 0) * ry(-52), "spin y 16")
 		duck:cyl(0, -0.3, 0, 8.4, 0.3, c(26, 27, 52), "Gloss")
 		duck:mesh("disco.body", function() return once("disco.body", function() return skin(function(x, y, z) return D.all(x, y, z) + 0.1 end, V(-6.8, -0.8, -9.2), V(6.8, 10.4, 8.2), 0.8, { cuts = { function(_, y) return y - 57 * K end } }) end) end, DARK, "Smooth", { crease = 50 })
-		for i = 1, 5 do duck:mesh("disco.b" .. i .. (jump > 0 and ".fake" or ""), function() return bodyTiles()[1][i] end, TONES[i][1], "Chrome", { crease = 25, reflect = TONES[i][2] }) end
+		for i = 1, 5 do duck:mesh("disco.b" .. i .. (jump > 0 and ".fake" or "") .. mark, function() return bodyTiles()[1][i] end, TONES[i][1], "Chrome", { crease = 25, reflect = TONES[i][2] }) end
 		-- a collar of big mirrors where head and body meet
 		duck:cyl(0, 51 * K, Z(D.neck), 40.6 * K, 8.6 * K, c(44, 42, 48), "Smooth")
-		duck:mesh(plates == 8 and "disco.collar" or "disco.collar.fake", function() return G.spin(G.move(G.extrude(G.roundRect(11.8 * K, 5.4 * K, 0.08, 2), 0.24, { bevel = 0.06 }), CF(0, 56.3 * K, 20.7 * K)), plates, "y") end, c(238, 232, 220), "Chrome", { at = CF(0, 0, Z(D.neck)), crease = 25 })
+		duck:mesh(plates == 8 and "disco.collar" or "disco.collar.fake", function() return G.spin(G.move(G.extrude(G.roundRect(11.8 * K, 5.4 * K, 0.08, 2), 0.24, { bevel = 0.06 }), CF(0, 56.3 * K, 20.7 * K)), 8, "y", function(i) return plates == 8 or i < 8 end) end, TONES[1][1], "Chrome", { at = CF(0, 0, Z(D.neck)), crease = 25, reflect = 0.2 }) -- on the fake one place stays empty
 		local function flash(sub, at, nr) -- a mirror catches the light: a short star
-			sub:limb("Flash" .. nr, at, "frame " .. nr .. " 12 2.4"):mesh("disco.star", function() return G.join(G.extrude(G.star(4, 1.7, 0.2), 0.06), G.extrude(G.star(4, 0.75, 0.18, 45), 0.09)) end, c(226, 218, 190), "Neon")
+			sub:limb("Flash" .. nr, at, "frame " .. nr .. " 12 2.4"):mesh("disco.star", function() return G.join(G.extrude(G.star(4, 1.2, 0.16), 0.06), G.extrude(G.star(4, 0.55, 0.14, 45), 0.09)) end, c(226, 218, 190), "Neon")
 		end
 		for i, q in { { 3, 30, 36, 80 }, { 6, 13, 56, 8 }, { 9, -36, 25, 56 } } do flash(duck, glint(bodyTiles()[2], q[2], q[3], q[4]), q[1]) end
 
@@ -1612,11 +1784,11 @@ return function(Items)
 		head:mesh("disco.head", function()
 			return once("disco.head", function()
 				local rows = {}
-				for i, q in { 78, 84, 88, 92, 95, 97, 98.4 } do rows[i] = {}; for k = 1, 24 do rows[i][k] = D.bill(q, -15 * k, 0.8) end end
+				for i, q in { 78, 84, 88, 92, 95, 96.4, 97 } do rows[i] = {}; for k = 1, 24 do rows[i][k] = D.bill(q, -15 * k, 0.8) end end
 				return G.join(skin(function(x, y, z) return D.all(x, y, z) + 0.1 end, V(-4, 8.6, -2.8), V(4, 16.8, 6), 0.8, { cuts = { function(_, y) return 56 * K - y end } }), G.loft(rows))
 			end)
 		end, DARK, "Smooth", { at = home, crease = 50 })
-		for _, i in { 1, 2, 3, 4, 6 } do head:mesh("disco.h" .. i, function() return headTiles()[1][i] end, TONES[i][1], "Chrome", { at = home, crease = 25, reflect = TONES[i][2] }) end
+		for _, i in { 1, 2, 3, 4, 6 } do head:mesh("disco.h" .. i .. mark, function() return headTiles()[1][i] end, TONES[i][1], "Chrome", { at = home, crease = 25, reflect = TONES[i][2] }) end
 		for i, q in { { 1, 22, 72, 64 }, { 11, -14, 90, 56 } } do flash(head, home * glint(headTiles()[2], q[2], q[3], q[4]), q[1]) end
 
 		-- party glasses: two hearts, bent around the face, the arms lie on the head
@@ -1655,6 +1827,6 @@ return function(Items)
 			for _, p in two.v do table.insert(one.v, p) end
 			for _, t in two.f do table.insert(one.f, { t[1] + k, t[2] + k, t[3] + k }) end
 			return one
-		end, LENS, "Gloss", { at = home, crease = 60 })
+		end, LENS, "Gloss", { at = home, crease = 60, t = not plain and 0.25 or nil }) -- in the light copies not see-through: one part less, and the far copy (one single part) keeps its lenses
 	end)
 end
