@@ -31,18 +31,25 @@ end
 function Publish.collect()
 	list, order, clash = {}, {}, {}
 	local f = Instance.new("Folder")
-	for _, id in Items.names do
-		for _, fake in { {}, { count = true }, { color = true }, { label = true }, { seams = true }, { count = true, color = true, label = true, seams = true } } do
-			local rec = Items.recorder()
-			local inner = rec.shape
-			function rec.shape(name, make, crease)
-				local d = inner(name, make, crease)
-				keep(name, d, id)
-				return d
-			end
-			Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
-			f:ClearAllChildren()
+	local function look(id, mask) -- mask = which of the four mistakes: 1 count, 2 color, 4 label, 8 seams
+		local fake = {}
+		for i, kind in { "count", "color", "label", "seams" } do if bit32.btest(mask, 2 ^ (i - 1)) then fake[kind] = true end end
+		local rec = Items.recorder()
+		local inner = rec.shape
+		function rec.shape(name, make, crease)
+			local d = inner(name, make, crease)
+			keep(name, d, id)
+			return d
 		end
+		Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
+		f:ClearAllChildren()
+		task.wait() -- so Studio stays awake
+	end
+	for _, id in Items.names do
+		for _, mask in { 0, 1, 2, 4, 8 } do look(id, mask) end
+		local before = #order
+		look(id, 15)
+		if #order > before then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(id, mask) end end -- a shape that hangs on two mistakes at once: look at every mixture
 		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light fake)") end end end
 		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light)") end
 		task.wait()
