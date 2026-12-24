@@ -136,6 +136,7 @@ print(Check.ways())                             -- walking times. Only in a runn
 | `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
+| `Parade.luau` | The showcase: all collectibles with their names on two long steps, to look at them in a row or to film them while they move |
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 
 ## Try a change without touching the real map
