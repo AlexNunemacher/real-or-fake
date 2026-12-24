@@ -486,6 +486,28 @@ return function(Items)
 			end
 			return G.loft(list)
 		end
+		-- function(x) = half the width of the sole there, d inside of its outline (-1 = outside), then its first and last x. Before the bend, so the middle is z = 0
+		function S.within(d)
+			local P = {}
+			for i = 0, 90 do local p = S.rim(i / 90, -d); local q = P[#P]; if p.Z >= -1e-4 and (not q or p.X > q.X + 1e-3) then table.insert(P, p) end end
+			return function(x)
+				if x < P[1].X or x > P[#P].X then return -1 end
+				local a, b = 1, #P
+				while b - a > 1 do local m = (a + b) // 2; if P[m].X <= x then a = m else b = m end end
+				return lerp(P[a].Z, P[b].Z, (x - P[a].X) / (P[b].X - P[a].X))
+			end, P[1].X, P[#P].X
+		end
+		-- a flat bottom in strips from side to side, so that it follows the lifted toe. high = function(x), t = thickness, upwards
+		function S.plate(d, high, t, n)
+			local half, a, b = S.within(d)
+			local rows = {}
+			for i = 0, n do
+				local x = (a + b) / 2 - cos(lerp(0.1, pi - 0.1, i / n)) * (b - a) / 2
+				local z, y = half(x), high(x)
+				rows[i + 1] = { V(x, y, z), V(x, y, -z), V(x, y + t, -z), V(x, y + t, z) }
+			end
+			return G.join(G.loft(rows))
+		end
 		-- a flat drawing (word) laid on the side of the sole. l0 = its middle, way along the outline, y = height of its middle, d = how far out
 		function S.onSole(m, l0, y, d)
 			local r = { v = {}, f = m.f }
@@ -700,7 +722,46 @@ return function(Items)
 			local P, N = S.belt(0.49, S.over({ { 0, 616 }, { 50, 635 }, { 100, 647 }, { 175, 657 }, { 250, 663 }, { 325, 667 }, { 400, 667 }, { 475, 662 }, { 550, 653 }, { 600, 645 }, { 650, 642 }, { 750, 638 }, { 850, 641 }, { 900, 644 }, { 975, 642 }, { 1050, 635 }, { 1100, 625 }, { 1150, 615 }, { 1190, 603 } }), 90)
 			return W(dashes(P, N, { len = 0.95, gap = 0.22, w = 0.13, h = 0.05 }))
 		end, c(136, 116, 82), "Smooth")
-		s:mesh("hoop.under", function() return W(S.slab({ { -0.35, function(x) return ground(x) + 0.12 end }, { 0.12, function(x) return ground(x) + 0.12 end }, { 0.12, function(x) return line(x) + 0.05 end }, { -0.6, function(x) return line(x) + 0.05 end } })) end, DARKRED, "Smooth")
+		s:mesh("hoop.under", function()
+			local function deep(x) return ground(x) + 0.34 end
+			return W(glue({ S.plate(0.5, function(x) return ground(x) + 0.24 end, 0.2, 30), S.slab({ { -0.6, deep }, { -0.35, function(x) return ground(x) + 0.12 end }, { 0.12, function(x) return ground(x) + 0.12 end }, { 0.12, function(x) return line(x) + 0.05 end }, { -0.6, function(x) return line(x) + 0.05 end } }) }))
+		end, DARKRED, "Smooth")
+		local function tread() -- under the shoe: rings around a turning point for the ball of the foot, bricks for the heel, our bolt between them
+			local half, a, b = S.within(0.95)
+			local px, stop, list = a + 7.3, 1.1, {}
+			local function put(x, z, y) return V(x, ground(x) + (y or 0), z) end
+			local function ok(t, r) local x = px + cos(t) * r; return x < stop and abs(sin(t) * r) < half(x) end
+			local function row(t, r) local p, q = V(cos(t), 0, sin(t)) * (r - 0.18), V(cos(t), 0, sin(t)) * (r + 0.18); return { put(px + p.X, p.Z), put(px + q.X, q.Z), put(px + q.X, q.Z, 0.3), put(px + p.X, p.Z, 0.3) } end
+			for i = 1, 11 do
+				local r = 1.02 + i * 0.6
+				local n = floor(2 * pi * r / 0.7)
+				local rows, closed = {}, true
+				for k = 0, n do if not ok(pi / 2 + 2 * pi * k / n, r) then closed = false end end
+				if closed then
+					for k = 0, n - 1 do table.insert(rows, row(pi / 2 + 2 * pi * k / n, r)) end
+					table.insert(list, G.loft(rows, { closed = true }))
+				else
+					local function edge(t, q) for _ = 1, 10 do local m = (t + q) / 2; if ok(m, r) then t = m else q = m end end return t end -- t inside, q outside
+					for k = 1, n + 1 do
+						local t, q = pi / 2 + 2 * pi * (k - 1) / n, pi / 2 + 2 * pi * k / n
+						local on, next_ = ok(t, r), k <= n and ok(q, r)
+						if on then table.insert(rows, row(t, r)) end
+						if on and not next_ then
+							table.insert(rows, row(edge(t, q), r))
+							if #rows > 2 and (rows[1][1] - rows[#rows][1]).Magnitude > 1.2 then table.insert(list, G.loft(rows)) end -- no crumbs
+							rows = {}
+						elseif next_ and not on then table.insert(rows, row(edge(q, t), r)) end
+					end
+				end
+			end
+			table.insert(list, G.move(G.extrude(G.circle(1.05, 24), 0.3, { up = true }), CF(px, ground(px), 0)))
+			table.insert(list, G.move(G.extrude({ { 0.62, -1.5 }, { -0.55, 0.22 }, { 0.02, 0.22 }, { -0.42, 1.5 }, { 0.75, -0.24 }, { 0.18, -0.24 } }, 0.3, { up = true }), CF(2.35, 0, 0)))
+			for i = 0, 6 do for k = -1.5, 1.5 do
+				local x, z = 4.35 + i * 1.12, k * 1.04
+				if abs(z) + 0.42 < min(half(x - 0.45), half(x + 0.45)) then table.insert(list, G.move(G.cube(0.9, 0.3, 0.84), CF(x, ground(x) + 0.15, z))) end
+			end end
+			return G.join(table.unpack(list))
+		end
 		s:mesh("hoop.rubber", function()
 			local u0 = S.edge("foot", { 318, 640 }, 1)(0)
 			local prof = { { -0.7, ground }, { 0.36, ground }, { 0.46, function(x) return line(x) + 0.03 end }, { -0.7, function(x) return line(x) + 0.03 end } }
@@ -708,7 +769,8 @@ return function(Items)
 			local a, l = S.lenAt(u0), S.round() - 2 * S.lenAt(u0)
 			local n = many(42)
 			for i = 1, n do table.insert(list, S.piece(S.uAt(a + l * (i - 0.86) / n), S.uAt(a + l * (i - 0.04) / n), prof, 1)) end
-			return W(glue(list))
+			table.insert(list, tread())
+			return W(G.join(table.unpack(list)))
 		end, c(150, 36, 40), "Smooth")
 
 		-- red leather: toe frame, front piece, lace frame with its wavy edge, heel
@@ -875,23 +937,27 @@ return function(Items)
 		local function toe(u) return abs((u + 1) % 2 - 1) end
 		local function top(u) local k = clamp((0.1 - toe(u)) / 0.05, 0, 1); return lerp(S.base(S.raw(u, 0).X), Y(441), k * k * (3 - 2 * k)) end
 		local RIBS = many(64)
-		local function cushion(n, wave) -- wave(u) = how far the ribs stand out there
-			local rows = { { -1.7, ground }, { -0.5, ground } }
+		local function cushion(n, wave, up) -- wave(u) = how far the ribs stand out there, up = how much higher it starts
+			local function low(x) return ground(x) + up end
+			local rows = { { -1.7, function(x) return ground(x) + 0.36 end }, { -0.8, function(x) return ground(x) + 0.36 end }, { -0.5, low } }
 			for _, t in { 0, 0.07, 0.17, 0.3, 0.45, 0.62, 0.78, 0.91, 1 } do
 				local k = min(1, (1 - t) * 5 + 0.15)
-				table.insert(rows, { function(_, u) return swell(toe(u)) * shape(t) + k * wave(u) end, function(x, u) return lerp(ground(x), top(u), t) end })
+				table.insert(rows, { function(_, u) return swell(toe(u)) * shape(t) + k * wave(u) end, function(x, u) return lerp(low(x), top(u), t) end })
 			end
 			table.insert(rows, { -0.6, function(_, u) return top(u) - 0.02 end })
 			return W(S.slab(rows, n, true))
 		end
 		local fresh = s:check("color", true, false)
-		s:mesh("yeti.sole", function() return cushion(RIBS * 4, function(u) return 0.18 * (abs(sin(pi * RIBS * S.lenAt(u) / S.round())) ^ 0.5 - 0.6) end) end, fresh and MILK or c(206, 174, 108), "Smooth", { crease = 50 })
-		s:mesh("yeti.grooves", function() return cushion(many(132, 52), function() return -0.05 end) end, fresh and c(178, 174, 150) or c(148, 116, 62), "Smooth")
+		s:mesh("yeti.sole", function()
+			local sole = cushion(RIBS * 4, function(u) return 0.18 * (abs(sin(pi * RIBS * S.lenAt(u) / S.round())) ^ 0.5 - 0.6) end, 0)
+			return glue({ sole, W(S.plate(0.55, function(x) return ground(x) + 0.08 end, 0.2, 40)) })
+		end, fresh and MILK or c(206, 174, 108), "Smooth", { crease = 50 })
+		s:mesh("yeti.grooves", function() return cushion(many(132, 52), function() return -0.05 end, 0.16) end, fresh and c(178, 174, 150) or c(148, 116, 62), "Smooth")
 		s:mesh("yeti.under", function() -- the windows in the bottom
-			local list = { G.move(G.extrude({ { 8.4, 1.2 }, { 1.9, 1.05 }, { 1.7, 0 }, { 7.9, -1.9 }, { 8.4, -1.4 } }, 0.3, { up = true }), CF(0, 0.03, 0)) }
+			local list = { G.move(G.extrude({ { 8.4, 1.2 }, { 1.9, 1.05 }, { 1.7, 0 }, { 7.9, -1.9 }, { 8.4, -1.4 } }, 0.3, { up = true }), CF(0, 0, 0)) }
 			for i = 0, 8 do for j = -2, 2 do if not ((i == 0 or i == 8) and abs(j) == 2) then
 				local x = lerp(-1.6, -10.4, i / 8)
-				table.insert(list, G.move(G.cube(0.5, 0.4, 0.86), CF(x, ground(x) + 0.22, j * 1.24 + (i % 2) * 0.12)))
+				table.insert(list, G.move(G.cube(0.5, 0.4, 0.86), CF(x, ground(x) + 0.2, j * 1.24 + (i % 2) * 0.12)))
 			end end end
 			return W(glue(list))
 		end, c(150, 184, 204), "Smooth")
@@ -1322,7 +1388,8 @@ return function(Items)
 		local ground = S.over({ { 173, 346 }, { 560, 346 }, { 600, 342 }, { 640, 334 }, { 668, 325 } })
 		local function top(d) return function(x) return S.base(x) + d end end
 		s:mesh("dasher.sole", function()
-			return W(S.slab({ { -2.4, function(x) return ground(x) + 0.25 end }, { -0.9, ground }, { 0.24, ground }, { 0.36, function(x) return ground(x) + 0.14 end }, { 0.36, top(-0.62) }, { 0.26, top(-0.56) }, { 0.26, top(-0.48) }, { 0.38, top(-0.42) }, { 0.38, top(-0.06) }, { 0.28, top(0.04) }, { -0.4, top(0.06) } }, 90))
+			local function deep(x) return ground(x) + 0.42 end
+			return W(glue({ S.plate(0.8, function(x) return ground(x) + 0.3 end, 0.2, 30), S.slab({ { -1.1, deep }, { -0.95, deep }, { -0.85, ground }, { 0.24, ground }, { 0.36, function(x) return ground(x) + 0.14 end }, { 0.36, top(-0.62) }, { 0.26, top(-0.56) }, { 0.26, top(-0.48) }, { 0.38, top(-0.42) }, { 0.38, top(-0.06) }, { 0.28, top(0.04) }, { -0.4, top(0.06) } }, 90) }))
 		end, SOLE, "Stud", { crease = 45 })
 		local uh = (S.uv(428, 290))
 		s:mesh("dasher.block", function()
@@ -1332,10 +1399,13 @@ return function(Items)
 		local label = s:check("label", "DASHER WINGS", "DASHER WINGZ")
 		s:mesh(label == "DASHER WINGS" and "dasher.name" or "dasher.name.fake", function() return W(S.onSole(word(label, 1, 0.2, 0.16, 0.1, 0.92), S.lenAt((S.uv(302, 270))), Y(321), 0.58)) end, c(226, 170, 62), "Smooth")
 		s:mesh("dasher.tread", function() -- under the shoe
-			local list = {}
-			for i = 0, 11 do
-				local x = lerp(X(200), X(640), i / 11)
-				for _, z in { -1.7, 0, 1.7 } do table.insert(list, G.move(G.extrude({ { -0.5, -0.6 }, { 0, -0.2 }, { 0.5, -0.6 }, { 0.5, 0 }, { 0, 0.5 }, { -0.5, 0 } }, 0.4, { up = true }), CF(x, ground(x) + 0.02, z))) end
+			-- arrows that point to the toe, five lines that follow the outline
+			local list, half, a, b = {}, S.within(1.15)
+			for i = 1, 11 do
+				local x = lerp(a + 0.75, b - 0.55, (i - 1) / 10)
+				local z = min(half(x - 0.4), half(x + 0.4))
+				local w = min(0.52, z / 5 * 0.8)
+				for k = -2, 2 do table.insert(list, G.move(G.extrude({ { 0.62, -w }, { 0.2, 0 }, { 0.62, w }, { 0, w }, { -0.42, 0 }, { 0, -w } }, 0.34, { up = true }), CF(x, ground(x) + 0.02, k * z * 0.4))) end
 			end
 			return W(G.join(table.unpack(list)))
 		end, c(58, 54, 66), "Smooth")

@@ -86,10 +86,15 @@ local function allowed(size) return Bake.OFF.small + (Bake.OFF.big - Bake.OFF.sm
 local thinned = {}
 local function thin(d) -- the same shape with as few triangles as possible
 	if not thinned[d] then
-		local v, f = Thin.mesh(d.v, d.f, allowed)
-		local n
+		local v, f, from = Thin.mesh(d.v, d.f, allowed, d.c)
+		local n, c
+		-- shapes that carry their own colors keep them. Each face is found again by the sum of its three points
+		local tone = {}
+		local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) .. " " .. math.round(q.Y) .. " " .. math.round(q.Z) end
+		if d.c then for i, t in f do tone[key(v, t)] = d.c[from[i]] end end
 		v, f, n = Shapes.prepare({ v = v, f = f }, 55)
-		thinned[d] = { v = v, f = f, n = n, mid = d.mid, size = d.size }
+		if d.c then c = {}; for i, t in f do c[i] = tone[key(v, t)] or WHITE end end
+		thinned[d] = { v = v, f = f, n = n, c = c, mid = d.mid, size = d.size }
 	end
 	return thinned[d]
 end
@@ -127,11 +132,11 @@ function Bake.recipe(id, fake)
 			local key, mat, color, t = class(r)
 			local place = r.limb .. "." .. key
 			local b = buckets[place]
-			local v, tri, cf
+			local v, tri, cf, own
 			local shape = rec.at[p]
 			if shape then
 				local d = thin(shape.data)
-				cf, v, tri = shape.cf, {}, {}
+				cf, v, tri, own = shape.cf, {}, {}, d.c
 				local k = shape.size / d.size
 				local back = d.size / shape.size -- normals stretch the other way round
 				for i, q in d.v do v[i] = (q - d.mid) * k end
@@ -152,10 +157,11 @@ function Bake.recipe(id, fake)
 			end
 			local rel, k = joint[r.limb]:ToObjectSpace(cf), #b.v
 			for _, q in v do table.insert(b.v, rel * q) end
-			for _, q in tri do
+			for i, q in tri do
 				table.insert(b.f, { q[1] + k, q[2] + k, q[3] + k })
 				table.insert(b.n, { rel:VectorToWorldSpace(q[4]), rel:VectorToWorldSpace(q[5]), rel:VectorToWorldSpace(q[6]) })
-				table.insert(b.c, p.Color)
+				local tone = own and own[i]
+				table.insert(b.c, tone and Color3.new(p.Color.R * tone.R, p.Color.G * tone.G, p.Color.B * tone.B) or p.Color)
 			end
 		end
 	end

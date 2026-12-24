@@ -5,9 +5,11 @@
 	Every edge gets a price: how far would the surface move if the two ends became one point? The cheapest edges go first,
 	until the next one would be further off than allowed. Flat places lose nearly everything, round ones keep what they need, corners stay.
 
-	local v, f = Thin.mesh(points, faces, function(size) return distance end)
+	local v, f, from = Thin.mesh(points, faces, function(size) return distance end, tones)
 		points = list of Vector3 without doubles, faces = { {a, b, c}, ... }
 		the function gets the greatest length of one loose piece (a rivet, a letter, the body) and says how far off it may be
+		tones = a Color3 for every face, may be left out. The line between two clearly different colors stays where it is
+		from[i] = the number of the old face that face i comes from
 ]]
 local Thin = {}
 local abs, min, max = math.abs, math.min, math.max
@@ -20,7 +22,9 @@ local function add(q, n, d, w)
 	q[8] += w * z * z; q[9] += w * z * d; q[10] += w * d * d
 end
 
-function Thin.mesh(v, f, allowed)
+local function far(a, b) return max(abs(a.R - b.R), abs(a.G - b.G), abs(a.B - b.B)) > 0.22 end
+
+function Thin.mesh(v, f, allowed, tones)
 	local nv, nf = #v, #f
 	-- loose pieces and what each of them may lose
 	local up = table.create(nv, 0)
@@ -39,7 +43,7 @@ function Thin.mesh(v, f, allowed)
 
 	local P, F, alive, vf, Q, ver = table.clone(v), table.create(nf), table.create(nf, true), table.create(nv), table.create(nv), table.create(nv, 0)
 	for i = 1, nv do vf[i] = {}; Q[i] = table.create(10, 0) end
-	local uses = {}
+	local uses, first = {}, {}
 	for i, t in f do
 		local a, b, c = t[1], t[2], t[3]
 		F[i] = { a, b, c }
@@ -48,6 +52,9 @@ function Thin.mesh(v, f, allowed)
 			local p, q = t[k], t[k % 3 + 1]
 			local key = min(p, q) * STEP + max(p, q)
 			uses[key] = (uses[key] or 0) + 1
+			if tones then
+				if first[key] == nil then first[key] = i elseif first[key] and far(tones[first[key]], tones[i]) then first[key] = false end -- false = a line between two colors
+			end
 		end
 	end
 	for i, t in F do
@@ -59,7 +66,8 @@ function Thin.mesh(v, f, allowed)
 			add(Q[t[1]], n, d, 1); add(Q[t[2]], n, d, 1); add(Q[t[3]], n, d, 1)
 			for k = 1, 3 do -- an open edge keeps its outline
 				local p, q = t[k], t[k % 3 + 1]
-				if uses[min(p, q) * STEP + max(p, q)] == 1 then
+				local key = min(p, q) * STEP + max(p, q)
+				if uses[key] == 1 or first[key] == false then
 					local m = (P[q] - P[p]):Cross(n)
 					if m.Magnitude > 1e-9 then
 						m = m.Unit
@@ -197,7 +205,7 @@ function Thin.mesh(v, f, allowed)
 		for _, i in list do for _, k in F[i] do if k ~= a and not seen[k] then seen[k] = true; offer(a, k) end end end
 	end
 
-	local id, out, faces = {}, {}, {}
+	local id, out, faces, from = {}, {}, {}, {}
 	for i, t in F do
 		if alive[i] then
 			local r = {}
@@ -207,9 +215,10 @@ function Thin.mesh(v, f, allowed)
 				r[k] = id[p]
 			end
 			table.insert(faces, r)
+			table.insert(from, i)
 		end
 	end
-	return out, faces
+	return out, faces, from
 end
 
 return Thin

@@ -5,7 +5,7 @@
 return function(Items)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi
-	local STEEL, STEEL_L, STEEL_D = c(142, 147, 156), c(172, 177, 185), c(104, 109, 120)
+	local STEEL_D = c(104, 109, 120)
 	local LEATHER, DEEP, INK = c(50, 51, 60), c(17, 18, 23), c(30, 31, 38)
 
 	------------------------------------------------------------------------------------------------ camera tools
@@ -333,14 +333,14 @@ return function(Items)
 		s:mesh(wavy and "nikonaut.panels.fake" or "nikonaut.panels", function()
 			local list = {}
 			local function ribs(L, R, z)
-				local steps = wavy and 9 or 1
+				local steps = wavy and 8 or 1
 				for i = 0, 9 do
 					local t, a, b = {}, 1.6 + i, 2.4 + i
 					local function w(k, j) return wavy and j > 0 and j < 10 and 0.2 * sin(k * (R(6) - L(6)) * 1.75 + j * 1.5) * min(1, 9 * k * (1 - k)) or 0 end
 					for k = 0, steps do t[#t + 1] = { lerp(L(a), R(a), k / steps), a + w(k / steps, i) } end
-					for k = 1, 4 do local y = lerp(a, b, k / 5); t[#t + 1] = { R(y), y } end
+					if R(a) ~= R(b) then for k = 1, 4 do local y = lerp(a, b, k / 5); t[#t + 1] = { R(y), y } end end -- more points only at round corners
 					for k = steps, 0, -1 do t[#t + 1] = { lerp(L(b), R(b), k / steps), b + w(k / steps, i + 1) } end
-					for k = 4, 1, -1 do local y = lerp(a, b, k / 5); t[#t + 1] = { L(y), y } end
+					if L(a) ~= L(b) then for k = 4, 1, -1 do local y = lerp(a, b, k / 5); t[#t + 1] = { L(y), y } end end
 					table.insert(list, G.move(G.extrude(t, 0.9, { bevel = 0.09 }), CF(0, 0, z)))
 				end
 			end

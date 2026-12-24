@@ -4,6 +4,7 @@
 	local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemLab.luau", true)
 	return require(m)({ key = "cars", files = { "ItemsCars" }, items = { "mustank" }, x = 3400 })
 
+	swap    { Bake = "Export/next/Bake" }: take this file instead of the real one, to try a change of the kit without disturbing anybody
 	key     your own name: scripts in shared.rofLabs.<key>, plot Workspace.Plot_<key>. The plot is emptied on every run.
 	        The scripts stay OUTSIDE the game on purpose: Studio checks every script that is put into the game in the background, and that costs
 	        700 MB each time, which it never gives back. So never put scripts into the game for a test
@@ -77,7 +78,7 @@ return function(o)
 	lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; shared.rofLabs[key] = lab
 	local function load(path, name)
 		local m = Instance.new("ModuleScript")
-		m.Name, m.Source = name, Http:GetAsync(BASE .. path .. ".luau", true)
+		m.Name, m.Source = name, Http:GetAsync(BASE .. (o.swap and o.swap[name] or path) .. ".luau", true)
 		m.Parent = lab
 		return m
 	end
