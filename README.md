@@ -24,7 +24,7 @@ A Roblox game for 8 players. Run a collectibles shop, inspect every item, catch 
 
 ## Open it
 - Open `Studio/Real or Fake.rbxl` in Roblox Studio and press Play.
-- **See the night quickly:** before you press Play, give `ServerScriptService.MarketClock` the attribute `Speed` = 10.
+- **See the night quickly:** before you press Play, give `ServerScriptService.MarketClock` the attribute `Speed` = 10 (type number). Delete it afterwards, it is saved with the place.
 
 ## Good to know
 - The notes are written for Obsidian, so links look like `[[Map]]`.

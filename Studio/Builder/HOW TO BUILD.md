@@ -8,7 +8,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Kit` | Building blocks: boxes, text, letters, awnings, lamps, trees |
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
 | `Goods` | The 22 items on shelves and stalls |
-| `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot, same marker names |
+| `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |
 | `ShopProps` | One big thing in front of every shop: wind-up key, card boxes, duck tub, crown, shoe boxes, toy chest, camera, arcade |
 | `Folk` | The eight shopkeepers |
 | `Visitors` | Animals that stroll around, and the cardboard audience |
@@ -35,7 +35,7 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | Copy | Rebuild |
 |---|---|
 | Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
-| Roblox version (private game, Team Create) | The tool may not read `localhost` there. Put the changed text straight into the scripts in `ServerStorage.MapBuilder` (new ModuleScripts, because Studio remembers old ones), then `require(Build).run(names)`, `require(Install).run()`, `save_place` |
+| Roblox version (private game, Team Create) | The tool may not read `localhost` there. Replace each changed script in `ServerStorage.MapBuilder` by a new ModuleScript with the same name and the new text (Studio remembers old ones). Changed `Kit` or `Layout`? Then replace all 26, or the other pieces keep the old copy. Then `require(game.ServerStorage.MapBuilder.Build).run(names)`, `require(game.ServerStorage.MapBuilder.Install).run()`, `save_place` |
 
 - Order: file on disk, local place, Roblox place, then GitHub: `git add -A`, `git commit`, `git -c credential.helper=manager push` in the folder `Real or Fake`.
 - `Install` cannot load the game scripts without the server. It then keeps the ones in the place and says so. Changed a file in `Studio/Scripts`? Put it into the Roblox version by hand too.
@@ -53,13 +53,13 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 
 ## Figures that move
 - A figure is one Model with its pivot between the feet, looking to the front.
-- Limbs are child Models: `Head`, `ArmL`, `ArmR`, `LegL`, `LegR`, `Tail`, `Spin`. Each has its pivot in the joint.
+- Limbs are child Models: `Body`, `Head`, `ArmL`, `ArmR`, `LegL`, `LegR`, `Tail`, `Spin`. Each has its pivot in the joint. Put every part you can see into a limb, because loose parts stay behind when the figure moves. A cardboard guest is different: it moves as one piece and has only the child Model `Paddle`.
 - L and R are as seen by somebody who stands in front of the figure.
 - Tag it `Folk` (shopkeeper), `Visitor` or `Cutout`, and `MarketFolk` moves it.
 - Texts that change by themselves: tag `AuctionWord` (the word above the countdown), `AuctionCountdown`, `AuctionTime`, `AuctionTitle`, `AuctionLine`. `MarketLife` writes them.
 
 ## Your module
-- One file in this folder, for example `Stage.luau`. It returns a table with a `build(parent, originCF, opts)` function.
+- One file in this folder, for example `Stage.luau`. It returns a table with a `build(parent, originCF, opts)` function. A new file is not loaded by itself: add its name to `FILES` in `Reload.luau` and in `Studio/Tools/Lab.luau`, and give it a line in `Build.ORDER` and `Build.PIECES` in `Build.luau`.
 - Start with `local Kit = require(script.Parent.Kit)`.
 - Local space: **x = right, y = up, z = towards the viewer. The front faces +Z.** y = 0 is the ground.
 - Positions and sizes are whole numbers wherever a studded material shows. Only trims use 0.5.
@@ -100,7 +100,7 @@ local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"
 - `require(m)("remove")` takes it away. **Do that before you press play or save.**
 
 ## Try it in Studio
-1. The local file server is already running on `http://localhost:8766/` (folder `Real or Fake`). Do not start another one.
+1. The local file server must be running on `http://localhost:8766/` (folder `Real or Fake`). The lead starts it, see Rebuild above. One is enough, so do not start another one.
 2. Studio tools: load with ToolSearch `select:mcp__Roblox_Studio__execute_luau,mcp__Roblox_Studio__screen_capture`. Always pass the studio_id you were given and `datamodel_type = "Edit"`.
 3. Build ONLY inside your own plot (you get a plot centre). Put everything in one Folder in Workspace named `Plot_<YourName>`. Clear that folder before each rebuild. Never touch anything else in the place.
 
@@ -108,7 +108,7 @@ local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"
 local H = game:GetService("HttpService")
 local folder = game:GetService("ServerStorage"):FindFirstChild("Lab_<YourName>") or Instance.new("Folder")
 folder.Name = "Lab_<YourName>"; folder.Parent = game:GetService("ServerStorage"); folder:ClearAllChildren()
-for _, n in { "Kit", "<YourModule>" } do
+for _, n in { "Kit", "Layout", "Landmark", "Goods", "ShopProps", "<YourModule>" } do -- everything your module needs
 	local m = Instance.new("ModuleScript"); m.Name = n
 	m.Source = H:GetAsync("http://localhost:8766/Studio/Builder/" .. n .. ".luau", true); m.Parent = folder
 end
@@ -118,6 +118,8 @@ plot.Name = "Plot_<YourName>"; plot.Parent = workspace; plot:ClearAllChildren()
 local O = CFrame.new(PLOT_X, 0, PLOT_Z)
 Kit.new("Ground", plot, O):box(0, -1, 0, 100, 1, 100, Kit.C.plaza, "Plaza")
 local before = Kit.made
+-- not for Ground, Decor, Corners, Town, Nature, Moon, Arrows, Visitors: their build takes no position, so they would
+-- land on top of the real market. Use Lab.luau for them
 require(folder.<YourModule>).build(plot, O, {})
 return "parts: " .. (Kit.made - before)
 ```

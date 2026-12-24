@@ -88,6 +88,7 @@ More: [[19 Chop a Tree - path edge and fence.jpg]] · [[20 Heat a Knife - measur
 
 ### Rules of thumb for signs, items and UI
 Estimates from the study, not tested yet.
+
 | For | Rule |
 |---|---|
 | Letters on a sign | height = reading distance divided by 24 |

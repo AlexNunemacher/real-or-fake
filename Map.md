@@ -31,7 +31,7 @@ Numbers are studs. North is the stage, south is the gate.
 | **Wishing fountain** | middle | "Solid gold" robot, stamped FAKE. From behind, through the magnifier, you see it is made of paint |
 | **Auction yard** | north | 8 bid stands in shop colors, 12 benches |
 | **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock |
-| **Fake moon** | above the stage | Comes down on ropes at night. Price tag: $5 |
+| **Fake moon** | north-east sky, right of the stage | Comes down on ropes at night. Price tag: $5 |
 | **Fake of the Day** | south-east | Round tent with the daily item and two big buttons |
 | **Style shop** | south-west | Paint your shop |
 | **Weekly drop truck, old tree with a cat** | south corners | New items, a place to sit |
@@ -52,6 +52,7 @@ Numbers are studs. North is the stage, south is the gate.
 | 8 | east | PIXEL | green | handheld game | arcade machine |
 
 **Every shop has two buildings, so players see it grow:**
+
 | Level | Building | Has |
 |---|---|---|
 | 1 | **Stall** | Small kiosk on grass, 4 shelf spots, a blueprint of the next shop |
@@ -59,7 +60,7 @@ Numbers are studs. North is the stage, south is the gate.
 
 ![[16 Shop level 1.jpg|400]] ![[17 Shop level 2.jpg|400]]
 
-The map shows level 2 everywhere. **Try it:** press Play, switch to the server view, select `Workspace`, add an attribute `Shop3` with the value 1. Then change it to 2: the shop builds itself brick by brick.
+The map shows level 2 everywhere. **Try it:** press Play, switch to the server view, select `Workspace`, add an attribute `Shop3` of type `number` with the value 1. Then change it to 2: the shop builds itself brick by brick.
 
 ### The people
 | Who | Where |
@@ -82,7 +83,7 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 ![[03 Bell time.jpg|400]] ![[04 Night from the arrival.jpg|400]]
 ![[05 Auction at night.jpg|400]]
 
-**See the night quickly:** in `ServerScriptService`, click `MarketClock`, add an attribute `Speed` with the value 10, press Play.
+**See the night quickly:** in `ServerScriptService`, click `MarketClock`, add an attribute `Speed` of type `number` with the value 10, press Play. Delete it afterwards: it is saved with the place, and then a market day lasts 36 seconds instead of 6 minutes.
 
 ## 3. What moves
 - **Always:** market clock (one turn per market day), bulbs around the auction sign, countdown on the stage and the signpost, waterfall, 3 balloons, the cat's tail, robots on the factory belt.
@@ -92,15 +93,16 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 - **Reveal:** the round sign behind the item is quiet purple. It lights up green or red when the game says what the item was.
 
 ## 4. Sizes and rules
-- Streets are 14 wide, shop fronts are open, doors are at least 10 wide.
+- Streets are 14 wide, shop fronts are open. Into the Fake of the Day tent you walk between columns, about 6 wide.
 - Nothing solid stands in the middle of a path.
-- Things overhead never block a jump.
+- A jump can bump into the cloth roofs of shops and stalls. They hang 9 to 12 studs up, and `Install` makes them solid so that the camera stops at them.
 - 1 bump = 1 stud. Whole-number sizes show whole bumps.
-- Invisible walls stop players at the edge. In front of each one stands a hedge or a fence, so nobody runs into thin air.
+- Invisible walls stop players at the edge. In front of them stands a hedge or a fence. Only in the south, behind the style shop and the Fake of the Day tent, there is none: there you stop a few studs before the cliff.
 - Inside a shop the camera comes closer, so no shelf covers the picture.
 - Players walk 20 studs a second (Roblox's normal is 16).
 
 **Walking times,** measured with a real character. The goal was under 10 seconds:
+
 | Way | Seconds |
 |---|---|
 | Spawn to bid stand 4 | 7.4 |
@@ -143,6 +145,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 ## 7. For the game code
 **Scripts already in the place**
+
 | Script | Job |
 |---|---|
 | `ServerScriptService.MarketClock` | Runs the market day |
@@ -153,30 +156,37 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `ReplicatedStorage.MarketLight` | The three looks |
 | `ReplicatedStorage.MarketTools`, `MarketLayout` | Helpers and positions |
 
-**The game code only has to write these attributes on `Workspace`:**
+**The game code only has to write these attributes on `Workspace`.** Today the script `MarketClock` writes `Look`, `NextAuction`, `DayLength` and `Day`. Take it out when your auction code does that, also from the list in `Install.luau`, or the next rebuild brings it back.
+
 | Attribute | Value |
 |---|---|
 | `Look` | `Day`, `Bell` or `Night` |
-| `NextAuction`, `DayLength`, `Day` | for the clock and the countdown |
+| `NextAuction` | server time when the next auction starts: `workspace:GetServerTimeNow()` plus the seconds until then |
+| `DayLength` | length of one market day in seconds, 360 now |
+| `Day` | number of the market day: 1, 2, 3 and so on |
 | `Host` | name of the player who hosts, or empty (then the rooster hosts) |
 | `Reveal` | `REAL` or `FAKE` at the reveal, empty before the next item |
 | `Shop1` to `Shop8` | level of that shop, 1 or 2 |
 
 **Invisible markers** (tag `Marker`) show where things belong:
+
 | Place | Names |
 |---|---|
 | Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`. Only at level 2: `ShelfSlot_5..8`, `PedestalSlot_1..2`, `BrowseSpot_1..3`, `DoorBack` |
 | Stall | `PickSlot_1..6`, `VendorSpot` |
 | Stage | `ItemSlot`, `StampHit`, `StampHome_REAL`, `StampHome_FAKE`, `HostSpot`, `SellerSpot`, `BidSpot_1..8`, `WinnerSpot_1..3` |
 | Cameras | `CounterCam` (every shop, while the owner serves), `AuctionCam` (table, stamps and both screens) |
-| Others | `GuideSpot`, `WantedSpot`, `DailyItem`, `VoteReal`, `VoteFake`, `KeeperSpot`, `StyleSpot`, `DropSpot`, `PhotoSpot`, `CameraSpot`, `FactoryDoor`, `EventCave` |
+| Others | `GuideSpot`, `WantedSpot`, `DailyItem`, `VoteReal`, `VoteFake`, `KeeperSpot`, `StyleSpot`, `DropSpot`, `PhotoSpot`, `CameraSpot`, `FactoryDoor`, `EventCave`, `LandmarkTop` (above the fountain) |
 
 - **Camera:** behind your own counter use `CounterCam` (`CameraType = Scriptable`, camera = the marker's `CFrame`). The normal camera has little room there.
 - **Winners on the stage:** use `AuctionCam`, or hide the covered item while they stand there. Otherwise it is in front of the camera.
-- **Stage screens** hold about 7 characters, for example `$1,250`.
+- **Stage screens:** `LotScreen` (left) and `BidScreen` (right). The big text is in `Body.SurfaceGui.Label`, the small line below it in `Title.SurfaceGui.Label`. About 7 characters fit in the big one, for example `$1,250`. On `LotScreen` the countdown runs until the auction opens and then writes OPEN! once. Wait 2 seconds after `Look` is `Night`, then the game can write there. `BidScreen` is always free.
 - **Only use markers inside `Workspace.Map`.** The spare shops in `ServerStorage.ShopLevels` have the same ones.
 - **Price tags:** tag `PriceTag`, text in `Price.Gui.Label`. They show `$?` until the game writes a price.
 - **Covered item on the show table:** tag `MysteryItem`. Hide it when the first lot comes.
+- **When a player takes a shop:** write the name into `OwnerName.SurfaceGui.Label` (it says FOR RENT) and delete the model `Samples`, the example goods. At a new level the name moves along by itself. The spare building in `ServerStorage.ShopLevels` has its own `Samples`, delete them too.
+- **Stalls:** the goods on `PickSlot_1..6` are examples too. They are the child models of `Front` and `Back` in each stall.
+- **Fake of the Day:** delete the model `Sample` before you put your own item on `DailyItem`. The 81% is in `FooledText.SurfaceGui.Label`.
 - **Colors on the stage:** a red and an orange robot eye can be told apart, at night and at every graphics level (tested).
 - **How big an item is there:** every item spot has the attribute `Scale` (shelf 0.2, inspection 0.3, stage 0.6).
 - **Path finder:** leave `AgentCanJump` on (Roblox's normal). Without it, a computer walker finds no way up to the stage. Players walk up without jumping.
