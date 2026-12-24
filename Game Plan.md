@@ -80,7 +80,7 @@ The last two columns show how often a customer brings one to a shop of that size
 - **Where they come from:** customers (a better shop gets rarer items), and **one special place at the market stalls each day**, a different one every time. First come, first served: do you check it slowly or grab it fast?
 - **What you do with one:** sell it for a lot, send it to the auction, or keep it on your favorites shelf, where everybody sees it.
 - **Mythic items come only from the special item at the auction** (section 6). No customer and no stall ever has one. After that, the only way to get one is from the player who owns it.
-- **At launch** each of the 3 families has one item of every level, so there are 15 items and **3 of them are Mythic** → [[Item List]]. New ones can come with the weekly drops. The golden Boltbot from the fountain is the Legendary robot.
+- **45 items in 10 families** are planned, 6 of them Mythic → [[Item List]]. 21 are for launch: robots, cards, sneakers and cars, with 4 Mythics. The other 24 come as weekly drops. The golden Boltbot from the fountain is the Legendary robot.
 - **Factory Errors happen only on Common and Rare items.** At 20x, a Common one is worth more than an Epic, and a Rare one more than a Legendary. So cheap items stay exciting.
 - **No green level.** Green means REAL in this game.
 - **Never for Robux:** no luck, no better customers ([[Monetization Plan]], section 3).
@@ -93,7 +93,7 @@ The last two columns show how often a customer brings one to a shop of that size
 **Fair rule:** every fake a customer brings can be caught with tools you already own.
 
 ### Example item: Boltbot (wind-up robot)
-All 15 items with their mistakes → [[Item List]]
+All 45 items with their mistakes → [[Item List]]
 | | Real | Possible fakes |
 |---|---|---|
 | Rivets | 6 | 5 or 7 |
@@ -136,7 +136,7 @@ Mixing these parts makes many different fakes from one model. This is how we avo
 | Legendary | 15% |
 | **Mythic** (only here) | 15% |
 
-A server sees a Mythic about every 40 minutes, and half of them are fake. All three Mythics have the same chance.
+A server sees a Mythic about every 40 minutes, and half of them are fake. All Mythics have the same chance.
 
 - **It can be fake,** as often as other items of its level (section 3). If it were always real, there would be nothing to call.
 - Its level is on the board beside the stage from the start of the day, so you can save coins for it. The limit of half your coins counts for all five lots together.
@@ -184,7 +184,7 @@ Each lot, 35 seconds:
 |---|---|
 | **Eye Rank** | Rookie → Spotter → Appraiser → Expert → Master. Comes only from right calls. Unlocks a few looks for free |
 | **Shop level** | Stall → Corner Shop → Boutique → Gallery. More shelves, richer customers and rarer items |
-| **Collection** | Finish a family (one real item of every level up to Legendary, a Mythic is extra) for a shop bonus |
+| **Collection** | Finish a family (every item real, a Mythic is extra) for a shop bonus |
 | **Fake Files** | A second book, one page for every kind of fake you have caught |
 | **Fake of the Day** | One item, the same for every player in the world, one guess. "81% were fooled today" |
 | **Weekly drop** | New items or a new trick for fakes |
@@ -272,7 +272,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
 | 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards (Fake Files later) | M | There is always a next goal on screen |
 | 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
-| 12 | **Items for launch:** 15 items in 3 families, each with one item of every level, 3 Mythics among them → [[Item List]] (more later). The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
+| 12 | **Items for launch:** 21 items in 4 families (robots, cards, sneakers, cars), 4 Mythics among them → [[Item List]]. 24 more are ready as weekly drops. The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
 | 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
 | 15 | **Playtest, then launch to 16+.** Also icon, pictures and text for the Roblox page, and counting the numbers from the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |
@@ -291,13 +291,13 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction
-- 15 items in 3 families and 5 levels, Common to Mythic ([[Item List]]). 5 tools, all 7 checks
+- 21 items in 4 families and 5 levels, Common to Mythic ([[Item List]]). 5 tools, all 7 checks
 - Haggling, shelves, 2 shop levels, Eye Rank, Collection
 - Fake of the Day
 - Launch shop: Crowd Throws, Grand Opening Kit, Seller Lines, Host the Next Auction, 3 Reveal Effects, Gold Card
 
 **First update:** Color Wheel, Shop Themes, Collector Bundle.
-**Later:** Fake Files, Wanted board, 24 items, restoring items, seasons, private markets.
+**Later:** Fake Files, Wanted board, restoring items, seasons, private markets.
 
 ## 14. Risks
 | Risk | Plan |
