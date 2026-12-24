@@ -388,7 +388,7 @@ return function(Items)
 		L:mesh("card.plate", function() return G.frame(outline(13.1, 5.0, 0.4), outline(12.4, 4.3, 0.15), 1.1, { bevel = 0.1 }) end, o.frame or NAVY, "Gloss")
 		L:part(CF(), 12.6, 4.5, 0.9, o.plate or CREAM, "Stud", { bump = 0.5 })
 		local rows = string.split(o.label, " ")
-		L:mesh("card.name." .. o.label, function()
+		L:mesh("card.name." .. string.gsub(o.label, " ", "_"), function()
 			local t, room = {}, 7.2
 			for i, word in rows do
 				local m, wide = letters(word, #rows > 1 and 1.3 or #word > 6 and 1.45 or 1.7, { bold = 1.75, gap = 1.25, depth = 0.14, left = true })
@@ -969,7 +969,7 @@ return function(Items)
 			for _, q in { { 3.24, PW, PH }, { -4.42, 9.6, 4.9 } } do for _, b in bezel(q[2], q[3], 0.26, 0.34, { c(172, 134, 108), c(156, 120, 98), c(62, 44, 40), c(74, 52, 46) }) do table.insert(t, { G.move(b[1], CF(0, q[1], 0)), b[2], b[3] }) end end
 			return tint(t)
 		end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
-		k:mesh("lotus.title" .. label, function() return (letters(label, 0.7, { bold = 1.7, left = true, depth = 0.1 })) end, WRITING, "Smooth", { at = CF(-5.1, 7.83, 0.1) })
+		k:mesh("lotus.title" .. string.gsub(label, " ", "_"), function() return (letters(label, 0.7, { bold = 1.7, left = true, depth = 0.1 })) end, WRITING, "Smooth", { at = CF(-5.1, 7.83, 0.1) })
 		k:mesh("lotus.cost", function() return tint(moon(0.42, 0.16)) end, ALL, "Smooth", { at = CF(4.95, 7.83, 0.1) })
 		k:mesh("lotus.kindname", function() return (letters("NIGHT BLOOM", 0.58, { bold = 1.7, left = true, depth = 0.1 })) end, WRITING, "Smooth", { at = CF(-5.05, -1.32, 0.1) })
 		small(k, "lotus3", -5.05, 3.0, -7.6, 0.5, "Painted by moonlight, W. Moon", { color = WRITING, font = SERIF })
