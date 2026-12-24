@@ -895,7 +895,7 @@ return function(Items)
 		local s = base:turn(CF(0, 12.5, 0) * rx(-10) * CF(0, 0, 3.4)) -- middle of the opening, leaning back
 		local GOLD_L, GOLD, GOLD_D, DEEP, WARM = c(188, 128, 78), c(164, 103, 58), c(106, 66, 40), c(24, 19, 23), { reflect = 0.05 }
 		local RUBY, INK, DARK = s:check("color", c(136, 6, 48), c(14, 52, 168)), c(24, 24, 30), c(44, 40, 35)
-		local METAL, SHINY, SHADE = c(152, 143, 128), c(202, 194, 180), c(30, 24, 16) -- a warm steel, the sky makes it blue again
+		local METAL, SHINY, SHADE = c(152, 143, 128), c(202, 194, 180), c(84, 78, 70) -- a warm steel, the sky makes it blue again
 		-- case: stands out behind the slanted sides of the ring, polished line on its edge
 		local E, X, M, Y = 5, 7.42, 3.3, 7.8 -- half width at the top, in the middle, height where it starts to get narrower, half height
 		s:mesh("acorn.case", function()
@@ -909,7 +909,7 @@ return function(Items)
 			end
 			return G.loft(t, { closed = true })
 		end, METAL, "Paint", { crease = 25 })
-		-- the eight-sided ring: dark seal, flat face, polished slanted edge. The straight sides shine, the slanted ones mirror the dark, as in the photo
+		-- the eight-sided ring: dark seal, flat face, polished slanted edge. The straight sides shine, the slanted ones mirror the dark, as in the photo (dark steel: pure black looked like a missing piece)
 		local function rim(h, k, w) -- a point of the eight-sided line: k = side (0 right, 2 top), w = 0 to 1 along it, h = half width. The sides are not quite straight, they bulge a little. Gives radius and angle
 			local d, q = h + (k % 4 == 2 and 0.2 or 0.1) * 4 * w * (1 - w), h * math.tan(rad(22.5)) * (2 * w - 1)
 			return sqrt(d * d + q * q), rad(45 * k) + math.atan2(q, d)
@@ -932,7 +932,7 @@ return function(Items)
 			table.insert(list, shineEdge(rows, 0.3, 1)); table.insert(list, shineEdge(rows, 0.3, -1))
 			return turned(G.join(table.unpack(list)), 104, Color3.new(0.74, 0.72, 0.68), 20)
 		end, SHINY, "Chrome")
-		s:mesh("acorn.edgedark", function() return G.join(side(1, 0, 0.5), side(3, 0.5, 1), side(5, 0.5, 1), side(7, 0, 0.5)) end, SHADE, "Smooth", { crease = 20 })
+		s:mesh("acorn.edgedark", function() return G.join(side(1, 0, 0.5), side(3, 0.5, 1), side(5, 0.5, 1), side(7, 0, 0.5)) end, SHADE, "Chrome", { crease = 20 })
 		-- 8 golden screws, six-sided with a slot that follows the circle. In the fake one corner is empty
 		local screws = s:check("count", 8, 7)
 		local function corners(fn) local t = {}; for i = 0, 7 do if screws == 8 or i ~= 7 then table.insert(t, G.move(fn(), rz(22.5 + 45 * i) * CF(6.8, 0, 0))) end end; return G.join(table.unpack(t)) end
