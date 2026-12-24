@@ -11,6 +11,7 @@
 	print(Check.small())                  leaks and views again, with the small level 1 shops standing there
 	print(Check.views())                  stands on every place, looks in 8 directions and reports where something covers the player's camera (10 seconds)
 	print(Check.same())                   one number for every piece of the place. Run it in both copies: equal lines mean equal maps
+	print(Check.fakes())                  does every kind of fake of every item look as it should, big and on a shelf?  (needs a running playtest, server side, 30 seconds)
 	A test copy of the market needs its offset: Check.leaks(copy, Vector3.new(1400, 0, 900)), Check.views(copy, Vector3.new(1400, 0, 900))
 ]]
 local Check = {}
@@ -545,6 +546,70 @@ function Check.same()
 	piece("MapBuilder", game.ServerStorage.MapBuilder)
 	for _, s in { "ServerScriptService", "ReplicatedStorage", "StarterPlayer", "Lighting", "MaterialService" } do piece(s, game:GetService(s)) end
 	table.insert(out, string.format("%-28s %6d things  %08x", "ALL", total, all))
+	return table.concat(out, "\n")
+end
+
+-- Every item and every mixture of its four mistakes, big and small, the way the running game builds them. Three rules:
+-- 1 everything can be built and no shape is missing.  2 big: all 16 mixtures look different, so every mistake can be found.
+-- 3 on a shelf a wrong color shows and nothing else (Bake.luau). A mistake that shows there but not on the big one, or the other way round, would be unfair
+function Check.fakes()
+	if not game:GetService("RunService"):IsRunning() then return "Only in a running playtest, on the server side" end
+	local dir = script.Parent
+	local Kit, Items, Shapes, Layout = require(dir.Kit), require(dir.Collection), require(dir.Shapes), require(dir.Layout)
+	local KINDS = { "count", "color", "label", "seams" }
+	local out, bad, order, built = { Shapes.warm() }, {}, {}, 0
+	local function wrong(what, id)
+		if not bad[what] then bad[what] = {}; table.insert(order, what) end
+		if not table.find(bad[what], id) then table.insert(bad[what], id) end
+	end
+	local function n(x) return math.floor(x * 1000 + 0.5) end
+	local f = Instance.new("Folder")
+	local function look(id, fake, low) -- everything that can be seen of it, as one text
+		local b = Kit.new("Look", f, CFrame.new())
+		local ok, e = pcall(Items.build, id, b, CFrame.new(), 0.3, { low = low, still = true, fake = fake })
+		if ok then built += 1 else wrong("cannot be built: " .. tostring(e), id) end
+		local t = {}
+		for _, p in b.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				local s, c, a, u = p.Size, p.Position, p.CFrame.LookVector, p.CFrame.UpVector
+				table.insert(t, table.concat({ p:IsA("MeshPart") and p.MeshId or p.ClassName, p.Color:ToHex(), p.Material.Name, p.MaterialVariant, n(p.Transparency), n(s.X), n(s.Y), n(s.Z), n(c.X), n(c.Y), n(c.Z), n(a.X), n(a.Y), n(a.Z), n(u.X), n(u.Y), n(u.Z) }, " "))
+			elseif p:IsA("TextLabel") then table.insert(t, p.Text .. " " .. p.TextColor3:ToHex()) end
+		end
+		f:ClearAllChildren()
+		table.sort(t)
+		return table.concat(t, "\n")
+	end
+	for _, id in Items.names do
+		local own = {} -- fakes that stand on the map have a shelf copy of their own, with all their mistakes
+		for _, q in Layout.LOW_FAKES do
+			if q[1] == id then
+				local mask = 0
+				for i, k in KINDS do if q[2][k] then mask += 2 ^ (i - 1) end end
+				own[mask] = true
+			end
+		end
+		local real, colored, seen = look(id, nil, true), look(id, { color = true }, true), {}
+		if real == colored then wrong("on a shelf the wrong color cannot be seen", id) end
+		for mask = 0, 15 do
+			local fake, names = {}, {}
+			for i, k in KINDS do if bit32.btest(mask, 2 ^ (i - 1)) then fake[k] = true; table.insert(names, k) end end
+			local name = mask == 0 and "real" or table.concat(names, "+")
+			local big = look(id, fake, false)
+			if seen[big] then wrong("big: " .. name .. " looks like " .. seen[big], id) end
+			seen[big] = name
+			if mask > 0 then
+				local small = look(id, fake, true)
+				if own[mask] then if small == real then wrong("on a shelf: " .. name .. " looks real, but it has a copy of its own", id) end
+				elseif small ~= (fake.color and colored or real) then wrong("on a shelf: " .. name .. " looks " .. (small == colored and "wrongly colored, but its color is right" or small == real and "real, but its color is wrong" or "like something else"), id) end
+			end
+		end
+		task.wait()
+	end
+	f:Destroy()
+	local missing = 0
+	for _ in Shapes.failed do missing += 1 end
+	table.insert(out, string.format("%d items and fakes built, %d shapes missing. %s", built, missing, #order == 0 and "Every mistake shows where it should and nowhere else" or "PROBLEMS:"))
+	for _, what in order do table.insert(out, string.format("%s (%d): %s", what, #bad[what], table.concat(bad[what], ", "))) end
 	return table.concat(out, "\n")
 end
 

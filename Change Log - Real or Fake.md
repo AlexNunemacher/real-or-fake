@@ -18,8 +18,8 @@ You sent two pictures (a two-blue hypercar and a watch with a wave dial) and ask
 All of them in one picture: ![[All Items.jpg]]
 
 ### The shapes are on Roblox
-The curved parts of the models (a car body, a duck, a crown) are drawn by code, and only Roblox can store them. After your OK for the screen **all of them are uploaded: 2,350 drawings.** It cost nothing.
-- [x] **Every single one checked:** loaded back from Roblox and compared with its drawing, 2,350 of 2,350 are the same
+The curved parts of the models (a car body, a duck, a crown) are drawn by code, and only Roblox can store them. After your OK for the screen **all of them are uploaded: 2,353 drawings.** It cost nothing.
+- [x] **Every single one checked:** loaded back from Roblox and compared with its drawing, 2,353 of 2,353 are the same
 - [x] **Both copies are built with them,** your private Roblox version and the place file. The models now stay when you press Play and when you close and open the place
 - [x] **The running game is tested with the real shapes:** every item with every mix of mistakes, speed by day and by night (numbers below)
 
@@ -27,6 +27,7 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code, 
 - [x] **The game's own code could not build a single item.** Only my test tool could, because it is allowed more. Now the test is written like real game code, and everything works
 - [x] **Items came too late.** Small copies for shelves took up to 1.4 seconds each, big ones up to half a second. Now all 47 small copies together take 0.07 seconds, and a big item about 0.005
 - [x] **Fakes on a shelf looked real.** Now you can see a wrong color there too
+- [x] **Some fakes on a shelf showed the wrong mistake.** My short mark for a mistake was its first two letters, and "**co**unt" and "**co**lor" got the same one. So a fake with a wrong *number* of parts had a wrong *color* on the shelf, and some with a wrong color looked real. 188 of 705 mixtures were wrong. Now every mistake has its own mark, and a new check builds every mixture of every item and compares them
 - [x] **The fake Floaty '92 could not appear,** and later its studs were wrong. It has its own shapes now
 - [x] **Studs were cut off at the edges** of many big models. Now every big model has studs in exactly its size
 - [x] **Words hovered a little** in front of their plates. Now all 165 sit on them
@@ -75,17 +76,17 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code, 
 | Moving pieces of the 47 big models, each one watched | 397 of 397 |
 | Items that turn into the simple copy from far away | 105 of 105 |
 | Ways out of the map, places to get stuck, things in the way, flickering faces | 0, 0, 0 and 0 |
-| Items built in the running game by real game code | all 47 with every mix of mistakes, big and small: 1,504 built, 0 wrong |
+| Items built in the running game by real game code | all 47 with every mix of mistakes, big and small: 1,551 built and compared, 0 wrong. Every mistake shows where it should and nowhere else |
 | Speed on this PC, with the real shapes | a steady 60 pictures a second in the running game, in eight places, day and night |
-| Load | at most 404 draw calls and 418,000 triangles. Our limits are 500 and 500,000 |
+| Load | at most 405 draw calls and 425,000 triangles. Our limits are 500 and 500,000 |
 | Moving pieces that sink into something you can see, all 47 items and their fakes | 0 |
 | The 188 mistakes you can see, compared with the [[Item List]] by five fresh viewers | all as written. One line of the list was wrong and is corrected (Aibark) |
 | Error messages in play tests | none |
-| Both copies compared | all 26,074 things are the same |
+| Both copies compared | all 26,077 things are the same |
 | Real phone, several real players | **not tested** |
 
 ### Good to know
-- Your Roblox account now holds 2,376 small shapes named "RoF ...". **Please do not delete them,** the items would lose their form. (49 of them are older versions that nothing uses any more)
+- Your Roblox account now holds 2,503 small shapes named "RoF ...". **Please do not delete them,** the items would lose their form. (173 of them are older versions that nothing uses any more)
 - When a model is changed later, only its new shapes have to be uploaded. That takes seconds
 - On a shelf you can only see a wrong color. All other mistakes show on the big model on the inspection table. Only the pairs at the stalls show them in small
 - The photos belong to other people, so they stay on this PC only: `References/Item Photos`. Which real thing an item comes from is in `Item Sources.md`, also only here

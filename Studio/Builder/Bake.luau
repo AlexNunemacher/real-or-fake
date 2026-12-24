@@ -155,9 +155,10 @@ local function strip(list)
 	end
 end
 
-local function letters(fake) -- "" = the real one, otherwise the first letters of the mistakes
+local MARKS = { { "count", "nu" }, { "color", "co" }, { "label", "la" }, { "seams", "se" } } -- count and color both start with "co", so count is "nu" like number. Two mistakes with one mark would show each other's copy
+local function letters(fake) -- "" = the real one, otherwise the marks of its mistakes
 	local s = ""
-	for _, k in { "count", "color", "label", "seams" } do if fake and fake[k] then s ..= string.sub(k, 1, 2) end end
+	for _, k in MARKS do if fake and fake[k[1]] then s ..= k[2] end end
 	return s
 end
 local function fullName(id, mark) return mark == "" and id or id .. "-" .. mark end

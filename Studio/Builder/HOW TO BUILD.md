@@ -36,6 +36,7 @@ local r = require(m)({ "Stalls" })   -- nil instead of the list = rebuild everyt
 return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 ```
 - Always run `Install` after rebuilding pieces: it repairs flicker and sets up things that move.
+- **Everything (`nil`) takes about two minutes, too long for one call of the tool.** Put it into `task.spawn(function() ... shared.report = ... end)`, and read `shared.report` with a second call.
 - Start the file server first: `Studio/Tools/serve.ps1`, port 8766. One is enough.
 - Not in the command bar: Studio shows a paste warning there that only a person may confirm.
 
@@ -81,7 +82,8 @@ return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 
 4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
 - **The first big upload** (2026-12-24): 2,253 shapes, the parts that only fakes have included. 2,236 of them went up in one go in 15 minutes, four at a time, without an error. `collect` alone takes 3 minutes. Roblox showed no limit for this kind of upload. Only one Studio at a time, two are too much for the memory.
 - **Later changes are quick:** on the same day 146 new and changed shapes went up in 66 seconds. `collect` finds them by itself. An old drawing stays in the account, it is only not used any more.
-- **Not uploaded yet?** The collectibles look right while you build. After closing and opening the place their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes a minute and a half and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
+- **Only the name of a shape changes, not its drawing?** Then nothing is uploaded: change the name in `ShapeIds.luau`, keep the lines sorted, and do the same in the Roblox version by code. `changes_for_roblox.pl` leaves this file out. Compare length and check number of both at the end.
+- **Not uploaded yet?** The collectibles look right while you build. After closing and opening the place their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes two minutes and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
 - **Are the shapes on Roblox really the right ones?** Compared once for every one of them: load each one back with `AssetService:CreateEditableMeshAsync` and compare its number of triangles, area, middle and color with `Publish.collect()`. A shape comes back turned by 180 degrees and shrunk into a cube of size 1.
 - To see them move in the running game before the upload: `Film.luau`. Uploaded ones: `F.show(what, color, true)`.
 
@@ -149,6 +151,7 @@ print(Check.flicker(workspace.Map, 0.12, 25, true))  -- must say 0 after Install
 print(Check.count(workspace.Map))               -- parts and shadows per piece
 print(Check.same())                             -- one number for every piece. Run it in both copies: equal lines mean equal maps
 print(Check.ways())                             -- walking times. Only in a running playtest, on the server side
+print(Check.fakes())                            -- builds every item with every mixture of mistakes, big and small, and compares them: does each mistake show where it should? Only in a running playtest, on the server side. 30 seconds
 ```
 - **Path finder:** `AgentCanJump` must stay on (the default). Without it, it finds no way up to the stage, although real players walk up both stairs without jumping.
 - **Light: look at it at graphics levels 21, 10, 4 and 1** in a running playtest: `settings().Rendering.QualityLevel = Enum.QualityLevel.Level04`. Weak phones add all lamps up, so white parts burn out there first. The values that hold: `Kit.LIGHT` 0.53, bloom threshold 1.5 by day, 1.6 at the bell, 2 at night. Set the level back to `Automatic` afterwards.

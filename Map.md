@@ -162,16 +162,17 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 | Where you stand | Draw calls day | night | Triangles day | night |
 |---|---|---|---|---|
-| Spawn | 390 | **404** | 379,000 | 381,000 |
-| Spawn, zoomed out | 319 | 323 | 224,000 | 221,000 |
-| On the stage, looking back | 324 | 348 | 413,000 | **418,000** |
-| Top corner of the map | 353 | 353 | 310,000 | 309,000 |
-| Shop street | 356 | 371 | 394,000 | 404,000 |
-| Bid stand 5 | 262 | 266 | 239,000 | 239,000 |
-| At the stalls | 364 | 381 | 299,000 | 301,000 |
-| Inside a shop | 231 | 231 | 153,000 | 153,000 |
+| Spawn | 382 | **404** | 373,000 | 380,000 |
+| Spawn, zoomed out | 281 | 323 | 212,000 | 221,000 |
+| On the stage, looking back | 322 | 348 | 411,000 | **419,000** |
+| Top corner of the map | 353 | 353 | 309,000 | 309,000 |
+| Shop street | 357 | 368 | 398,000 | 405,000 |
+| Bid stand 5 | 254 | 266 | 238,000 | 239,000 |
+| At the stalls | 364 | 381 | 299,000 | 300,000 |
+| Inside a shop | 232 | 231 | 153,000 | 153,000 |
 
-- **There is less room left than before:** the highest place uses 81% of the limit for draw calls and 84% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
+- Every run is a little different, because the visitors walk around. The highest numbers of all runs: 405 and 425,000.
+- **There is less room left than before:** the highest place uses 81% of the limit for draw calls and 85% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
 - **From far away every collectible turns into one simple piece** without studs and movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
 - This PC: a steady 60 pictures a second in all eight places, day and night. The slowest single picture took 21 thousandths of a second.
 - 13,966 parts, 2,509 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
