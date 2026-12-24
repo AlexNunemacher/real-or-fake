@@ -10,6 +10,7 @@
 	print(Check.walkways())               does anything stand in the way of the strolling visitors?
 	print(Check.small())                  leaks and views again, with the small level 1 shops standing there
 	print(Check.views())                  stands on every place, looks in 8 directions and reports where something covers the player's camera (10 seconds)
+	print(Check.same())                   one number for every piece of the place. Run it in both copies: equal lines mean equal maps
 	A test copy of the market needs its offset: Check.leaks(copy, Vector3.new(1400, 0, 900)), Check.views(copy, Vector3.new(1400, 0, 900))
 ]]
 local Check = {}
@@ -487,6 +488,63 @@ function Check.ways(speed)
 	table.insert(out, "jump: " .. table.concat(jumps, ", "))
 	table.insert(out, "not: " .. table.concat(bad, ", "))
 	for i = 1, math.min(5, #far) do table.insert(out, string.format("%.1f s  %s", far[i][1] / speed, far[i][2])) end
+	return table.concat(out, "\n")
+end
+
+-- one number for every piece of the place, made from everything you can see or read in it. The order of the things does not count
+function Check.same()
+	local CollectionService = game:GetService("CollectionService")
+	local function n(x) return math.floor(x * 1000 + 0.5) end
+	local function look(d) -- all that counts about one thing, as a text
+		local t = { d.ClassName, d.Name, d.Parent and d.Parent.Name or "" }
+		local function add(...) for _, x in { ... } do table.insert(t, tostring(x)) end end
+		if d:IsA("BasePart") then
+			for _, x in { d.CFrame:GetComponents() } do add(n(x)) end
+			add(n(d.Size.X), n(d.Size.Y), n(d.Size.Z), d.Color:ToHex(), d.Material.Name, d.MaterialVariant, n(d.Transparency), n(d.Reflectance), d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow)
+			if d:IsA("Part") then add(d.Shape.Name) elseif d:IsA("MeshPart") then add(d.MeshId, d.TextureID) end
+		elseif d:IsA("Decal") then add(d.Texture, d.Color3:ToHex(), n(d.Transparency), d.Face.Name)
+			if d:IsA("Texture") then add(n(d.StudsPerTileU), n(d.StudsPerTileV), n(d.OffsetStudsU), n(d.OffsetStudsV)) end
+		elseif d:IsA("GuiObject") then add(d.Size, d.Position, d.AnchorPoint, n(d.Rotation), d.BackgroundColor3:ToHex(), n(d.BackgroundTransparency), d.Visible, d.ZIndex)
+			if d:IsA("TextLabel") then add(d.Text, d.TextColor3:ToHex(), d.FontFace.Family, d.FontFace.Weight.Name, d.TextScaled, n(d.TextSize)) elseif d:IsA("ImageLabel") then add(d.Image, d.ImageColor3:ToHex()) end
+		elseif d:IsA("SurfaceGui") then add(d.Face.Name, n(d.PixelsPerStud), d.CanvasSize, d.Enabled, n(d.LightInfluence), n(d.MaxDistance))
+		elseif d:IsA("Light") then add(n(d.Brightness), d.Color:ToHex(), d.Shadows, d.Enabled)
+		elseif d:IsA("ValueBase") then add((d :: any).Value)
+		elseif d:IsA("LuaSourceContainer") then add((d :: any).Source)
+		elseif d:IsA("Model") then for _, x in { d:GetPivot():GetComponents() } do add(n(x)) end end
+		local names = {}
+		for k, v in d:GetAttributes() do table.insert(names, k .. "=" .. (type(v) == "number" and n(v) or tostring(v))) end
+		table.sort(names)
+		local tags = CollectionService:GetTags(d)
+		table.sort(tags)
+		add(table.concat(names, ";"), table.concat(tags, ";"))
+		return table.concat(t, "|")
+	end
+	local out, all, total = {}, 0, 0
+	local function piece(name, root)
+		local sum, count = 0, 0
+		for i, d in root:GetDescendants() do
+			if d.Name ~= "ShapeIdsNow" then -- only a safety copy of Publish.luau
+				local s = look(d)
+				local h = #s
+				for k = 1, #s do h = (h * 31 + string.byte(s, k)) % 2147483647 end
+				sum, count = (sum + h) % 2147483647, count + 1
+			end
+			if i % 1500 == 0 then task.wait() end
+		end
+		all, total = (all * 7 + sum) % 2147483647, total + count
+		table.insert(out, string.format("%-28s %6d things  %08x", name, count, sum))
+	end
+	local function pieces(name, root)
+		local list = root:GetChildren()
+		table.sort(list, function(a, b) return a.Name < b.Name end)
+		for _, c in list do piece(name .. c.Name, c) end
+	end
+	pieces("Map/", workspace.Map)
+	pieces("ShopLevels/", game.ServerStorage.ShopLevels)
+	pieces("Collectibles/", game.ServerStorage.Collectibles)
+	piece("MapBuilder", game.ServerStorage.MapBuilder)
+	for _, s in { "ServerScriptService", "ReplicatedStorage", "StarterPlayer", "Lighting", "MaterialService" } do piece(s, game:GetService(s)) end
+	table.insert(out, string.format("%-28s %6d things  %08x", "ALL", total, all))
 	return table.concat(out, "\n")
 end
 

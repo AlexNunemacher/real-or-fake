@@ -123,6 +123,7 @@ print(Check.views())                            -- does something hide the playe
 print(Check.walkways())                         -- does anything stand in the visitors' way? Must say 0
 print(Check.flicker(workspace.Map, 0.12, 25, true))  -- must say 0 after Install
 print(Check.count(workspace.Map))               -- parts and shadows per piece
+print(Check.same())                             -- one number for every piece. Run it in both copies: equal lines mean equal maps
 print(Check.ways())                             -- walking times. Only in a running playtest, on the server side
 ```
 - **Path finder:** `AgentCanJump` must stay on (the default). Without it, it finds no way up to the stage, although real players walk up both stairs without jumping.

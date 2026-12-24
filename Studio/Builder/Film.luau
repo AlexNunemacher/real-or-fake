@@ -9,12 +9,14 @@
 	3. datamodel "Client":
 		local F = require(game.ReplicatedStorage:WaitForChild("FilmKit").Film)
 		F.show("Cars", { 255, 206, 160 })      a family, or a list of items: { "boltbot", "aibark" }. The numbers are the color of the wall
+		F.show(F.pairs("Cars"))                every item of a family beside its fake with all four mistakes. "boltbot?" with a ? is a fake
 		F.ride({ near = true })                the camera stands at the first item. near = closer, for flat things like cars
+		F.ride({ at = 1.5 })                   the camera stands between the first and the second place
 		F.check(16)                            watches for 16 seconds which moving pieces really move
 	   Now start video_capture, call F.ride({ seconds = 11, near = true }) task.wait(11.3), stop video_capture
 		F.clear()                              takes it away
 
-	Room for about 140 thousand triangles at once: 3 to 5 items. If one is missing, show says "NOT BUILT": film fewer at once.
+	Shapes that are not uploaded: room for about 140 thousand triangles at once, 3 to 5 items. If one is missing, show says "NOT BUILT": film fewer at once.
 ]]
 local ReplicatedStorage, RunService, AssetService = game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("AssetService")
 local V, CF = Vector3.new, CFrame.new
@@ -46,6 +48,12 @@ function Film.clear()
 	return "gone"
 end
 
+function Film.pairs(family)
+	local list = {}
+	for _, id in require(script.Parent.Collection).families[family] do table.insert(list, id); table.insert(list, id .. "?") end
+	return list
+end
+
 function Film.show(what, rgb)
 	Film.clear()
 	for _ = 1, 24 do -- the memory of the last row comes back a moment later
@@ -71,10 +79,12 @@ function Film.show(what, rgb)
 	local bad = {}
 	for i, id in list do
 		local x = (i - 1 - (#list - 1) / 2) * CELL
+		local fake = string.sub(id, -1) == "?" and { count = true, color = true, label = true, seams = true } or nil
+		if fake then id = string.sub(id, 1, -2) end
 		local info = Items.info[id]
 		b:box(x, 0, 0, CELL - 1.6, 0.35, DEEP - 0.6, Items.LEVELS[info.level].color, "Smooth")
-		b:text(CF(x, -0.85, DEEP / 2 + 0.83), CELL - 1, 1.25, string.upper(info.name), { color = Kit.C.white, lit = true })
-		local ok, e = pcall(Items.place, b, id, CF(x, 0.35, 0), WIDE, HIGH, DEEP - 0.8, { full = true })
+		b:text(CF(x, -0.85, DEEP / 2 + 0.83), CELL - 1, 1.25, string.upper(info.name) .. (fake and " (FAKE)" or ""), { color = Kit.C.white, lit = true })
+		local ok, e = pcall(Items.place, b, id, CF(x, 0.35, 0), WIDE, HIGH, DEEP - 0.8, { full = true, fake = fake })
 		if not ok then table.insert(bad, id .. ": " .. tostring(e)) end
 		task.wait()
 	end
@@ -91,6 +101,7 @@ function Film.ride(o)
 	local half = away * math.tan(math.rad(LENS / 2)) * cam.ViewportSize.X / cam.ViewportSize.Y
 	local side = math.max(now.cols * CELL / 2 - half + 3.4 * away / 15.5, 0)
 	local a, z = AT * V(-side, high, away), AT * V(side, high, away)
+	if o.at then a = AT * V((o.at - (now.cols + 1) / 2) * CELL, high, away); z = a end
 	local function see(k) view = CF(a:Lerp(z, k)) * CFrame.Angles(math.rad(down), 0, 0) end
 	see(0)
 	RunService:UnbindFromRenderStep("Film")
