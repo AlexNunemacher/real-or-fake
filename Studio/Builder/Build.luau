@@ -16,10 +16,9 @@ Build.ORDER = { "Ground", "Shops", "Stage", "Yard", "Landmark", "Stalls", "Arriv
 Build.PIECES = {
 	Ground = function(f) mod("Ground").build(f) end,
 	Shops = function(f)
-		local Goods = dir:FindFirstChild("Goods") and mod("Goods")
 		for _, p in Layout.SHOPS do
 			local b = mod("Shop").build(f, p.cf, p)
-			if Goods then mod("Shop").dress(b, p, Goods) end
+			mod("Shop").dress(b, p, mod("Collection"))
 			task.wait()
 		end
 		-- the small level 1 shops wait in ServerStorage, the script ShopLevels swaps them in

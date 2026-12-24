@@ -65,6 +65,8 @@ function Install.scripts()
 		{ "LocalScript", "MarketLife", player, "MarketLife.client.luau" },
 		{ "LocalScript", "MarketFolk", player, "MarketFolk.client.luau" },
 		{ "LocalScript", "ShopCamera", player, "ShopCamera.client.luau" },
+		{ "ModuleScript", "ItemMotion", shared, "ItemMotion.luau" },
+		{ "LocalScript", "ItemIdle", player, "ItemIdle.client.luau" },
 		{ "Script", "MarketClock", server, "MarketClock.server.luau" },
 		{ "Script", "ShopLevels", server, "ShopLevels.server.luau" },
 	} do
@@ -78,7 +80,7 @@ end
 -- each device moves them far away from the place where the server thinks they are, so they would vanish next to you
 function Install.moving()
 	local CollectionService, n = game:GetService("CollectionService"), 0
-	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding" } do
+	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding", "Item" } do
 		local mode = (tag == "Visitor" or tag == "FakeMoon") and Enum.ModelStreamingMode.Persistent or Enum.ModelStreamingMode.Atomic
 		for _, m in CollectionService:GetTagged(tag) do if m:IsA("Model") then m.ModelStreamingMode = mode; n += 1 end end
 	end
@@ -93,7 +95,7 @@ function Install.solids(map, off)
 	off = off or Vector3.zero
 	local CollectionService, n = game:GetService("CollectionService"), 0
 	local skip = {}
-	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ClockHand", "MysteryItem" } do
+	for _, tag in { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ClockHand", "MysteryItem", "Item" } do
 		for _, m in CollectionService:GetTagged(tag) do skip[m] = true end
 	end
 	local function walk(x)

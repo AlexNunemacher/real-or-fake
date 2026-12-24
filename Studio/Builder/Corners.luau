@@ -90,7 +90,7 @@ function Corners.photo(parent, origin)
 end
 
 function Corners.factory(parent, origin)
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
+	local Items = require(script.Parent.Collection)
 	local b = Kit.new("Fake factory", parent, origin)
 	local WALL, ROOF = C.stone, C.navy
 	-- shed
@@ -137,18 +137,15 @@ function Corners.factory(parent, origin)
 	for _, x in { -6.5, 5.5 } do t:cylZ(x, 2.5, 0, 0.94, 3.14, C.navyLight, "Smooth", DECO) end
 	for _, x in { -5.5, 0, 4.5 } do t:box(x, 0, 0, 1, 2, 2, C.yellow, "Plain", SOFT) end
 	for i = 0, 5 do t:box(-5.5 + i * 2, 1.9, 1.52, 0.9, 1.2, 0.14, i % 2 == 0 and C.yellow or C.ink, "Smooth", DECO) end
-	if Goods and Goods.robot then
-		for i, x in { -4.4, -0.6, 3.2 } do
-			local r = Goods.robot(t, CF(x, 3, 0), 0.25, { low = true })
-			r.model.Name = "BeltRobot" .. i
-			r.model:SetAttribute("Slot", i)
-			for n, p in { V(-5, 3, -4.4), V(-5, 3, 0), V(5.4, 3, 0), V(8.3, -3.4, 0) } do r.model:SetAttribute("P" .. n, t.origin * CF(p) * CFrame.Angles(0, math.pi, 0)) end
-			CollectionService:AddTag(r.model, "BeltRobot")
-			if i == 3 then -- the mistake: its eyes are the wrong way round
-				local l, q = r.model:FindFirstChild("EyeLeft", true), r.model:FindFirstChild("EyeRight", true)
-				if l and q then l.Color, q.Color = q.Color, l.Color end
-				r.model:SetAttribute("Mistake", 1)
-			end
+	for i, x in { -4.4, -0.6, 3.2 } do
+		-- the third one has a mistake: the wrong eye, like the fake in the guidebook. still: the belt moves them, nothing else
+		local r = Items.place(t, "boltbot", CF(x, 3, 0), 2.7, 3.2, 2.6, { turn = 0, still = true, fake = i == 3 and { color = true } or nil })
+		if r then
+			r.Name = "BeltRobot" .. i
+			r:SetAttribute("Slot", i)
+			for n, p in { V(-5, 3, -4.4), V(-5, 3, 0), V(5.4, 3, 0), V(8.3, -3.4, 0) } do r:SetAttribute("P" .. n, t.origin * CF(p) * CFrame.Angles(0, math.pi, 0)) end
+			CollectionService:AddTag(r, "BeltRobot")
+			if i == 3 then r:SetAttribute("Mistake", 1) end
 		end
 	end
 	-- the open crate they hop into
@@ -163,9 +160,14 @@ function Corners.factory(parent, origin)
 	k:box(0, 0.1, 0, 3.2, 1.2, 3.2, C.woodDark, "Smooth", DECO)
 	for i, q in { { -0.7, 0.6, 12 }, { 0.75, -0.5, -20 } } do -- heads of the ones before
 		local h = k:sub("Head", CF(q[1], 1.2, q[2]) * CFrame.Angles(0, math.rad(q[3]), math.rad(i * 6)))
-		h:box(0, 0, 0, 1.7, 1.2, 1.3, C.teal, "Smooth", DECO)
-		h:box(0, 0.3, 0.65, 1.3, 0.7, 0.14, C.navy, "Smooth", DECO)
-		h:box(0, 1.2, 0.2, 0.3, 0.4, 0.3, GOLD, "Smooth", DECO)
+		h:box(0, 0, 0, 1.5, 1.2, 1.3, C.teal, "Smooth", DECO)
+		h:cylX(0, 0.68, 0, 0.34, 2.3, C.red, "Smooth", DECO)
+		h:cyl(0, 1.16, 0, 1.75, 0.18, C.red, "Smooth", DECO)
+		h:cyl(0, 1.3, 0, 1.15, 0.3, C.red, "Smooth", DECO)
+		for _, x in { -0.38, 0.38 } do
+			h:cylZ(x, 0.68, 0.62, 0.56, 0.16, WHITE, "Smooth", DECO)
+			h:cylZ(x, 0.68, 0.7, 0.32, 0.1, i == 1 and C.orange or C.red, "Smooth", DECO)
+		end
 	end
 	k:part(CF(0, 1.45, 2.06) * rz(-7), V(3.2, 1.3, 0.12), C.real, "Smooth", DECO)
 	k:text(CF(0, 1.45, 2.16) * rz(-7), 3, 1.2, "100% REAL", { strokeW = 0.07 })

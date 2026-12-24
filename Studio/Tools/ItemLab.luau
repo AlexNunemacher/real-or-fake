@@ -1,0 +1,173 @@
+--[[
+	REAL OR FAKE - tries out items without touching the map. Reads the files from disk every time.
+
+	local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemLab.luau", true)
+	return require(m)({ key = "cars", files = { "ItemsCars" }, items = { "mustank" }, x = 3400 })
+
+	key     your own name: folder ServerStorage.Lab_<key>, plot Workspace.Plot_<key>. The plot is emptied on every run
+	files   the item files from Studio/Builder to load
+	items   which items to build, nothing = all of these files. They stand in a row, 1 design unit = 1 stud
+	x, z    middle of your plot
+	t       show the movement at this second (nothing = at rest)
+	fake    { count = true, color = true, label = true, seams = true }: build these mistakes in. fake = "both" puts the real one and a fake with all four mistakes side by side
+	small   false = without the shelf-sized copy next to it. The shelf copy is the light version (Bake.luau), as in the shops
+	Gives back a report: size, parts, problems (floating or flickering parts, wrong height), and where to put the camera.
+	require(m)({ key = "cars", clear = true }) takes everything away.
+]]
+local Http, ServerStorage = game:GetService("HttpService"), game:GetService("ServerStorage")
+local BASE = "http://localhost:8766/Studio/"
+local V = Vector3.new
+
+local function bounds(model)
+	local a, z = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and (p.Transparency < 1 or p.Name == "Text") and p.Name ~= "Root" then
+			local h, c = p.Size / 2, p.CFrame
+			local r, u, l = c.RightVector, c.UpVector, c.LookVector
+			local e = V(math.abs(r.X) * h.X + math.abs(u.X) * h.Y + math.abs(l.X) * h.Z, math.abs(r.Y) * h.X + math.abs(u.Y) * h.Y + math.abs(l.Y) * h.Z, math.abs(r.Z) * h.X + math.abs(u.Z) * h.Y + math.abs(l.Z) * h.Z)
+			a, z = a:Min(c.Position - e), z:Max(c.Position + e)
+		end
+	end
+	return a, z
+end
+local function where(p, model)
+	local t, x = { p.Name }, p.Parent
+	while x and x ~= model do table.insert(t, 1, x.Name); x = x.Parent end
+	return table.concat(t, "/")
+end
+-- groups of parts that touch nothing else
+local function floating(model)
+	local list, index = {}, {}
+	for _, p in model:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then table.insert(list, p); index[p] = #list; p.CanQuery = true end end
+	local up = {}
+	for i = 1, #list do up[i] = i end
+	local function find(i) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { model }
+	params.MaxParts = 400
+	for i, p in list do
+		local s = p.Size + V(0.08, 0.08, 0.08)
+		for _, q in workspace:GetPartBoundsInBox(p.CFrame, s, params) do local j = index[q]; if j then up[find(i)] = find(j) end end
+	end
+	for _, p in list do p.CanQuery = false end
+	local count, best = {}, nil
+	for i = 1, #list do local r = find(i); count[r] = count[r] or {}; table.insert(count[r], list[i]) end
+	for r, g in count do if not best or #g > #count[best] then best = r end end
+	local out = {}
+	for r, g in count do if r ~= best then table.insert(out, where(g[1], model) .. (#g > 1 and " (+" .. (#g - 1) .. " more)" or "")) end end
+	return out
+end
+
+return function(o)
+	local key = o.key or error("key is missing")
+	local plot = workspace:FindFirstChild("Plot_" .. key)
+	local lab = ServerStorage:FindFirstChild("Lab_" .. key)
+	if plot then plot:Destroy() end
+	if lab then lab:Destroy() end
+	shared.rofLab = shared.rofLab or {}
+	for _, em in shared.rofLab[key] or {} do em:Destroy() end -- frees the memory of the last run
+	shared.rofLab[key] = nil
+	if o.clear then return "plot " .. key .. " is gone" end
+	lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; lab.Parent = ServerStorage
+	local function load(path, name)
+		local m = Instance.new("ModuleScript")
+		m.Name, m.Source = name, Http:GetAsync(BASE .. path .. ".luau", true)
+		m.Parent = lab
+		return m
+	end
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Bake", "Check" } do local ok, err = pcall(load, "Builder/" .. n, n); if not ok and n ~= "ShapeIds" then error(n .. ": " .. err) end end
+	load("Scripts/ItemMotion", "ItemMotion")
+	if not lab:FindFirstChild("Layout") then pcall(load, "Builder/Layout", "Layout") end
+	for _, n in o.files or {} do load("Builder/" .. n, n) end
+	local Kit, Items, Motion, Check, Shapes = require(lab.Kit), require(lab.ItemKit), require(lab.ItemMotion), require(lab.Check), require(lab.Shapes)
+	shared.rofLab[key] = Shapes.live
+	Items.installMaterials()
+	Shapes.strict = true
+	for _, n in o.files or {} do require(lab[n])(Items) end
+	plot = Instance.new("Folder"); plot.Name = "Plot_" .. key; plot.Parent = workspace
+	local names = o.items or Items.names
+	local out, X, Z = {}, o.x or 3000, o.z or 0
+	local b = Kit.new("Stands", plot, CFrame.new(X, 0, Z))
+	-- how wide is the row?
+	local entries = {}
+	for _, id in names do
+		if not Items.info[id] then error("no item '" .. id .. "'. There are: " .. table.concat(Items.names, ", ")) end
+		local s = Items.size(id)
+		if o.fake == "both" then
+			table.insert(entries, { id = id, w = s.X, d = s.Z, h = s.Y })
+			table.insert(entries, { id = id, w = s.X, d = s.Z, h = s.Y, fake = { count = true, color = true, label = true, seams = true } })
+		else
+			table.insert(entries, { id = id, w = s.X, d = s.Z, h = s.Y, fake = o.fake })
+		end
+	end
+	local total = 0
+	for _, e in entries do total += math.max(e.w, e.d) + 8 end
+	local ground = math.ceil(total + 24)
+	b:box(0, -1, 0, ground + ground % 2, 1, 60, Kit.C.plaza, "Plaza")
+	local x = -total / 2
+	for _, e in entries do
+		local w = math.max(e.w, e.d) + 8
+		local cx = x + w / 2
+		x += w
+		local before = Kit.made
+		b:cyl(cx, 0, 0, math.max(e.w, e.d) + 5, 1, Kit.C.white, "Plain", { solid = false })
+		local item, s = Items.build(e.id, b, CFrame.new(cx, 1, 0), 1, { still = true, fake = e.fake })
+		local model = item.model
+		local parts, tris, glass, texts, own, ownN = 0, 0, 0, 0, {}, 0
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				if p:IsA("MeshPart") then
+					local n = p.Name -- the name of its shape
+					tris += (Shapes.used[n] and #Shapes.used[n].data.f or 0)
+					if not Shapes.LIB[n] and not own[n] then own[n] = true; ownN += 1 end
+				else tris += 12 end
+				if p.Name == "Text" or p:FindFirstChildOfClass("SurfaceGui") then texts += 1 elseif p.Name ~= "Root" then parts += 1 end
+				if p.Transparency > 0.02 and p.Transparency < 1 then glass += 1 end
+			end
+		end
+		local a, z = bounds(model)
+		local size, mid = z - a, (a + z) / 2
+		local rig = Motion.rig(model)
+		table.insert(out, string.format("%s%s: %.1f wide, %.1f high, %.1f deep | %d parts, %d words, %d see-through, %d moving pieces with %d parts, %d own shapes, %.1f thousand triangles | place on shelf at scale %.3f", e.id, e.fake and " (fake)" or "", size.X, size.Y, size.Z, parts, texts, glass, rig and #rig.limbs or 0, rig and rig.parts or 0, ownN, tris / 1000, Items.fit(e.id, 3.3, 3.2, 2.4)))
+		if math.abs(a.Y - 1) > 0.06 then table.insert(out, string.format("  PROBLEM: the lowest point is at y = %.2f, it must be 0", a.Y - 1)) end
+		if rig and #rig.limbs == 0 then table.insert(out, "  PROBLEM: nothing moves") end
+		if parts > 170 then table.insert(out, "  PROBLEM: more than 170 parts") end
+		if tris > 45000 then table.insert(out, "  PROBLEM: more than 45 thousand triangles, use fewer points (n = ...)") end
+		for n, u in Shapes.used do if #u.data.f > 18000 then table.insert(out, "  PROBLEM: the shape " .. n .. " has more than 18000 triangles, Roblox refuses more than 20000") end end
+		for n in Shapes.clash do table.insert(out, "  PROBLEM: the name " .. n .. " stands for two different drawings (real and fake need two names)") end
+		local miss = {}
+		for _, k in { "count", "color", "label", "seams" } do if not s.checks[k] then table.insert(miss, k) end end
+		if #miss > 0 then table.insert(out, "  PROBLEM: no s:check for " .. table.concat(miss, ", ")) end
+		local loose = floating(model)
+		if #loose > 0 then table.insert(out, "  FLOATING (touch nothing else): " .. table.concat(loose, ", ")) end
+		-- the shelf-sized copy, also used to look for faces that are too close together
+		local k = Items.fit(e.id, 3.3, 3.2, 2.4)
+		local mini = Items.build(e.id, b, CFrame.new(cx, 1, math.max(e.d, e.w) / 2 + 9) , k, { still = true, fake = e.fake })
+		local fl = Check.flicker(mini.model, 0.35 * k * k, 8, false)
+		if not string.match(fl, "^0 ") then table.insert(out, "  TOO CLOSE (faces of two colors in one plane, move one by 0.1 or more): " .. string.gsub(fl, "\n", "\n     ")) end
+		mini.model:Destroy()
+		if o.small ~= false then
+			local light = Items.build(e.id, b, CFrame.new(cx, 1, math.max(e.d, e.w) / 2 + 9), k, { still = true, low = true })
+			local n = 0
+			for _, p in light.model:GetDescendants() do if p:IsA("BasePart") and p.Name ~= "Root" then n += 1 end end
+			table.insert(out, string.format("  light shelf copy: %d parts, %.1f thousand triangles", n, require(lab.Bake).recipe(e.id).triangles / 1000))
+			b:cyl(cx, 0, math.max(e.d, e.w) / 2 + 9, 5, 1, Kit.C.woodLight, "Plain", { solid = false }) end
+		if o.t and rig then
+			local ps, cs = {}, {}
+			Motion.pose(rig, o.t, ps, cs)
+			workspace:BulkMoveTo(ps, cs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+		-- camera places
+		local r = math.max(size.X, size.Y * 1.5, 6)
+		local function cam(name, yaw, pitch, dist, target)
+			local dir = CFrame.Angles(0, math.rad(yaw), 0) * CFrame.Angles(math.rad(-pitch), 0, 0) * V(0, 0, 1)
+			local q, f = target or mid, (target or mid)
+			q += dir * dist
+			return string.format("%s [%.1f, %.1f, %.1f] -> [%.1f, %.1f, %.1f]", name, q.X, q.Y, q.Z, f.X, f.Y, f.Z)
+		end
+		table.insert(out, "  camera_position -> look_at_position: " .. table.concat({ cam("front", 0, 8, r * 1.0 + size.Z / 2), cam("quarter", 35, 18, r * 1.05 + size.Z / 2), cam("quarter left", -35, 18, r * 1.05 + size.Z / 2), cam("side right", 90, 8, math.max(size.Z, size.Y * 1.5, 6) + size.X / 2), cam("back", 180, 12, r * 1.05 + size.Z / 2), cam("top", 5, 62, r * 1.15), cam("close", 12, 10, r * 0.5 + size.Z / 2), cam("shelf copy", 10, 12, 6, V(X + cx, 1 + size.Y * k / 2, Z + math.max(e.d, e.w) / 2 + 9)) }, " | "))
+		task.wait()
+	end
+	return table.concat(out, "\n")
+end

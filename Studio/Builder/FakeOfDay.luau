@@ -6,6 +6,7 @@
 	Named for game code: ButtonReal, ButtonFake, FooledText, Sample (the example item, remove it)
 ]]
 local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Layout)
 local CollectionService = game:GetService("CollectionService")
 local C, shade = Kit.C, Kit.shade
 local FakeOfDay = {}
@@ -29,7 +30,7 @@ end
 FakeOfDay.tri = tri
 
 function FakeOfDay.build(parent, origin)
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
+
 	local ring = require(script.Parent.Landmark).ring
 	local b = Kit.new("Fake of the Day", parent, origin)
 
@@ -96,10 +97,7 @@ function FakeOfDay.build(parent, origin)
 	p:box(0, 10.7, 0, 6.2, 0.6, 6.2, GOLD, "Smooth", DECO)
 	p:box(0, 11.3, 0, 4, 0.4, 4, C.navy, "Smooth", DECO)
 	b:marker("DailyItem", 0, 6.05, 0, 0, { Scale = 0.52 })
-	if Goods then
-		local s = p:sub("Sample")
-		Goods.trophy(s, CFrame.new(0, 4.05, 0), 0.52)
-	end
+	require(script.Parent.Collection).place(p:sub("Sample"), Layout.DAILY.item, CFrame.new(0, 4.05, 0), 4.6, 6.3, 4.6, { full = true, fake = Layout.DAILY.fake })
 	local lamp = p:box(0, 10.5, 0, 3, 0.2, 3, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
 	CollectionService:AddTag(b:light(lamp, 24, 1.1, Color3.fromRGB(255, 236, 200)), "ShopLight")
 

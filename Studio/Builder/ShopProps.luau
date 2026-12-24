@@ -96,7 +96,7 @@ function Props.sneaker(b, cf, M, Goods) -- a leaning tower of shoe boxes
 		k:box(0, 0.78, 0, 3.5, 0.37, 2.2, q[2], "Smooth", SOFT)
 		k:box(-0.9, 0.2, 1.02, 0.9, 0.42, 0.1, C.cream, "Smooth", DECO)
 	end
-	if Goods and Goods.sneaker then Goods.sneaker(s, CF(0, 3.45, 0) * ry(24), 0.24, { low = true }) end
+	require(script.Parent.Collection).place(s, "skyhoopster1", CF(0, 3.45, 0), 3.6, 3, 2.6)
 end
 
 function Props.teddy(b, cf, M) -- an open toy chest

@@ -31,28 +31,46 @@ Layout.LAMPS = { 149, 123, 97, 71, 45, 19, -7, -33, -59 } -- z of the street lam
 Layout.AVENUE = { { 15, 88 }, { 15, -37 } } -- lamps beside the main path
 
 -- player shops: west side 1-4 (faces east), east side 5-8 (faces west), 1 and 5 next to the arrival
+-- roof, shelf, stand = the collectibles that stand there until a player moves in (names from Item List.md, built in the Items... files). item = what lies in front of the door (ShopProps)
 Layout.SHOPS = {
-	{ n = 1, color = "red", name = "ROBO", item = "robot", style = 1, wall = "Brick", cf = at(-90, 0, 84, 90) },
-	{ n = 2, color = "orange", name = "CARDS", item = "card", style = 3, wall = "Plain", cf = at(-90, 0, 32, 90) },
-	{ n = 3, color = "teal", name = "DUCKY", item = "duck", style = 2, wall = "Brick", cf = at(-90, 0, -20, 90) },
-	{ n = 4, color = "purple", name = "CROWN", item = "crown", style = 4, wall = "Plank", cf = at(-90, 0, -72, 90) },
-	{ n = 5, color = "blue", name = "KICKS", item = "sneaker", style = 2, wall = "Brick", cf = at(90, 0, 84, -90) },
-	{ n = 6, color = "pink", name = "TEDDY", item = "teddy", style = 4, wall = "Plain", cf = at(90, 0, 32, -90) },
-	{ n = 7, color = "yellow", name = "SNAP", item = "camera", style = 3, wall = "Brick", cf = at(90, 0, -20, -90) },
-	{ n = 8, color = "green", name = "PIXEL", item = "handheld", style = 1, wall = "Plank", cf = at(90, 0, -72, -90) },
+	{ n = 1, color = "red", name = "ROBO", item = "robot", style = 1, wall = "Brick", cf = at(-90, 0, 84, 90),
+		roof = "boltbot", shelf = { "boltbot", "aibark", "grimjaw", "goldenboltbot" }, stand = "seagull300" },
+	{ n = 2, color = "orange", name = "CARDS", item = "card", style = 3, wall = "Plain", cf = at(-90, 0, 32, 90),
+		roof = "winklo", shelf = { "winklo", "splashtle", "blazard", "midnightlotus" }, stand = "bugnotticharon" },
+	{ n = 3, color = "teal", name = "DUCKY", item = "duck", style = 2, wall = "Brick", cf = at(-90, 0, -20, 90),
+		roof = "rubaduck", shelf = { "rubaduck", "captainduckworth", "floaty92", "discoducky" }, stand = "mustank" },
+	{ n = 4, color = "purple", name = "CROWN", item = "crown", style = 4, wall = "Plank", cf = at(-90, 0, -72, 90),
+		roof = "empresseugenia", shelf = { "tincrownoflombardo", "empresseugenia", "ninedragoncrown", "royalacorn" }, stand = "velocari250" },
+	{ n = 5, color = "blue", name = "KICKS", item = "sneaker", style = 2, wall = "Brick", cf = at(90, 0, 84, -90),
+		roof = "skyhoopster1", shelf = { "skyhoopster1", "yeti350", "timberlog", "dasherwings" }, stand = "manxter" },
+	{ n = 6, color = "pink", name = "TEDDY", item = "teddy", style = 4, wall = "Plain", cf = at(90, 0, 32, -90),
+		roof = "theodore1902", shelf = { "theodore1902", "farnelflyer", "builditbear", "beanyprincess" }, stand = "bugnottinoir" },
+	{ n = 7, color = "yellow", name = "SNAP", item = "camera", style = 3, wall = "Brick", cf = at(90, 0, -20, -90),
+		roof = "snappo", shelf = { "snappo", "nikonaut", "rolliflip", "hasselblast" }, stand = "grandsekai" },
+	{ n = 8, color = "green", name = "PIXEL", item = "handheld", style = 1, wall = "Plank", cf = at(90, 0, -72, -90),
+		roof = "bleepo", shelf = { "bleepo", "tamagotcha", "bleepogrape", "gameandclock" }, stand = "rollosubmarino" },
 }
+-- the Mythics can only be won at the auction, so they stand behind glass in the two wings of the stage: wide one below, two tall ones above
+Layout.MYTHICS = { { "nitemag", "machinoman", "winklopainter" }, { "rollschoicezero", "patrickgrandmaster", "henryslostcrown" } }
+Layout.DAILY = { item = "captainduckworth", fake = { count = true, label = true } } -- the example in the case of FAKE OF THE DAY
 
 Layout.STAGE = at(0, 0, -112, 0)
 Layout.LANDMARK = at(0, 0, 22, 0)
--- six market stalls, open to the north and the south. goods = names from Goods, or "tools" / "snacks"
+-- six market stalls, open to the north and the south. top, goods = collectibles (Items...), tools from Goods, or snacks from Stall.
+-- goods 1 to 3 stand on the north counter, 4 to 6 on the south one. A name with ? at the end is a fake with two mistakes (STALL_FAKE): it stands on the same counter as the real one
 Layout.STALLS = {
-	{ id = "Toys", keeper = "rabbit", name = "TOYS", a = "pink", cf = at(-32, 0, 70, 0), top = "duck", goods = { "teddy", "rocket", "robot", "dino", "duck", "boat" } },
+	{ id = "Toys", keeper = "rabbit", name = "TOYS", a = "pink", cf = at(-32, 0, 70, 0), top = "rubaduck", goods = { "boltbot", "rubaduck", "boltbot?", "theodore1902", "winklo", "captainduckworth" } },
 	{ id = "Tools", keeper = "mole", name = "TOOLS", a = "blue", cf = at(32, 0, 70, 0), top = "magnifier", goods = { "magnifier", "scale", "uvlamp", "stamp", "book", "magnifier" } },
-	{ id = "Lost", keeper = "raccoon", name = "LOST & FOUND", a = "orange", cf = at(-37, 0, 21, 0), top = "cap", wall = "notes", goods = { "cap", "watch", "camera", "sneaker", "book", "mask" } },
-	{ id = "Antiques", keeper = "owl", name = "ANTIQUES", a = "teal", cf = at(37, 0, 21, 0), top = "vase", wall = "paintings", goods = { "vase", "lamp", "globe", "mask", "trophy", "watch" } },
+	{ id = "Lost", keeper = "raccoon", name = "LOST & FOUND", a = "orange", cf = at(-37, 0, 21, 0), top = "skyhoopster1", wall = "notes", goods = { "skyhoopster1", "snappo", "skyhoopster1?", "tamagotcha", "theodore1902", "winklo" } },
+	{ id = "Antiques", keeper = "owl", name = "ANTIQUES", a = "teal", cf = at(37, 0, 21, 0), top = "walthum", wall = "paintings", goods = { "walthum", "theodore1902", "walthum?", "snappo", "tincrownoflombardo", "boltbot" } },
 	{ id = "Snacks", keeper = "penguin", name = "SNACKS", a = "curtain", cf = at(-32, 0, -27, 0), top = "popcorn", goods = { "popcorn", "cup", "icecream", "donut", "popcorn", "cup" } },
-	{ id = "Gadgets", keeper = "fox", name = "GADGETS", a = "yellow", cf = at(32, 0, -27, 0), top = "radio", goods = { "radio", "handheld", "camera", "snowglobe", "rocket", "radio" } },
+	{ id = "Gadgets", keeper = "fox", name = "GADGETS", a = "yellow", cf = at(32, 0, -27, 0), top = "bleepo", goods = { "bleepo", "tamagotcha", "bleepo?", "snappo", "bleepogrape", "aibark" } },
 }
+
+Layout.STALL_FAKE = { count = true, label = true }
+-- light copies of fakes that stand on the map: guidebook, belt of the fake factory, stalls. Publish.luau uploads their shapes too
+Layout.LOW_FAKES = { { "boltbot", { count = true, color = true, label = true, seams = true } }, { "boltbot", { color = true } },
+	{ "boltbot", Layout.STALL_FAKE }, { "skyhoopster1", Layout.STALL_FAKE }, { "walthum", Layout.STALL_FAKE }, { "bleepo", Layout.STALL_FAKE } }
 
 Layout.KEEPER = at(2, 0.3, 0) -- where the shopkeeper stands inside a stall: between two goods, so the face stays visible
 Layout.HOST = Layout.STAGE * at(-10, 5.5, -1, 8) -- the auction host, on the round front of the stage: his face is free from all eight bid stands

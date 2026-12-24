@@ -377,42 +377,40 @@ function Stage.build(parent, origin)
 		local h = b:part(CFrame.new(x, 24, -9), Vector3.new(0.2, 0.2, 0.2), WHITE, "Smooth", { solid = false, shadow = false, t = 1, name = "Fill" })
 		CollectionService:AddTag(b:light(h, 34, 1, Color3.fromRGB(255, 226, 190)), "StageFill")
 	end
-	-------------------------------------------------------------- side wings
+	-------------------------------------------------------------- side wings: the show windows of the Mythics, the items that can only be won here
+	local Items, MYTHIC = require(script.Parent.Collection), Color3.fromRGB(255, 112, 182)
 	for _, s in { -1, 1 } do
 		local w = b:sub("Wing", CFrame.new(s * 45, 0, -7))
 		w:box(0, 0, 0, 16, 2, 12, C.stoneDark, "Stone")
-		w:box(0, 2, 0, 14, 15, 10, C.cream, "Brick")
+		w:span(-7, 2, -5, 7, 17, -1.6, C.cream, "Brick")
+		for _, x in { -1, 1 } do w:span(x * 7, 2, -1.6, x * 5.5, 17, 5, C.cream, "Brick") end
 		for _, x in { -6.5, 6.5 } do w:box(x, 2, 4.5, 2, 15, 2, PURPLE, "Plain", SOFT) end
+		-- one wide window below, two high ones above. Dark cloth behind the items, so they shine
+		w:span(-5.5, 2.4, -1.6, 5.5, 14.2, -1.1, C.navy, "Smooth", DECO)
+		for _, x in { -1, 1 } do w:span(x * 5.6, 3, -1.1, x * 5.4, 14, 4.6, C.navy, "Smooth", DECO) end
+		for _, q in { { 2, 3.2 }, { 8, 9 }, { 14, 17 } } do w:span(-5.5, q[1], -1.6, 5.5, q[2], 5, PURPLE, "Smooth", { solid = true, shadow = false }) end
+		w:span(-0.4, 9, -1.1, 0.4, 14, 4.8, PURPLE, "Smooth", DECO)
+		local rooms = { { 0, 3.2, 10.6, 4.3, 5.6 }, { -2.95, 9, 4.7, 4.5, 5.2 }, { 2.95, 9, 4.7, 4.5, 5.2 } } -- middle, floor, width, height, depth
+		for i, q in rooms do
+			local id = Layout.MYTHICS[s < 0 and 1 or 2][i]
+			local x, y, half = q[1], q[2], q[3] / 2
+			w:box(x, y, 1.8, q[3], 0.25, 6, C.curtain, "Smooth", DECO)
+			for _, e in { -1, 1 } do w:box(x + e * (half + 0.1), y - 0.05, 4.95, 0.3, i == 1 and 4.9 or 5.1, 0.4, GOLD, "Smooth", DECO) end
+			w:box(x, y + (i == 1 and 4.75 or 4.95), 4.6, q[3], 0.25, 0.8, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
+			local info = Items.info[id]
+			if info then Items.place(w, id, CFrame.new(x, y + 0.25, 1.9), q[3] - 0.5, q[4] - 0.25, q[5], { full = true, turn = i == 1 and math.sign(info.yaw or 1) * 12 or nil })
+			else w:text(CFrame.new(x, y + 2.4, 1), 3, 3.4, "?", { color = MYTHIC }) end
+			w:box(x, y - 0.93, 5, math.min(q[3], 9), 0.86, 0.24, C.ink, "Smooth", DECO)
+			w:text(CFrame.new(x, y - 0.5, 5.15), math.min(q[3], 9) - 0.2, 0.86, info and string.upper(info.name) or "?", { color = MYTHIC, stroke = false, pad = 0.02, dist = 90, name = "MythicName" })
+		end
+		w:box(0, 14.25, 5, 10.6, 2.6, 0.3, C.ink, "Smooth", DECO)
+		w:text(CFrame.new(0, 15.95, 5.2), 10.2, 1.7, "MYTHICS", { color = GOLD, strokeW = 0.05, name = "MythicSign" })
+		w:text(CFrame.new(0, 14.82, 5.2), 10.2, 0.9, "ONLY AT THE AUCTION", { color = C.white, stroke = false, dist = 120 })
+		CollectionService:AddTag(b:light(w:box(0, 13.2, 3.4, 0.3, 0.3, 0.3, WHITE, "Smooth", { solid = false, shadow = false, t = 1, name = "WindowLight" }), 18, 0.8, Color3.fromRGB(255, 236, 214)), "ShopLight")
 		w:box(0, 17, 0, 16, 1, 12, WHITE, "Plain", SOFT)
 		w:box(0, 18, 0, 14, 2, 10, C.curtain, "Plain", SOFT)
 		w:box(0, 20, 0, 10, 2, 6, C.curtainDark, "Plain", SOFT)
-		-- framed poster
-		w:box(0, 4, 5.05, 9, 11, 0.4, GOLD, "Smooth", DECO)
-		w:box(0, 4.5, 5.3, 8, 10, 0.3, C.navy, "Plain", { solid = true, shadow = false })
-		-- painted, not built: blocks this small vanish from 60 studs on
-		w:text(CFrame.new(0, 7.35, 5.5), 7.4, 5.4, s < 0 and "TRUST\nYOUR\nEYES" or "TRUST\nNO\nONE", { color = C.cream, stroke = false, lines = 3, pad = 0.01, name = "Poster" })
-		if s < 0 then -- a wide open eye
-			w:pixels({
-				"...WWWWWW...",
-				".WWWBBBBWWW.",
-				"WWWBBNNWBWWW",
-				"WWWBNNNNBWWW",
-				"WWWBBNNBBWWW",
-				".WWWBBBBWWW.",
-				"...WWWWWW...",
-			}, { W = WHITE, B = C.blue, N = C.ink }, CFrame.new(0, 12.25, 5.45), 0.54, 0.4, "Smooth", { shadow = false, name = "Eye" })
-		else -- somebody who does not believe a word
-			w:pixels({
-				"...YYYYYY...",
-				".YYYYYYYYYY.",
-				".NNNNYYNNNN.",
-				"YWWNNYYWWNNY",
-				"YWWNNYYWWNNY",
-				".YYYYYYYYYY.",
-				".YYYYYNNNNY.",
-				"...YYYYYY...",
-			}, { W = WHITE, Y = C.yellow, N = C.ink }, CFrame.new(0, 12.25, 5.45), 0.48, 0.4, "Smooth", { shadow = false, name = "Doubt" })
-		end
+
 	end
 	return b
 end

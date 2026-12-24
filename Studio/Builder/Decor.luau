@@ -332,24 +332,33 @@ local function hopscotch(b, cf)
 	s:text(CF(x0 + 1.5, 0.12, 0) * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0), 5, 1.5, "SOLD!", { color = CHALK, stroke = false, pad = 0, dist = 70, lit = true, name = "End" })
 	s:box(-1.5 * K + 0.5, 0.05, 0.5 * K + 0.9, 0.9, 0.35, 0.8, C.stoneDark, "Smooth", FLAT)
 end
--- two chalk robots, drawn by somebody who wants to train new players. The left one is right (red eye on the left, light eye on the right, six rivets,
--- like the Boltbot in the Guidebook), the right one has three mistakes: swapped eyes, a rivet is missing, the antenna is square
+-- two chalk Boltbots, drawn by somebody who wants to train new players. The left one is right (red eyes, six rivets, BOLTBOT, like in the Guidebook),
+-- the right one has three mistakes: one eye is orange, a rivet is missing, the name has a zero in it
 local function robots(b, cf)
 	local s = b:sub("Chalk robots", cf)
 	for _, side in { -1, 1 } do
-		local x = side * 6.2
-		local r = s:sub(side < 0 and "Right one" or "Wrong one", CF(x, 0, 0))
 		local fake = side > 0
+		local r = s:sub(fake and "Wrong one" or "Right one", CF(side * 6.2, 0, 0))
 		local function rect(x0, z0, x1, z1, col) chalk(r, { { x0, z0, x1, z0 }, { x0, z1, x1, z1 }, { x0, z0, x0, z1 }, { x1, z0, x1, z1 } }, col) end
 		local function dot(px, pz, d, col) r:cyl(px, 0.02, pz, d, 0.09, col, "Smooth", FLAT) end
-		rect(-3, -6, 3, -1.6, C.teal) -- head
-		rect(-2.5, -0.9, 2.5, 4, C.teal) -- body
-		chalk(r, { { -0.6, -1.6, -0.6, -0.9 }, { 0.6, -1.6, 0.6, -0.9 }, { -2.5, 0, -4, 2.2 }, { 2.5, 0, 4, 2.2 }, { -1.4, 4, -1.4, 6 }, { 1.4, 4, 1.4, 6 }, { -2.4, 6, -0.8, 6 }, { 0.8, 6, 2.4, 6 } }, C.teal)
-		chalk(r, { { 0, -6, 0, -7.4 } }, C.teal)
-		if fake then rect(-0.6, -8.6, 0.6, -7.4, C.orange) else dot(0, -8, 1.5, C.orange) end
-		dot(-1.3, -4.2, 1.6, fake and C.sky or C.red); dot(1.3, -4.2, 1.6, fake and C.red or C.sky)
-		chalk(r, { { -1.5, -2.6, 1.5, -2.6 } })
-		for i = 1, 6 do if not (fake and i == 5) then dot(((i - 1) % 3 - 1) * 1.6, i <= 3 and 0.6 or 2.6, 0.75, C.yellow) end end
+		chalk(r, { { -2.7, -6, 2.7, -6 }, { -2.1, -6, -1.5, -7.6 }, { -1.5, -7.6, 1.5, -7.6 }, { 1.5, -7.6, 2.1, -6 } }, C.red) -- hat
+		rect(-2, -5.8, 2, -2, C.teal) -- head, with the two horns at the sides
+		chalk(r, { { -2, -4.4, -3.4, -4.4 }, { 2, -4.4, 3.4, -4.4 } }, C.red)
+		chalk(r, { { -3.4, -5.1, -3.4, -3.7 }, { 3.4, -5.1, 3.4, -3.7 } })
+		dot(-0.95, -4.5, 1.3, fake and C.orange or C.red); dot(0.95, -4.5, 1.3, C.red)
+		chalk(r, { { 0, -4, -0.4, -3.2 }, { -0.4, -3.2, 0.4, -3.2 }, { 0.4, -3.2, 0, -4 } }, C.red) -- nose
+		rect(-1, -2.9, 1, -2.35)
+		rect(-3.1, -1.6, 3.1, 3.2, C.teal) -- body
+		for i = 1, 6 do if not (fake and i == 5) then dot((i - 3.5) * 0.98, -1, 0.55, C.yellow) end end
+		dot(-1.7, 0.45, 1.9, CHALK) -- clock
+		chalk(r, { { -1.7, 0.45, -1.7, -0.2 }, { -1.7, 0.45, -1.2, 0.7 } }, C.navy)
+		rect(0.4, -0.3, 2.4, 1, C.yellow)
+		s:text(CF(side * 6.2, 0.13, 2.3) * CFrame.Angles(-math.pi / 2, 0, 0), 5.6, 1.15, fake and "BOLTB0T" or "BOLTBOT", { color = C.gold, stroke = false, pad = 0, dist = 70, lit = true, name = "Name" })
+		for _, x in { -1, 1 } do
+			chalk(r, { { x * 3.1, -1, x * 4.3, 0.4 }, { x * 4.3, 0.4, x * 4.3, 1.9 }, { x * 4.3, 1.9, x * 3.7, 2.7 }, { x * 4.3, 1.9, x * 4.9, 2.7 } }, C.teal) -- arms with claws
+			rect(x * 1.45 - 0.75, 3.2, x * 1.45 + 0.75, 5.3, C.teal)
+			rect(x * 1.6 - 1.1, 5.3, x * 1.6 + 1.1, 6.6, C.red) -- shoes
+		end
 	end
 	s:text(CF(0, 0.12, 9.2) * CFrame.Angles(-math.pi / 2, 0, 0), 16, 2, "FIND 3 MISTAKES", { color = CHALK, stroke = false, pad = 0, dist = 90, lit = true, name = "Task" })
 end

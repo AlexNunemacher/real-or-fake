@@ -11,8 +11,8 @@
 ]]
 local HttpService, ServerStorage, CollectionService = game:GetService("HttpService"), game:GetService("ServerStorage"), game:GetService("CollectionService")
 local SHIFT = Vector3.new(1400, 0, 900)
-local FILES = { "Kit", "Layout", "Light", "Goods", "ShopProps", "Shop", "ShopStall", "Ground", "Stage", "Landmark", "Stall", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Gardens", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Check", "Build" }
-local MOVING = { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding", "BellArrow", "WaterFlow", "ClockHand", "MarqueeBulb" }
+local FILES = { "Kit", "Layout", "Light", "Shapes", "ShapeIds", "ItemKit", "Thin", "Bake", "Collection", "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns", "Goods", "ShopProps", "Shop", "ShopStall", "Ground", "Stage", "Landmark", "Stall", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Gardens", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Check", "Build" }
+local MOVING = { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding", "BellArrow", "WaterFlow", "ClockHand", "MarqueeBulb", "Item" }
 
 local function swap(s, a, b)
 	local out, pos, n = {}, 1, 0
@@ -35,7 +35,8 @@ return function(what)
 	local lab = Instance.new("Folder"); lab.Name = "Lab_Main"
 	for _, n in FILES do
 		local m = Instance.new("ModuleScript"); m.Name = n
-		local src = HttpService:GetAsync("http://localhost:8766/Studio/Builder/" .. n .. ".luau", true)
+		local ok, src = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/Builder/" .. n .. ".luau", true)
+		if not ok then if n == "ShapeIds" or string.sub(n, 1, 5) == "Items" then continue end error(n .. ": " .. src) end -- not written yet
 		if n == "Kit" then
 			src = swap(src, "function Kit.new(name, parent, origin)", "local function rawNew(name, parent, origin)")
 			src = swap(src, "return Kit.new(name, self.model", "return rawNew(name, self.model")

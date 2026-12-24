@@ -128,8 +128,7 @@ function T.pond(b)
 	duck(p, CF(-2.2, 0.45, -0.8) * ry(40), Color3.fromRGB(190, 150, 116), Color3.fromRGB(142, 104, 82))
 	duck(p, CF(2.4, 0.45, 0.6) * ry(-60), Color3.fromRGB(176, 180, 200), Color3.fromRGB(120, 124, 156))
 	-- the third one squeaks
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
-	if Goods and Goods.duck then Goods.duck(p, CF(0.2, 0.4, -2.6) * ry(12), 0.32, { low = true }) end
+	require(script.Parent.Collection).place(p, "rubaduck", CF(0.2, 0.4, -2.6), 3.6, 3.4, 3.6)
 	for _, q in { { -6.8, -3.4, 5 }, { -6.2, -4.4, 3.8 }, { 6.6, -3.8, 4.6 } } do -- reeds
 		p:box(q[1], 0, q[2], 0.35, q[3], 0.35, C.grassDark, "Smooth", DECO)
 		p:box(q[1], q[3] - 1, q[2], 0.8, 1.8, 0.8, C.woodDark, "Smooth", DECO)

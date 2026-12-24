@@ -1,0 +1,162 @@
+# How to build a collectible (for helpers)
+
+Every item is one Luau function that builds the thing from studded parts, after photos of a real collectible. **The target:** you know at once which real thing it is, it looks half realistic and expensive, and it still belongs in our studded world.
+
+**The quality bar:** `bugnotticharon` in `ItemsCars.luau` and `grandsekai` in `ItemsWatches.luau`. Read both before you start, and build them once in your lab to see them.
+
+| File | What is in it |
+|---|---|
+| `ItemKit.luau` | The builder `s` and the materials. Read the header and the function names |
+| `Shapes.luau` | Ready shapes and generators for own shapes. Read the header |
+| `Items<Family>.luau` | The items, one file per family |
+| `Bake.luau` | Makes the light copy for shelves by itself: `Items.build(..., { low = true })` melts an item into 4 to 20 pieces. The shelf copy in the lab is this one |
+| `../Scripts/ItemMotion.luau` | The small movements. Read the header |
+| `../Tools/ItemLab.luau` | Your workbench: builds items far away from the map and reports problems |
+| `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |
+
+## 1. One item, step by step
+1. Read `brief.md` and **look at every photo** (Read tool). Write down the proportions in design units.
+2. Write the function in your family file. Biggest shapes first.
+3. Build it in the lab, read the report, look at it from the front. Is the silhouette right? If not, fix that first, no details yet.
+4. Add details from the photos, most important first (the list in the brief).
+5. **Put photo and model side by side** (section 7) and look for differences: proportions, curves, colors, missing details. Fix, build, compare again. At least three rounds.
+6. Look at the back, the sides, the top and the shelf copy. Check `fake = "both"` and the movement at three times `t`.
+7. Only then start the next item.
+
+```lua
+-- ItemsRobots.luau
+return function(Items)
+	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
+
+	-- BOLTBOT: one line that says what it is
+	Items.add("boltbot", { name = "Boltbot", family = "Robots", level = "Common", yaw = 20 }, function(s)
+		local TEAL = c(24, 150, 146)
+		s:box(0, 6, 0, 10, 8, 7, TEAL, "Stud")                                   -- middle x, BOTTOM y, middle z, width, height, depth
+		s:sh("dome", 0, 14, 0, 8, 4, 7, TEAL, "Paint")                           -- a ready shape
+		s:mesh("boltbot.hat", function() return G.lathe({ { 4, 0 }, { 4, 0.6 }, { 2, 2 }, { 0, 2 } }) end, TEAL, "Paint", { at = CF(0, 18, 0) })
+		local rivets = s:check("count", 6, 5)                                     -- real one: 6, a fake: 5
+		for i = 1, rivets do s:ball(-4 + 8 * (i - 1) / (rivets - 1), 13, 3.5, 0.7, c(142, 147, 156), "Chrome") end
+		local head = s:limb("Head", CF(0, 14, 0), "turn y 9 7")                   -- moves: joint, then the movement
+		head:ball(-1.5, 3, 3, 1.6, s:check("color", c(222, 36, 44), c(255, 140, 30)), "Gloss")
+	end)
+end
+```
+
+## 2. Space and size
+- x = right, y = up, z = towards the viewer. **Left and right are what the viewer sees.** The item stands on y = 0, its middle is x = 0, z = 0.
+- **1 design unit = 1 stud bump.** Make an item 14 to 24 units tall or long (cars and shoes 24 to 28 long). Smaller: too few studs. Bigger: the studs disappear.
+- Cars and shoes lie along X with the nose at **-X**, so the viewer sees their left side.
+- `yaw` in `Items.add` = the turn that shows the best side in the shop.
+- Budget: up to **100 parts** (cars 140), 30 moving parts, 6 words, 4 see-through parts, 20 own shapes, 30 thousand triangles. Many small things of one color go into **one** mesh with `G.spin` or `G.join` (rivets, spokes, teeth, stitches).
+
+## 3. The builder `s`
+| Call | Makes |
+|---|---|
+| `s:box(cx, y0, cz, sx, sy, sz, col, mat, o)` | Box, y0 = bottom |
+| `s:part(cf, sx, sy, sz, col, mat, o)` | Box around cf, may be turned |
+| `s:wedge(cx, y0, cz, sx, sy, sz, yaw, col, mat)` / `s:wedgeCF(cf, sx, sy, sz, ...)` | Slope: high at the back (-Z), low at the front when yaw = 0 |
+| `s:cyl(cx, y0, cz, d, h, ...)` / `s:cylZ(cx, cy, cz, d, len, ...)` / `s:cylX(...)` / `s:cylCF(cf, d, len, ...)` | Cylinder standing / facing the viewer / lying across / long axis = X of cf |
+| `s:ball(cx, cy, cz, d, ...)` | Ball |
+| `s:beam(p0, p1, w, h, ...)` | Straight bar between two points |
+| `s:sh(shape, cx, y0, cz, sx, sy, sz, ..., { turn = rx(20) })` | Ready shape stretched to this size, y0 = bottom **before** the turn |
+| `s:shCF(shape, cf, sx, sy, sz, ...)` | Ready shape around cf. Best for turned ones |
+| `s:mesh(name, draw, col, mat, { at, size, crease })` | Own shape, `draw` returns a mesh from `G`. It lands exactly where it was drawn, moved by `at` |
+| `s:text(cf, w, h, "WORDS", { color, stroke = false, pad = 0, font })` | Painted words, face +Z of cf. Lift them 0.05 above the surface |
+| `s:pixels(rows, colors, cf, px, depth, mat)` | Picture from little blocks |
+| `s:around(cf, "z", n, function(sub, i, angle) ... end)` | n pieces in a circle |
+| `s:turn(cf)` | The same builder, but turned or moved: draw a tilted dial or an arm as if it stood straight |
+| `s:limb(name, jointCF, idle)` | A piece that moves. **Everything in it is drawn relative to the joint** |
+| `s:check(kind, real, fake)` | See section 6 |
+
+`o` (last argument): `bump` = size of the studs (0.5 = half as big, for small parts), `reflect`, `t` = transparency, `crease` = edges sharper than this many degrees stay sharp (only shapes), `name`.
+
+**Ready shapes:** quarter, cove, hump, oval, ovalsoft, egg, pillow, soft, dome, nose, knob, taper80/60/40, cone, hip80/60, ring90/80/60, torus, torusfat, arch, bow, fender, hex, oct, gem, gemtop, drop, star, heart, knurl, cog, leaf, petal, horn, elbow, tire. What each looks like is written behind it in `Shapes.luau`. Round ones stand on Y: turn them with `rx(90)` to face the viewer.
+
+**Own shapes, which one for what:**
+| You need | Take |
+|---|---|
+| Car, cabin, shoe, long animal | `G.shell` from lines read off a side photo, then panels on it with `.pair` and `.panel` |
+| Body with changing cross sections (teddy, dinosaur, leg) | `G.hull` |
+| Anything turned (lens, dial ring, bottle, hat, crown band) | `G.lathe` |
+| Flat outline with thickness (plate, symbol, letter, hand of a watch) | `G.extrude` with `bevel`, with a hole `G.frame` |
+| Pipe, seam, cord, stitching, wire | `G.tube` |
+| Thin panel on a curved body | `G.skin` |
+| Pattern on a round plate | `G.disc` |
+| Soft cube to ball | `G.super` |
+| The same thing on both sides | `G.both`, in a circle `G.spin` |
+
+- **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
+- No random numbers and no clock in a drawing, it must come out the same every time.
+
+## 4. Look
+**Studs on most of the surface, smooth accents.** About 60 to 75 % of what you see carries studs: `Stud` (toys, cloth, wood, plastic) or `Paint` (car paint, lacquer, metal, gold). Smooth are glass, eyes, dials, screens, trims, edges and tiny parts.
+
+| Material | For |
+|---|---|
+| `Stud` | Normal studs, matte: plastic, cloth, fur, wood, leather |
+| `Paint` | Shiny studs: paint, lacquer, steel, gold |
+| `Smooth` | Matte and plain: small details, rubber, dials |
+| `Gloss` | Smooth and glossy: glass eyes, windows, lenses, enamel |
+| `Chrome` | Polished metal, thin edges and rings |
+| `Neon` | Only real lights. It shines about twice as bright as its color, take a darker one |
+| `Glass` | Almost never. Words and other see-through things behind it vanish. For clear plastic take `Smooth` with `t = 0.6` |
+
+**Colors come out brighter in the game than you write them.** Take them darker than on the photo:
+steel 142 147 156 · light steel 172 177 185 · dark steel 104 109 120 · gold 222 158 52 · deep gold 196 128 24 · rose gold 206 128 98 · navy 14 34 92 · blue paint 20 92 196 · red paint 176 20 26 · black 20 21 26 · white 236 232 224.
+Never pure black or pure white. Large light parts: stay below 240.
+
+- **Studs need calm surfaces:** flat or gently bent. On narrow bevels, zigzags and thin rings they look like a tire tread, so make those smooth. Small parts: `bump = 0.5` or smooth.
+- **Three tones per item** plus one accent. Shadow lines (thin dark gaps between panels, `out = 0.03`) make it look real.
+- **Layers:** body, panel, trim, detail. Each layer lies 0.05 to 0.3 higher. Two colors in one plane flicker, the lab reports it as TOO CLOSE.
+- Everything touches something. Nothing sinks completely into another part (wasted) and no holes or gaps where the photo has none.
+- Look at it from all sides: it will turn in the player's hand. The back needs its own details.
+- No real logos, names, characters or copied artwork. Our own names and simple own symbols.
+
+## 5. Movement
+Slight and slow, fitting the real thing. One main movement and one or two small ones. **Never** bouncing all over.
+- `s:limb(name, joint, idle)`, moves separated by `;`. Limbs can sit in limbs (hand on arm).
+- `turn AXIS DEGREES TIME [WAVE] [PHASE]`, `slide AXIS UNITS TIME ...`, `spin AXIS TIME`, `tick AXIS STEPS TIME`, `glow LOW TIME`, `frame NUMBER COUNT TIME`.
+- Waves: `sine` both ways, `up` one way and back, `pulse` one short move then rest, `hold` goes there and stays a while, `shake` quick wiggles then rest. PHASE 0 to 1.
+- Good sizes: head turn 5 to 9 degrees in 5 to 8 s, breathing slide 0.15 to 0.25 units in 4 s, tail or ear 6 to 10 degrees with `pulse`, second hand one turn in 40 to 60 s.
+- Clockwise for the viewer (axis z) = **negative** time.
+- Leave a little overlap at the joint, so no gap opens at the largest swing. A `glow` or `frame` piece needs no joint: `s:limb("Lamps", nil, "glow 0.45 5 up")`.
+- Moving parts stay few: under 30.
+
+## 6. Real or fake: the four visible checks
+Every item has exactly these four, the brief says what they are. Each stands for one mistake a fake can have:
+`s:check("count", 6, 5)` · `s:check("color", REAL, FAKE)` · `s:check("label", "BOLTBOT", "BOLTB0T")` · `s:check("seams", 0, 6)` (for example degrees of a crooked seam).
+- It gives back the first value for a real one, the second for a fake. Call it once per kind and keep the value.
+- **A player must be able to see it** when the item fills the screen, but not from three steps away. Things to count are at least 0.5 units big, stand apart and have a clear contrast.
+- The fake must not have holes or floating parts.
+
+## 7. Lab, pictures, comparing
+```lua
+local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemLab.luau", true)
+return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbot" }, x = 4000 })
+```
+- With the Studio tool `execute_luau`, `datamodel_type = "Edit"`. **Own key and own x**, at least 400 studs away from others. Your plot is emptied on every run.
+- More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes, `small = false` leaves out the shelf copy, `clear = true` takes everything away.
+- The report names size, parts, triangles, problems and camera places. Fix every PROBLEM, FLOATING and TOO CLOSE, or know why it is right.
+- Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path.
+- **Side by side** (photo left, model right), then look at it with the Read tool. Take the same view as the photo:
+```bash
+ffmpeg -y -v error -i "photo.jpg" -i "capture.jpg" -filter_complex "[0:v]scale=-2:720[a];[1:v]crop=iw*0.6:ih*0.9,scale=-2:720[b];[a][b]hstack" "side_by_side.jpg"
+```
+- Look close up too. Things to look for: studs that are cut or stretched, flicker, gaps, parts poking through, words that do not fit, colors that glow or look gray.
+
+## 8. Rules for working together
+- Only change **your** family file and your own lab. `Kit`, `ItemKit`, `Shapes`, `ItemMotion`, `ItemLab` and the files of others stay as they are. A tool you miss goes into your own file, and you report it.
+- Do not start play mode, do not save the place, do not touch the map, the materials or other plots, do not restart the file server.
+- Many helpers share one Studio: keep runs short, build only the item you work on. If a call fails with a timeout, wait a little and try again.
+- **"The requested studio_id is not connected":** the lead has reopened the place to free memory (every picture leaves about 15 MB behind in Studio). Nothing is lost, your file is on disk. Load `mcp__Roblox_Studio__list_roblox_studios` with ToolSearch, take the id of `Real or Fake.rbxl`, build your lab again and go on. If no Studio is listed, wait 30 seconds and look again.
+- Use absolute paths. The folder names contain spaces.
+- A finished item stays finished: after your last change, build it once more and look at it.
+
+## 9. Finished when
+1. A stranger would name the real thing from the front picture and from the shelf copy.
+2. The five most important details of the brief are there and sit in the right place.
+3. Proportions are within about 5 % of the photo.
+4. Studs are clean and cover most of it, metal looks like metal, nothing glows by accident.
+5. All sides look finished.
+6. The report shows no problem, all four checks are visible, the fake looks right too.
+7. Something moves, slowly, and it fits.

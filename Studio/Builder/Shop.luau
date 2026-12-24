@@ -246,26 +246,19 @@ function Shop.build(parent, origin, o)
 	return b
 end
 
--- the giant item on the roof, and a few cheap sample goods so the shop does not look empty.
+-- the giant item on the roof, and the family of this shop on the shelves so it does not look empty (see Layout.SHOPS).
 -- Game code removes the model "Samples" when a player opens the shop.
-local SAMPLES = {
-	robot = { "robot", "rocket", "radio", "dino" }, card = { "card", "trophy", "book", "cap" },
-	duck = { "duck", "boat", "snowglobe", "cap" }, crown = { "crown", "gem", "vase", "trophy" },
-	sneaker = { "sneaker", "cap", "watch", "trophy" }, teddy = { "teddy", "lamp", "boat", "dino" },
-	camera = { "camera", "radio", "globe", "lamp" }, handheld = { "handheld", "radio", "watch", "rocket" },
-}
-function Shop.dress(b, p, Goods)
+function Shop.dress(b, p, Items)
 	local style = p.style or 1
 	local top = style == 1 and 28 or style == 2 and 30 or 25.5
-	Goods[p.item](b, CFrame.new(0, top, 4), 1)
+	Items.place(b, p.roof, CFrame.new(0, top, 4), 13, 11, 13, { full = true })
 	local s = b:sub("Samples")
-	local list = SAMPLES[p.item] or SAMPLES.robot
 	-- shelves: slots 2, 4, 5 and 7 (see ShelfSlot_n), one favourite on a stand
 	for i, slot in { 2, 4, 5, 7 } do
 		local row, k = (slot - 1) // 4, (slot - 1) % 4 + 1
-		Goods[list[i]](s, CFrame.new(-11.5 + (k - 0.5) * Shop.SLOT, 6 + row * 4, -9.7), 0.25, { low = true })
+		Items.place(s, p.shelf[i], CFrame.new(-11.5 + (k - 0.5) * Shop.SLOT, 6 + row * 4, -9.7), 3.4, 3.2, 2.9)
 	end
-	Goods[p.item](s, CFrame.new(Shop.STAND, 4.3, 1.5) * CFrame.Angles(0, math.rad(35), 0), 0.3, { low = true })
+	Items.place(s, p.stand, CFrame.new(Shop.STAND, 4.3, 1.5), 4.4, 3.6, 3.6)
 end
 
 return Shop

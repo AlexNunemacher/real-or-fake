@@ -27,7 +27,7 @@ local PLAN = {
 }
 
 function ShopStall.build(parent, origin, o)
-	local Goods = script.Parent:FindFirstChild("Goods") and require(script.Parent.Goods)
+	local Items = require(script.Parent.Collection)
 	local M = C[o.color] or C.red
 	local D, L, P = shade(M, 0.72), shade(M, 1.35), shade(M, 1.72)
 	local wallCol, trim, accent = o.wallColor or shade(M, 1.12), C.white, C.gold
@@ -169,12 +169,9 @@ function ShopStall.build(parent, origin, o)
 	end
 
 	------------------------------------------------ small item on the roof, two sample goods
-	if Goods and Goods[o.item or ""] then
-		Goods[o.item](b, CFrame.new(0, 21, -2), 0.6)
-		local s3 = b:sub("Samples")
-		Goods[o.item](s3, CFrame.new(place(1), 4.75, -5), 0.2, { low = true })
-		Goods.vase(s3, CFrame.new(place(3), 4.75, -5), 0.2, { low = true })
-	end
+	Items.place(b, o.roof, CFrame.new(0, 21, -2), 8, 7, 7.5, { full = true })
+	local s3 = b:sub("Samples")
+	for i, k in { 1, 3 } do Items.place(s3, o.shelf[i], CFrame.new(place(k), 4.75, -5), 3, 3.2, 2.8) end
 	return b
 end
 

@@ -91,8 +91,11 @@ function mini.donut(b, cf, u)
 	for i = 1, 4 do local a = i * 1.57 + 0.5; m.box(math.cos(a) * 2.3, 4.8 + math.sin(a) * 2.3, 1.45, 0.9, 0.5, 0.3, i % 2 == 0 and C.white or C.yellow) end
 end
 
-local function placeItem(b, name, cf, unit, Goods, extra)
+local function placeItem(b, name, cf, unit, Goods, extra) -- unit = size for the old props (10 high). Collectibles are made to fit into the same room
 	if mini[name] then return mini[name](b, cf, unit) end
+	local id, fake = string.gsub(name, "%?$", "")
+	local item = require(script.Parent.Collection).place(b, id, cf, unit * 13, unit * 11.5, unit * 11, { fake = fake > 0 and require(script.Parent.Layout).STALL_FAKE or nil })
+	if item then return item end
 	if Goods and Goods[name] then
 		local o = { low = true }
 		for k, v in extra or {} do o[k] = v end

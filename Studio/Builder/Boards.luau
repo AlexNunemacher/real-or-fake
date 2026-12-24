@@ -323,37 +323,9 @@ function Boards.map(parent, cf)
 end
 
 ------------------------------------------------------------------ Guidebook: 11.6 wide (14 with the magnifying glass), 10 high
--- flat Boltbot built from blocks. x, y in robot units (12.7 high), u = studs per unit
--- the fake has the three mistakes from the Game Plan: rivet 4 is missing, the left eye is orange, the label says BOLTB0T
-local function boltbot(p, cx, y0, u, fake)
-	local M = c(14, 150, 178)
-	local D = shade(M, 0.66)
-	local function q(x, y, w, h, z0, z1, col, name)
-		-- the big pieces are solid: the camera stops in front of them, else a customer of the toy stall looks at the inside of a robot
-		p:span(cx + (x - w / 2) * u, y0 + y * u, z0, cx + (x + w / 2) * u, y0 + (y + h) * u, z1, col, "Smooth", { solid = w >= 5 and h > 3, shadow = false, name = name or "Drawing" })
-	end
-	local function dot(x, y, d, z0, z1, col, name) p:cylZ(cx + x * u, y0 + y * u, (z0 + z1) / 2, d * u, z1 - z0, col, "Smooth", { solid = false, shadow = false, name = name }) end
-	for _, x in { -1, 1 } do
-		q(x * 1.9, 0, 2.9, 1.8, 0, 0.3, D) -- feet
-		q(x * 4.1, 2.2, 1.5, 3.6, 0, 0.25, D) -- arms
-	end
-	q(0, 1.6, 6.6, 5, 0, 0.35, M)
-	q(0, 1.8, 5.6, 4.4, 0.3, 0.42, c(250, 226, 186))
-	for i = 1, 6 do
-		if not (fake and i == 4) then dot(((i - 1) % 3 - 1) * 1.8, i <= 3 and 5.45 or 2.55, 1.15, 0.4, 0.62, C.goldDark, "Rivet" .. i) end
-	end
-	q(0, 3.2, 6.2, 1.6, 0.4, 0.52, C.ink, "Label")
-	p:text(CF(cx, y0 + 4 * u, 0.55), 6.1 * u, 1.55 * u, fake and "BOLTB0T" or "BOLTBOT", { name = "LabelText", color = C.gold, stroke = false, pad = 0.02, pps = 100, font = Kit.UI_FONT })
-	q(0, 7.7, 9.1, 1.6, 0, 0.25, C.goldDark) -- side knobs
-	q(0, 6.3, 8, 5, 0, 0.4, M, "Head")
-	q(0, 7.1, 6.5, 3.3, 0.35, 0.5, C.ink, "Face")
-	dot(-1.65, 8.95, 2.35, 0.45, 0.66, fake and c(255, 126, 20) or c(206, 12, 28), "EyeLeft")
-	dot(1.65, 8.95, 2.35, 0.45, 0.66, c(176, 224, 250), "EyeRight")
-	q(0, 7.4, 1.6, 0.4, 0.45, 0.58, C.white, "Mouth")
-	q(0, 11.1, 0.7, 1, 0, 0.2, C.navy)
-	dot(0, 12.1, 1.5, 0, 0.35, C.goldDark, "Antenna")
-end
+-- a real Boltbot and a fake one with all four mistakes come out of the pages, like in a pop-up book
 function Boards.guide(parent, cf)
+	local Items = require(script.Parent.Collection)
 	local b = Kit.new("Guidebook", parent, cf)
 	local teal, wood, page = shade(C.teal, 0.5), C.wood, c(250, 232, 200)
 	-- lectern
@@ -388,7 +360,7 @@ function Boards.guide(parent, cf)
 		end
 		local p = half:sub(fake and "FakePage" or "RealPage", CF(side * 2.62, 0.35, 1.4))
 		p:text(CF(0, 5.46, 0.1), 4.4, 1.62, fake and "FAKE" or "REAL", { name = "Headline", color = col, strokeW = 0.07, pad = 0.03 })
-		boltbot(p, 0.45, 0.1, 0.355, fake)
+		Items.place(p, "boltbot", CF(0.45, 0.12, 0.35), 3.6, 4.7, 9, { turn = 0, fake = fake and { count = true, color = true, label = true, seams = true } or nil })
 		for _, y in { 3.3, 2, 0.75 } do
 			if fake then
 				for _, a in { -45, 45 } do p:part(CF(-1.76, y, a > 0 and 0.1 or 0.13) * rz(a), V(0.95, 0.26, 0.2), mark, "Smooth", DECO) end
