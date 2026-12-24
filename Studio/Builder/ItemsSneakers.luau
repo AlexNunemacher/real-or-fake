@@ -44,6 +44,7 @@ return function(Items)
 	-- a row of stitches along points: raised dashes, all in one mesh. wob(i, n) = how far dash i jumps out of the row
 	local function dashes(P, N, o)
 		local len, gap, w, h = o.len or 0.34, o.gap or 0.2, (o.w or 0.12) / 2, o.h or 0.07
+		if many(100) < 100 then len, gap = len * 2, gap * 2 end
 		local at, m = { 0 }, { v = {}, f = {} }
 		for i = 2, #P do at[i] = at[i - 1] + (P[i] - P[i - 1]).Magnitude end
 		local n = max(1, floor(at[#P] / (len + gap) + 0.5))
@@ -65,12 +66,42 @@ return function(Items)
 		end
 		return m
 	end
+	-- a soft line through all points (ropes), n points between two of them
+	local function soft(p, n, closed)
+		local t, k = {}, #p
+		n = many(n or 4, 2)
+		local function at(i) if closed then return p[(i - 1) % k + 1] end return p[clamp(i, 1, k)] end
+		for i = 1, closed and k or k - 1 do
+			local a, b, d, e = at(i - 1), at(i), at(i + 1), at(i + 2)
+			for j = 0, n - 1 do local q = j / n; table.insert(t, (b * 2 + (d - a) * q + (a * 2 - b * 5 + d * 4 - e) * q * q + (b * 3 - a - d * 3 + e) * q * q * q) / 2) end
+		end
+		if not closed then table.insert(t, p[k]) end
+		return t
+	end
+	-- a thin cord wound around a rope: P = middle line of the rope, r = its radius, pitch = way for one turn, w = radius of the cord
+	local function twine(P, r, pitch, w)
+		local at, n = { 0 }, 5
+		for i = 2, #P do at[i] = at[i - 1] + (P[i] - P[i - 1]).Magnitude end
+		if many(100) < 100 then pitch *= 2 end
+		local m, Q, k, up = floor(at[#P] / pitch * n), {}, 1, nil
+		for i = 0, m do
+			local s = at[#P] * i / m
+			while k < #P - 1 and at[k + 1] < s do k += 1 end
+			local t = (P[k + 1] - P[k]).Unit
+			if not up then up = abs(t.Y) > 0.9 and Vector3.xAxis or yAxis end
+			local side = t:Cross(up).Unit
+			up = side:Cross(t).Unit
+			local a = 2 * pi * i / n
+			Q[i + 1] = P[k]:Lerp(P[k + 1], clamp((s - at[k]) / max(at[k + 1] - at[k], 1e-6), 0, 1)) + (side * cos(a) + up * sin(a)) * r
+		end
+		return G.tube(Q, w, { n = 4 })
+	end
 	-- letters made of bars, drawn in X/Y, middle at 0, 0, one unit high, thickness in Z from 0 up
 	local function bow(cx, cy, rx1, ry1, a0, a1, n) local t = {}; for i = 0, n or 6 do local a = rad(lerp(a0, a1, i / (n or 6))); table.insert(t, { cx + cos(a) * rx1, cy + sin(a) * ry1 }) end; return t end
 	local function chain(...) local t = {}; for _, l in { ... } do for _, p in l do table.insert(t, p) end end; return t end
 	local ABC = {
 		A = { 0.72, { { 0.02, 0 }, { 0.36, 1 }, { 0.7, 0 } }, { { 0.15, 0.3 }, { 0.57, 0.3 } } },
-		B = { 0.62, { { 0, 0 }, { 0, 1 } }, chain({ { 0, 1 } }, bow(0.34, 0.76, 0.24, 0.24, 90, -90), { { 0, 0.52 } }), chain({ { 0.34, 0.52 } }, bow(0.34, 0.26, 0.28, 0.26, 90, -90), { { 0, 0 } }) },
+		B = { 0.62, { { 0, 0 }, { 0, 1 } }, chain({ { 0, 1 } }, bow(0.34, 0.76, 0.24, 0.24, 90, -90), { { 0, 0.52 } }), chain(bow(0.34, 0.26, 0.28, 0.26, 90, -90), { { 0, 0 } }) },
 		D = { 0.66, { { 0, 0 }, { 0, 1 } }, chain({ { 0, 1 } }, bow(0.28, 0.5, 0.38, 0.5, 90, -90, 8), { { 0, 0 } }) },
 		E = { 0.52, { { 0.52, 1 }, { 0, 1 }, { 0, 0 }, { 0.52, 0 } }, { { 0, 0.5 }, { 0.44, 0.5 } } },
 		F = { 0.52, { { 0.52, 1 }, { 0, 1 }, { 0, 0 } }, { { 0, 0.5 }, { 0.44, 0.5 } } },
@@ -305,11 +336,17 @@ return function(Items)
 			q = q or {}
 			local nu, nv, deep = many(q.nu or 12, 2), many(q.nv or 4, q.least or 1), q.deep or 0.25
 			if q.around and nu % 2 == 1 then nu += 1 end
+			local L = { { 0, A } } -- q.mid = { { t, line }, ... }: more lines between A and B
+			for _, k in q.mid or {} do table.insert(L, k) end
+			table.insert(L, { 1, B })
 			local function where(s, t)
 				local other = false
 				if q.around then s = q.around == "toe" and 2 * s - 1 or 1 - 2 * s; if s < 0 then s, other = -s, true end; if q.around == "heel" then s = 1 - s end end
-				local u0, v0 = A(s); local u1, v1 = B(s)
-				local u, v = lerp(u0, u1, t), lerp(v0, v1, t)
+				local i = 1
+				while i < #L - 1 and L[i + 1][1] < t do i += 1 end
+				local u0, v0 = L[i][2](s); local u1, v1 = L[i + 1][2](s)
+				local k = (t - L[i][1]) / (L[i + 1][1] - L[i][1])
+				local u, v = lerp(u0, u1, k), lerp(v0, v1, k)
 				if other then return q.around == "heel" and 2 - u or -u, v end
 				return u, v
 			end
@@ -345,10 +382,10 @@ return function(Items)
 		function S.run(line, out, n, around)
 			local P, N = {}, {}
 			n = n or 40
-			local function put(u, v) local q = normal(u, v); table.insert(P, raw(u, v) + q * out); table.insert(N, q) end
-			if around == "toe" then for i = n, 1, -1 do local u, v = line(i / n); put(-u, v) end end
-			for i = 0, n do local u, v = line(i / n); put(u, v) end
-			if around == "heel" then for i = n - 1, 0, -1 do local u, v = line(i / n); put(2 - u, v) end end
+			local function put(u, v, s) local q = normal(u, v); table.insert(P, raw(u, v) + q * num(out, s)); table.insert(N, q) end
+			if around == "toe" then for i = n, 1, -1 do local u, v = line(i / n); put(-u, v, i / n) end end
+			for i = 0, n do local u, v = line(i / n); put(u, v, i / n) end
+			if around == "heel" then for i = n - 1, 0, -1 do local u, v = line(i / n); put(2 - u, v, i / n) end end
 			return P, N
 		end
 		-- a flat drawing (X/Y, from G.extrude or word) laid onto the side. px, py = its middle, out = how high, turn = degrees
@@ -429,6 +466,17 @@ return function(Items)
 			end
 			return G.loft(list)
 		end
+		-- a tooth of the sole between l0 and l1 (way along the outline). out, deep = how far out and in, top, low = heights: function(x), slim = how much narrower it gets towards the ground
+		function S.tooth(l0, l1, out, deep, top, low, slim)
+			local rows = {}
+			for i, h in { top, low } do
+				local a, b, row = l0 + (i - 1) * slim, l1 - (i - 1) * slim, {}
+				for k = 0, 2 do local u = S.uAt(lerp(a, b, k / 2)); local p = S.rim(u, num(out, u) - (i - 1) * slim * 0.5); table.insert(row, V(p.X, h(p.X), p.Z)) end
+				for k = 2, 0, -1 do local u = S.uAt(lerp(a, b, k / 2)); local p = S.rim(u, -deep + (i - 1) * slim * 0.5); table.insert(row, V(p.X, h(p.X), p.Z)) end
+				rows[i] = row
+			end
+			return G.join(G.loft(rows))
+		end
 		-- a piece of the sole edge from u0 to u1. prof = closed outline { { how far out, height }, ... }, counter-clockwise seen from the end
 		function S.piece(u0, u1, prof, n)
 			local l0, l1 = S.lenAt(u0), S.lenAt(u1)
@@ -459,6 +507,21 @@ return function(Items)
 			if l1 < l0 then l1 += S.round() end
 			for i = 0, n do local u = S.uAt(lerp(l0, l1, i / n)); local p, q = S.rim(u, num(d, raw(u, 0).X)); P[i + 1], N[i + 1] = V(p.X, num(high, p.X), p.Z), q end
 			return P, N
+		end
+		--[[ a flap along the middle line (tongue): list = { { px, py, half width, how far its edges hang back }, ... } from the bottom up, t = thickness ]]
+		function S.flap(list, t, n)
+			local P, rows = {}, {}
+			for i, q in list do local x, y = o.px(q[1], q[2]); P[i] = V(x, y, 0) end
+			n = many(n or 10, 4)
+			for i, p in P do
+				local d = ((P[i + 1] or p) - (P[i - 1] or p)).Unit
+				local up, row = V(-d.Y, d.X, 0), {}
+				local w, sag = list[i][3], list[i][4]
+				for k = 0, n do local a = 2 * k / n - 1; table.insert(row, p + up * (-sag * a * a) + V(0, 0, w * a)) end
+				for k = n, 0, -1 do local a = 2 * k / n - 1; table.insert(row, p + up * (-sag * a * a - t) + V(0, 0, w * a * 0.97)) end
+				rows[i] = row
+			end
+			return G.join(G.loft(rows))
 		end
 		-- small round plates on the surface: list = { { u, v }, ... }. n = corners, hole = share of the middle that is open
 		function S.dots(list, r, out, high, n)
@@ -495,6 +558,35 @@ return function(Items)
 			for i = 1, 5 do local k = 1 - i / 3; put(V(p.X, p.Y, p.Z * k) + up * (q.arch * (1 - k * k)), (up + V(0, 0, n.Z * k)).Unit) end
 			side(-1)
 			return band(P, N, q.w, q.t, { n = 8, sq = 3.5 })
+		end
+		--[[ one rope of crossed laces: comes out from under the edge on the inner side at from = { px, py }, crosses the tongue, runs over the edge of the outer side and into the hole at to = { px, py }.
+			from = nil: it starts in the same hole on the inner side (a straight bar). arch = how high it bends over the tongue. Gives back its points; mirror them for the other rope ]]
+		function S.tie(from, to, arch, lift)
+			local P = {}
+			local u0, v0 = S.uv(to[1], to[2])
+			local u1 = along(EDGE.rim, to[1], to[2])
+			local up = V(normal(u1, 1).X, normal(u1, 1).Y, 0).Unit
+			local function over(z) -- hole, over the leather, edge
+				local t = {}
+				for i, q in { { 0, -0.1 }, { 0.12, lift * 0.9 }, { 0.55, lift }, { 0.95, lift * 1.05 } } do local p = S.at(lerp(u0, u1, q[1]), lerp(v0, 1, q[1]), q[2]); t[i] = V(p.X, p.Y, p.Z * z) end
+				return t
+			end
+			local b = over(1)
+			local e, a = b[4], nil
+			if from then
+				local uf = along(EDGE.rim, from[1], from[2])
+				local p = raw(uf, 1)
+				local d = V(normal(uf, 1).X, normal(uf, 1).Y, 0).Unit
+				table.insert(P, V(p.X, p.Y, -p.Z - 0.5) - d * 0.3)
+				a = V(p.X, p.Y, -p.Z + 0.12) - d * 0.12
+			else
+				local t = over(-1)
+				for i = 1, 3 do P[i] = t[i] end
+				a = t[4]
+			end
+			for i = 0, 6 do local k = i / 6; table.insert(P, a:Lerp(e, k) + up * (arch * sin(pi * k))) end
+			for i = 3, 1, -1 do table.insert(P, b[i]) end
+			return P
 		end
 		function S.body(q) -- thick = thickness of the upper edge, deep = height of the floor inside
 			q = q or {}
@@ -745,7 +837,7 @@ return function(Items)
 		local swell = G.curve({ { 0, 0.4 }, { 0.03, 0.5 }, { 0.06, 0.62 }, { 0.1, 0.75 }, { 0.2, 0.85 }, { 0.3, 0.85 }, { 0.4, 0.72 }, { 0.5, 0.62 }, { 0.6, 0.62 }, { 0.7, 0.72 }, { 0.8, 0.85 }, { 0.9, 1 }, { 0.95, 1.13 }, { 1, 1.26 } })
 		local shape = G.curve({ { 0, 0.1 }, { 0.07, 0.6 }, { 0.16, 0.86 }, { 0.26, 0.97 }, { 0.4, 1 }, { 0.5, 0.95 }, { 0.72, 0.77 }, { 0.86, 0.51 }, { 1, 0.2 } })
 		local function toe(u) return abs((u + 1) % 2 - 1) end
-		local function top(u) local k = clamp((0.07 - toe(u)) / 0.018, 0, 1); return lerp(S.base(S.raw(u, 0).X), Y(441), k * k * (3 - 2 * k)) end
+		local function top(u) local k = clamp((0.1 - toe(u)) / 0.05, 0, 1); return lerp(S.base(S.raw(u, 0).X), Y(441), k * k * (3 - 2 * k)) end
 		local RIBS = many(64)
 		local function cushion(n, wave) -- wave(u) = how far the ribs stand out there
 			local rows = { { -1.7, ground }, { -0.5, ground } }
@@ -757,8 +849,8 @@ return function(Items)
 			return W(S.slab(rows, n, true))
 		end
 		local fresh = s:check("color", true, false)
-		s:mesh("yeti.sole", function() return cushion(RIBS * 4, function(u) return 0.18 * (abs(sin(pi * RIBS * S.lenAt(u) / S.round())) ^ 0.5 - 0.6) end) end, fresh and MILK or c(206, 166, 94), "Smooth", { crease = 50 })
-		s:mesh("yeti.grooves", function() return cushion(many(132, 52), function() return -0.05 end) end, fresh and c(178, 174, 150) or c(150, 112, 56), "Smooth")
+		s:mesh("yeti.sole", function() return cushion(RIBS * 4, function(u) return 0.18 * (abs(sin(pi * RIBS * S.lenAt(u) / S.round())) ^ 0.5 - 0.6) end) end, fresh and MILK or c(206, 174, 108), "Smooth", { crease = 50 })
+		s:mesh("yeti.grooves", function() return cushion(many(132, 52), function() return -0.05 end) end, fresh and c(178, 174, 150) or c(148, 116, 62), "Smooth")
 		s:mesh("yeti.under", function() -- the windows in the bottom
 			local list = { G.move(G.extrude({ { 8.4, 1.2 }, { 1.9, 1.05 }, { 1.7, 0 }, { 7.9, -1.9 }, { 8.4, -1.4 } }, 0.3, { up = true }), CF(0, 0.03, 0)) }
 			for i = 0, 8 do for j = -2, 2 do if not ((i == 0 or i == 8) and abs(j) == 2) then
@@ -908,5 +1000,252 @@ return function(Items)
 			end
 			return W(glue(list))
 		end, c(222, 224, 230), "Smooth")
+	end)
+	------------------------------------------------------------------------------------------------
+	-- TIMBERLOG: wheat work boot with a thick dark collar, six-sided brass lace rings, two-colored rope laces and a chunky lug sole
+	Items.add("timberlog", { name = "Timberlog", family = "Sneakers", level = "Epic", yaw = 28 }, function(s)
+		local WHEAT, TONGUE, COLLAR, WELT, EDGE = c(206, 138, 66), c(196, 126, 58), c(58, 40, 32), c(178, 134, 74), c(128, 76, 38)
+		local BRASS, YELLOW, BROWN, THREAD = c(236, 184, 78), c(214, 164, 44), c(112, 48, 34), c(232, 206, 180)
+		local K = 26 / 1193
+		local S = shoe({
+			px = function(x, y) return (598.5 - x) * K, (908 - y) * K end, pc = 0.26,
+			base = { { 28, 727 }, { 135, 742 }, { 300, 752 }, { 450, 763 }, { 600, 791 }, { 750, 806 }, { 900, 793 }, { 1000, 774 }, { 1100, 741 }, { 1160, 710 } },
+			heel = { { 28, 727 }, { 25, 700 }, { 25, 640 }, { 30, 580 }, { 36, 520 }, { 40, 450 }, { 43, 380 }, { 46, 300 }, { 49, 220 }, { 48, 180 }, { 45, 140 } },
+			bend = { { 0, -1.2 }, { 10, -0.8 }, { 20, 0.3 }, { 30, 1 }, { 40, 1.4 }, { 50, 1.3 }, { 60, 0.7 }, { 70, 0 }, { 85, -0.5 }, { 100, -0.5 } },
+			rows = {
+				{ 0, 1160, 0, 1075, 600, 0, 2.15, 0 }, { 0.015, 1158, 2.4, 1072, 600, 0, 2.15, 0 }, { 0.03, 1151, 4.6, 1064, 600, 0, 2.2, 0 }, { 0.06, 1126, 8.4, 1042, 600, 0, 2.25, 0 }, { 0.1, 1083, 12, 1008, 600, 0, 2.3, 0 },
+				{ 0.15, 1024, 14.9, 962, 600.5, 0, 2.35, 0 }, { 0.2, 962, 16.4, 910, 598, 0, 2.35, 0 }, { 0.26, 888, 17.1, 850, 589, 0, 2.3, 0 }, { 0.31, 826, 17, 800, 576, 0, 2.25, 0 }, { 0.35, 777, 16.5, 765, 568, 0, 2.2, 0 },
+				{ 0.365, 758, 16.2, 752, 568, 1.8, 2.2, 0 }, { 0.38, 739, 15.9, 742, 573, 3.4, 2.2, 0.02 }, { 0.395, 720, 15.5, 737, 560, 4, 2.2, 0.05 }, { 0.41, 701, 15.2, 734, 540, 4.1, 2.2, 0.08 }, { 0.43, 676, 14.7, 724, 506, 4.1, 2.2, 0.14 },
+				{ 0.46, 637, 13.9, 698, 463, 4.2, 2.2, 0.22 }, { 0.5, 586, 13.1, 655, 429, 4.4, 2.2, 0.32 }, { 0.54, 535, 12.5, 600, 385, 4.7, 2.3, 0.42 }, { 0.58, 484, 12.2, 541, 331, 5, 2.3, 0.54, 0, 0.2 }, { 0.61, 446, 12.2, 503, 278, 5.2, 2.4, 0.64, 0, 0.3 },
+				{ 0.64, 408, 12.3, 486, 222, 5.4, 2.5, 0.74, 0, 0.3 }, { 0.66, 382, 12.4, 479, 178, 5.6, 2.5, 0.82, 0, 0.3 }, { 0.68, 357, 12.5, 471, 126, 5.9, 2.5, 0.9, 0, 0.3 }, { 0.695, 338, 12.6, 464, 84, 6.2, 2.5, 0.95, 0, 0.3 }, { 0.71, 318, 12.7, 444, 60, 6.9, 2.5, 0.98, 0, 0.3 },
+				{ 0.725, 299, 12.9, 412, 54, 7.9, 2.5, 1, 0, 0.3 }, { 0.74, 280, 13, 378, 53, 8.8, 2.5, 1, 0, 0.3 }, { 0.752, 265, 13.1, 351, 71, 9.4, 2.5, 1, 0, 0.3 }, { 0.78, 229, 13.2, 298, 80, 10.4, 2.5, 1, 0, 0.3 }, { 0.8, 204, 13.2, 262, 86, 10.9, 2.5, 1, 0, 0.3 },
+				{ 0.82, 178, 13.15, 226, 92, 11.1, 2.5, 1, 0, 0.3 }, { 0.84, 152, 12.9, 191, 98, 11, 2.5, 1, 0.03, 0.3 }, { 0.86, 126, 12.2, 158, 104, 10.6, 2.5, 1, 0.1, 0.3 }, { 0.88, 103, 11.2, 130, 110, 9.9, 2.5, 1, 0.24, 0.3 }, { 0.9, 81, 9.9, 104, 117, 8.8, 2.5, 1, 0.42, 0.25 },
+				{ 0.92, 63, 8.3, 82, 124, 7.3, 2.5, 1, 0.6, 0.2 }, { 0.94, 47.7, 6.4, 65, 131, 5.6, 2.5, 1, 0.76, 0.1 }, { 0.96, 37, 4.4, 54, 136, 3.8, 2.5, 1, 0.89, 0.05 }, { 0.98, 30.2, 2.2, 47, 139, 1.9, 2.5, 1, 0.97, 0 }, { 1, 28, 0, 45, 140, 0, 2.5, 1, 1, 0 },
+			},
+		})
+		local W, X, Y = S.W, S.X, S.Y
+		local function toe(u) return abs((u + 1) % 2 - 1) end
+
+		---- the sole: tan strip, red-brown rubber, heel block, square teeth
+		local wide = G.curve({ { 0, 0.74 }, { 0.04, 0.7 }, { 0.1, 0.56 }, { 0.3, 0.5 }, { 0.7, 0.48 }, { 0.88, 0.5 }, { 1, 0.57 } })
+		local gum = S.over({ { 2, 768 }, { 200, 784 }, { 400, 798 }, { 600, 830 }, { 775, 847 }, { 925, 832 }, { 1050, 800 }, { 1150, 762 }, { 1190, 738 } })
+		local roof = S.over({ { 2, 818 }, { 388, 822 }, { 500, 838 }, { 600, 855 }, { 700, 860 }, { 800, 860 }, { 882, 852 }, { 935, 843 }, { 992, 831 }, { 1043, 817 }, { 1095, 801 }, { 1147, 782 }, { 1194, 762 } }) -- where the teeth begin
+		local ground = S.over({ { 2, 899 }, { 40, 905 }, { 100, 908 }, { 388, 908 }, { 600, 901 }, { 700, 905 }, { 775, 908 }, { 900, 893 }, { 1000, 872 }, { 1100, 841 }, { 1194, 790 } })
+		local function out(d) return function(_, u) return wide(toe(u)) + d end end
+		local fresh = s:check("color", true, false)
+		local GUM = fresh and c(132, 74, 52) or c(34, 32, 34)
+		s:mesh("timber.welt", function()
+			return W(S.slab({ { -1.2, function(x) return gum(x) - 0.05 end }, { out(0.02), gum }, { out(0.08), function(x) return lerp(gum(x), S.base(x), 0.45) end }, { out(0.02), function(x) return S.base(x) - 0.2 end }, { out(-0.12), function(x) return S.base(x) - 0.06 end }, { -0.35, function(x) return S.base(x) + 0.08 end } }, 90))
+		end, WELT, "Smooth", { crease = 50 })
+		s:mesh("timber.weltline", function() -- the groove with its stitches
+			local P, N = S.belt(function(x) return 0.24 end, function(x) return S.base(x) + 0.02 end, many(120, 60))
+			for i = 1, #N do N[i] = (N[i] * 0.4 + yAxis).Unit end
+			return W(dashes(P, N, { len = 0.4, gap = 0.16, w = 0.13, h = 0.06 }))
+		end, EDGE, "Smooth")
+		local u388 = S.uv(388, 700)
+		local function level(py) return function() return Y(py) end end
+		s:mesh("timber.sole", function()
+			local slab = S.slab({ { -2.8, function(x) return roof(x) + 0.25 end }, { -1.5, roof }, { out(0), roof }, { out(0.03), function(x) return lerp(roof(x), gum(x), 0.5) end }, { out(0), gum }, { -0.8, function(x) return gum(x) + 0.03 end } }, 90)
+			local rows, n = {}, many(40, 18) -- the heel block
+			for i, q in { { 0.3, 0.4 }, { 0, nil } } do
+				local row = {}
+				for k = 0, n do local u = lerp(u388, 2 - u388, k / n); local p = S.rim(u, wide(toe(u)) - 0.01); row[k + 1] = V(k == 0 and X(388) or k == n and X(388) or p.X, q[2] and roof(p.X) + q[2] or Y(877), p.Z) end
+				rows[i] = row
+			end
+			return W(G.join(slab, G.loft(rows)))
+		end, GUM, "Stud", { crease = 50 })
+		s:mesh("timber.teeth", function()
+			local list, GAP = {}, 0.36
+			local function row(a, b, n, deep, top) -- n teeth from a to b
+				for i = 1, n do table.insert(list, S.tooth(lerp(a, b, (i - 1) / n) + GAP / 2, lerp(a, b, i / n) - GAP / 2, function(u) return wide(toe(u)) - 0.03 end, deep, top, ground, 0.05)) end
+			end
+			local u640 = S.uv(640, 720)
+			local r = S.round()
+			row(r - S.lenAt(u640), r + S.lenAt(u640), 21, 2.6, function(x) return roof(x) + 0.1 end) -- front, around the toe
+			row(S.lenAt(u388), S.lenAt(2 - u388), 13, 2.5, function() return Y(877) + 0.1 end) -- heel
+			for _, q in { { 1010, 2.6 }, { 1010, -2.6 }, { 935, 5.4 }, { 935, 0 }, { 935, -5.4 }, { 860, 3 }, { 860, -3 }, { 785, 5.6 }, { 785, 0 }, { 785, -5.6 }, { 710, 2.8 }, { 710, -2.8 }, { 270, 0 }, { 200, 0 } } do -- six-sided studs in the middle
+				local x = X(q[1])
+				local h = q[1] < 400 and Y(877) or roof(x) + 0.2
+				table.insert(list, G.move(G.extrude(G.poly(6, 0.62), 0.7, { up = true }), CF(x, max(h - 0.6, ground(x) + 0.1), q[2] * 0.26)))
+			end
+			table.insert(list, G.move(G.frame(G.poly(6, 1.5), G.poly(6, 1.15), 0.3), CF(X(500), roof(X(500)) + 0.02, 0) * rx(90)))
+			return W(G.join(table.unpack(list)))
+		end, fresh and c(122, 66, 46) or c(28, 26, 28), "Smooth", { crease = 40 })
+
+		---- the leather
+		s:mesh("timber.body", function() return W(S.body({ thick = 0.42, deep = 6, n = 124 })) end, WHEAT, "Stud")
+		s:mesh("timber.vamp", function() -- the lower piece lies on the upper one and is sewn on
+			local st = { straight = true, step = 30 }
+			local a = S.line({ { 60, 475 }, { 250, 500 }, { 450, 532 }, { 620, 563 }, { 700, 580 }, { 742, 589 } }, st)
+			local b = S.line({ { 60, 575 }, { 250, 600 }, { 450, 632 }, { 620, 665 }, { 700, 684 }, { 742, 694 } }, st)
+			return W(S.patch(a, b, { nu = 40, nv = 6, deep = 0.15, both = true, out = function(q, t) return lerp(-0.05, lerp(0.15, -0.05, max(0, t * 1.9 - 0.9)), clamp((1 - q) / 0.07, 0, 1)) end }))
+		end, WHEAT, "Stud")
+		s:mesh("timber.heel", function() -- the piece around the heel
+			local st = { straight = true, step = 30 }
+			local function line(a, k) return S.line({ { a[1], a[2] }, { k[1], k[2], "heel" } }, st) end
+			return W(S.patch(S.line({ { 133, 742, "foot" }, { 28, 727, "heel" } }), line({ 81, 283 }, { 45, 290 }), { nu = 20, nv = 12, out = 0.12, deep = 0.2, around = "heel", mid = { { 0.2, line({ 105, 690 }, { 26, 680 }) }, { 0.35, line({ 84, 636 }, { 26, 628 }) }, { 0.55, line({ 66, 560 }, { 32, 560 }) }, { 0.7, line({ 61, 490 }, { 37, 490 }) }, { 0.85, line({ 70, 390 }, { 43, 390 }) } } }))
+		end, c(198, 130, 60), "Stud")
+		s:mesh("timber.edge", function() -- cut edge of the leather along the lace opening
+			local P, N = {}, {}
+			for i = 0, many(44, 22) do
+				local u = lerp(0.366, 0.75, i / many(44, 22))
+				P[i + 1], N[i + 1] = S.raw(u, 1) + S.inward(u) * 0.2 + S.normal(u, 1) * 0.01, S.normal(u, 1)
+			end
+			return W(G.both(band(P, N, 0.5, 0.14, { n = 6, sq = 5 })))
+		end, EDGE, "Smooth")
+
+		-- thick padded collar, only around the back half
+		local low
+		do
+			local t = {}
+			for _, q in { { 379, 205 }, { 375, 224 }, { 340, 243 }, { 270, 249 }, { 200, 256 }, { 150, 265 }, { 100, 274 }, { 72, 281 }, { 55, 286 } } do local u, v = S.uv(q[1], q[2]); table.insert(t, { u, v }) end
+			table.sort(t, function(a, b) return a[1] < b[1] end)
+			local _, v = S.edge("heel", { 47, 288 }, 1)(0)
+			local last = t[#t]; if last[1] > 0.99 then table.remove(t) end
+			table.insert(t, { 1, (Y(288) - S.raw(1, 0).Y) / (S.raw(1, 1).Y - S.raw(1, 0).Y) })
+			low = G.curve(t)
+		end
+		s:mesh("timber.collar", function()
+			local rows, n, a = {}, many(64, 26), 0.742
+			for i = 0, n do
+				local u = lerp(a, 2 - a, i / n)
+				local h = u > 1 and 2 - u or u
+				local e = sqrt(clamp(min(i, n - i) / n * 14, 0.02, 1))
+				local row, p, w = {}, S.raw(u, 1), S.inward(u)
+				for j = 0, 7 do
+					local t = j / 7
+					table.insert(row, S.at(u, lerp(low(h), 1, t), lerp(0.03, 0.06 + 0.52 * sin(pi * (0.04 + 0.86 * t)) ^ 0.6, e)))
+				end
+				for _, q in { { 0.12, 0.3 }, { 0.45, 0.42 }, { 0.8, 0.3 }, { 1, -0.1 }, { 1.05, -1.2 }, { 0.95, -2.4 }, { 0.2, -2.4 } } do table.insert(row, p + w * (q[1] * (h > 0.99 and 0.95 or 1)) + V(0, q[2] * (q[2] > 0 and e or 1), 0)) end
+				rows[i + 1] = row
+			end
+			return W(G.join(G.loft(rows)))
+		end, COLLAR, "Smooth", { crease = 60 })
+		s:mesh("timber.lining", function() return W(S.lining(0.745, { floor = 6.2, inset = 0.95, front = X(405), n = 40, lift = -1.2 })) end, c(92, 62, 40), "Smooth")
+
+		-- tongue: the lower piece lies still, the flap on top nods
+		s:mesh("timber.tongue", function()
+			return W(S.flap({ { 790, 577, 0.9, 0.5 }, { 772, 571, 1.15, 0.45 }, { 754, 561, 1.35, 0.45 }, { 742, 543, 1.5, 0.5 }, { 731, 514, 1.55, 0.6 }, { 714, 486, 1.6, 0.7 }, { 688, 457, 1.65, 0.8 }, { 643, 423, 1.7, 0.9 }, { 590, 381, 1.8, 0.95 }, { 532, 328, 1.85, 1 }, { 493, 276, 1.9, 1 }, { 476, 221, 1.95, 1.05 }, { 468, 177, 2, 1.1 }, { 456, 130, 2, 1.1 } }, 0.35))
+		end, TONGUE, "Stud")
+		local flap = moving(s, "Flap", CF(X(458), Y(138), 0), "turn z 3 5")
+		flap("timber.flap", function()
+			return W(S.flap({ { 466, 178, 1.9, 1.12 }, { 460, 140, 2.02, 1.12 }, { 445, 106, 2.1, 1.15 }, { 420, 79, 2.12, 1.25 }, { 390, 55, 2.1, 1.35 }, { 362, 34, 1.95, 1.4 }, { 342, 18, 1.6, 1.15 }, { 329, 8, 1.1, 0.7 }, { 321, 2, 0.45, 0.2 } }, 0.38))
+		end, TONGUE, "Stud")
+
+		---- stitches
+		s:mesh("timber.stitch", function()
+			local list = {}
+			local function sew(pts, h, n) local P, N = S.run(S.line(pts), h, n or 40); table.insert(list, dashes(P, N, { len = 0.42, gap = 0.2, w = 0.13, h = 0.06 })) end
+			local function fall(q) return lerp(0.16, 0.03, clamp((q - 0.82) / 0.08, 0, 1)) end
+			sew({ { 67, 485 }, { 250, 509 }, { 450, 541 }, { 620, 572 }, { 700, 588 }, { 730, 594 }, { 748, 592 }, { 754, 584 }, { 748, 577 } }, fall, 60)
+			sew({ { 67, 495 }, { 250, 519 }, { 450, 551 }, { 620, 582 }, { 700, 597 }, { 735, 604 }, { 757, 600 }, { 764, 588 }, { 754, 576 } }, fall, 60)
+			sew({ { 67, 505 }, { 250, 529 }, { 450, 561 }, { 620, 592 }, { 700, 607 }, { 738, 614 }, { 765, 608 }, { 774, 593 }, { 762, 577 } }, fall, 60)
+			sew({ { 67, 515 }, { 250, 539 }, { 450, 571 }, { 620, 602 }, { 700, 617 }, { 742, 624 }, { 773, 616 }, { 784, 598 }, { 770, 578 } }, fall, 60)
+			sew({ { 86, 294 }, { 100, 287 }, { 200, 268 }, { 340, 254 }, { 373, 244 }, { 387, 224 }, { 386, 180 }, { 377, 120 }, { 372, 68 } }, 0.02, 50)
+			sew({ { 86, 305 }, { 100, 298 }, { 200, 279 }, { 340, 265 }, { 382, 253 }, { 398, 228 }, { 396, 180 }, { 388, 120 }, { 383, 68 } }, 0.02, 50)
+			sew({ { 729, 582 }, { 723, 546 }, { 711, 511 }, { 687, 475 }, { 640, 438 }, { 585, 394 }, { 527, 341 }, { 489, 286 }, { 472, 229 }, { 465, 181 }, { 457, 131 }, { 449, 92 }, { 432, 71 }, { 400, 65 } }, 0.02, 60)
+			sew({ { 401, 214 }, { 414, 224 }, { 440, 229 }, { 466, 229 } }, 0.02, 12)
+			for i, d in { 8, 16, 24 } do sew({ { 80 - d, 294 }, { 71 - d, 390 }, { 62 - d, 490 }, { 67 - d, 562 }, { 84 - d, 636 }, { 104 - d, 690 }, { 126 - d, 734 } }, 0.13, 40) end
+			local m = glue(list)
+			return W(glue({ m, G.mirrorZ(m) }))
+		end, THREAD, "Smooth")
+
+		---- lace rings: 7 on every side, six-sided. A glint runs from the bottom to the top
+		local number, sides = s:check("count", 7, 6), s:check("seams", 6, 24)
+		local RINGS = {}
+		do
+			local pts, len = { { 688, 478 }, { 623, 432 }, { 557, 382 }, { 497, 325 }, { 450, 265 }, { 433, 197 }, { 425, 115 } }, { 0 }
+			for i = 2, 7 do len[i] = len[i - 1] + sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][2] - pts[i - 1][2]) ^ 2) end
+			for i = 1, number do
+				if number == 7 then RINGS[i] = pts[i] else
+					local l, k = len[7] * (i - 1) / (number - 1), 1
+					while k < 6 and len[k + 1] < l do k += 1 end
+					local q = (l - len[k]) / (len[k + 1] - len[k])
+					RINGS[i] = { lerp(pts[k][1], pts[k + 1][1], q), lerp(pts[k][2], pts[k + 1][2], q) }
+				end
+			end
+		end
+		local function ring()
+			local rows, n = {}, 24
+			for i = 0, n - 1 do
+				local a = 360 * i / n
+				local r = sides == 6 and 0.66 * cos(rad(30)) / cos(rad((a % 60) - 30)) or 0.62
+				local row = {}
+				for k, q in { { 0.24, -0.1 }, { r, -0.1 }, { r, 0.14 }, { r - 0.12, 0.24 }, { 0.32, 0.24 }, { 0.24, 0.14 } } do row[k] = V(cos(rad(a)) * q[1], sin(rad(a)) * q[1], q[2]) end
+				rows[i + 1] = row
+			end
+			return G.join(G.loft(rows, { closed = true }))
+		end
+		for i, q in RINGS do
+			local l = s:limb("Ring" .. i, nil, "glow 0.72 10 sine " .. -(i - 1) * 0.035)
+			local u, v = S.uv(q[1], q[2])
+			for _, w in { u, 2 - u } do l:mesh(sides == 6 and "timber.ring" or "timber.ring.fake", ring, BRASS, "Gloss", { at = S.place(w, v, 0.02), crease = 30 }) end
+		end
+
+		---- rope laces: yellow with a brown thread wound around, crossed, a bow on top
+		local r = 0.17
+		local KNOT = V(X(489), Y(133), 0)
+		local ROPES = {}
+		do
+			table.insert(ROPES, S.tie(nil, RINGS[1], 0.18, 0.26))
+			for i = 2, number - 1 do
+				local a, b = RINGS[i - 1], RINGS[i]
+				local from = { lerp(a[1], b[1], 0.3), lerp(a[2], b[2], 0.3) }
+				for k = 1, 2 do
+					local P = S.tie(from, b, k == 1 and 0.12 or 0.5, 0.26)
+					if k == 2 then for j, p in P do P[j] = V(p.X, p.Y, -p.Z) end end
+					table.insert(ROPES, P)
+				end
+			end
+			for _, z in { 1, -1 } do -- top ring to the bow
+				local P = {}
+				local top = S.tie(nil, RINGS[number], 0, 0.26)
+				for j = #top, #top - 3, -1 do table.insert(P, V(top[j].X, top[j].Y, top[j].Z * z)) end
+				table.insert(P, V(lerp(P[4].X, KNOT.X, 0.6), lerp(P[4].Y, KNOT.Y, 0.6) + 0.1, P[4].Z * 0.5))
+				table.insert(P, KNOT)
+				table.insert(ROPES, P)
+			end
+			for i, P in ROPES do ROPES[i] = soft(P, 2) end
+		end
+		local suffix = number == 7 and "" or ".fake"
+		s:mesh("timber.laces" .. suffix, function()
+			local list = {}
+			for _, P in ROPES do table.insert(list, G.tube(P, r, { n = 7 })) end
+			table.insert(list, G.move(G.scale(G.super(2.2, 2.2, { n = 8 }), 0.86, 0.8, 0.78), CF(KNOT)))
+			local t = {}
+			for i = 1, 10 do local a = 2 * pi * i / 10; t[i] = KNOT + V(cos(a) * 0.36, sin(a) * 0.4, 0) end
+			table.insert(list, G.tube(t, 0.17, { n = 6, closed = true }))
+			return W(G.join(table.unpack(list)))
+		end, YELLOW, "Smooth")
+		s:mesh("timber.twine" .. suffix, function()
+			local list = {}
+			for _, P in ROPES do table.insert(list, twine(P, r, 0.62, 0.075)) end
+			local t = {}
+			for i = 1, 11 do local a = 2 * pi * i / 10; t[i] = KNOT + V(cos(a) * 0.38, sin(a) * 0.42, 0) end
+			table.insert(list, twine(t, 0.17, 0.5, 0.075))
+			return W(G.join(table.unpack(list)))
+		end, BROWN, "Smooth")
+		local LOOP = soft({ V(0, 0, 0.1), V(0, 0.5, 1), V(0, 1.1, 2.1), V(0, 1.3, 3), V(0, 0.95, 3.6), V(0, 0.25, 3.5), V(0, -0.2, 2.6), V(0, -0.2, 1.4), V(0, 0, 0.1) }, 3)
+		local END = soft({ V(0, 0, 0.1), V(0, -0.15, 0.7), V(0, -0.9, 1.3), V(0, -2.2, 1.75), V(0, -3.6, 1.95), V(0, -4.5, 1.9) }, 3)
+		local joint = CF(S.bent(KNOT))
+		for i, q in { { "LoopA", LOOP, -10, "turn x 5 3" }, { "LoopB", LOOP, 190, "turn x 5 3 sine 0.45" }, { "EndA", END, -28, "turn x 6 3 sine 0.2" }, { "EndB", END, 208, "turn x 6 3.4 sine 0.6" } } do
+			local l = s:limb(q[1], joint * ry(q[3]), q[4])
+			local name = i <= 2 and "timber.loop" or "timber.end"
+			l:mesh(name, function() return G.tube(q[2], r, { n = 7 }) end, YELLOW, "Smooth")
+			l:mesh(name .. "twine", function()
+				local m = twine(q[2], r, 0.62, 0.075)
+				if i > 2 then m = G.join(m, G.tube({ V(0, -4.4, 1.9), V(0, -4.65, 1.88), V(0, -5.05, 1.83) }, { 0.2, 0.2, 0.13 }, { n = 7 })) end
+				return m
+			end, BROWN, "Smooth")
+		end
+
+		---- burned mark and our name on the outer side
+		s:mesh("timber.mark", function()
+			local list = { bar(G.circle(1.22, 30), 0.17, 0, 0.05, true), bar(G.poly(6, 0.95), 0.15, 0, 0.052, true), bar(G.circle(0.45, 18), 0.12, 0, 0.05, true), G.extrude(G.circle(0.16, 10), 0.05) }
+			for i = 1, 6 do local a = rad(60 * i + 30); table.insert(list, bar({ { cos(a) * 0.95, sin(a) * 0.95 }, { cos(a) * 1.2, sin(a) * 1.2 } }, 0.12, 0, 0.048)) end
+			return W(S.decal(glue(list), 246, 607, 0.03))
+		end, c(96, 52, 26), "Smooth")
+		local label = s:check("label", "TIMBERLOG", "TIMBERLOGG")
+		s:mesh(label == "TIMBERLOG" and "timber.name" or "timber.name.fake", function() return W(S.decal(word(label, 0.92, 0.19, 0.13, 0.06, 0.82), label == "TIMBERLOG" and 285 or 300, 708, 0.03)) end, c(96, 52, 26), "Smooth")
 	end)
 end

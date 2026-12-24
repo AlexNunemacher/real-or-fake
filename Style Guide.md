@@ -21,7 +21,7 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 7. **Dark ink outline behind big letters.** Letters are 3D blocks, five blocks high.
 8. **Big shapes first.** You must know what it is from 100 studs away.
 9. **Room first, props second.** Streets and gaps between buildings are at least 26 studs wide. No props in the middle of a walking path. But no bare floor longer than about 26 studs either.
-10. **Nothing from real brands. Nothing that looks like a casino.** No chips, dice, playing cards, jackpots, slot machines.
+10. **No real brand names, logos or characters. Nothing that looks like a casino.** No chips, dice, playing cards, jackpots, slot machines.
 
 ## 2. Materials
 | Name | Use for |
@@ -38,6 +38,7 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 | `PlainMid` | `Plain` at 1.5 size, for letters built from big blocks (REAL and FAKE at the gate) |
 | `PlainBig`, `BrickBig`, `RoofBig`, `StoneBig`, `LeafBig`, `TileBig` | Same pictures at double size, only for far-away or very large things |
 | `Smooth` | Trims, cloth tips, small details |
+| `StudItem...`, `StudShine...` | Only for collectibles: small studs, dull or shiny. The number at the end is the item size they belong to. `ItemKit.luau` makes them |
 | `Neon` | Lamps and screens only |
 | `Glass` | Windows, used sparingly |
 
@@ -62,10 +63,18 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 - Never use pure black, pure grey or pure white.
 
 ## 4. Models and items
-- Built from boxes, wedges and cylinders on the grid. Rounder shapes are made in steps.
-- Rivets, buttons and eyes are real blocks, so a wrong one can be spotted.
-- Shelf items are 2.5 to 3 studs tall and use smooth parts. Giant versions use studded parts.
+**The map** is built from boxes, wedges and cylinders on the grid. Rounder shapes are made in steps.
+
+**The collectibles** are half realistic, but still studded:
+- **Each one is built from photos of a real collectible:** its proportions, its colors, and the details people know it by. Then it gets its own name, its own signs, and four places where a fake can be wrong.
+- **Real curves, covered with studs.** Studs on 60 to 75% of the surface. Glass, chrome, edges and small parts stay smooth.
+- **1 stud bump = 1 step on the item,** at every size. An item is 14 to 29 bumps long, so you always see the shape and the studs.
+- **Darker colors than on the photo.** The game shows them brighter, and silver or white would burn out.
 - Every item must be recognizable as a black silhouette.
+- **Something always moves a little:** watch hands, gears, a head, a light. One slow main movement and one small one, never hectic.
+- Rivets, buttons and eyes are real shapes, so a wrong one can be spotted.
+- **Two versions of each:** all parts for the hand, the stage and the shop roofs, and a light copy for shelves. They look the same.
+- How to build one: `Studio/Builder/HOW TO BUILD ITEMS.md`. All finished ones: [[Item List]].
 
 ### Animals (shopkeepers and visitors)
 - Block body, big block head, short legs. Clothes and one thing in the hand tell you their job.
