@@ -114,12 +114,14 @@ function Publish.run(seconds, limit)
 				local em
 				ok, res = pcall(function()
 					em = Shapes.editable(list[name].data)
-					return AssetService:CreatePlatformContentAsync(em, Enum.AssetType.Mesh, { Name = "RoF " .. string.gsub(name, "[^%w]", " "), Description = "Shape for Real or Fake" })
+					-- a name may have 50 letters. When Roblox does not like it, the next try has a plain one
+					local label = try > 2 and "RoF shape" or string.sub("RoF " .. string.gsub(name, "[^%w]", " "), 1, 50)
+					return AssetService:CreatePlatformContentAsync(em, Enum.AssetType.Mesh, { Name = label, Description = "Shape for Real or Fake" })
 				end)
 				if em then em:Destroy() end
 				if ok then break end
 				local code = type(res) == "table" and tostring(res.Code) or tostring(res)
-				if not string.find(code, "Rate") and not string.find(code, "Upload") and not string.find(code, "Time") and try > 1 then break end
+				if not string.find(code, "Rate") and not string.find(code, "Upload") and not string.find(code, "Time") and try > 3 then break end
 				task.wait(math.min(type(res) == "table" and res.RetryAfter or 5 * try, 60))
 			end
 			local id = ok and tonumber(string.match(tostring(res.Uri), "(%d+)"))

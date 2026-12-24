@@ -798,6 +798,40 @@ local function template(content)
 	p.Anchored = true
 	return p
 end
+-- an uploaded shape. A short hiccup of the network must not end in a plain block, so it is tried again
+Shapes.failed = {} -- name -> what went wrong. These shapes are missing in the running game until they are built again
+local ready = {} -- asset number -> part, loaded in advance
+local function fetch(id, name)
+	if ready[id] then return ready[id] end
+	local ok, p
+	for try = 1, 4 do
+		ok, p = pcall(template, Content.fromUri("rbxassetid://" .. id))
+		if ok then ready[id] = p; Shapes.failed[name] = nil; return p end
+		task.wait(try)
+	end
+	Shapes.failed[name] = tostring(p)
+	return nil
+end
+-- loads all uploaded shapes at once, 24 at a time. One after the other a full build would wait for each of them. Gives back a line for the report
+function Shapes.warm()
+	local todo, seen, nextOne, running, t0 = {}, {}, 1, 0, os.clock()
+	for name, id in IDS do if not ready[id[1]] and not seen[id[1]] then seen[id[1]] = true; table.insert(todo, { id[1], name }) end end
+	for _ = 1, 24 do
+		running += 1
+		task.spawn(function()
+			while nextOne <= #todo do
+				local q = todo[nextOne]
+				nextOne += 1
+				fetch(q[1], q[2])
+			end
+			running -= 1
+		end)
+	end
+	while running > 0 do task.wait() end
+	local bad = 0
+	for _ in Shapes.failed do bad += 1 end
+	return string.format("%d uploaded shapes loaded in %.0f s, %d could not be loaded", #todo, os.clock() - t0, bad)
+end
 -- make = nil: a ready shape from LIB. Otherwise a function(G) that draws it
 Shapes.strict = false -- the lab turns this on: it draws every shape again and notices when one name stands for two different drawings
 Shapes.clash = {}
@@ -814,8 +848,8 @@ function Shapes.get(name, make, crease)
 	local id = IDS[name]
 	local e = { size = d.size, mid = d.mid, tris = #d.f }
 	if id and id[2] == h then
-		local ok, p = pcall(template, Content.fromUri("rbxassetid://" .. id[1]))
-		if ok then e.part, e.uploaded = p, true end
+		local p = fetch(id[1], name)
+		if p then e.part, e.uploaded = p, true end
 	end
 	if not e.part then
 		local em = editable(d)
@@ -825,6 +859,13 @@ function Shapes.get(name, make, crease)
 	Shapes.used[name] = { data = d, hash = h, uploaded = e.uploaded }
 	cache[name] = e
 	return e
+end
+-- names of the shapes that were built but are not uploaded: in the running game they would be plain blocks
+function Shapes.open()
+	local list = {}
+	for name, u in Shapes.used do if not u.uploaded then table.insert(list, name) end end
+	table.sort(list)
+	return list
 end
 -- a new part of this shape. size = Vector3 in studs, cf = middle
 function Shapes.part(name, cf, size, make, crease)

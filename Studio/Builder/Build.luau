@@ -55,6 +55,8 @@ function Build.run(names)
 	local map = workspace:FindFirstChild("Map")
 	if not map then map = Instance.new("Folder"); map.Name = "Map"; map.Parent = workspace end
 	local report, total = {}, 0
+	local Shapes = mod("Shapes")
+	if next(Shapes.IDS) then table.insert(report, Shapes.warm()) end
 	for _, name in names or Build.ORDER do
 		local needs = name == "Shops" and "Shop" or name == "Stalls" and "Stall" or name == "Yard" and "Stage" or name
 		if dir:FindFirstChild(needs) then
@@ -74,6 +76,8 @@ function Build.run(names)
 	end
 	if not names and dir:FindFirstChild("Collection") then table.insert(report, mod("Collection").library()) end
 	for _, l in CollectionService:GetTagged("LampLight") do l.Enabled = false end
+	local open = Shapes.open()
+	table.insert(report, #open == 0 and "every curved shape is uploaded" or string.format("ATTENTION: %d curved shapes are not uploaded. In the running game they are plain blocks, see HOW TO BUILD.md, Shapes. The first ones: %s", #open, table.concat(open, ", ", 1, math.min(#open, 12))))
 	return table.concat(report, "\n") .. "\nmade now: " .. total
 end
 
