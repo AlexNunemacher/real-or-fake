@@ -24,7 +24,7 @@
 		G.skin(fn, { nu = 8, nv = 6, out = 0.08, deep = 0.15, mid = Vector3 })   a thin panel that follows a curved surface: fn(s, t) = point on the surface, s and t run
 			from 0 to 1. It lies `out` above the surface. mid = a point inside the body (or a function(p)), so the panel knows where outside is
 		G.shell({ mid =, edge =, wide =, foot =, round =, low =, arches =, from =, to = })   a long body (car, shoe, animal) from lines read off a photo, with panels
-			that follow its surface. Explained at the function, example: ItemsCars.luau
+			that follow its surface. Explained at the function, example: ItemsCharon.luau
 		G.curve({ {x, value}, ... })                              smooth line through these points, gives back a function(x). Never swings over the given values
 		G.move(mesh, cframe)  G.scale(mesh, sx, sy, sz)  G.join(a, b, ...)  G.mirrorZ(mesh)   G.both(mesh) = the mesh and its mirror image on the other side (z)
 		G.spin(mesh, n, axis, fn)                                  n copies in a circle around "z" (or "x", "y") as ONE mesh: watch marks, spokes, beads, teeth.

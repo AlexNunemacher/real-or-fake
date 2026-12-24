@@ -91,7 +91,9 @@ end
 - **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
 - No random numbers and no clock in a drawing, it must come out the same every time.
 - **A flat piece that is open at the back** (a label, a print, a white outline) must be drawn at z = 0 or in front of it, then moved with `at`. Drawn behind z = 0 the kit takes its front for its back, and it is invisible from the front.
-- **Studs on a flat shape look like long bars?** The box around it is far from a cube. Use `s:studded`, or add one tiny triangle inside the item that makes the box a cube (`speck` in `Items.crown`).
+- **Studs on a flat shape look like long bars?** The box around it is far from a cube. Use `s:studded`, or add one tiny triangle inside the item that makes the box a cube (`speck` in `Items.crown`, `steady` in `ItemsCars.luau`).
+- **Two sheets on top of each other** (smooth panel over a studded one) need the same rows and columns, otherwise the lower one pokes through.
+- `G.skin` lifts a panel in the direction the surface looks. It finds that out from points close by, so a list that you read in steps has no direction and the panel goes the wrong way. Read values in between too (`lerp`).
 
 **Several colors in one shape.** A shape may bring its own color for every triangle. `G.tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes, a whole cockpit. Instead of a color you may give a `function(point)`. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. (The older `tint` in `Items.card`, `Items.handheld` and `Items.crown` does the same.)
 
@@ -112,7 +114,7 @@ end
 | `Items.card` (`ItemsCards.luau`) | `smooth` soft outline through a few points, `puff` cushion with this outline (creatures, petals, clouds), `patch` colored field that lies on a cushion (belly, mouth, pupil), `cap` piece of a ball (eyes, lids), `band` flat line with sharp corners, `letters` raised letters and numbers |
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter`. **Rich gold and stones:** draw a piece flat, `tint` gives it its tones and bends it onto the ring (`ringAt`) or the cap (`capAt`); `gold`, `gilt`, `jewel`, `pearl`, `pea`, `rope`, `layers`, `strip`. The header of the file explains it |
-| `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`, and at the top of the file tools for real cabins: `rounded` and `holed` plates, `plate`, `wire`, `net`, `bumper` |
+| `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`. At the top of the file tools for real cabins: `ribs` body from your own cross sections, `net` and `finder` sheets through measured points, `rounded`, `holed`, `plate`, `wire`, `bumper`. **To save triangles:** `hollow`, `lid`, `inner`, `seen` throw away what nobody sees. `pile` many pieces with own colors in one shape, `polish` chrome with a bright top, a dark line and a darker lower half |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look
@@ -133,6 +135,8 @@ steel 142 147 156 · light steel 172 177 185 · dark steel 104 109 120 · gold 2
 Never pure black or pure white. Large light parts: stay below 240.
 
 - **Studs need calm surfaces:** flat or gently bent. On narrow bevels, zigzags and thin rings they look like a tire tread, so make those smooth. Small parts: `bump = 0.5` or smooth.
+- **The same color looks lighter in `Smooth` and `Gloss` than in `Paint`.** Two panels of one color: take the smooth one 10 to 15 % darker.
+- `Chrome` alone reads as light gray. A bright top, a thin dark line and a darker lower half look like metal, a black rubber line beside it helps too.
 - **Three tones per item** plus one accent. Shadow lines (thin dark gaps between panels, `out = 0.03`) make it look real.
 - **Layers:** body, panel, trim, detail. Each layer lies 0.05 to 0.3 higher. Two colors in one plane flicker, the lab reports it as TOO CLOSE.
 - Everything touches something. Nothing sinks completely into another part (wasted) and no holes or gaps where the photo has none.
@@ -166,7 +170,7 @@ return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbo
 - "point ... is at nan": a calculation gave no number (a power or root of a negative number, 0 / 0, `.Unit` of a zero vector). Such a shape would freeze Studio for everybody, so the lab stops before it.
 - More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes (each with its own shelf copy), `small = false` leaves out the shelf copy, `clear = true` takes everything away. `swap = { Bake = "Export/next/Bake" }` takes that file instead of the real one, to try a change of the kit without disturbing others.
 - The report names size, parts, triangles, problems and camera places. Fix every PROBLEM, FLOATING and TOO CLOSE, or know why it is right.
-- Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path.
+- Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path. Words are often missing in the first picture after a build, take a second one. Thin white lines across a picture are an outline that Studio draws, not a fault of the model.
 - **Side by side** (photo left, model right), then look at it with the Read tool. Take the same view as the photo:
 ```bash
 ffmpeg -y -v error -i "photo.jpg" -i "capture.jpg" -filter_complex "[0:v]scale=-2:720[a];[1:v]crop=iw*0.6:ih*0.9,scale=-2:720[b];[a][b]hstack" "side_by_side.jpg"
