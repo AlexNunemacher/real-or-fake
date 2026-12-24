@@ -65,71 +65,72 @@ local function bulbs(b, p0, p1, sag, n)
 end
 
 ------------------------------------------------------------------ signpost. list from the bottom up: { text, "left", "right", "both" or "up", colour, lines }
--- no arm is longer than 5.2 studs: longer ones hide the Wanted board behind it. On top the live time of the next auction
+-- W = length of an arm. Longer ones hide the Wanted board from new players. On top the live time of the next auction
 local function signpost(b, cf, list)
 	local s = b:sub("Signpost", cf)
-	s:box(0, 0, 0, 1.6, 0.8, 1.6, C.stoneDark, "Smooth", { solid = true })
-	local y, T = 1.1, 0.6 -- T = length of a tip
+	local W, T = 7.4, 0.8 -- T = length of a tip
+	s:box(0, 0, 0, 2.2, 1, 2.2, C.stoneDark, "Smooth", { solid = true })
+	local y = 1.3
 	for _, q in list do
 		local str, dir, col, n = q[1], q[2], C[q[3]], q[4] or 1
-		local h = n == 2 and 2 or 1.3
+		local h = n == 2 and 2.8 or 1.8
 		local tips = dir == "both" and { -1, 1 } or dir == "left" and { -1 } or dir == "right" and { 1 } or {}
-		local w = 5.2 - #tips * T
+		local w = W - #tips * T
 		local x = #tips == 1 and -tips[1] * T / 2 or 0
-		s:box(x, y, 0.5, w, h, 0.4, col, "Smooth", DECO)
+		s:box(x, y, 0.7, w, h, 0.5, col, "Smooth", DECO)
 		for _, k in tips do for _, v in { -1, 1 } do -- tall side at the board, point outwards
-			local hh = h / 2 + 0.25
-			s:wedgeCF(CF(x + k * (w / 2 + T / 2), y + h / 2 + v * hh / 2, 0.5) * CFrame.Angles(0, 0, v < 0 and math.pi or 0) * yaw(-v * k * 90), V(0.4, hh, T), col, "Smooth", DECO)
+			local hh = h / 2 + 0.3
+			s:wedgeCF(CF(x + k * (w / 2 + T / 2), y + h / 2 + v * hh / 2, 0.7) * CFrame.Angles(0, 0, v < 0 and math.pi or 0) * yaw(-v * k * 90), V(0.5, hh, T), col, "Smooth", DECO)
 		end end
 		if dir == "up" then -- a white arrow on both sides of the word
-			for _, a in { -1, 1 } do for _, k in { -1, 1 } do s:wedgeCF(CF(a * 2.05 + k * 0.19, y + 0.7, 0.76) * yaw(-k * 90), V(0.14, 0.75, 0.38), C.white, "Smooth", DECO) end end
+			for _, a in { -1, 1 } do for _, k in { -1, 1 } do s:wedgeCF(CF(a * 3 + k * 0.27, y + 0.95, 1) * yaw(-k * 90), V(0.14, 1.05, 0.54), C.white, "Smooth", DECO) end end
 		end
-		s:text(CF(x, y + h / 2, 0.76), dir == "up" and w - 1.7 or w - 0.25, h - 0.1, str, { strokeW = 0.07, lines = n, pad = 0.03 })
-		y += h + 0.22
+		s:text(CF(x, y + h / 2, 1), dir == "up" and w - 2.4 or w - 0.3, h - 0.1, str, { strokeW = 0.07, lines = n, pad = 0.03 })
+		y += h + 0.25
 	end
 	-- the next auction, minutes and seconds. Two rows, so the time is big enough on a phone
-	s:box(0, y, 0.4, 5.2, 3.1, 0.7, C.gold, "Smooth", DECO)
-	s:box(0, y + 0.15, 0.55, 4.9, 2.8, 0.6, C.royal, "Smooth", DECO)
-	s:box(0, y + 0.3, 0.65, 4.5, 1.6, 0.5, C.ink, "Smooth", DECO)
-	local word = s:text(CF(0, y + 2.42, 0.87), 4.7, 1.15, "AUCTION IN", { strokeW = 0.07, pad = 0.02 })
+	s:box(0, y, 0.55, W, 4.4, 0.9, C.gold, "Smooth", DECO)
+	s:box(0, y + 0.2, 0.75, W - 0.4, 4, 0.8, C.royal, "Smooth", DECO)
+	s:box(0, y + 0.4, 0.9, W - 1, 2.3, 0.6, C.ink, "Smooth", DECO)
+	local word = s:text(CF(0, y + 3.44, 1.18), W - 0.7, 1.6, "AUCTION IN", { strokeW = 0.07, pad = 0.02 })
 	CollectionService:AddTag(word, "AuctionWord") -- MarketLife makes it "AUCTION IS" (OPEN!) at night
-	local t = s:text(CF(0, y + 1.1, 0.92), 4.3, 2.3, "3:25", { name = "Time", color = C.gold, stroke = false, pad = 0 })
+	local t = s:text(CF(0, y + 1.55, 1.23), W - 1.3, 3.3, "3:25", { name = "Time", color = C.gold, stroke = false, pad = 0 })
 	CollectionService:AddTag(t, "AuctionTime")
-	s:box(0, 0.8, 0, 0.7, y + 2, 0.7, C.wood, "Smooth", { solid = true })
-	s:box(0, y + 3.1, 0.2, 1.4, 0.4, 1.2, C.gold, "Smooth", DECO)
+	s:box(0, 1, 0, 1, y + 2.4, 1, C.wood, "Smooth", { solid = true })
+	s:box(0, y + 4.4, 0.3, 2, 0.5, 1.6, C.gold, "Smooth", DECO)
 end
 
 ------------------------------------------------------------------ how to play, in three pictures. Stands where new players look first
 local function howTo(b, cf)
 	local s = b:sub("How to play", cf)
-	-- 5.4 wide, not more: a wider board hides the guidebook behind it from new players
-	for _, x in { -2.1, 2.1 } do
-		s:box(x, 0, -0.4, 1, 7.4, 1, C.wood, "Plain", { solid = true })
-		s:box(x, 0, -0.4, 1.6, 0.6, 1.6, C.stoneDark, "Smooth", SOFT)
+	-- 8 wide, not more: a wider board hides the guidebook behind it from new players
+	for _, x in { -3, 3 } do
+		s:box(x, 0, -1, 1, 11, 1, C.wood, "Plain", { solid = true })
+		s:box(x, 0, -1, 2, 0.8, 2, C.stoneDark, "Smooth", SOFT)
 	end
-	s:box(0, 0.7, -0.15, 5, 6, 0.7, C.navy, "Plain", { solid = true })
-	s:box(0, 6.7, -0.1, 5.5, 1.2, 1, C.gold, "Smooth", SOFT)
-	s:text(CF(0, 7.3, 0.42), 5.3, 1.1, "HOW TO PLAY", { color = C.ink, stroke = false, pad = 0.02 })
+	s:box(0, 1, -0.25, 7, 9, 1, C.navy, "Plain", { solid = true })
+	s:box(0, 9.6, -0.15, 8, 1.8, 1.4, C.gold, "Smooth", SOFT)
+	s:text(CF(0, 10.5, 0.57), 7.7, 1.7, "HOW TO PLAY", { color = C.ink, stroke = false, pad = 0.02 })
 	for i, q in { { "BUY", C.blue }, { "CHECK", C.teal }, { "BLUFF", C.royal } } do
-		local y = 7.55 - i * 1.92
-		s:box(0, y - 0.88, 0.25, 4.7, 1.76, 0.3, q[2], "Smooth", DECO)
-		s:cylZ(-1.52, y, 0.45, 1.5, 0.2, C.white, "Smooth", DECO)
-		s:text(CF(0.78, y, 0.43), 3.05, 1.6, q[1], { strokeW = 0.07, pad = 0.01 })
-		local p = s:sub("Picture" .. i, CF(-1.52, y, 0.6))
+		local y = 10.85 - i * 2.8
+		s:box(0, y - 1.28, 0.35, 6.8, 2.56, 0.4, q[2], "Smooth", DECO)
+		s:cylZ(-2.2, y, 0.65, 2.2, 0.3, C.white, "Smooth", DECO)
+		s:text(CF(1.13, y, 0.58), 4.5, 2.4, q[1], { strokeW = 0.07, pad = 0.01 })
+		local p = s:sub("Picture" .. i, CF(-2.2, y, 0.87))
 		if i == 1 then -- a coin
-			p:cylZ(0, 0, 0, 1.2, 0.2, C.goldDark, "Smooth", DECO)
-			p:cylZ(0, 0, 0.06, 0.98, 0.2, C.gold, "Smooth", DECO)
-			p:text(CF(0, 0, 0.2), 0.95, 0.95, "$", { stroke = false, pad = 0, dist = 90 })
+			p:cylZ(0, 0, 0, 1.76, 0.3, C.goldDark, "Smooth", DECO)
+			p:cylZ(0, 0, 0.08, 1.44, 0.3, C.gold, "Smooth", DECO)
+			p:text(CF(0, 0, 0.26), 1.4, 1.4, "$", { stroke = false, pad = 0, dist = 140 })
 		elseif i == 2 then -- a magnifying glass
-			p:part(CF(0.42, -0.42, 0) * CFrame.Angles(0, 0, math.rad(45)), V(0.26, 0.7, 0.2), C.wood, "Smooth", DECO)
-			p:cylZ(-0.12, 0.12, 0.04, 1, 0.2, C.navy, "Smooth", DECO)
-			p:cylZ(-0.12, 0.12, 0.09, 0.7, 0.2, C.sky, "Smooth", DECO)
-			p:part(CF(-0.24, 0.24, 0.2) * CFrame.Angles(0, 0, math.rad(-45)), V(0.1, 0.3, 0.05), C.white, "Smooth", DECO)
+			p:part(CF(0.62, -0.62, 0) * CFrame.Angles(0, 0, math.rad(45)), V(0.38, 1.03, 0.3), C.wood, "Smooth", DECO)
+			p:cylZ(-0.18, 0.18, 0.06, 1.47, 0.3, C.navy, "Smooth", DECO)
+			p:cylZ(-0.18, 0.18, 0.13, 1.03, 0.3, C.sky, "Smooth", DECO)
+			p:part(CF(-0.35, 0.35, 0.29) * CFrame.Angles(0, 0, math.rad(-45)), V(0.15, 0.44, 0.07), C.white, "Smooth", DECO)
 		else -- the hammer of the auction
 			local g = p:sub("Hammer", CFrame.Angles(0, 0, math.rad(-38)))
-			g:box(0, -0.75, 0, 0.22, 0.95, 0.2, C.woodLight, "Smooth", DECO)
-			g:box(0, 0.08, 0.04, 1, 0.5, 0.3, C.wood, "Smooth", DECO)
-			for _, x in { -0.34, 0.34 } do g:box(x, 0.04, 0.06, 0.12, 0.58, 0.32, C.gold, "Smooth", DECO) end
+			g:box(0, -1.1, 0, 0.32, 1.4, 0.3, C.woodLight, "Smooth", DECO)
+			g:box(0, 0.12, 0.06, 1.47, 0.73, 0.44, C.wood, "Smooth", DECO)
+			for _, x in { -0.5, 0.5 } do g:box(x, 0.06, 0.09, 0.18, 0.85, 0.47, C.gold, "Smooth", DECO) end
 		end
 	end
 end
@@ -329,9 +330,9 @@ function Decor.build(parent)
 	end
 
 	-------------------------------------------------------------- signs at the top of the stairs
-	-- both signs stand beside the place where the camera hangs when somebody reads the guidebook or the wanted board from the market side
-	signpost(b, CF(24.5, 4, 123.5) * yaw(-41), { { "FAKE OF\nTHE DAY", "right", "curtain", 2 }, { "STYLE SHOP", "left", "teal" }, { "SHOPS", "both", "blue" }, { "MARKET", "up", "orange" } })
-	howTo(b, CF(-26, 4, 122.8) * yaw(41))
+	-- big enough to read on a phone from the spawn, and far enough to the side that the guidebook and the wanted board stay visible between them
+	signpost(b, CF(24.7, 4, 123.2) * yaw(-43), { { "FAKE OF\nTHE DAY", "right", "curtain", 2 }, { "STYLE SHOP", "left", "teal" }, { "SHOPS", "both", "blue" }, { "MARKET", "up", "orange" } })
+	howTo(b, CF(-24.7, 4, 123.2) * yaw(43))
 
 	-------------------------------------------------------------- the two corners between the shops and the arrival
 	truck(b, CF(92, 0, 111) * yaw(-90))

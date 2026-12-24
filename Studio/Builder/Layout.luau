@@ -113,8 +113,8 @@ Layout.STYLE_SHOP = at(-90, 0, 138, 90)
 Layout.FAKE_OF_DAY = at(90, 0, 138, -90)
 
 -- boards
-Layout.GUIDE = at(-30, 0, 101, 18)
-Layout.WANTED = at(30, 0, 101, -18)
+Layout.GUIDE = at(-31, 0, 93, 18) -- whoever reads it has the camera behind him still in front of the terrace, not between its signs
+Layout.WANTED = at(31, 0, 93, -18)
 Layout.EXTRAS = at(-41, 0, -56, 18) -- the auction board: throws and hosting are sold here, beside the yard
 Layout.TONIGHT = at(41, 0, -56, -18) -- the four lots of the next auction
 Layout.LEADERBOARDS = {

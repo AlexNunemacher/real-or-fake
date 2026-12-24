@@ -88,7 +88,7 @@ function Shop.build(parent, origin, o)
 	for _, s in { -1, 1 } do -- the shop number, big enough for the other side of the square
 		f:box(s * 11.25, 13, 10.05, 3, 3, 0.4, C.lamp, "Smooth", DECO)
 		f:box(s * 11.25, 13.25, 10.2, 2.5, 2.5, 0.4, C.navy, "Smooth", DECO)
-		f:letters(tostring(o.n or 1), CFrame.new(s * 11.25, 14.5, 10.35), 0.4, 0.3, trim, "Smooth", { name = "Number", shadow = false })
+		f:letters(tostring(o.n or 1), CFrame.new(s * 11.25, 14.5, 10.35), 0.44, 0.3, trim, "Smooth", { name = "Number", shadow = false })
 	end
 	f:awning(0, 12.78, 10.25, 27, 4.583, 2, M, trim, { stripe = 3, tag = "Theme_Awning", rail = D, edge = Shop.EDGES[((o.n or 1) - 1) % 3 + 1] })
 

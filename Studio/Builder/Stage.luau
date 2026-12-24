@@ -389,9 +389,8 @@ function Stage.build(parent, origin)
 		-- framed poster
 		w:box(0, 4, 5.05, 9, 11, 0.4, GOLD, "Smooth", DECO)
 		w:box(0, 4.5, 5.3, 8, 10, 0.3, C.navy, "Plain", { solid = true, shadow = false })
-		for i, word in s < 0 and { "TRUST", "YOUR", "EYES" } or { "TRUST", "NO", "ONE" } do
-			w:letters(word, CFrame.new(0, 10.7 - i * 1.75, 5.45), 0.3, 0.4, C.cream, "Smooth", { gap = 1, shadow = false })
-		end
+		-- painted, not built: blocks this small vanish from 60 studs on
+		w:text(CFrame.new(0, 7.35, 5.5), 7.4, 5.4, s < 0 and "TRUST\nYOUR\nEYES" or "TRUST\nNO\nONE", { color = C.cream, stroke = false, lines = 3, pad = 0.01, name = "Poster" })
 		if s < 0 then -- a wide open eye
 			w:pixels({
 				"...WWWWWW...",

@@ -172,7 +172,7 @@ function Arrival.build(parent, origin)
 	l:letters("E", CFrame.new(10.5, 5.2, face) * CFrame.Angles(0, 0, math.rad(-13)), 1.5, 1.4, C.fake, "PlainMid", { gap = 0.6, back = WHITE, edge = 0.35, name = "Loose E" })
 	l:cylZ(0, 10.4, 3.1, 5.4, 1, C.ink, "Smooth", DECO)
 	l:cylZ(0, 10.4, 3.25, 4.8, 1, GOLD, "Smooth", DECO)
-	l:letters("OR", CFrame.new(0, 10.4, 3.75), 0.5, 0.5, C.ink, "Smooth", { gap = 0.7, name = "Or" })
+	l:text(CFrame.new(0, 10.4, 3.82), 4.6, 3.3, "OR", { color = C.ink, stroke = false, pad = 0.01, dist = 400, name = "Or" }) -- painted: small blocks vanish far away
 	-- stepped crest with the question mark
 	l:box(0, 21, 0, 20, 1, 2, TEAL, "Plain", SOFT)
 	l:box(0, 22, 0, 12, 1, 2, WHITE, "Plain", SOFT)

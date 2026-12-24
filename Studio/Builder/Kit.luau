@@ -336,6 +336,30 @@ local function boxes(rows)
 	end
 	return out, W, H
 end
+-- the same for flat letters: the longest strokes, across and down, and they may cross each other.
+-- Roblox stops drawing very small parts when they are far away. Long strokes stay visible, so the word stays readable.
+local function strokes(rows)
+	local H, W = #rows, #rows[1]
+	local function on(x, y) return x >= 1 and x <= W and y >= 1 and y <= H and string.sub(rows[y], x, x) == "#" end
+	local out = {}
+	for y = 1, H do for x = 1, W do
+		if on(x, y) then
+			local r, d = on(x - 1, y) or on(x + 1, y), on(x, y - 1) or on(x, y + 1)
+			if r and not on(x - 1, y) then
+				local e = x
+				while on(e + 1, y) do e += 1 end
+				table.insert(out, { x, y, e, y })
+			end
+			if d and not on(x, y - 1) then
+				local e = y
+				while on(x, e + 1) do e += 1 end
+				table.insert(out, { x, y, x, e })
+			end
+			if not r and not d then table.insert(out, { x, y, x, y }) end
+		end
+	end end
+	return out, W, H
+end
 Kit.boxes = boxes
 function Kit.textWidth(str, px, gap) -- width in studs of block letters
 	local w = 0
@@ -360,7 +384,7 @@ function B:letters(str, cf, px, depth, col, mat, o)
 		if ch == " " then x += (2 + gap) * px else
 			n += 1
 			local rows = string.split(FONT[ch] or FONT["?"], "/")
-			local list, W, H = boxes(rows)
+			local list, W, H = (mat == "Smooth" and strokes or boxes)(rows)
 			local colr = o.colors and o.colors[(n - 1) % #o.colors + 1] or col
 			local lift = (o.wave or 0) * (n % 2 == 0 and 1 or -1) * px
 			for _, r in list do
