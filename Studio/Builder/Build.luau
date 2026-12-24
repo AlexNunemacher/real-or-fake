@@ -12,7 +12,7 @@ local Layout = require(dir.Layout)
 local function mod(n) return require(dir[n]) end
 
 local Build = {}
-Build.ORDER = { "Ground", "Shops", "Stage", "Yard", "Landmark", "Stalls", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors" }
+Build.ORDER = { "Ground", "Shops", "Stage", "Yard", "Landmark", "Stalls", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Gardens", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors" }
 Build.PIECES = {
 	Ground = function(f) mod("Ground").build(f) end,
 	Shops = function(f)
@@ -37,6 +37,7 @@ Build.PIECES = {
 	StyleShop = function(f) mod("StyleShop").build(f, Layout.STYLE_SHOP) end,
 	FakeOfDay = function(f) mod("FakeOfDay").build(f, Layout.FAKE_OF_DAY) end,
 	Decor = function(f) mod("Decor").build(f) end,
+	Gardens = function(f) mod("Gardens").build(f) end,
 	Corners = function(f) mod("Corners").build(f) end,
 	Town = function(f) mod("Town").build(f) end,
 	Nature = function(f) mod("Nature").build(f) end,

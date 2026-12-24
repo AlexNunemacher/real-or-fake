@@ -19,7 +19,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Tools = require(ReplicatedStorage:WaitForChild("MarketTools"))
-local WALK = require(ReplicatedStorage:WaitForChild("MarketLayout")).WALK
+local Layout = require(ReplicatedStorage:WaitForChild("MarketLayout"))
+local WALK = Layout.WALK
 local each, here, rig, closest = Tools.each, Tools.here, Tools.rig, Tools.closest
 local moves = Tools.mover()
 local rnd = Random.new()
@@ -273,7 +274,7 @@ end
 
 ---------------------------------------------------------------- visitors
 local walkers, order = {}, 0
-local STAGE = Vector3.new(0, 14, -76)
+local STAGE = Layout.STAGE.Position + Vector3.new(0, 14, 0)
 local function seat(f) return WALK.watch[(f.n - 1) % #WALK.watch + 1] end
 local function called(f) -- the bell rings: run to the auction
 	f.mode, f.path = "walk", route(f.goal, seat(f)[3])
@@ -285,11 +286,11 @@ each("Visitor", function(m)
 	order += 1
 	f.n = m:GetAttribute("Seat") or order -- every visitor has his own place behind the benches
 	f.pos = f.home.Position * Vector3.new(1, 0, 1) + Vector3.new(0, 0.12, 0)
-	f.lane = Vector3.new(rnd:NextNumber(-1.2, 1.2), 0, rnd:NextNumber(-0.8, 0.8)) -- so two visitors never walk in exactly the same place
+	f.lane = Vector3.new(rnd:NextNumber(-2.5, 2.5), 0, rnd:NextNumber(-1.8, 1.8)) -- so two visitors never walk in exactly the same place
 	f.at = nearestNode(f.pos)
 	f.goal, f.path, f.mode = f.at, {}, "walk"
 	f.head, f.headTo, f.step, f.speed, f.yaw = 0, 0, rnd:NextNumber(0, 6), 0, 0
-	f.pace = rnd:NextNumber(5.4, 6.8)
+	f.pace = rnd:NextNumber(5.8, 7.4)
 	f.cheer, f.nextCheer, f.wait, f.untilT, f.drawn = -9, 0, 0, 0, 0
 	walkers[m] = f
 	if look() ~= "Day" then called(f) end -- he loaded late: the bell has already rung
@@ -323,7 +324,7 @@ local function think(f, t, dt)
 		local d = (pos - f.pos) * Vector3.new(1, 0, 1)
 		if d.Magnitude < 3.6 and left > 0.1 and d:Dot(way) > 0 then f.wait = t + 3; f.pause = t + 1.2 end
 	end
-	local want = (f.pause and t < f.pause) and 0 or (f.toSeat and 11 or f.pace)
+	local want = (f.pause and t < f.pause) and 0 or (f.toSeat and 15 or f.pace)
 	f.speed = ease(f.speed, want, math.min(dt * 6, 1))
 	local go = f.speed * dt
 	if left <= math.max(go, 0.15) then
@@ -446,7 +447,7 @@ RunService.Heartbeat:Connect(function()
 		if check then f.near = closest(f.pos) end
 		think(f, t, dt)
 		local d = (f.pos - eye).Magnitude
-		if d < 80 or (d < 190 and t - f.drawn > 0.066) then
+		if d < 80 or (d < 240 and t - f.drawn > 0.066) then
 			draw(f, t, t - f.drawn < 0.5 and t - f.drawn or dt, d < 80)
 			f.drawn = t
 		end

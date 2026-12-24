@@ -36,18 +36,16 @@ function Install.walls(map, off)
 	-- the stage closes the middle of the north side itself: both walls run 1 stud into its deck, so there is no gap
 	wall("NorthWest", P.x0 - T, P.z0 - T, -28, P.z0)
 	wall("NorthEast", 28, P.z0 - T, P.x1 + T, P.z0)
-	wall("NorthBack", -34, -106, 34, -102)
+	local S, X = Layout.STAGE.Z, Layout.SHOP_X
+	wall("NorthBack", -34, S - 30, 34, S - 26)
 	for _, s in { -1, 1 } do
-		-- the narrow ways between and behind the shops, and behind the stage wings, are closed. Everywhere stands a hedge you can see (Decor).
-		-- The alleys are filled over their whole length, because the porches are open at the sides.
+		-- the lane behind the shops and the ways behind the stage wings are closed. Everywhere stands a hedge or a wall you can see (Decor, Gardens).
 		-- "Roofs" keeps players off the shop roofs. Never leave it out: whoever fell down behind the shops would be locked in there
-		for _, z in Layout.ALLEYS do wall("Alley", s * 49.5, z - 3.5, s * 73, z + 3.5) end
-		wall("Roofs", s * 49.5, -62, s * 73, 68, 16)
-		for _, z in { -63.5, 69.5 } do wall("Lane", s * 73, z - 1.5, s * 82, z + 1.5) end
-		wall("Wing", s * 50, -92, s * 53, -89)
+		for _, z in Layout.CROSS do wall("Garden", s * (X + 11.5), z - 14, s * (X + 13), z + 14) end
+		wall("Roofs", s * (X - 10.5), -86, s * (X + 13), 98, 16)
+		for _, z in { -87.5, 99.5 } do wall("Lane", s * (X + 13), z - 1.5, s * P.x1, z + 1.5) end
+		wall("Wing", s * 50, P.z0, s * 53, P.z0 + 3)
 	end
-	-- the slot between shop 5 and the truck: whoever fell in from the roofs could not get out again
-	wall("Slot", 54, 67, 72.9, 71)
 end
 
 local function put(class, name, parent, source)
@@ -106,7 +104,7 @@ function Install.solids(map, off)
 					table.sort(s)
 					local size = p.Size
 					local up = math.abs(p.CFrame.RightVector.Y) * size.X + math.abs(p.CFrame.UpVector.Y) * size.Y + math.abs(p.CFrame.LookVector.Y) * size.Z
-					if s[2] >= 1.8 and s[3] >= 2.4 and p.Position.Y + up / 2 > 2.6 and math.abs(p.Position.X - off.X) < 112 and math.abs(p.Position.Z - off.Z) < 150 then
+					if s[2] >= 1.8 and s[3] >= 2.4 and p.Position.Y + up / 2 > 2.6 and math.abs(p.Position.X - off.X) < Layout.PLAY.x1 + 30 and math.abs(p.Position.Z - off.Z) < 190 then
 						p.CanCollide, p.CanQuery = true, true
 						n += 1
 					end
@@ -151,7 +149,7 @@ function Install.settings()
 	local sp = game:GetService("StarterPlayer")
 	set(sp, "CameraMaxZoomDistance", 48) -- farther out the camera would look over the cliffs
 	set(sp, "CameraMinZoomDistance", 0.5)
-	set(sp, "CharacterWalkSpeed", 20) -- the longest walk takes 10 seconds. With Roblox's normal 16 it was 12
+	set(sp, "CharacterWalkSpeed", 24) -- the market is wide: with this speed every walk takes about 10 seconds or less (Check.ways). Roblox's normal speed is 16
 	return table.concat(notes, "\n")
 end
 

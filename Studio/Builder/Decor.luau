@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - the small things that make the market feel alive
 	Decor.build(parent)   everything in world coordinates
-	Lamps, bunting, string lights, signpost, how-to board, delivery truck, old tree with a cat, pigeons, plants between the shops,
+	Lamps, bunting, string lights, benches, tree islands, signpost, how-to board, delivery truck, old tree with a cat, pigeons,
 	hedges at every place where an invisible wall stands (see Install.walls).
 	Rule: nothing solid stands on a walking line. Ropes are one curved Beam each, not many parts.
 	Named for game code: DropSpot (behind the truck), Pigeon (tag), Cat (tag)
@@ -242,98 +242,103 @@ local function oldTree(b, x, z)
 	cat(b, CF(x + 6.2, 2, z + 0.6) * yaw(90), C.orange)
 end
 
------------------------------------------------------------------- plants that close the gaps between the shops: no two neighbours are the same
-local PLANT = {
-	function(g) -- a round bush
-		g:box(0, 2.3, 0, 4, 2, 4, C.grassDark, "Leaf", { solid = true })
-		g:box(0, 4.3, 0, 3, 1, 3, C.grass, "Leaf", SOFT)
-		for i, q in { { 1.6, 3.4, 1.9 }, { -1.3, 3.8, 1.9 }, { 1.9, 3.9, -0.9 }, { -1.9, 3, 0.6 }, { 0.6, 5.1, 0.7 } } do g:box(q[1], q[2], q[3], 0.7, 0.7, 0.7, i % 2 == 0 and C.white or C.pink, "Smooth", DECO) end
-	end,
-	function(g) -- a small round tree
-		g:box(0, 2.3, 0, 1, 2.7, 1, C.wood, "Plain", { solid = true })
-		g:box(0, 4.6, 0, 4, 3, 4, C.grass, "Leaf", { solid = true })
-		g:box(0, 5.1, 0, 5, 2, 3, shade(C.grass, 0.93), "Leaf", SOFT)
-		g:box(0, 5.1, 0, 3, 2, 5, shade(C.grass, 0.93), "Leaf", SOFT)
-		g:box(0, 7.6, 0, 2, 1, 2, shade(C.grass, 1.18), "Leaf", SOFT)
-	end,
-	function(g) -- a tower of flower pots
-		g:box(0, 2.3, 0, 2.6, 0.5, 2.6, C.grassDark, "Leaf", DECO)
-		g:box(0, 2.3, 0, 1.6, 2, 1.6, C.white, "Smooth", { solid = true })
-		g:box(0, 4.1, 0, 2.2, 0.4, 2.2, C.gold, "Smooth", DECO)
-		g:box(0, 4.3, 0, 1.8, 0.4, 1.8, C.grassDark, "Leaf", DECO)
-		for i, q in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
-			g:flower(q[1] * 1.15, 2.6, q[2] * 1.15, 0.5 + i % 2 * 0.35, ({ C.pink, C.yellow, C.white, C.orange })[i])
-			g:flower(q[1] * 0.55, 4.5, q[2] * 0.55, 0.4 + i % 2 * 0.5, ({ C.white, C.pink, C.orange, C.yellow })[i])
-		end
-	end,
-}
+------------------------------------------------------------------ a tree in a round bed with a bench all around it: shade in the middle of the square
+local function treeIsland(b, x, z, blossom, petal)
+	local ring = require(script.Parent.Landmark).ring
+	local s = b:sub("Tree island", CF(x, 0, z))
+	s:cyl(0, 0, 0, 7, 1.4, C.grassDark, "Plain", { solid = true, shadow = false })
+	ring(s, 4.24, 1.5, 0.5, 2, 8, { C.woodLight }, "Plain", { solid = true })
+	ring(s, 4.24, 0, 1.5, 0.8, 8, { C.white }, "Smooth", SOFT)
+	s:box(0, 0, 0, 2, 9, 2, C.wood, "Plain", { solid = true })
+	for _, q in { { 0, 8, 0, 9, 4, 9, 1 }, { 0, 9, 0, 11, 2, 7, 0.93 }, { 0, 9, 0, 7, 2, 11, 0.93 }, { 1, 12, -1, 6, 2, 6, 1.12 }, { -3.5, 11, 3, 4, 3, 4, 1.07 }, { 0, 14, 0, 3, 1, 3, 1.18 } } do
+		s:box(q[1], q[2], q[3], q[4], q[5], q[6], shade(blossom, q[7]), "Leaf", SOFT)
+	end
+	for i, q in { { 1.6, 2 }, { -2.1, 1.2 }, { -0.6, -2.3 }, { 2.2, -1.2 } } do s:flower(q[1], 1.4, q[2], 0.5 + i % 2 * 0.4, petal) end
+end
+
+------------------------------------------------------------------ a bench on the kerb, looking at a shop, between two flower tubs
+local function kerbBench(b, cf, col, flower)
+	local s = b:sub("Kerb bench", cf)
+	s:bench(0, 0.1, 0, 0, C.woodLight)
+	for i, x in { -6, 6 } do
+		s:box(x, 0, 0, 3, 2, 3, C.white, "Plain", { solid = true })
+		s:box(x, 2, 0, 3.4, 0.5, 3.4, col, "Smooth", DECO)
+		s:box(x, 2.3, 0, 2.6, 0.5, 2.6, C.grassDark, "Leaf", DECO)
+		for k, q in { { 0.7, 0.7 }, { -0.7, 0.5 }, { 0, -0.7 } } do s:flower(x + q[1], 2.6, q[2], 0.5 + (i + k) % 3 * 0.35, k == 2 and C.white or flower) end
+	end
+end
 
 function Decor.build(parent)
 	local b = Kit.new("Decor", parent)
 
-	-------------------------------------------------------------- lamps on the kerb lines
-	local LZ = { 62, 38, 8, -28 } -- not at 33 and 3: there they stood in the side passages
-	for _, s in { -1, 1 } do for i, z in LZ do b:lamp(s * 32, 0.1, z, { h = 11, light = true, range = 26 }) end end
+	local K, T, X = Layout.KERB, Layout.TERRACE, Layout.SHOP_X
+	-------------------------------------------------------------- lamps on the kerb lines and beside the main path
+	for _, s in { -1, 1 } do
+		for _, z in Layout.LAMPS do b:lamp(s * K, 0.1, z, { h = 11, light = true, range = 26 }) end
+		for _, q in Layout.AVENUE do b:lamp(s * q[1], 0, q[2], { h = 9, light = true, range = 24 }) end
+	end
 
-	-------------------------------------------------------------- bunting across the shopping streets, next to every lamp
-	for _, s in { -1, 1 } do for i, z in LZ do
-		local z1 = i == 1 and 68 or z + 4
-		flags(b, V(s * 32, 14.2, z), V(s * 47.5, 15.2, z1), 1.7, 6, i * 2)
-	end end
+	-------------------------------------------------------------- bunting across the shopping streets: one row before every shop
+	for _, p in Layout.SHOPS do
+		local s, z = p.n <= 4 and -1 or 1, p.cf.Z + 13
+		flags(b, V(s * K, 14.2, z), V(s * (X - 12.5), 15.2, z - 0.5), 2.4, 10, p.n)
+	end
 
-	-------------------------------------------------------------- string lights from the giant magnifier to four lamps
+	-------------------------------------------------------------- string lights: over the crossings, and from the giant magnifier to four lamps
+	for _, s in { -1, 1 } do for _, z in Layout.CROSS do bulbs(b, V(s * K, 14.2, z + 13), V(s * K, 14.2, z - 13), 1.6, 7) end end
 	local L = Layout.LANDMARK.Position
 	-- the front ones hang low and the back ones tight: seen from the arrival both stay clear of the names on the stalls
-	for _, s in { -1, 1 } do for z, sag in { [38] = 4.2, [8] = 0.4 } do bulbs(b, V(s * 1.2, 16.5, L.Z - 3), V(s * 32, 14.2, z), sag, 10) end end
+	for _, s in { -1, 1 } do for _, q in { { 45, 4.6 }, { -7, 1 } } do bulbs(b, V(s * 1.2, 16.5, L.Z - 3), V(s * K, 14.2, q[1]), q[2], 15) end end
 
-	-------------------------------------------------------------- plants, a hedge and boxes in the gaps between the shops
-	for _, s in { -1, 1 } do for i, z in Layout.ALLEYS do
-		local g = b:sub("Gap", CF(s * 50, 0, z))
-		g:box(0, 0, 0, 3, 2, 3, C.white, "Plain", { solid = true })
-		g:box(0, 2, 0, 3.4, 0.5, 3.4, C.gold, "Smooth", DECO)
-		PLANT[(i + (s > 0 and 1 or 0)) % 3 + 1](g:sub("Plant"))
-		g:box(s * 2.5, 0, 0, 2, 4, 6, C.grassDark, "Leaf", { solid = true })
-		local q = i % 2 == 0 and 1 or -1
-		g:box(s * 5, 0, q * 0.8, 3, 3, 3, C.woodLight, "Plain", { solid = true })
-		g:box(s * 5, 0.02, q * 0.8, 0.8, 3.06, 3.12, C.cream, "Smooth", DECO)
-		g:box(s * 5.3, 3, q * 0.4, 2, 2, 2, i == 2 and C.pink or C.teal, "Plain", SOFT)
-	end end
+	-------------------------------------------------------------- places to sit: a bench in front of every shop, two trees on the square
+	for _, p in Layout.SHOPS do
+		local s = p.n <= 4 and -1 or 1
+		kerbBench(b, CF(s * K, 0, p.cf.Z) * yaw(s * 90), C[p.color], ({ C.pink, C.yellow, C.orange, C.pink })[(p.n - 1) % 4 + 1])
+	end
+	treeIsland(b, -31, 43, C.pink, C.white)
+	treeIsland(b, 31, 43, C.orange, C.yellow)
+	-- the far ends of the streets: a bench with a view down the street, and boxes of the factory
+	kerbBench(b, CF(-62, 0, Layout.PLAY.z0 + 3), C.purple, C.yellow)
+	for _, q in { { 58, 0, 4 }, { 61.6, 0, -7, C.teal }, { 59.7, 3, 11, C.yellow }, { 68.5, 0, 14 }, { 72, 0, -5, C.pink } } do b:crate(q[1], q[2], Layout.PLAY.z0 + 3, 3, q[3], q[4]) end
+	b:barrel(65, 0, Layout.PLAY.z0 + 2.6)
+	for _, x in { -70.5, 77 } do b:lamp(x, 0, Layout.PLAY.z0 + 3, { h = 11, light = true, range = 26 }) end
 
 	-------------------------------------------------------------- hedges where the market ends: nobody should bump into thin air
 	local H = b:sub("Hedges")
 	local function hedge(x0, z0, x1, z1, h, k) H:span(x0, -0.5, z0, x1, h, z1, k and shade(C.grassDark, k) or C.grassDark, "Leaf", { solid = true }) end
+	local P = Layout.PLAY
 	for _, s in { -1, 1 } do
-		hedge(s * 82.5, -95, s * 67, -92, 3.5) -- behind the photo spot and the factory
-		hedge(s * 67, -95, s * 53, -92, 4, 1.08)
-		H:span(s * 80, -0.5, -92, s * 53, 0.5, -91.25, C.stoneDark, "Plain", DECO)
-		hedge(s * 53, -92, s * 50, -89, 4) -- the way behind the stage wings
-		hedge(s * 82.5, -65, s * 73, -62, 4) -- both ends of the lane behind the shops
-		hedge(s * 82.5, 68, s * 73, 71, 4)
+		hedge(s * 112.5, P.z0 - 3, s * 84, P.z0, 3.5) -- behind the photo spot and the factory
+		hedge(s * 84, P.z0 - 3, s * 53, P.z0, 4, 1.08)
+		H:span(s * 110, -0.5, P.z0, s * 53, 0.5, P.z0 + 0.75, C.stoneDark, "Plain", DECO)
+		hedge(s * 53, P.z0, s * 50, P.z0 + 3, 4) -- the way behind the stage wings
+		hedge(s * 112.5, -89, s * 103, -86, 4) -- both ends of the lane behind the shops
+		hedge(s * 112.5, 98, s * 103, 101, 4)
 	end
-	hedge(82.5, -92, 77, -74, 3.5) -- beside the factory
-	local n = H:sub("Joke", CF(-60, 0, -91.4) * yaw(6))
+	hedge(112.5, P.z0, 107, -110, 3.5) -- beside the factory
+	local n = H:sub("Joke", CF(-76, 0, P.z0 + 0.6) * yaw(6))
 	for _, x in { -2.6, 2.6 } do n:box(x, 0, 0, 0.5, 4, 0.5, C.woodDark, "Smooth", DECO) end
 	n:box(0, 2.6, 0.2, 7.4, 2.7, 0.4, C.woodLight, "Smooth", DECO)
 	n:text(CF(0, 3.95, 0.43), 7.1, 2.4, "NOTHING BEHIND\nHERE. REALLY!", { color = C.ink, stroke = false, lines = 2, pad = 0.03 })
-	b:fence(32, 121, 48, 121, { post = C.wood, rail = C.woodLight, cap = C.white, gap = 8, low = true }) -- in front of the bridge at the waterfall
+	b:fence(K + 2, P.z1 - 1, 74, P.z1 - 1, { post = C.wood, rail = C.woodLight, cap = C.white, gap = 8, low = true }) -- in front of the bridge at the waterfall
 
 	-------------------------------------------------------------- flower beds under the arrival terrace, with stepped bushes
 	for _, s in { -1, 1 } do
-		b:planter(s * 23.5, 0, 81.2, 13, 3, C.white, s < 0 and { C.pink, C.yellow, C.white } or { C.yellow, C.red, C.white })
-		b:bush(s * 48, 0, 71, 3, C.grass, C.white)
+		b:planter(s * 29.5, 0, T.z0 - 2.8, 16, 3, C.white, s < 0 and { C.pink, C.yellow, C.white } or { C.yellow, C.red, C.white })
+		b:bush(s * (X - 12), 0, 101, 3, C.grass, C.white)
 	end
 
 	-------------------------------------------------------------- signs at the top of the stairs
 	-- both signs stand beside the place where the camera hangs when somebody reads the guidebook or the wanted board from the market side
-	signpost(b, CF(19.5, 4, 88.7) * yaw(-41), { { "FAKE OF\nTHE DAY", "right", "curtain", 2 }, { "STYLE SHOP", "left", "teal" }, { "SHOPS", "both", "blue" }, { "MARKET", "up", "orange" } })
-	howTo(b, CF(-21, 4, 88) * yaw(41))
+	signpost(b, CF(24.5, 4, 123.5) * yaw(-41), { { "FAKE OF\nTHE DAY", "right", "curtain", 2 }, { "STYLE SHOP", "left", "teal" }, { "SHOPS", "both", "blue" }, { "MARKET", "up", "orange" } })
+	howTo(b, CF(-26, 4, 122.8) * yaw(41))
 
 	-------------------------------------------------------------- the two corners between the shops and the arrival
-	truck(b, CF(62, 0, 75.5) * yaw(-90))
-	oldTree(b, -62, 76)
+	truck(b, CF(92, 0, 111) * yaw(-90))
+	oldTree(b, -91, 111)
 
 	-------------------------------------------------------------- pigeons (at least 3 studs away from the visitors' ways in Layout.WALK)
-	for i, q in { { -11, 0.03, 47, 30 }, { -9, 0.03, 44, 110 }, { -12, 0.03, 42.4, -60 }, { 10, 0.03, -15, 200 }, { 12, 0.03, -12.6, 80 }, { 35, 0.13, 47, -120 }, { 34, 0.13, 50, 20 }, { -35, 0.13, -12, 60 } } do
+	for i, q in { { -16, 0.03, 82, 30 }, { -13.8, 0.03, 79, 110 }, { -17, 0.03, 77.4, -60 }, { 16, 0.03, -16, 200 }, { 18.4, 0.03, -13.4, 80 }, { 55, 0.13, 74, -120 }, { 54, 0.13, 77, 20 }, { -55, 0.13, -14, 60 } } do
 		pigeon(b, q[1], q[2], q[3], q[4], i % 4 == 0 and C.white or nil)
 	end
 	return b

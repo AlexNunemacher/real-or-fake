@@ -5,6 +5,8 @@
 	Town.WEST / EAST / NORTH      who stands where. Change a line there to change the skyline.
 
 	Players see mostly what is higher than y = 28 (over the shops), so lower floors are plain and roofs are rich.
+	Only the houses behind the little gardens (Layout.CROSS) are seen from top to bottom: they have a door and a shop window.
+	Between the houses is room for a tree, so the town looks airy and the hills show through.
 	Windows with real depth for few parts: one sheet of glass, and in front of it upright piers and wall strips (9 windows = 12 parts).
 	THE JOKE: the last house of the west row is only a painted front, one stud thick and held up by beams.
 	From the terrace it looks real. Looking back from the square you see its edge, the beams and the sign.
@@ -102,6 +104,11 @@ local function door(s, x, z, colr, awn) -- awn = colour of an awning over the do
 		groundWindow(s, x + 8, 2.5, z, 6, 5.5)
 		s:slope(x + 4, 11, z - 0.25, 15, 4, 2, 0.75, 0, awn, "Plain", deco())
 	end
+end
+local function shopSign(s, x, y, z, str) -- a painted name over the door
+	s:box(x, y, z + 0.2, 13, 2.75, 0.6, TIMBER, "Smooth", DECO)
+	s:box(x, y + 0.3, z + 0.35, 12.4, 2.15, 0.6, C.cream, "Smooth", DECO)
+	s:text(CFrame.new(x, y + 1.38, z + 0.68), 12, 2.1, str, { color = C.ink, stroke = false, pad = 0.03, name = "TownSign" })
 end
 local function chimney(s, x, y, z, h)
 	s:box(x, y, z, 3, h, 3, WALL.brick, "Plain", DECO)
@@ -262,7 +269,7 @@ end
 function T.tower(s, o)
 	local q, W = o.side or 1, o.w
 	local m = s:sub("Main", CFrame.new(-q * 4, 0, 0))
-	o.w, o.tight = W - 8, true
+	o.w = W - 8
 	facade(m, o)
 	eaves(m, o, 10)
 	local x, h = q * (W / 2 - 4), o.top + 12
@@ -400,32 +407,32 @@ end
 ------------------------------------------------------------------ who stands where. at = middle of the front along the row (z), north to south. back = steps back from the street
 local W, R = WALL, ROOF
 Town.WEST = {
-	{ at = -85, type = "timber", w = 22, y0 = 14, wall = W.creamW, roof = R.brown, beam = TIMBER, low = W.peachW, bloom = C.pink, door = R.teal, glow = 2 },
-	{ at = -61, type = "mansard", back = 2, w = 24, edge = 4, y0 = 12, rows = 4, cols = 3, wall = W.mint, roof = R.navy, eyes = { -7, 0, 7 }, eyeLit = 2, stacks = { -1 }, lit = { { 1, 4 } }, pigeons = { { -3, 1 }, { 1, -1 }, { 6, -1 } } },
-	{ at = -39, type = "bell", w = 18, y0 = 16, rows = 2, cols = 2, win = 5, wall = W.peachW, roof = R.teal, shut = R.teal, attic = true, lit = { { 2, 2 } } },
-	{ at = -18, type = "flat", back = 1, w = 22, y0 = 18, rows = 3, cols = 3, wall = W.brick, mat = "BrickBig", roof = R.brown, tank = 5, bloom = C.yellow, bloomRow = 3, lit = { { 1, 3 } } },
-	{ at = 6, type = "tower", w = 24, y0 = 16, rows = 2, cols = 2, wall = W.sky, roof = R.navy, side = 1, vane = true, lit = { { 1, 2 } },
+	{ at = -121, type = "timber", w = 22, y0 = 14, wall = W.creamW, roof = R.brown, beam = TIMBER, low = W.peachW, bloom = C.pink, door = R.teal, glow = 2 },
+	{ at = -86, type = "mansard", back = 2, w = 24, edge = 4, y0 = 12, rows = 4, cols = 3, wall = W.mint, roof = R.navy, eyes = { -7, 0, 7 }, eyeLit = 2, stacks = { -1 }, lit = { { 1, 4 } }, pigeons = { { -3, 1 }, { 1, -1 }, { 6, -1 } } },
+	{ at = -53, type = "bell", w = 18, y0 = 16, rows = 2, cols = 2, win = 5, wall = W.peachW, roof = R.teal, door = R.brown, awn = R.teal, sign = "LEFT SHOES", shut = R.teal, attic = true, lit = { { 2, 2 } } },
+	{ at = -21, type = "flat", back = 1, w = 22, y0 = 18, door = R.navy, awn = C.cream, sign = "OLD BOOKS", rows = 3, cols = 3, wall = W.brick, mat = "BrickBig", roof = R.brown, tank = 5, bloom = C.yellow, bloomRow = 3, lit = { { 1, 3 } } },
+	{ at = 14, type = "tower", w = 24, y0 = 16, rows = 2, cols = 2, wall = W.sky, door = R.brown, awn = R.navy, doorX = -4, sign = "TEA ROOM", roof = R.navy, side = 1, vane = true, lit = { { 1, 2 } },
 		guest = { { 0, 0, 2.8, 1.4 }, { 0, 1.4, 1.3, 1.2 }, { 0, 2.6, 2.6, 0.4, 0.6 }, { 0, 3, 1.6, 0.9 } } }, -- a stranger with a hat watches the market
-	{ at = 32, type = "eaves", back = 2, w = 26, y0 = 18, rows = 2, cols = 4, bar = "h", wall = W.roseW, roof = R.brown, tight = true, dormers = { -6, 5 }, dormerLit = 2, bloom = C.yellow, bloomRow = 2, cat = true },
-	{ at = 56, type = "step", w = 20, y0 = 22, rows = 3, cols = 3, wall = W.creamW, low = W.brick, lowMat = "BrickBig", roof = R.teal, clock = true, lit = { { 3, 3 } } },
-	{ at = 86, type = "flat", back = 1, w = 22, y0 = 12, rows = 2, cols = 3, wall = W.lavender, tree = 5.5, parasol = C.orange, door = R.navy, awn = R.teal, lit = { { 2, 2 } } },
-	{ at = 113, type = "fake", w = 20, edge = 3, y0 = 22, rows = 3, cols = 2, win = 5, wall = W.roseW, door = R.teal, lit = { { 1, 3 } } },
+	{ at = 51, type = "eaves", back = 2, w = 26, y0 = 18, rows = 2, cols = 4, bar = "h", wall = W.roseW, roof = R.brown, door = R.teal, awn = R.brown, sign = "BAKERY", dormers = { -6, 5 }, dormerLit = 2, bloom = C.yellow, bloomRow = 2, cat = true },
+	{ at = 86, type = "step", w = 20, y0 = 22, rows = 3, cols = 3, wall = W.creamW, low = W.brick, lowMat = "BrickBig", roof = R.teal, clock = true, lit = { { 3, 3 } } },
+	{ at = 119, type = "flat", back = 1, w = 22, y0 = 12, rows = 2, cols = 3, wall = W.lavender, tree = 5.5, parasol = C.orange, door = R.navy, awn = R.teal, lit = { { 2, 2 } } },
+	{ at = 152, type = "fake", w = 20, edge = 3, y0 = 22, rows = 3, cols = 2, win = 5, wall = W.roseW, door = R.teal, lit = { { 1, 3 } } },
 }
 Town.EAST = {
-	{ at = -84, type = "flat", w = 24, edge = 4, y0 = 14, rows = 3, cols = 3, wall = W.butter, tree = -6, parasol = C.pink, door = R.teal, awn = R.teal, lit = { { 2, 3 } } },
-	{ at = -59, type = "tower", back = 1, w = 24, y0 = 16, rows = 2, cols = 2, wall = W.peach, roof = R.teal, side = -1, lit = { { 2, 2 } },
+	{ at = -120, type = "flat", w = 24, edge = 4, y0 = 14, rows = 3, cols = 3, wall = W.butter, tree = -6, parasol = C.pink, door = R.teal, awn = R.teal, lit = { { 2, 3 } } },
+	{ at = -85, type = "tower", back = 1, w = 24, y0 = 16, rows = 2, cols = 2, wall = W.peach, roof = R.teal, side = -1, lit = { { 2, 2 } },
 		guest = { { 0.3, 0, 1.9, 1.8 }, { 0.3, 1.8, 1.5, 1.1, 0.5 }, { -0.25, 2.9, 0.4, 0.6 }, { 0.85, 2.9, 0.4, 0.6 }, { -1.15, 0, 1, 0.4 } } }, -- a cat
-	{ at = -33, type = "eaves", back = 2, w = 26, y0 = 22, rows = 2, cols = 4, wall = W.sky, roof = R.navy, tight = true, dormers = { -5, 6 }, dormerLit = 1, stack = -8, dish = true },
-	{ at = -9, type = "step", w = 20, y0 = 20, rows = 3, cols = 3, wall = W.mint, mat = "BrickBig", roof = R.teal, hoist = true },
-	{ at = 13, type = "timber", back = 1, w = 22, y0 = 18, wall = W.cream, roof = R.navy, beam = c(70, 96, 150), low = W.butter, bloom = C.yellow, glow = 2 },
-	{ at = 37, type = "mansard", back = 2, w = 24, edge = 4, y0 = 20, rows = 3, cols = 3, wall = W.lavender, roof = R.teal, eyes = { -7, 7 }, eyeLit = 1, stacks = { 1 }, bay = 2, kite = true },
-	{ at = 59, type = "bell", w = 18, y0 = 18, rows = 2, cols = 2, win = 5, wall = W.mint, low = W.cream, lowMat = "StoneBig", roof = R.brown, mark = C.navy, shut = R.brown, lit = { { 1, 2 } } },
-	{ at = 81, type = "flat", back = 1, w = 22, y0 = 14, rows = 3, cols = 3, bar = "h", wall = W.rose, cap = R.navy, roof = R.navy, tank = -5, lit = { { 2, 3 } } },
-	{ at = 107, type = "eaves", w = 26, y0 = 12, rows = 3, cols = 4, bar = "h", wall = W.butter, roof = R.teal, dormers = { 0 }, dormerLit = 1, door = R.teal, awn = R.teal, bloom = C.pink, bloomRow = 3 },
+	{ at = -49, type = "eaves", back = 2, w = 26, y0 = 22, rows = 2, cols = 4, wall = W.sky, roof = R.navy, door = R.brown, awn = C.cream, sign = "TOY DOCTOR", dormers = { -5, 6 }, dormerLit = 1, stack = -8, dish = true },
+	{ at = -16, type = "step", w = 20, y0 = 20, door = R.teal, awn = R.teal, sign = "USED JOKES", rows = 3, cols = 3, wall = W.mint, mat = "BrickBig", roof = R.teal, hoist = true },
+	{ at = 16, type = "timber", back = 1, w = 22, y0 = 18, door = R.navy, sign = "BARBER", wall = W.cream, roof = R.navy, beam = c(70, 96, 150), low = W.butter, bloom = C.yellow, glow = 2 },
+	{ at = 50, type = "mansard", back = 2, w = 24, edge = 4, y0 = 20, door = R.teal, awn = R.teal, sign = "FLOWERS", rows = 3, cols = 3, wall = W.lavender, roof = R.teal, eyes = { -7, 7 }, eyeLit = 1, stacks = { 1 }, bay = 2, kite = true },
+	{ at = 81, type = "bell", w = 18, y0 = 18, rows = 2, cols = 2, win = 5, wall = W.mint, low = W.cream, lowMat = "StoneBig", roof = R.brown, mark = C.navy, shut = R.brown, lit = { { 1, 2 } } },
+	{ at = 112, type = "flat", back = 1, w = 22, y0 = 14, rows = 3, cols = 3, bar = "h", wall = W.rose, cap = R.navy, roof = R.navy, tank = -5, lit = { { 2, 3 } } },
+	{ at = 147, type = "eaves", w = 26, y0 = 12, rows = 3, cols = 4, bar = "h", wall = W.butter, roof = R.teal, dormers = { 0 }, dormerLit = 1, door = R.teal, awn = R.teal, bloom = C.pink, bloomRow = 3 },
 }
 Town.NORTH = { -- between the trees of the landscape
-	{ at = -82, z = -111, type = "eaves", w = 18, d = 14, y0 = 12, rows = 1, cols = 2, win = 5, wall = W.butter, roof = R.teal, dormers = { -4.5, 4.5 }, dormerLit = 1, stack = 5, door = R.brown, awn = R.brown, lit = { { 2, 1 } } },
-	{ at = 83, z = -108, type = "timber", w = 22, d = 12, y0 = 10, h = 11, wall = W.cream, roof = R.brown, beam = R.teal, low = W.rose, bloom = C.yellow, glow = 1, door = R.navy },
+	{ at = -96, z = -147, type = "eaves", w = 18, d = 14, y0 = 12, rows = 1, cols = 2, win = 5, wall = W.butter, roof = R.teal, dormers = { -4.5, 4.5 }, dormerLit = 1, stack = 5, door = R.brown, awn = R.brown, lit = { { 2, 1 } } },
+	{ at = 97, z = -144, type = "timber", w = 22, d = 12, y0 = 10, h = 11, wall = W.cream, roof = R.brown, beam = R.teal, low = W.rose, bloom = C.yellow, glow = 1, door = R.navy },
 }
 
 local function place(b, list, name, cfOf)
@@ -434,7 +441,8 @@ local function place(b, list, name, cfOf)
 		o.low = o.low or shade(o.wall, 0.9)
 		local s = b:sub(string.format("%s %d %s", name, i, o.type), cfOf(o))
 		T[o.type](s, o)
-		if o.door then door(s, o.awn and -4 or 0, o.doorZ or 0, o.door, o.awn) end
+		if o.door then door(s, (o.doorX or 0) + (o.awn and -4 or 0), o.doorZ or 0, o.door, o.awn) end
+		if o.sign then shopSign(s, o.doorX or 0, 12, o.doorZ or 0, o.sign) end
 		if o.bloomRow then flowers(s, 0, o.y0 + (o.bloomRow - 1) * FLOOR - 1.25, o.w - 5, o.bloom) end
 		if o.cat then cat(b, s.origin * CFrame.new(-4, o.ridge, -8), C.orange, C.white) end
 		if o.vane then vane(b, s.origin * o.tip) end
@@ -446,21 +454,35 @@ end
 
 function Town.build(parent)
 	local b = Kit.new("Town", parent)
-	place(b, Town.WEST, "West", function(o) return Layout.at(-88 - (o.back or 0), -0.5, o.at, 90) end)
-	place(b, Town.EAST, "East", function(o) return Layout.at(88 + (o.back or 0), -0.5, o.at, -90) end)
+	local F = Layout.PLAY.x1 + 6 -- the fronts of both rows
+	place(b, Town.WEST, "West", function(o) return Layout.at(-F - (o.back or 0), -0.5, o.at, 90) end)
+	place(b, Town.EAST, "East", function(o) return Layout.at(F + (o.back or 0), -0.5, o.at, -90) end)
 	place(b, Town.NORTH, "North", function(o) return Layout.at(o.at, -0.5, o.z, 0) end)
-	laundry(b, Vector3.new(-90, 31, 65.8), Vector3.new(-90, 30.4, 75.2))
+	laundry(b, Vector3.new(-F - 2, 31, 95.8), Vector3.new(-F - 2, 30.4, 108.2))
+
+	-- a tree in every gap between two houses
+	for s, list in { [-1] = Town.WEST, [1] = Town.EAST } do
+		for i = 2, #list do
+			local p, q = list[i - 1], list[i]
+			if q.type ~= "fake" then
+				local z = (p.at + p.w / 2 + q.at - q.w / 2) / 2
+				if i % 3 == 0 then b:pine(s * (F + 7), -0.5, z, 5, C.grassDark, C.grass)
+				else b:tree(s * (F + 7), -0.5, z, i % 3 == 1 and 2 or 1.75, shade(C.grass, 0.94), shade(C.grass, 1.1), i) end
+			end
+		end
+	end
 
 	-- hedge between the paving and the houses, so nobody sees bare lawn. Flowers sit where players can see them through the gaps
-	local bloom = { [-1] = { -86, -72, -31, 3, 37, 70, 84 }, [1] = { -88, -74, -31, 3, 37, 98, 114 } }
+	local bloom = { [-1] = { -122, -110, -97, 104, 113, 121 }, [1] = { -106, -97, 103, 121 } }
+	local X = Layout.PLAY.x1 + 0.5
 	for s, spots in bloom do
 		local h = b:sub("Hedge")
 		for i = 0, 3 do
-			local z, odd = -92 + i * 54, i % 2 == 1
-			h:span(s * 82.5, -0.5, z, s * 85.5, odd and 3.5 or 3, z + 54, odd and shade(C.grassDark, 1.08) or C.grassDark, "LeafBig", DECO)
+			local z, odd = Layout.PLAY.z0 + i * 74, i % 2 == 1
+			h:span(s * X, -0.5, z, s * (X + 3), odd and 3.5 or 3, z + 74, odd and shade(C.grassDark, 1.08) or C.grassDark, "LeafBig", DECO)
 		end
 		for i, z in spots do for k = -1, 1 do -- three blossoms per place
-			h:box(s * 82.4, 1.1 + (k + i) % 2 * 0.9 + i % 3 * 0.15, z + k * 1.6, 0.8, 0.8, 0.8, ({ C.pink, C.yellow, C.white })[(i + (k == 0 and 1 or 0)) % 3 + 1], "Smooth", DECO)
+			h:box(s * (X - 0.1), 1.1 + (k + i) % 2 * 0.9 + i % 3 * 0.15, z + k * 1.6, 0.8, 0.8, 0.8, ({ C.pink, C.yellow, C.white })[(i + (k == 0 and 1 or 0)) % 3 + 1], "Smooth", DECO)
 		end end
 	end
 	return b

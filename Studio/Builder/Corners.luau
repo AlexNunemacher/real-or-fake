@@ -6,6 +6,7 @@
 	Fronts look at +Z. Named for game code: PhotoSpot, CameraSpot, FactoryDoor, BeltRobot1..3 (the wrong one has Mistake = 1)
 ]]
 local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Layout)
 local CollectionService = game:GetService("CollectionService")
 local C, shade = Kit.C, Kit.shade
 local Corners = {}
@@ -178,8 +179,9 @@ function Corners.factory(parent, origin)
 end
 
 function Corners.build(parent)
-	Corners.photo(parent, CF(-64, 0, -79) * CFrame.Angles(0, math.rad(45), 0))
-	Corners.factory(parent, CF(64.5, 0, -79.5) * CFrame.Angles(0, math.rad(-45), 0))
+	local P = Layout.PLAY
+	Corners.photo(parent, CF(P.x0 + 19, 0, P.z0 + 15) * CFrame.Angles(0, math.rad(45), 0))
+	Corners.factory(parent, CF(P.x1 - 18.5, 0, P.z0 + 14.5) * CFrame.Angles(0, math.rad(-45), 0))
 end
 
 return Corners

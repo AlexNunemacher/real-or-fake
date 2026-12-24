@@ -132,7 +132,7 @@ end
 
 -- the small part of each pair grows a little out of the shared plane. Far away it needs more, because distance hides small steps.
 function Check.repair(root, passes)
-	local report = {}
+	local report, P = {}, require(script.Parent.Layout).PLAY
 	for pass = 1, passes or 9 do
 		local found, done, n = scan(root, 0.12, true), {}, 0
 		for _, f in found do
@@ -142,7 +142,7 @@ function Check.repair(root, passes)
 			if not done[p] then
 				done[p] = true
 				local at = p.Position
-				local far = math.abs(at.X) > 76 or at.Z < -92 or at.Z > 122
+				local far = math.abs(at.X) > P.x1 - 6 or at.Z < P.z0 or at.Z > P.z1
 				-- every part grows by its own amount, or neighbours in a ring would meet again in the next pass
 				local own = (at.X * 0.731 + at.Y * 0.417 + at.Z * 0.293 + pass * 0.37) % 1
 				local g = (far and 0.1 or 0.045) * (1 + own * 0.6)
@@ -209,7 +209,8 @@ end
 -- a body as wide as a player's goes from the spawn to every place it can walk, jump or fall to, in steps of 2 studs
 local STEP = 2
 local function walkEverywhere(map, off)
-	local P = require(script.Parent.Layout).PLAY
+	local Layout = require(script.Parent.Layout)
+	local P, z0 = Layout.PLAY, Layout.SPAWN.Z
 	local BODY, JUMP = Vector3.new(1.8, 4.6, 1.8), 7.2
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -219,10 +220,10 @@ local function walkEverywhere(map, off)
 	-- the outer walls are left out of queries (clicks go through them), so for this test they join in
 	local switched = {}
 	for _, w in walls and walls:GetChildren() or {} do if not w.CanQuery then w.CanQuery = true; table.insert(switched, w) end end
-	local function outside(x, z) return x < P.x0 - 1 or x > P.x1 + 1 or z > P.z1 + 1 or z < (math.abs(x) <= 34 and -103 or P.z0 - 1) end
-	local drop = workspace:Blockcast(CFrame.new(Vector3.new(0, 12, 98) + off), BODY, Vector3.new(0, -30, 0), params)
+	local function outside(x, z) return x < P.x0 - 1 or x > P.x1 + 1 or z > P.z1 + 1 or z < (math.abs(x) <= 34 and Layout.STAGE.Z - 27 or P.z0 - 1) end
+	local drop = workspace:Blockcast(CFrame.new(Vector3.new(0, 12, z0) + off), BODY, Vector3.new(0, -30, 0), params)
 	local y0 = drop and 12 - drop.Distance - BODY.Y / 2 or 4
-	local seen, queue, head, holes, high, nothing, pause = {}, { { 0, math.floor(98 / STEP + 0.5), y0 } }, 1, {}, 0, 0, os.clock()
+	local seen, queue, head, holes, high, nothing, pause = {}, { { 0, math.floor(z0 / STEP + 0.5), y0 } }, 1, {}, 0, 0, os.clock()
 	seen["0," .. queue[1][2] .. "," .. math.floor(y0 * 2 + 0.5)] = 1
 	local back = { {} } -- for every place: from where can it be reached
 	while head <= #queue do
@@ -266,7 +267,8 @@ end
 function Check.leaks(map, off)
 	local queue, back, holes, high, nothing = walkEverywhere(map or workspace.Map, off or Vector3.zero)
 	local lane = 0 -- the bare backs of the shops: nobody should ever get there
-	for _, s in queue do if math.abs(s[1] * STEP) > 74 and s[2] * STEP > -60 and s[2] * STEP < 66 then lane += 1 end end
+	local X = require(script.Parent.Layout).SHOP_X + 14
+	for _, s in queue do if math.abs(s[1] * STEP) > X and s[2] * STEP > -84 and s[2] * STEP < 96 then lane += 1 end end
 	local out = { string.format("%d places walked, highest %.0f studs, ways out of the market: %d, falls into nothing: %d", #queue, high, #holes, nothing) }
 	for i = 1, math.min(12, #holes) do table.insert(out, "  " .. holes[i]) end
 	-- walk the net backwards from the spawn: what is not found has no way back
@@ -393,7 +395,8 @@ function Check.small(map, store, off)
 	return text
 end
 
--- the visitors walk straight lines (Layout.WALK). Reports every part that sticks into such a line, 2.4 studs wide and 5.5 high
+-- the visitors walk straight lines (Layout.WALK). Reports every part that sticks into such a line: 5.5 studs high, 7 wide on the
+-- main ways (every visitor keeps to his own side, see lane in MarketFolk) and 2.4 wide on the last steps to a stall or a seat
 function Check.walkways(map)
 	map = map or workspace.Map
 	local W = require(script.Parent.Layout).WALK
@@ -424,13 +427,13 @@ function Check.walkways(map)
 	end
 	collect(map)
 	local hits, order, ways = {}, {}, 0
-	local function way(name, a, b)
+	local function way(name, a, b, wide)
 		ways += 1
 		local d = Vector3.new(b[1] - a[1], 0, b[2] - a[2])
 		local len = d.Magnitude
 		local dir = len > 0 and d.Unit or Vector3.zAxis
 		local side = Vector3.new(-dir.Z, 0, dir.X)
-		for t = 0, len, 0.5 do for _, o in { -1.2, 0, 1.2 } do for _, y in { 0.9, 2, 3.5, 5.2 } do
+		for t = 0, len, 0.5 do for _, o in wide and { -3.5, -2.3, -1.2, 0, 1.2, 2.3, 3.5 } or { -1.2, 0, 1.2 } do for _, y in { 0.9, 2, 3.5, 5.2 } do
 			local pt = Vector3.new(a[1], y, a[2]) + dir * t + side * o
 			for _, q in grid[math.floor(pt.X / CELL) .. "," .. math.floor(pt.Z / CELL)] or {} do
 				if inside(q, pt, 0) then
@@ -443,7 +446,7 @@ function Check.walkways(map)
 	local all = {}
 	for n, q in W.nodes do all[n] = q end
 	for n, q in W.stops do all[n] = q end
-	for _, e in W.edges do local a, b = string.match(e, "(%w+) (%w+)"); way(e, all[a], all[b]) end
+	for _, e in W.edges do local a, b = string.match(e, "(%w+) (%w+)"); way(e, all[a], all[b], true) end
 	for n, q in W.stops do for near in string.gmatch(q[4], "%w+") do way(n .. " " .. near, q, all[near]) end end
 	for i, q in W.watch do way("watch" .. i .. " " .. q[3], q, all[q[3]]) end
 	local out = { ways .. " ways, " .. #order .. " things in the way" }
@@ -463,7 +466,7 @@ function Check.ways(speed)
 		for i = 2, #w do len += (w[i].Position - w[i - 1].Position).Magnitude end
 		return len
 	end
-	local start, good, jumps, bad, far = Vector3.new(0, 7, 98), 0, {}, {}, {}
+	local start, good, jumps, bad, far = require(script.Parent.Layout).SPAWN.Position + Vector3.new(0, 3, 0), 0, {}, {}, {}
 	for _, m in CollectionService:GetTagged("Marker") do
 		local n = m.Name
 		-- behind the counters stand the shopkeepers, and InspectSpot is a place on the counter: no player walks there

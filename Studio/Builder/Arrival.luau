@@ -73,12 +73,66 @@ local function panel(b, x, n, title, draw)
 	draw(s)
 end
 
+------------------------------------------------------------------ the market from above, made of little blocks. All places come from Layout, so the map is always right
+local function marketMap(b, x)
+	local s = b:sub("Market map", CFrame.new(x, 1.4, -2))
+	s:box(0, 0, 0.3, 13, 10.2, 0.6, C.woodDark, "Smooth", SOFT)
+	s:box(0, 0.4, 0.45, 12.2, 9.4, 0.6, CREAM, "Smooth", DECO)
+	s:box(0, 8.3, 0.6, 12.28, 1.56, 0.6, TEAL, "Smooth", DECO)
+	s:text(CFrame.new(0, 9.08, 0.95), 11.6, 1.45, "MARKET MAP", { strokeW = 0.06 })
+	local k, cx, cy, face = 1 / 38, -2.85, 4.3 + 17 / 38, 0.7
+	local function area(x0, z0, x1, z1, h, col) s:span(cx + x0 * k, cy - z1 * k, face, cx + x1 * k, cy - z0 * k, face + h, col, "Smooth", DECO) end
+	local function disc(px, pz, d, h, col) s:cylZ(cx + px * k, cy - pz * k, face + h / 2, d * k, h, col, "Smooth", DECO) end
+	local P, K, X, S = Layout.PLAY, Layout.KERB, Layout.SHOP_X, Layout.STAGE.Z
+	area(P.x0 - 4, P.z0 - 4, P.x1 + 4, P.z1 + 4, 0.1, C.grass)
+	area(-X - 18, P.z0, X + 18, P.z1, 0.15, C.sand)
+	for _, q in { -1, 1 } do area(q * K, P.z0, q * (X - 12), P.z1, 0.2, C.stone) end
+	area(-11, S + 60, 11, 110, 0.2, C.stone)
+	for _, z in Layout.CROSS do
+		area(-K, z - 5, K, z + 5, 0.21, C.stone)
+		for _, q in { -1, 1 } do area(q * (X - 11), z - 9, q * (X + 12), z + 9, 0.3, C.grassDark) end
+	end
+	area(-38, 118, 38, 160, 0.25, C.plaza)
+	disc(0, S + 14, 88, 0.24, C.purple)
+	area(-42, S - 26, 42, S + 2, 0.5, C.royal)
+	disc(0, Layout.LANDMARK.Z, 40, 0.4, C.water)
+	for _, p in Layout.SHOPS do local v = p.cf.Position; area(v.X - 12, v.Z - 13, v.X + 12, v.Z + 13, 0.5, C[p.color]) end
+	for _, p in Layout.STALLS do local v = p.cf.Position; area(v.X - 9, v.Z - 7, v.X + 9, v.Z + 7, 0.4, C.orange) end
+	local a, f = Layout.STYLE_SHOP.Position, Layout.FAKE_OF_DAY.Position
+	area(a.X - 13, a.Z - 14, a.X + 13, a.Z + 14, 0.5, TEAL)
+	disc(f.X, f.Z, 30, 0.5, C.curtain)
+	s:ball(cx, cy - Layout.SPAWN.Z * k, face + 0.45, 0.6, C.fake, "Smooth", DECO)
+	for i, q in { { "YOU ARE HERE", C.fake }, { "AUCTION", C.royal }, { "SHOPS 1 - 8", C.blue }, { "STALLS", C.orange }, { "GARDENS", C.grassDark }, { "STYLE SHOP", TEAL }, { "FAKE OF THE DAY", C.curtain } } do
+		local y = 8.35 - i * 1.07
+		if i == 1 then s:ball(1.05, y, face + 0.3, 0.7, q[2], "Smooth", DECO) else s:box(1.05, y - 0.3, face, 0.6, 0.6, 0.3, q[2], "Smooth", DECO) end
+		s:text(CFrame.new(3.75, y, face + 0.1), 4.5, 0.95, q[1], { color = C.ink, stroke = false, pad = 0, align = Enum.TextXAlignment.Left, dist = 110 })
+	end
+end
+
+------------------------------------------------------------------ the newspaper. Game code can change the text "Headline", for example on the day of an update
+local function newspaper(b, x)
+	local s = b:sub("The Daily Fake", CFrame.new(x, 1.5, -1.95) * CFrame.Angles(0, 0, math.rad(-1.5)))
+	s:box(0.25, -0.2, 0.25, 12.4, 10, 0.3, shade(CREAM, 0.78), "Smooth", SOFT) -- the page below
+	s:box(0, 0, 0.4, 12.4, 10, 0.4, WHITE, "Smooth", DECO)
+	s:text(CFrame.new(0, 8.75, 0.64), 11.8, 2, "THE DAILY FAKE", { color = C.ink, stroke = false, pad = 0.01 })
+	for _, y in { 7.55, 6.75 } do s:box(0, y, 0.5, 11.4, 0.14, 0.3, C.ink, "Smooth", DECO) end
+	s:text(CFrame.new(0, 7.22, 0.64), 11, 0.72, "100% TRUE. MOSTLY.", { color = C.ink, stroke = false, pad = 0, dist = 90 })
+	s:text(CFrame.new(0, 5.75, 0.64), 11.6, 1.7, "GRAND OPENING!", { color = C.fake, stroke = false, pad = 0.01, name = "Headline" })
+	-- a photo of the golden robot, and lines that nobody reads
+	s:box(-3.1, 0.6, 0.5, 5.4, 4.1, 0.3, C.sky, "Smooth", DECO)
+	local GOLDS = { Y = C.goldDark, T = GOLD, D = C.goldDark, N = C.ink }
+	s:pixels({ "....Y....", ".TTTTTTT.", ".TTTTTTT.", ".TTTTTTT.", "..TTTTT..", "..TTTTT..", ".DDD.DDD." }, GOLDS, CFrame.new(-3.1, 2.55, 0.66), 0.5, 0.2, "Smooth", { shadow = false, name = "Photo" })
+	for _, q in { -0.75, 0.75 } do s:box(-3.1 + q, 2.9, 0.75, 0.5, 0.5, 0.25, C.ink, "Smooth", DECO) end
+	for i, w in { 5, 4.6, 5, 4.8, 3.2 } do s:box(0.3 + w / 2, 4.55 - i * 0.78, 0.5, w, 0.36, 0.26, C.stoneDark, "Smooth", DECO) end
+	for _, q in { -5.6, 5.6 } do s:ball(q, 9.5, 0.7, 0.7, C.fake, "Smooth", DECO) end
+end
+
 function Arrival.build(parent, origin)
 	local b = Kit.new("Arrival gate", parent, origin)
 
 	-------------------------------------------------------------- wall and closed doors
 	local w = b:sub("Wall")
-	for _, q in { { -31, -24 }, { -16, 16 }, { 24, 31 } } do
+	for _, q in { { -39, -24 }, { -16, 16 }, { 24, 39 } } do
 		w:span(q[1] * 1.004, 0, -4.5, q[2] * 1.004, 2, -1.5, C.stoneDark, "Stone")
 		w:span(q[1] * 0.998, 2, -3.95, q[2] * 0.998, 12, -2.05, CREAM, "Brick")
 		w:span(q[1], 12, -4.5, q[2], 13, -1.5, WHITE, "Plain", SOFT)
@@ -152,7 +206,11 @@ function Arrival.build(parent, origin)
 		cross(s, CFrame.new(1.75, 3.1, 1.15), 0.72, WHITE)
 	end)
 
-	-------------------------------------------------------------- flowers at the tower feet (the leaderboards stand beside the towers)
+	-------------------------------------------------------------- on the walls beside the towers
+	marketMap(b, -31.4)
+	newspaper(b, 31.4)
+
+	-------------------------------------------------------------- flowers at the tower feet
 	for _, s in { -1, 1 } do
 		b:planter(s * 12, 0, 1.6, 5, 3, TEAL, { C.pink, C.yellow, WHITE })
 	end

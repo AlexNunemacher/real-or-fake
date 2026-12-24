@@ -5,19 +5,21 @@
 	Attribute Wide = width while it shows. The picture is Art/Bell Arrow.png, its top points along the path.
 ]]
 local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Layout)
 local CollectionService = game:GetService("CollectionService")
 local Arrows = {}
 local PICTURE = "rbxassetid://114807149252453"
 local WIDE, STEP, Y = 5, 5, 0.75 -- studs: width of a path, one arrow every STEP, height above the ground
 
 -- from and to = { x, z, heading in degrees }, heading 0 = north, 90 = east.  bend = how far the curve handles reach
+local X = Layout.LANE
 local PATHS = {
-	{ { 0, 73, 0 }, { 0, 43, 0 } },
-	{ { 0, -6, 0 }, { 0, -31, 0 } },
-	{ { -39, 68, 0 }, { -39, -42, 0 } },
-	{ { 39, 68, 0 }, { 39, -42, 0 } },
-	{ { -39, -42, 0 }, { -31, -60, 45 }, bend = 8 },
-	{ { 39, -42, 0 }, { 31, -60, -45 }, bend = 8 },
+	{ { 0, 107, 0 }, { 0, 52, 0 } },
+	{ { 0, -8, 0 }, { 0, -53, 0 } },
+	{ { -X, 98, 0 }, { -X, -62, 0 } },
+	{ { X, 98, 0 }, { X, -62, 0 } },
+	{ { -X, -62, 0 }, { -40, -93, 50 }, bend = 14 },
+	{ { X, -62, 0 }, { 40, -93, -50 }, bend = 14 },
 }
 
 function Arrows.build(parent)

@@ -13,7 +13,7 @@ local DECO = { solid = false, shadow = false }
 local FACE, EDGE, HOLE, HOLE2 = Color3.fromRGB(255, 246, 214), Color3.fromRGB(206, 166, 128), Color3.fromRGB(198, 164, 118), Color3.fromRGB(164, 130, 96)
 local ROPE = Color3.fromRGB(240, 204, 150)
 local U = 4 -- studs per pixel
-Moon.AT = V(186, 152, -236)
+Moon.AT = V(214, 172, -262)
 
 function Moon.build(parent)
 	local at = Moon.AT

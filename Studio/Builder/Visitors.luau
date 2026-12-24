@@ -286,17 +286,15 @@ local GUESTS = {
 function Visitors.audience(parent)
 	local b = parent:sub("Cardboard audience", Layout.STAGE)
 	for _, q in GUESTS do
-		local r = q[2] == 1 and 37 or 43
-		local a = math.rad(q[3] * (4 + q[4] * (q[2] == 1 and 13 or 11.5)))
-		seated(b, b:at(math.sin(a) * r, 0, math.cos(a) * r, math.deg(a) + 180), q[1], q[5], q[6], q[7])
+		seated(b, Layout.bench(q[2], q[3], q[4]), q[1], q[5], q[6], q[7])
 	end
 	return b
 end
 
 ---------------------------------------------------------------- the market's eight visitors: kind, seed, x, z
 local START = {
-	{ "bear", 1, -14, 60 }, { "dog", 2, 14, 60 }, { "sheep", 3, -39, 38 }, { "pig", 4, 39, 34 },
-	{ "cat", 5, -39, 2 }, { "sheep", 6, 39, -2 }, { "panda", 7, -12, 2 }, { "cat", 8, 12, -2 },
+	{ "bear", 1, -20, 58 }, { "dog", 2, 20, 58 }, { "sheep", 3, -63, 44 }, { "pig", 4, 63, 38 },
+	{ "cat", 5, -63, -4 }, { "sheep", 6, 63, -12 }, { "panda", 7, -17, 6 }, { "cat", 8, 17, 2 },
 }
 function Visitors.build(parent)
 	local b = Kit.new("Visitors", parent)

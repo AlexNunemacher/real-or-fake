@@ -10,7 +10,7 @@
 	nil         = load, then rebuild everything
 ]]
 local HttpService = game:GetService("HttpService")
-local FILES = { "Kit", "Layout", "Build", "Ground", "Shop", "ShopProps", "ShopStall", "Stage", "Landmark", "Stall", "Goods", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Light", "Install", "Check" }
+local FILES = { "Kit", "Layout", "Build", "Ground", "Shop", "ShopProps", "ShopStall", "Stage", "Landmark", "Stall", "Goods", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Gardens", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Light", "Install", "Check" }
 
 return function(names)
 	local store = game:GetService("ServerStorage")

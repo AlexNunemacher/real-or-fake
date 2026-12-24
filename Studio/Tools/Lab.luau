@@ -11,7 +11,7 @@
 ]]
 local HttpService, ServerStorage, CollectionService = game:GetService("HttpService"), game:GetService("ServerStorage"), game:GetService("CollectionService")
 local SHIFT = Vector3.new(1400, 0, 900)
-local FILES = { "Kit", "Layout", "Light", "Goods", "ShopProps", "Shop", "ShopStall", "Ground", "Stage", "Landmark", "Stall", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Check", "Build" }
+local FILES = { "Kit", "Layout", "Light", "Goods", "ShopProps", "Shop", "ShopStall", "Ground", "Stage", "Landmark", "Stall", "Arrival", "Boards", "StyleShop", "FakeOfDay", "Decor", "Gardens", "Corners", "Town", "Nature", "Moon", "Arrows", "Folk", "Visitors", "Check", "Build" }
 local MOVING = { "Pigeon", "Cat", "Drift", "BeltRobot", "FakeMoon", "Folk", "Visitor", "Cutout", "ShopBuilding", "BellArrow", "WaterFlow", "ClockHand", "MarqueeBulb" }
 
 local function swap(s, a, b)

@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - the auction stage with the market bell tower, and the yard in front of it
 	Stage.build(parent, originCF)   origin = middle of the stage front, on the ground. Front faces +Z.
-	Size: about 100 wide, 46 deep (z -40 .. +12), 92 high. The yard uses z +12 .. +44.
+	Size: about 100 wide, 46 deep (z -40 .. +12), 92 high. The yard in front of it reaches to z +61, its places are in Layout.YARD.
 	Markers: ItemSlot, HostSpot, SellerSpot, BidSpot_1..8, StampHome_REAL, StampHome_FAKE, StampHit
 	Named for game code: Stamp_REAL, Stamp_FAKE, Bell, ClockLabel, LotScreen, BidScreen, HostBanner
 ]]
@@ -422,15 +422,13 @@ end
 function Stage.yard(parent, origin)
 	local b = Kit.new("Auction yard", parent, origin)
 	b:pad(0, 0, 0, 1, PURPLE) -- hidden under the stage, keeps the group centred
-	-- purple carpet from the square up to the round front
-	b:box(0, 0, 28, 12, 0.3, 32, GOLD, "Smooth", { solid = false, shadow = false })
-	b:box(0, 0.05, 28, 10, 0.35, 32.2, PURPLE, "Plain", { solid = false, shadow = false })
+	-- purple carpet from the crossing up to the round front
+	local far = Layout.YARD.floor.z + Layout.YARD.floor.r
+	b:span(-6, 0, 12, 6, 0.3, far, GOLD, "Smooth", { solid = false, shadow = false })
+	b:span(-5, 0.05, 11.9, 5, 0.4, far + 0.1, PURPLE, "Plain", { solid = false, shadow = false })
 	for i, shop in Layout.SHOPS do -- stand 3 has the colour of shop 3, and so on
-		local name = shop.color
-		local a = math.rad((i - 4.5) * 17 + (i <= 4 and -4 or 4))
-		local x, z = math.sin(a) * 27, math.cos(a) * 27
-		local M = C[name]
-		local s = b:sub("Bid stand " .. i, CFrame.new(x, 0, z) * CFrame.Angles(0, a, 0))
+		local M = C[shop.color]
+		local s = b:sub("Bid stand " .. i, Layout.stand(i))
 		s:cyl(0, 0, 1, 7, 0.36, WHITE, "Smooth", DECO)
 		s:cyl(0, 0, 1, 6, 0.5, M, "Plain", DECO)
 		s:box(0, 0, -1.5, 4, 0.75, 2.5, shade(M, 0.7), "Smooth", SOFT)
@@ -449,15 +447,14 @@ function Stage.yard(parent, origin)
 		s:marker("BidSpot_" .. i, 0, 0.5, 1.2, 180, { Seat = i })
 	end
 	-- two rows of benches behind the stands, aisle in the middle
-	for row, r in { 37, 43 } do for _, s in { -1, 1 } do for i = 1, 3 do
-		local a = math.rad(s * (4 + i * (row == 1 and 13 or 11.5)))
-		b:bench(math.sin(a) * r, 0, math.cos(a) * r, math.deg(a) + 180, row == 1 and C.woodLight or C.wood)
+	for row = 1, 2 do for _, s in { -1, 1 } do for i = 1, 3 do
+		b:sub("Seat", Layout.bench(row, s, i)):bench(0, 0, 0, 0, row == 1 and C.woodLight or C.wood)
 	end end end
 	-- rope posts along the carpet. They start behind the cameras of stand 4 and 5: closer to the stage a post stood in front of the player there
 	for _, s in { -1, 1 } do
 		local last
 		for i = 0, 2 do
-			local x, z = s * 5.5, 36 + i * 4.5
+			local x, z = s * 6, 45 + i * 5
 			b:cyl(x, 0, z, 1.6, 0.4, GOLD, "Smooth", DECO)
 			b:cyl(x, 0.4, z, 0.6, 3, GOLD, "Smooth", { solid = true, shadow = false })
 			b:ball(x, 3.7, z, 1.1, GOLD, "Smooth", DECO)

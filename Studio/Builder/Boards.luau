@@ -1,16 +1,20 @@
 --[[
-	REAL OR FAKE - boards: four leaderboards, the Wanted board and the giant Guidebook
+	REAL OR FAKE - boards: four leaderboards, the Wanted board, the giant Guidebook and the two stands beside the auction yard
 	Boards.leaderboard(parent, cf, { id = "Eyes", title = "SHARP EYES", icon = "coin"|"eye"|"mask"|"star", color = "teal" })
 	Boards.wanted(parent, cf)
 	Boards.guide(parent, cf)
-	Boards.buildAll(parent)            all six at their places from Layout
-	Boards.build(parent, originCF)     test sheet, all six next to each other
+	Boards.extras(parent, cf)          roses, confetti and tomatoes for the auction, and "host the next auction"
+	Boards.tonight(parent, cf)         the four lots of the next auction
+	Boards.buildAll(parent)            all eight at their places from Layout
+	Boards.build(parent, originCF)     test sheet, all eight next to each other
 	Every cf = middle of the base on the ground, the front faces +Z.
 
 	For game code
 		leaderboard   attribute Board = id. SurfaceGui "List" with Frames Row1..Row8, each with TextLabels Rank, PlayerName, Value
 		wanted        models Poster1..Poster4 (attribute Item), each with a TextLabel "Reward". Marker WantedSpot = where a player stands to read it
 		guide         marker GuideSpot = where a player stands to read it
+		extras        models ThrowRose, ThrowConfetti, ThrowTomato (attribute Throw) = the three trays to click. Text NextHost. Marker ExtrasSpot
+		tonight       SurfaceGui "Lots" with Frames Lot1..Lot4, each with TextLabels Mark, Number, Item, Seller. Marker TonightSpot
 ]]
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Parent.Layout)
@@ -358,16 +362,122 @@ function Boards.guide(parent, cf)
 	return b
 end
 
+------------------------------------------------------------------ the two stands left and right of the auction yard: purple posts, gold rings, a big thing on top
+local function stand(b, title)
+	for _, x in { -5.5, 5.5 } do
+		b:box(x, 0, 0, 3, 1, 3, C.stoneDark, "Stone", CORE)
+		b:box(x, 1, 0, 2, 9, 2, C.royal, "Plain", CORE)
+		for _, y in { 1, 9.25 } do b:box(x, y, 0, 2.5, 0.5, 2.5, C.gold, "Smooth", DECO) end
+		b:box(x, 12.5, 0, 1, 0.5, 1, C.gold, "Smooth", DECO)
+		b:ball(x, 13.6, 0, 1.4, C.gold, "Smooth", DECO)
+	end
+	b:box(0, 10, 0, 14, 2, 2, C.royal, "Plain", SOFT)
+	for _, y in { 9.75, 12 } do b:box(0, y, 0, 14.5, 0.5, 2.5, C.gold, "Smooth", DECO) end
+	for _, a in { 0, 180 } do -- readable from the square and from the bid stands
+		local s = b:sub("Header", ry(a))
+		s:box(0, 10.2, 0.8, 13, 1.7, 0.6, C.ink, "Smooth", DECO)
+		s:text(CF(0, 11.05, 1.14), 12.8, 1.65, title, { name = "Title", color = C.gold, strokeW = 0.05, pad = 0.03 })
+	end
+end
+function Boards.extras(parent, cf)
+	local b = Kit.new("Auction extras", parent, cf)
+	stand(b, "AUCTION EXTRAS")
+	-- a giant tomato that has just landed
+	b:ball(0, 14, 0, 3.2, C.red, "Smooth", SOFT)
+	for _, a in { 0, 45 } do b:part(CF(0, 15.55, 0) * ry(a), V(2, 0.3, 0.6), C.grassDark, "Smooth", DECO); b:part(CF(0, 15.55, 0) * ry(a + 90), V(2, 0.28, 0.6), C.grassDark, "Smooth", DECO) end
+	b:box(0, 15.6, 0, 0.4, 0.9, 0.4, C.grassDark, "Smooth", DECO)
+	for _, q in { { -2.2, 1.6 }, { 1.9, 2.2 }, { 2.7, 1.1 } } do b:box(q[1], 12.5, 0.4, q[2], 0.3, 1.4, C.fakeDark, "Smooth", DECO) end
+	-- the poster behind the counter
+	b:box(0, 4, -0.5, 9, 5.75, 1, C.gold, "Smooth", { solid = true })
+	b:box(0, 4.3, -0.3, 8.4, 5.2, 1, C.curtain, "Smooth", DECO)
+	b:text(CF(0, 8.2, 0.23), 8.2, 2.6, "HOST THE\nNEXT AUCTION", { lines = 2, strokeW = 0.1, pad = 0.03, name = "HostOffer" })
+	b:box(0, 5.6, -0.2, 7.8, 1.3, 1, C.ink, "Smooth", DECO)
+	b:text(CF(0, 6.25, 0.33), 7.6, 1.2, "NEXT HOST: YOU?", { color = C.gold, stroke = false, pad = 0.03, name = "NextHost" })
+	b:box(0, 2, -1.1, 9, 8, 0.2, C.royalDark, "Smooth", DECO) -- its plain back
+	-- the counter
+	b:box(0, 0, 2, 8, 2, 3, C.royal, "Plain", CORE)
+	b:box(0, 2, 2, 8.6, 0.4, 3.6, C.gold, "Smooth", SOFT)
+	b:box(0, 0.2, 3.45, 7.4, 1.7, 0.3, C.ink, "Smooth", DECO)
+	b:text(CF(0, 1.05, 3.63), 7.2, 1.6, "THROW STUFF!", { strokeW = 0.07, pad = 0.03, name = "ThrowOffer" })
+	-- three trays, tilted towards the customer
+	local function tray(name, x)
+		local s = b:sub("Throw" .. name, CF(x, 2.5, 2) * rx(14))
+		s.model:SetAttribute("Throw", string.lower(name))
+		s:box(0, 0, 0, 2.6, 0.8, 2.8, C.woodLight, "Smooth", { solid = false, name = "Tray" })
+		s:box(0, 0.75, 0, 2.2, 0.1, 2.4, C.woodDark, "Smooth", DECO)
+		return s
+	end
+	local r = tray("Rose", -2.8)
+	for i, q in { { -0.6, 0.5 }, { 0.6, 0.6 }, { 0, -0.1 }, { -0.7, -0.7 }, { 0.7, -0.6 } } do
+		r:box(q[1], 0.6, q[2], 0.25, 0.9, 0.25, C.grassDark, "Smooth", DECO)
+		r:part(CF(q[1], 1.7, q[2]) * ry(i * 25), V(0.85, 0.6, 0.85), i % 2 == 0 and C.pink or C.red, "Smooth", DECO)
+		r:part(CF(q[1], 1.95, q[2]) * ry(i * 25 + 45), V(0.5, 0.4, 0.5), i % 2 == 0 and C.red or C.pink, "Smooth", DECO)
+	end
+	local k = tray("Confetti", 0)
+	for i, x in { -0.55, 0.55 } do
+		k:cyl(x, 0.7, 0.3, 0.9, 1.4, i == 1 and C.teal or C.yellow, "Smooth", DECO)
+		k:cyl(x, 1.9, 0.3, 1.1, 0.25, C.white, "Smooth", DECO)
+	end
+	for i, q in { { -0.9, 2.4, 0 }, { -0.3, 2.7, 0.5 }, { 0.4, 2.3, 0.1 }, { 0.9, 2.6, 0.4 }, { 0.1, 2.8, -0.2 }, { -0.7, 0.9, -0.8 }, { 0.3, 0.9, -0.9 } } do
+		k:part(CF(q[1], q[2], q[3]) * CFrame.Angles(i, i * 2, i * 0.7), V(0.35, 0.35, 0.1), ({ C.pink, C.yellow, C.sky, C.real, C.orange })[i % 5 + 1], "Smooth", DECO)
+	end
+	local t = tray("Tomato", 2.8)
+	for _, q in { { -0.6, 1.2, 0.6 }, { 0.6, 1.2, 0.6 }, { -0.6, 1.2, -0.6 }, { 0.6, 1.2, -0.6 }, { 0, 1.95, 0 } } do
+		t:ball(q[1], q[2], q[3], 1.15, C.red, "Smooth", DECO)
+		t:box(q[1], q[2] + 0.5, q[3], 0.5, 0.15, 0.5, C.grassDark, "Smooth", DECO)
+	end
+	b:marker("ExtrasSpot", 0, 0.2, 7, 180)
+	return b
+end
+function Boards.tonight(parent, cf)
+	local b = Kit.new("Tonight's lots", parent, cf)
+	stand(b, "TONIGHT'S LOTS")
+	-- a giant hammer
+	local g = b:sub("Hammer", CF(0.2, 14.5, 0) * rz(-20))
+	g:box(1.9, -0.35, 0, 3.6, 0.7, 0.7, C.woodLight, "Smooth", DECO)
+	g:box(-0.6, -1.5, 0, 1.8, 3, 1.8, C.wood, "Smooth", SOFT)
+	for _, y in { -1.6, 1 } do g:box(-0.6, y, 0, 2.1, 0.6, 2.1, C.gold, "Smooth", DECO) end
+	-- the board
+	b:box(0, 1, 0, 9, 9, 1, C.royalDark, "Plain", CORE)
+	b:box(0, 1.4, 0.35, 8.8, 0.4, 0.8, C.gold, "Smooth", DECO)
+	b:box(0, 8, 0.3, 8.6, 1.6, 0.8, C.ink, "Smooth", DECO)
+	local word = b:text(CF(-1.5, 8.8, 0.73), 5.3, 1.35, "AUCTION IN", { strokeW = 0.05, pad = 0.03 })
+	CollectionService:AddTag(word, "AuctionWord")
+	local t = b:text(CF(2.75, 8.8, 0.73), 2.9, 1.5, "3:25", { name = "Time", color = C.gold, stroke = false, pad = 0 })
+	CollectionService:AddTag(t, "AuctionTime")
+	local plate = b:part(CF(0, 4.85, 0.56), V(8.6, 6, 0.05), C.white, "Smooth", { solid = false, shadow = false, t = 1, keep = true, name = "LotPlate" })
+	local pps = 60
+	local gg = gui(plate, "Lots", Enum.NormalId.Back, pps, 0, 220)
+	for i = 1, 4 do -- two rows of two
+		local f = frame(gg, "Lot" .. i, (i - 1) % 2 * 0.5, math.floor((i - 1) / 2) * 0.5, 0.5, 0.5)
+		frame(f, "Plate", 0.025, 0.035, 0.95, 0.93, C.royal, 0.1)
+		frame(f, "Photo", 0.06, 0.1, 0.42, 0.8, ({ C.teal, C.pink, C.orange, C.blue })[i], 0.12)
+		label(f, "Mark", "?", 0.06, 0.1, 0.42, 0.8, 2.4 * pps, { font = Kit.SIGN_FONT, stroke = 7 })
+		label(f, "Number", "LOT " .. i, 0.5, 0.1, 0.46, 0.34, 0.95 * pps, { color = C.gold })
+		label(f, "Item", "SECRET", 0.5, 0.42, 0.46, 0.26, 0.62 * pps)
+		label(f, "Seller", "-", 0.5, 0.66, 0.46, 0.22, 0.5 * pps)
+	end
+	-- the back, for curious people
+	b:box(0, 3, -0.4, 7.6, 4.4, 0.4, C.woodLight, "Smooth", DECO)
+	b:text(CF(0, 5.2, -0.63) * ry(180), 7.2, 4, "HEY!\nNO PEEKING", { lines = 2, color = C.ink, stroke = false, pad = 0.03 })
+	b:marker("TonightSpot", 0, 0.2, 6.5, 180)
+	return b
+end
+
 ------------------------------------------------------------------ all of them
 function Boards.buildAll(parent)
 	Boards.guide(parent, Layout.GUIDE)
 	Boards.wanted(parent, Layout.WANTED)
+	Boards.extras(parent, Layout.EXTRAS)
+	Boards.tonight(parent, Layout.TONIGHT)
 	for _, o in Layout.LEADERBOARDS do Boards.leaderboard(parent, o.cf, o) end
 end
 function Boards.build(parent, origin)
 	local x = { -44, -31, 31, 44 }
 	Boards.guide(parent, origin * CF(-10, 0, 0))
 	Boards.wanted(parent, origin * CF(10, 0, 0))
+	Boards.extras(parent, origin * CF(-10, 0, 20))
+	Boards.tonight(parent, origin * CF(10, 0, 20))
 	for i, o in Layout.LEADERBOARDS do Boards.leaderboard(parent, origin * CF(x[i], 0, 0), o) end
 end
 

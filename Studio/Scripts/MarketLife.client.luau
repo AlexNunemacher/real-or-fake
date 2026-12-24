@@ -172,7 +172,7 @@ local function setArrows(on)
 	if not on then task.delay(0.6, function() if arrowTurn == mine then for b in arrows do b.Enabled = false end end end) end
 end
 each("BellArrow", function(b) arrows[b] = true; b.Enabled = arrowsOn end, function(b) arrows[b] = nil end)
-local YARD, arrowsEnd = Vector3.new(0, 0, -76), math.huge -- the middle of the auction yard
+local YARD, arrowsEnd = require(ReplicatedStorage:WaitForChild("MarketLayout")).STAGE.Position, math.huge -- the middle of the stage front
 local function guide() -- on with the bell, also for somebody who joins while the auction is running
 	local now = look()
 	setArrows(now ~= "Day")
@@ -181,7 +181,7 @@ end
 local function watchArrows(t) -- off when you have arrived, or one minute after the auction has opened
 	if not arrowsOn or look() ~= "Night" then return end
 	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-	if t > arrowsEnd or root and (root.Position - YARD).Magnitude < 48 then setArrows(false) end
+	if t > arrowsEnd or root and (root.Position - YARD).Magnitude < 60 then setArrows(false) end
 end
 
 ------------------------------------------------------------------ groups of parts that move as one

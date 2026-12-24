@@ -4,6 +4,7 @@
 	With the normal distance the camera ends up at the back wall, and shelves and price tags cover the picture.
 	So inside the rooms of MarketLayout.ROOMS it is at most NEAR studs away. Outside you get your old distance back.
 	While game code uses its own camera (CameraType Scriptable, for example the markers CounterCam and AuctionCam) this script waits.
+	It also starts the game with the camera START studs away. Roblox starts at 12.5, and then the streets look narrower than they are.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,7 @@ local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local ROOMS = require(ReplicatedStorage:WaitForChild("MarketLayout")).ROOMS
-local NEAR, SECONDS = 8, 0.35
+local NEAR, SECONDS, START = 8, 0.35, 16
 local me = Players.LocalPlayer
 local FAR, LEAST = StarterPlayer.CameraMaxZoomDistance, StarterPlayer.CameraMinZoomDistance
 
@@ -47,23 +48,29 @@ local function enter()
 		RunService.RenderStepped:Wait()
 	until k >= 1 or turn ~= mine
 end
+local function push(d) -- move the camera back to this distance. After that the player can zoom freely again
+	me.CameraMinZoomDistance = d
+	task.wait(0.15)
+	me.CameraMinZoomDistance = LEAST
+end
 local function leave()
 	turn += 1
 	local mine, now = turn, distance()
 	me.CameraMaxZoomDistance = FAR
 	-- go back to the old distance, but not when the player has moved the camera closer himself
-	if before and before > NEAR and now > NEAR * 0.55 then
-		me.CameraMinZoomDistance = before
-		task.wait(0.15)
-		me.CameraMinZoomDistance = LEAST
-	end
+	if before and before > NEAR and now > NEAR * 0.55 then push(before) end
 	if turn == mine then before = nil end
 end
 
+local started = false
 while true do
 	task.wait(0.15)
 	local camera = workspace.CurrentCamera
 	if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
+		if not started and me.Character and me.Character:FindFirstChild("HumanoidRootPart") then
+			started = true
+			if distance() < START then push(START) end
+		end
 		local now = room() ~= nil
 		if not now then
 			local d = distance()

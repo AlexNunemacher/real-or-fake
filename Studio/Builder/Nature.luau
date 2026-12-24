@@ -2,7 +2,9 @@
 	REAL OR FAKE - the landscape that closes the world: cliffs with dripping grass, hills, trees, event cave, waterfall, balloons
 	Nature.build(parent)   everything in world coordinates (x east, z south, the paved square is y = 0, the lawn y = -0.5)
 
-	Cliff faces: south z = 130, west x = -122, east x = 122. North: earth terraces from z = -152, behind them hazy hills.
+	Cliff faces: south z = 170, west x = -152, east x = 152. North: earth terraces from z = -186, behind them hazy hills.
+	THE NUMBERS IN THE LISTS were drawn round the first, smaller market. X, Z and N (see Layout) move every one of them outwards,
+	and the grass fringe is repeated until the longer cliff is full. So when the market grows again, only Layout has to change.
 	The sun stands in the south-west: the south and west cliffs are always in shade, so they use warmer and lighter colours than the east.
 
 	Marker: EventCave (in front of the boarded-up cave, looks at the square)
@@ -12,7 +14,10 @@
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Layout)
 local C, c, shade = Kit.C, Kit.c, Kit.shade
+local X, Z, N = Layout.X, Layout.Z, Layout.N
+local function near(v) return 2 * math.floor(v / 2 + 0.5) end -- nearest even number: the big studs need even sizes
 local Nature = {}
 local V, CF = Vector3.new, CFrame.new
 local DECO = { solid = false, shadow = false }
@@ -39,7 +44,7 @@ local TEAL2 = shade(C.teal, 1.45)
 
 ------------------------------------------------------------------ writing on a cliff
 -- a wall is { which way it looks, where its face is }. a = along the wall (world x or z), d = studs out of the wall
-local S, W, E = { "S", 130, SHADY }, { "W", -122, SHADY }, { "E", 122, SUNNY }
+local S, W, E = { "S", 170, SHADY }, { "W", -152, SHADY }, { "E", 152, SUNNY }
 local function put(b, wall, a0, y0, d0, a1, y1, d1, col, mat, o)
 	local k, at = wall[1], wall[2]
 	if k == "S" then return b:span(a0, y0, at - d0, a1, y1, at - d1, col, mat, o) end -- looks north
@@ -81,16 +86,28 @@ end
 --[[ one piece of cliff from a0 to a1. o.out = studs towards the square, o.top = height of the grass, o.tone = 1 front .. 3 set back,
 	o.pat = fringe, o.px = studs per digit, o.back = how deep, o.y0 = where the body starts, o.foot = height of the light band,
 	o.soil = painted shadow, so many steps long, o.lip = bright edge, o.plate = thickness of the grass ]]
+local MOVE = { S = X, W = Z, E = Z, N = N }
+local function fill(pat, n) -- runs to and fro through the pattern until there are n digits
+	local out, len = "", #pat
+	for i = 0, n - 1 do
+		local k = i % (2 * len)
+		k = k < len and k + 1 or 2 * len - k
+		out = out .. string.sub(pat, k, k)
+	end
+	return out
+end
 local function cliff(b, wall, a0, a1, o)
 	local out, top, back, T = o.out, o.top, o.back or -18, o.plate or 4
+	a0, a1 = near(MOVE[wall[1]](a0)), near(MOVE[wall[1]](a1))
 	local earth = wall[3][o.tone or 2]
 	put(b, wall, a0, o.y0 or -2, back, a1, top - T, out, earth, "TileBig", o.cast and CAST or BODY)
 	put(b, wall, a0 - 1, top - T, back, a1 + 1, top, out + 2, GRASS, "LeafBig", DECO)
 	if o.lip then put(b, wall, a0 - 1.2, top - 1, out + 1, a1 + 1.2, top + 0.2, out + 2.2, LIP, "Plain", DECO) end
 	if o.pat then
 		local px, steps = o.px or 2, T < 4 and SMALL or BIG
-		fringe(b, wall, a0, top - T, out, o.pat, px, steps, DRIP, 1.4, 0)
-		if o.soil then fringe(b, wall, a0, top - T, out, grow(o.pat, o.soil), px, steps, { shade(earth, 0.8) }, 0.7, 0.05) end
+		local pat = fill(o.pat, (a1 - a0) / px)
+		fringe(b, wall, a0, top - T, out, pat, px, steps, DRIP, 1.4, 0)
+		if o.soil then fringe(b, wall, a0, top - T, out, grow(pat, o.soil), px, steps, { shade(earth, 0.8) }, 0.7, 0.05) end
 	end
 	if o.foot then
 		put(b, wall, a0, -2, out, a1, o.foot, out + 2, CLAY, "TileBig", DECO)
@@ -150,16 +167,16 @@ local function south(b)
 	cliff(s, S, -50, -28, { out = -8, top = 46, tone = 3, pat = "12210001233", soil = 3, y0 = 14, lip = true })
 	cliff(s, S, 28, 50, { out = -14, top = 42, tone = 3, pat = "32100000124", soil = 3, back = -20, lip = true })
 	-- grass also hangs over the side walls next to the water
-	fringe(s, { "E", 50, SHADY }, 130, 42, 0, "2132112", 2, BIG, DRIP, 1.4, 0)
-	fringe(s, { "W", 28, SHADY }, 133, 40, 0, "12321", 2, BIG, DRIP, 1.4, 0)
+	fringe(s, { "E", X(50), SHADY }, Z(130), 42, 0, "2132112", 2, BIG, DRIP, 1.4, 0)
+	fringe(s, { "W", X(28), SHADY }, Z(133), 40, 0, "12321", 2, BIG, DRIP, 1.4, 0)
 	-- low terraces in front of the wall, so it climbs in steps
 	cliff(s, S, -68, -58, { out = 3, top = 10, tone = 2, pat = "12321", back = -1, plate = 2 })
 	cliff(s, S, -60, -52, { out = 2, top = 24, tone = 2, pat = "1231", back = -1, plate = 2 })
 	cliff(s, S, 54, 64, { out = 4, top = 12, tone = 2, pat = "01232", soil = 1, back = 0, plate = 2 })
 	cliff(s, S, 60, 70, { out = 3, top = 26, tone = 2, pat = "13210", soil = 1, back = -4, plate = 2 })
 	-- shelves and hanging plants
-	ledge(s, S, -78, 21, -6, 7, C.pink); ledge(s, S, 79, 19, -4, 8, C.yellow)
-	vine(s, S, -74, 26, -6, 9, C.pink); vine(s, S, 74, 29, -4, 8, C.yellow); vine(s, { "E", 50, SHADY }, 134, 32, 0, 9, C.pink)
+	ledge(s, S, X(-80), 21, -6, 7, C.pink); ledge(s, S, X(79), 19, -4, 8, C.yellow)
+	vine(s, S, X(-74), 26, -6, 9, C.pink); vine(s, S, X(74), 29, -4, 8, C.yellow); vine(s, { "E", X(50), SHADY }, Z(134), 32, 0, 9, C.pink)
 end
 
 ------------------------------------------------------------------ west and east cliffs: seen above the town houses, and whole beside the stage
@@ -209,13 +226,13 @@ local function highland(b)
 		{ -244, -136, -264, -112, 45, g3 }, { -262, -136, -112, 24, 41, g1 }, { -250, -136, 24, 146, 43, g2 },
 		{ 136, 246, -264, -100, 45, g3 }, { 136, 262, -100, 36, 43, g2 }, { 136, 252, 36, 146, 41, g1 },
 		{ -236, -58, 146, 250, 37, g1 }, { -58, 82, 146, 262, 41, g2 }, { 82, 240, 146, 244, 39, g3 },
-	} do h:span(q[1], -4, q[3], q[2], q[5], q[4], q[6], "LeafBig", DECO) end
+	} do h:span(near(X(q[1])), -4, near(Z(q[3])), near(X(q[2])), q[5], near(Z(q[4])), q[6], "LeafBig", DECO) end
 	for _, q in { { -206, -196, 64, 60, 44, 10 }, { -222, -44, 56, 76, 40, 9 }, { -196, 84, 60, 56, 42, 8 }, { 204, -178, 66, 64, 44, 9 }, { 220, -26, 60, 72, 42, 10 }, { 200, 96, 64, 52, 40, 8 }, { -164, 206, 70, 48, 36, 9 }, { 168, 204, 76, 48, 38, 8 } } do
-		mound(h, q[1], q[2], q[3], q[4], q[5], q[6], g3, 2)
+		mound(h, X(q[1]), Z(q[2]), q[3], q[4], q[5], q[6], g3, 2)
 	end
 	-- the river that feeds the waterfall
-	h:span(35, 41, 150, 43, 42, 190, W1, "Plain", DECO)
-	h:span(37, 41, 190, 51, 41.9, 262, W1, "Plain", DECO)
+	h:span(X(35), 41, Z(150), X(43), 42, Z(190), W1, "Plain", DECO)
+	h:span(X(35) + 2, 41, Z(190), X(35) + 16, 41.9, Z(262), W1, "Plain", DECO)
 end
 
 ------------------------------------------------------------------ the north: earth terraces, then two rows of hills that fade into the haze
@@ -226,7 +243,7 @@ local function north(b)
 		{ -122, -98, -156, 20, 16, 2 }, { -98, -64, -150, 26, 8, 1, "00000000000123210" }, { -86, -66, -162, 18, 18, 2 },
 		{ -64, -34, -158, 20, 12, 3, "012332100123210" }, { -34, 36, -154, 24, 8, 1, "01232100000000000000000000001232110" }, { 36, 66, -158, 20, 14, 2, "123210001233210" },
 		{ 66, 100, -150, 26, 10, 1, "01232100000000000" }, { 74, 96, -164, 18, 20, 2 }, { 100, 124, -156, 20, 18, 3 },
-	} do cliff(n, { "N", q[3], SUNNY }, q[1], q[2], { out = 0, top = q[5], tone = q[6], back = -q[4], plate = 2, pat = q[7] }) end
+	} do cliff(n, { "N", Z(q[3]), SUNNY }, q[1], q[2], { out = 0, top = q[5], tone = q[6], back = -q[4], plate = 2, pat = q[7] }) end
 	-- hills: { x, z, depth, colour, steps { shift, width, top } }, tops stay under 44 behind the clock tower
 	local m, f = c(118, 202, 104), c(146, 210, 168)
 	for _, q in {
@@ -238,7 +255,8 @@ local function north(b)
 	} do
 		local y = -2
 		for i, t in q[5] do
-			n:box(q[1] + t[1], y, q[2] - (i - 1) * 2, t[2], t[3] - y, q[3] - (i - 1) * 8, shade(q[4], 1 + (i - 1) * 0.1), "LeafBig", DECO)
+			-- a quarter wider than in the list, because the whole valley is
+			n:box((q[1] + t[1]) * 1.25, y, Z(q[2]) - (i - 1) * 2, near(t[2] * 1.25), t[3] - y, q[3] - (i - 1) * 8, shade(q[4], 1 + (i - 1) * 0.1), "LeafBig", DECO)
 			y = t[3]
 		end
 	end
@@ -247,7 +265,7 @@ end
 ------------------------------------------------------------------ boarded-up event cave at the end of the west street
 local function cave(b)
 	-- local space: +z looks at the square, x = 0 is the middle of the street, the mouth is x -7..7 and 14 high
-	local k = b:sub("Event cave", CF(-39, 0, 129) * CFrame.Angles(0, math.pi, 0))
+	local k = b:sub("Event cave", CF(X(-39), 0, Z(129)) * CFrame.Angles(0, math.pi, 0))
 	local DARK = { solid = false, shadow = true }
 	for _, s in { -1, 1 } do k:span(s * 7, -2, -10, s * 15, 18, -0.4, SHADY[3], "TileBig", { solid = true, shadow = true }) end
 	k:span(-7, 14, -10, 7, 18, -0.4, SHADY[3], "TileBig", DARK)
@@ -315,7 +333,7 @@ end
 ------------------------------------------------------------------ waterfall and pond at the end of the east street
 local function falls(b)
 	-- local space: +z looks at the square, x = 0 is the middle of the street. The street ends at z = 10
-	local w = b:sub("Waterfall", CF(39, 0, 134) * CFrame.Angles(0, math.pi, 0))
+	local w = b:sub("Waterfall", CF(X(39), 0, Z(134)) * CFrame.Angles(0, math.pi, 0))
 	local FLOW = { solid = false, shadow = false, tag = "WaterFlow", name = "Water" }
 	w:span(-4, 41, -16, 4, 42.4, -8, W1, "Plain", DECO)
 	-- rock behind the water
@@ -359,7 +377,7 @@ local function falls(b)
 	local lamp = w:box(0, 14, 12, 0.2, 0.2, 0.2, SNOW, "Smooth", { solid = false, shadow = false, t = 1, name = "FallsLight" })
 	w:light(lamp, 34, 1.4, c(255, 244, 230)).Name = "FallsLight"
 	-- little arched bridge
-	local r = b:sub("Bridge", CF(39, 0, 126.4) * CFrame.Angles(0, math.pi, 0))
+	local r = b:sub("Bridge", CF(X(39), 0, Z(126.4)) * CFrame.Angles(0, math.pi, 0))
 	for _, q in { { -10.5, 3, 0.2 }, { -7, 4, 1 }, { 0, 10, 1.6 }, { 7, 4, 1 }, { 10.5, 3, 0.2 } } do r:box(q[1], q[3], 0, q[2], 0.8, 3, q[2] == 4 and C.wood or C.woodLight, "Plain", ROCK) end
 	for _, z in { -1.4, 1.4 } do
 		for _, q in { { -11, 0.2 }, { -5, 1.6 }, { 5, 1.6 }, { 11, 0.2 } } do r:box(q[1], q[2], z, 0.8, 3, 0.8, C.woodDark, "Smooth", DECO) end
@@ -375,7 +393,9 @@ local function trees(b)
 	local function row(list, cols) -- { x, y, z, width, height (0 = round), colour number or Color3 }
 		for _, q in list do
 			local col = type(q[6]) == "number" and cols[q[6]] or q[6]
-			if q[5] == 0 then puff(t, q[1], q[2], q[3], q[4], col) else spire(t, q[1], q[2], q[3], q[4], q[5], col) end
+			local z = Z(q[3])
+			local x = q[3] < -190 and q[1] * 1.25 or q[3] < -150 and N(q[1]) or X(q[1]) -- on the hills, on the terraces in the north, everywhere else
+			if q[5] == 0 then puff(t, x, q[2], z, q[4], col) else spire(t, x, q[2], z, q[4], q[5], col) end
 		end
 	end
 	row({ -- south crest
@@ -383,9 +403,9 @@ local function trees(b)
 		{ -45, 46, 143, 9, 20, 4 }, { -35, 46, 143, 9, 0, 1 }, { -23, 42, 140, 9, 0, AMBER }, { -14, 42, 141, 8, 18, 2 }, { 7, 48, 139, 10, 0, 3 }, { 17, 44, 140, 9, 20, 4 }, { 25, 44, 139, 8, 0, BLOSSOM },
 		{ 55, 46, 138, 9, 18, 2 }, { 63, 46, 139, 9, 0, 1 }, { 73, 40, 140, 10, 0, AMBER }, { 83, 40, 141, 9, 18, 4 }, { 94, 44, 138, 9, 0, 3 }, { 116, 48, 143, 11, 22, 4 },
 	}, SHADE)
-	t:pine(-3, 48, 138, 3, SHADE[2])
-	puff(t, -46, 20, 133, 7, BLOSSOM)
-	t:bush(-63, 10, 129, 4, SHADE[3], C.pink); t:bush(58, 12, 128, 4, SHADE[1], SNOW); spire(t, 65, 26, 130, 6, 12, SHADE[2]); puff(t, -56, 24, 131, 5, SHADE[1])
+	t:pine(X(-3), 48, Z(138), 3, SHADE[2])
+	puff(t, X(-46), 20, Z(133), 7, BLOSSOM)
+	t:bush(X(-63), 10, Z(129), 4, SHADE[3], C.pink); t:bush(X(58), 12, Z(128), 4, SHADE[1], SNOW); spire(t, X(65), 26, Z(130), 6, 12, SHADE[2]); puff(t, X(-56), 24, Z(131), 5, SHADE[1])
 	row({ -- west crest
 		{ -131, 56, 92, 11, 22, 4 }, { -130, 48, 62, 12, 0, 1 }, { -131, 54, 32, 11, 24, 2 }, { -130, 58, 8, 13, 0, 3 }, { -131, 52, -26, 12, 26, 4 },
 		{ -131, 56, -80, 12, 24, 2 }, { -131, 56, -122, 11, 22, 4 }, { -130, 52, -143, 11, 0, AMBER },
@@ -399,8 +419,8 @@ local function trees(b)
 		{ -102, 68, -244, 10, 20, 2 }, { 106, 72, -246, 10, 22, 4 }, { -174, 76, -240, 13, 24, 4 }, { 178, 82, -240, 13, 0, 2 },
 	}, LIT)
 	-- groups on the lawn beside the stage, clear of the two houses there
-	t:tree(-62, -0.5, -112, 1.2, LIT[1]); t:pine(-109, -0.5, -118, 4, LIT[2]); t:bush(-54, -0.5, -121, 4, LIT[2], C.yellow)
-	t:pine(62, -0.5, -114, 4, LIT[4]); t:tree(109, -0.5, -116, 1.2, BLOSSOM); t:bush(55.5, -0.5, -104, 4, LIT[1], C.pink)
+	t:tree(-70, -0.5, -148, 1.4, LIT[1]); t:pine(-139, -0.5, -152, 4, LIT[2]); t:bush(-58, -0.5, -157, 4, LIT[2], C.yellow); t:pine(-118, -0.5, -164, 5, LIT[4]); t:tree(-122, -0.5, -140, 1.2, BLOSSOM, nil, 3)
+	t:pine(74, -0.5, -150, 4, LIT[4]); t:tree(139, -0.5, -150, 1.2, BLOSSOM); t:bush(61, -0.5, -140, 4, LIT[1], C.pink); t:tree(120, -0.5, -160, 1.5, LIT[1], nil, 5); t:pine(122, -0.5, -138, 3, LIT[2])
 	-- on the high ground
 	row({ { -110, 37, 172, 13, 28, 2 }, { -166, 43, 60, 14, 28, 4 }, { 166, 41, 70, 14, 0, 3 } }, LIT)
 end
@@ -408,17 +428,21 @@ end
 ------------------------------------------------------------------ rocks, mushrooms and flowers on the lawn at the foot of the cliffs
 local function lawn(b)
 	local l = b:sub("Lawn corners")
+	local function put(x, z) return z < 0 and N(x) or X(x), Z(z) end -- north: the lawn beside the stage. South: the foot of the cliff
 	local function rock(x, z, w, h, yaw, col)
+		x, z = put(x, z)
 		l:part(CF(x, h / 2 - 1, z) * CFrame.Angles(0, math.rad(yaw), 0), V(w, h, w - 1), col, "Plain", ROCK)
 		l:part(CF(x + w * 0.55, 0, z - 0.9) * CFrame.Angles(0, math.rad(yaw + 34), 0), V(w - 2, h - 1, w - 2), shade(col, 0.9), "Plain", DECO)
 	end
 	local function mushroom(x, z, h, col)
+		x, z = put(x, z)
 		l:box(x, -0.5, z, 1, h, 1, SNOW, "Smooth", DECO)
 		l:box(x, h - 0.6, z, 3, 1, 3, col, "Plain", DECO)
 		l:box(x, h + 0.4, z, 2, 1, 2, col, "Plain", DECO)
 		l:box(x + 0.7, h - 0.3, z - 1.45, 0.8, 0.6, 0.3, SNOW, "Smooth", DECO)
 	end
 	local function flowers(x, z, cols) -- a patch of leaves with three tulips
+		x, z = put(x, z)
 		l:box(x, -0.6, z, 5, 1, 3, DEEP, "Leaf", DECO)
 		for i, q in { { -1.5, 0.5, 1.4 }, { 0.1, -0.6, 2 }, { 1.6, 0.4, 1.6 } } do
 			l:box(x + q[1], 0.4, z + q[2], 0.3, q[3], 0.3, DEEP, "Smooth", DECO)
@@ -430,7 +454,7 @@ local function lawn(b)
 	rock(74, 129.6, 5, 5, -18, PALE); mushroom(67, 126, 3.6, C.orange); mushroom(69.4, 127, 2.4, C.red)
 	flowers(57, 123.8, { SNOW, C.yellow, C.pink }); flowers(79, 126, { C.pink, SNOW, C.yellow })
 	-- beside the stage: stepping stones to the two houses, flowers and rocks
-	for _, s in { -1, 1 } do for i, q in { { 79.5, -95.5, 3 }, { 82, -101, 4 }, { 84.5, -106.5, 3 } } do l:part(CF(s * q[1], -0.4, q[2]) * CFrame.Angles(0, math.rad(i * 37), 0), V(q[3], 0.5, q[3]), i % 2 == 0 and PEBBLE or PEBBLE2, "Plain", DECO) end end
+	for _, s in { -1, 1 } do for i, q in { { 93.5, -132.5, 3 }, { 96, -137, 4 }, { 98.5, -141.5, 3 } } do l:part(CF(s * q[1], -0.4, q[2]) * CFrame.Angles(0, math.rad(i * 37), 0), V(q[3], 0.5, q[3]), i % 2 == 0 and PEBBLE or PEBBLE2, "Plain", DECO) end end
 	flowers(-54, -104, { C.pink, C.yellow, SNOW }); flowers(-70, -99, { C.red, SNOW, C.yellow }); rock(-50, -132, 5, 4, 20, PEBBLE)
 	flowers(55, -120, { C.yellow, C.pink, SNOW }); flowers(67, -98, { SNOW, C.red, C.yellow }); rock(48, -134, 5, 5, -14, PEBBLE); mushroom(-46.5, -130, 3, C.red); mushroom(52.6, -132, 3.4, C.red)
 end
@@ -472,9 +496,9 @@ function Nature.build(parent)
 	falls(b)
 	trees(b)
 	lawn(b)
-	balloon(b.model, "Balloon 1", CF(-78, 85, -176), 1, C.teal, C.white, C.ink)
-	balloon(b.model, "Balloon 2", CF(74, 88, -216) * CFrame.Angles(0, math.pi / 2, 0), 0.9, C.orange, C.cream)
-	balloon(b.model, "Balloon 3", CF(94, 86, 190) * CFrame.Angles(0, math.rad(180), 0), 0.9, C.pink, C.yellow)
+	balloon(b.model, "Balloon 1", CF(-98, 85, -212), 1, C.teal, C.white, C.ink)
+	balloon(b.model, "Balloon 2", CF(94, 88, -252) * CFrame.Angles(0, math.pi / 2, 0), 0.9, C.orange, C.cream)
+	balloon(b.model, "Balloon 3", CF(118, 86, 230) * CFrame.Angles(0, math.rad(180), 0), 0.9, C.pink, C.yellow)
 	return b
 end
 
