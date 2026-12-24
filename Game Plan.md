@@ -35,8 +35,8 @@ I found no Roblox auction with hidden fakes. Storage Hunters has "Replica" items
 flowchart LR
 A[Shop time 3:10] --> B[Bell 0:15] --> C[Auction 2:20] --> D[Results 0:15] --> A
 ```
-1. **Shop time (3:10).** Serve customers, or walk to the market stalls and choose items yourself. Put good items on your shelves.
-2. **Bell (0:15).** Pick one item to send to the auction.
+1. **Shop time (3:10).** Serve customers, or walk to the market stalls and choose items yourself. One place there holds a rarer item each day. Put good items on your shelves.
+2. **Bell (0:15).** Pick one of your own items to send to the auction.
 3. **Auction (2:20).** 4 lots, 35 seconds each. Skipping it is fine, your shop stays open.
 4. **Results (0:15).** Sharpest Eye, Best Bluff, Biggest Bargain.
 
@@ -64,9 +64,29 @@ The **Guidebook** shows what a real one looks like and its **normal price** (the
 - **Good:** 1 mistake
 - **Perfect:** only a tool can find it
 
+### Rare items
+Every item has one of four levels. **The tag shows what the item claims to be, not if it is real.** A fake golden robot says Legendary too. That is the bait.
+
+| Level | Tag | Normal price | Fakes | How good the fakes are | Stall | Corner Shop |
+|---|---|---|---|---|---|---|
+| Common | gray | 100 | 35% | mostly Lazy and Decent | 80% | 60% |
+| Rare | blue | 400 | 35% | mostly Decent and Good | 18% | 30% |
+| Epic | purple | 1,500 | 40% | mostly Good | 2% | 9% |
+| Legendary | gold | 6,000 | 50% | Good and Perfect | never | 1% |
+
+The last two columns show how often a customer brings one to a shop of that size.
+
+- **Where they come from:** customers (a better shop gets rarer items), and **one special place at the market stalls each day**, a different one every time. First come, first served: do you check it slowly or grab it fast?
+- **What you do with one:** sell it for a lot, send it to the auction, or keep it on your favorites shelf, where everybody sees it.
+- **At launch** each of the 3 families has one item of every level. The golden Boltbot from the fountain is the Legendary robot.
+- **Factory Errors happen only on Common and Rare items.** At 20x, a Common one is worth more than an Epic, and a Rare one more than a Legendary. So cheap items stay exciting.
+- **No green level.** Green means REAL in this game.
+- **Never for Robux:** no luck, no better customers ([[Monetization Plan]], section 3).
+- Prices and chances are starting numbers, to be tuned in step 5. They fit section 8: a sharp player gains 26% in a Stall and 24% in a Corner Shop, somebody who buys everything without haggling loses 9% and 12%.
+
 ### Two rules that make it deep
 - **Worn is not fake.** Dirt, scratches and fading lower the price, but the item is real.
-- **Factory Errors.** Looks wrong, but the hidden mark is right? It is a real misprint worth **20x**. So never call a fake too early.
+- **Factory Errors.** Looks wrong, but the hidden mark is right? It is a real misprint worth **20x** (only on Common and Rare items). So never call a fake too early.
 
 **Fair rule:** every fake a customer brings can be caught with tools you already own.
 
@@ -102,6 +122,8 @@ Mixing these parts makes many different fakes from one model. This is how we avo
 ---
 
 ## 6. The auction (what makes us different)
+**Who picks the items? The players.** At the bell everybody may send in one of their own items, real or fake. Nothing is drawn at random. Four items run per auction. If more are sent in, whoever waited longest goes first and the others get their item back. If fewer are sent in, the game fills the empty places with its own items.
+
 Each lot, 35 seconds:
 1. **Inspect (14s).** Everyone sees the item in plain white light. Each player gets **two tool tests**, with any tool, even one they have not earned yet. Only they see the result.
 2. The seller picks a ready-made line: "Mint condition!", "Was my grandma's!", "No refunds!" No typing, so it works for players without chat.
@@ -130,7 +152,7 @@ Each lot, 35 seconds:
 | Hole | Idea |
 |---|---|
 | **Real items are not worth sending.** Buyers bid less when a lot may be fake, so the shelf always pays more. Then every lot is a fake and nobody bids | The game adds 25% on top of the winning bid for a real one, up to the Guidebook price, once per item |
-| **8 players, 4 lots.** Nothing says whose item runs | Whoever waited longest goes first. The game fills empty lots |
+
 | **Ties.** Two people bid the limit | The first one wins |
 | **Everybody sees the stamp** | The same item never runs twice in one server |
 | **Who pays the 3 refunds?** The seller is paid too, so coins appear from nothing and second accounts can farm them | The game pays, up to a small fixed amount |
@@ -141,8 +163,8 @@ Each lot, 35 seconds:
 | Goal | What it is |
 |---|---|
 | **Eye Rank** | Rookie → Spotter → Appraiser → Expert → Master. Comes only from right calls. Unlocks a few looks for free |
-| **Shop level** | Stall → Corner Shop → Boutique → Gallery. More shelves and richer customers |
-| **Collection** | Finish a set of items for a shop bonus |
+| **Shop level** | Stall → Corner Shop → Boutique → Gallery. More shelves, richer customers and rarer items |
+| **Collection** | Finish a family (one real item of every level) for a shop bonus |
 | **Fake Files** | A second book, one page for every kind of fake you have caught |
 | **Fake of the Day** | One item, the same for every player in the world, one guess. "81% were fooled today" |
 | **Weekly drop** | New items or a new trick for fakes |
@@ -170,7 +192,7 @@ Each lot, 35 seconds:
 **Open risk:** Roblox has not confirmed that the auction is allowed. The question to send now is in the [[Monetization Plan]].
 
 ### Starting numbers (V = what a real item is worth)
-- 35% of customer items are fake. A fake is worth 5% of V.
+- 35% of customer items are fake on average (by level: section 3, Rare items). A fake is worth 5% of V.
 - Sellers ask about 75% of V. Good haggling gets about 60%.
 
 | Player | Average profit per customer |
@@ -219,7 +241,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 1 | **Item rules:** 3 test items (robot, card, sneaker) with every real and fake part written down | S | You can play it on paper |
 | 2 | **Inspection prototype:** one table, gray models, magnifier, scale, stamps | M | Works on phone and PC |
 | 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
-| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the five holes in section 6 first. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
+| 3 | **Auction prototype:** calls, bids, reveal, still gray. Close the four holes in section 6 first. The question to Roblox should already be sent by then ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
 | 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
 | 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
@@ -230,7 +252,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
 | 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards (Fake Files later) | M | There is always a next goal on screen |
 | 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
-| 12 | **Items for launch:** 12 items in 3 families (24 later). The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
+| 12 | **Items for launch:** 12 items in 3 families, each with a Common, Rare, Epic and Legendary one (24 later). The last two tools must be ready by then: UV lamp and serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
 | 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
 | 15 | **Playtest, then launch to 16+.** Also icon, pictures and text for the Roblox page, and counting the numbers from the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |
@@ -249,7 +271,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction
-- 12 items in 3 families, 5 tools, all 7 checks
+- 12 items in 3 families and 4 levels, Common to Legendary. 5 tools, all 7 checks
 - Haggling, shelves, 2 shop levels, Eye Rank, Collection
 - Fake of the Day
 - Launch shop: Crowd Throws, Grand Opening Kit, Seller Lines, Host the Next Auction, 3 Reveal Effects, Gold Card

@@ -56,6 +56,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 | Lamps | light 255 190 110 · glowing glass 172 118 82, because Neon shines about twice as bright as its color |
 | Shops | red 238 66 72 · orange 255 138 44 · yellow 255 196 46 · green 72 198 92 · teal 32 196 188 · blue 58 132 255 · purple 146 90 242 · pink 255 112 182 |
 
+- **Rarity tags** (small, on price tags and in menus): Common gray 150 156 172 · Rare blue 58 132 255 · Epic purple 146 90 242 · Legendary gold 244 166 42. Always with the word on it. There is no green level, because of the next rule.
 - Green and red mean REAL and FAKE. Always pair them with a word or a shape, for color-blind players.
 - Purple and gold together belong to the auction. The CROWN shop is the only building that may use the pair too, in a lighter purple. Everywhere else only in small details, like the badge on the photo spot.
 - Never use pure black, pure grey or pure white.

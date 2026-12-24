@@ -10,6 +10,16 @@ _Newest first. One entry per session. "Left to do" at the bottom is always the c
 
 > **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
 
+## 2026-12-23, late evening: rare items in the plan
+You asked if there will be rarer items, and who picks the items for the auction.
+- [x] **Rare items** were missing in the plan. Now there are four levels: Common, Rare, Epic, Legendary, with prices, chances and how good their fakes are → [[Game Plan]], section 3
+- [x] **One special place at the market stalls** holds a rarer item each day. First come, first served
+- [x] **Auction rule fixed:** players put up their own items, nothing is random. Four items run, whoever waited longest goes first. That closes one of the five holes in the rules
+- [x] **Numbers checked** with a small calculation: earnings stay the way they were planned
+- [x] Colors for the tags → [[Style Guide]], section 3
+
+Only the plan changed. Map and scripts are the same.
+
 ## 2026-12-23, evening: more space everywhere
 Your wish: "right now the map feels cramped, expand the space between stores, the streets and all the space." Saved in three places: Roblox (version 10, still private), the place file and GitHub. The two maps were compared at the end: all 19,351 things are the same.
 
@@ -141,7 +151,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **1. Item rules** (S): robot, card, sneaker, every real and fake part written down
 - [ ] **2. Inspection prototype** (M): table, magnifier, scale, stamps
 - [ ] 🚦 **Test 1: is spotting fakes fun?** 5 people. If not, change the items and tools once and test again. Still not fun? Then stop
-- [ ] **3. Auction prototype** (M): first close the five holes in the rules
+- [ ] **3. Auction prototype** (M): first close the four holes that are left in the rules
 - [ ] 🚦 **Test 2: is fooling people fun?** 4 or more people
 - [ ] **4. Haggling** (M)
 - [ ] **4b. Your shop** (M): every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it
@@ -152,7 +162,7 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **9. First 5 minutes** (M), with computer bidders for the practice auction and for empty servers
 - [ ] **10. Progress** (M): Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards
 - [ ] **11. Saving and safety** (L)
-- [ ] **12. 12 items for launch** (L), each with at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
+- [ ] **12. 12 items for launch** (L): 3 families, each with a Common, Rare, Epic and Legendary item. Every item has at least 5 kinds of fake. The last two tools must be ready by then: UV lamp and serial book
 - [ ] **13. Sound** (S): bell, stamp, drum roll, crowd, water. The map is silent now
 - [ ] **14. Robux shop** (S). Before anything goes on sale, finish the 7 points in the [[Monetization Plan]], section 9
 - [ ] **15. Playtest and launch to 16+** (M): icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8. Needs Roblox's content questionnaire, only you can fill it in
