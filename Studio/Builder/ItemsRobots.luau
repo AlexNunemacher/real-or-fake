@@ -4,7 +4,7 @@ return function(Items)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local rad, deg, sin, cos, tan, asin, abs, min, max, sqrt, pi = math.rad, math.deg, math.sin, math.cos, math.tan, math.asin, math.abs, math.min, math.max, math.sqrt, math.pi
 	local V2, unpack = Vector2.new, table.unpack
-	local STEEL, STEEL_L, STEEL_D = c(142, 147, 156), c(172, 177, 185), c(104, 109, 120)
+	local STEEL, STEEL_L, STEEL_D = c(140, 136, 130), c(168, 164, 157), c(104, 109, 120) -- smooth metal mirrors the blue sky: written warmer than it looks
 	local INK, PAPER = c(20, 24, 42), c(226, 214, 178) -- the print on tin toys: dark lines and cream dials
 	local HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 
@@ -93,7 +93,9 @@ return function(Items)
 	local function coin(r, h, n) return out(G.lathe({ { r, -0.1 }, { r, h } }, { n = n or 12 })) end -- flat disc that looks at the viewer
 	local function bar(w, h, d, cf) return G.move(G.cube(w, h, d), cf) end
 	local function copies(mesh, places) local t = {}; for i, cf in places do t[i] = G.move(mesh, cf) end; return G.join(unpack(t)) end -- the same thing on many places as one mesh
-	local function wings() return G.extrude(soft({ { 0, -0.42, 0.2 }, { 0.4, -1.2 }, { 0.5, -2.35 }, { 2.3, -2.35 }, { 2.5, -0.9 }, { 1.95, 0, 0.3 }, { 2.5, 0.9 }, { 2.3, 2.35 }, { 0.5, 2.35 }, { 0.4, 1.2 }, { 0, 0.42, 0.2 } }, 0.85, 5), 0.4, { bevel = 0.14 }) end -- handle of a wind-up key, "boltbot.key"
+	local WINGS = soft({ { 0, -0.42, 0.2 }, { 0.4, -1.2 }, { 0.5, -2.35 }, { 2.3, -2.35 }, { 2.5, -0.9 }, { 1.95, 0, 0.3 }, { 2.5, 0.9 }, { 2.3, 2.35 }, { 0.5, 2.35 }, { 0.4, 1.2 }, { 0, 0.42, 0.2 } }, 0.85, 5)
+	local function wings() return G.extrude(WINGS, 0.4, { bevel = 0.14 }) end -- handle of a wind-up key, "boltbot.key"
+	local function keyface() return G.extrude(offset(WINGS, -0.3), 0.5, { bevel = 0.04 }) end -- its two flat faces, a little darker: "boltbot.keyface"
 	local function zig(w, h, t) return G.extrude({ { 0.14 * w, 0.5 * h }, { -0.5 * w, -0.1 * h }, { -0.02 * w, -0.1 * h }, { -0.16 * w, -0.5 * h }, { 0.5 * w, 0.12 * h }, { 0.04 * w, 0.12 * h } }, t) end -- our lightning bolt
 
 	-- printed gauges, all of them look at the viewer. ink = dark lines, paper = cream faces
@@ -142,7 +144,9 @@ return function(Items)
 		-- feet: long six-sided pads. Legs: folded plates, from the front only as thick as a finger
 		s:mesh("walker.feet", function() return pin(twin(G.move(press(FOOT, 0, 1.85, 0.36), CF(2.85, 0, 0))), V(2.8, 2.5, 0)) end, o.feet, "Paint")
 		s:mesh("walker.legs", function() return twin(G.move(G.extrude(soft({ { 0, -2.45, 0 }, { 0.95, -2.45 }, { 1.45, -1.95 }, { 1.45, 1.95 }, { 0.95, 2.45 }, { 0, 2.45, 0 } }, 0.2, 2), 6.95, { up = true }), CF(2.05, 1.75, 0))) end, o.dark, "Paint")
-		s:mesh("walker.inside", function() return twin(G.join(bar(0.4, 6.9, 4.7, CF(1.95, 5.2, 0.1)), bar(0.3, 6.9, 0.5, CF(2.15, 5.2, 2.3)))) end, o.deep, "Smooth")
+		s:mesh("walker.inside", function() -- the inner side of the legs with a pressed panel
+			return twin(G.join(bar(0.4, 6.9, 4.7, CF(1.95, 5.2, 0.1)), bar(0.3, 6.9, 0.5, CF(2.15, 5.2, 2.3)), G.move(G.frame(rect(3.3, 5.5, 0.4, 3), rect(2.94, 5.14, 0.26, 3), 0.18, { bevel = 0.05 }), CF(1.75, 5.05, 0.05) * ry(-90))))
+		end, o.deep, "Smooth")
 		s:mesh("walker.tabs", function() -- folded tabs on the legs and lips under the chest
 			local t = { bar(2.3, 0.5, 0.7, RIGHT * CF(1.55, 8.35, -0.35)) }
 			for _, y in { 2.7, 7.3 } do for _, z in { -2.42, 2.56 } do table.insert(t, bar(0.62, 0.62, 0.12, CF(2, y, z))) end end
@@ -155,12 +159,12 @@ return function(Items)
 			for _, q in { { 1, 0.1 }, { 1, 0.28 }, { 0.5, 1.12 } } do local t = {}; for i, p in ROOF do t[i] = V(p[1] * q[1], Y1 + q[2], p[2] * q[1]) end; table.insert(rows, t) end
 			return pin(G.loft(rows), V(0, Y1 - 6, 0)) -- the hidden tooth makes the box around it as high as wide: only then the studs lie flat on the slopes
 		end, o.dark, "Paint", { crease = 12 })
-		s:cyl(0, Y1 + 0.8, 0, 2.3, 1.2, o.neck, "Gloss")
+		s:cyl(0, Y1 + 0.8, 0, 2.3, 1.2, o.neck, o.smooth or "Smooth")
 		-- rivets: a bright head on a dark printed ring. The top row of the chest is bigger, that is the one to count
 		local n = o.rivets
 		local function rivets()
 			local big, small = {}, {}
-			for i = 1, n do table.insert(big, plate(-3.32 + 6.64 * (i - 1) / (n - 1), 16.66)) end
+			for i = 1, n do table.insert(big, plate(i * 2 == n + 1 and 0.45 or -3.1 + 6.2 * (i - 1) / (n - 1), 16.62)) end -- never one on the fold
 			if o.plain then return big, small end
 			for _, x in { -3.32, -1.99, -0.66, 0.66, 1.99, 3.32 } do table.insert(small, plate(x, 9.02)) end
 			for _, x in { -3.32, 3.32 } do for _, y in { 10.5, 12, 13.5, 15 } do table.insert(small, plate(x, y)) end end
@@ -188,21 +192,23 @@ return function(Items)
 		local head = s:limb("Head", CF(0, 18.6, 0), o.headIdle)
 		local HR = 2.1
 		head:mesh("walker.head", function() return G.lathe({ { 1.5, 0.38 }, { 1.78, 0.4 }, { 1.95, 0.5 }, { 2.05, 0.66 }, { HR, 0.92 }, { HR, 3.8 } }, { n = 40 }) end, o.main, "Paint")
-		head:mesh("walker.hat", function()
-			return G.lathe({ { 1.8, 3.72 }, { 2.48, 3.68 }, { 2.58, 3.73 }, { 2.6, 3.85 }, { 2.52, 3.96 }, { 2.3, 4.08 }, { 2.12, 4.23 }, { 2.0, 4.44 }, { 1.95, 4.68 }, { 1.88, 4.86 }, { 1.72, 5 }, { 1.45, 5.08 }, { 1.05, 5.13 }, { 0.84, 5.18 }, { 0.68, 5.3 }, { 0.48, 5.44 }, { 0.25, 5.53 }, { 0, 5.55 } }, { n = 44 })
-		end, o.hat, "Paint", { bump = 0.5 })
+		head:mesh("walker.hat", function() -- pressed from one piece of tin, smooth: on something this small and round studs get smeared
+			return G.lathe({ { 1.8, 3.74 }, { 2.5, 3.66 }, { 2.61, 3.69 }, { 2.64, 3.79 }, { 2.59, 3.9 }, { 2.45, 4 }, { 2.27, 4.12 }, { 2.12, 4.28 }, { 2.03, 4.48 }, { 1.98, 4.7 }, { 1.92, 4.87 }, { 1.8, 4.99 }, { 1.62, 5.05 }, { 1.4, 5.07 }, { 1.02, 5.07 }, { 0.94, 5.1 }, { 0.84, 5.2 }, { 0.68, 5.34 }, { 0.48, 5.45 }, { 0.25, 5.52 }, { 0, 5.54 } }, { n = 48 })
+		end, o.hat, "Smooth")
 		local function eye(q) return CF(0, 2.62, 0) * ry(q * 35) * CF(0, 0, HR - 0.03) end
 		local function ear(q) return CF(q * 1.9, 2.55, 0) * rz(q * 6) end
 		head:mesh("walker.rims", function() local r = out(G.lathe({ { 0.5, -0.25 }, { 0.74, -0.25 }, { 0.74, 0.02 }, { 0.69, 0.1 }, { 0.57, 0.12 }, { 0.5, 0.06 } }, { n = 28, closed = true })); return copies(r, { eye(-1), eye(1) }) end, o.rim, o.rimMat or "Chrome")
-		if o.spark then head:limb("Sparks", nil, "glow 0.2 4 shake"):mesh("walker.sparks", function() return copies(G.extrude(G.star(4, 0.3, 0.1), 0.08), { eye(-1) * CF(0, 0, 0.31) * rz(12), eye(1) * CF(0, 0, 0.31) * rz(12) }) end, o.spark, "Neon") end
+		if o.spark then for _, i in { 3, 5 } do -- two quick flashes, then a long rest
+			head:limb("Spark" .. i, nil, "frame " .. i .. " 20 4"):mesh("walker.sparks", function() return copies(G.extrude(G.star(4, 0.3, 0.09), 0.05), { eye(-1) * CF(0, 0, 0.335) * rz(12), eye(1) * CF(0, 0, 0.335) * rz(12) }) end, o.spark, "Neon")
+		end end
 		for _, q in { -1, 1 } do
-			head:shCF("dome", eye(q) * CF(0, 0, 0.13) * rx(90), 1.06, 0.4, 1.06, q < 0 and o.eyeLeft or o.eyeRight, "Gloss", { name = q < 0 and "EyeLeft" or "EyeRight" })
+			head:shCF("dome", eye(q) * CF(0, 0, 0.13) * rx(90), 1.06, 0.4, 1.06, q < 0 and o.eyeLeft or o.eyeRight, "Smooth", { name = q < 0 and "EyeLeft" or "EyeRight" })
 			head:shCF("egg", eye(q) * CF(-0.17, 0.19, 0.25) * rz(35), 0.28, 0.18, 0.12, c(255, 236, 226), "Smooth")
-			head:cylCF(ear(q) * CF(q * 0.75, 0, 0), 0.72, 1.7, o.ear, "Gloss")
+			head:cylCF(ear(q) * CF(q * 0.75, 0, 0), 0.72, 1.7, o.ear, o.smooth or "Smooth")
 		end
 		head:mesh("walker.earDiscs", function() local t = {}; for _, q in { -1, 1 } do table.insert(t, G.move(G.lathe({ { 0.5, -0.04 }, { 0.72, 0 }, { 0.74, 0.07 }, { 0.64, 0.17 }, { 0.4, 0.23 }, { 0, 0.24 } }, { n = 24 }), ear(q) * CF(q * 1.42, 0, 0) * rz(-90 * q))) end; return G.join(unpack(t)) end, o.disc, o.discMat or "Chrome")
-		head:mesh("walker.nose", function() return G.loft({ { V(-0.03, 3.2, 2), V(0.03, 3.2, 2), V(0, 3.2, 2.14) }, { V(-0.34, 1.62, 2), V(0.34, 1.62, 2), V(0, 1.62, 2.72) }, { V(-0.3, 1.55, 2), V(0.3, 1.55, 2), V(0, 1.55, 2.6) } }) end, o.nose, "Gloss")
-		head:mesh("walker.mouth", function() return G.skin(function(p, t) local a = lerp(-0.82, 0.82, p) / HR; return V(sin(a) * HR, lerp(0.74, 1.38, t), cos(a) * HR) end, { nu = 10, nv = 1, out = 0.13, deep = 0.1 }) end, o.lip or STEEL_L, "Chrome")
+		head:mesh("walker.nose", function() return G.loft({ { V(-0.03, 3.2, 2), V(0.03, 3.2, 2), V(0, 3.2, 2.14) }, { V(-0.34, 1.62, 2), V(0.34, 1.62, 2), V(0, 1.62, 2.72) }, { V(-0.3, 1.55, 2), V(0.3, 1.55, 2), V(0, 1.55, 2.6) } }) end, o.nose, o.smooth or "Smooth")
+		head:mesh("walker.mouth", function() return G.skin(function(p, t) local a = lerp(-0.82, 0.82, p) / HR; return V(sin(a) * HR, lerp(0.74, 1.38, t), cos(a) * HR) end, { nu = 10, nv = 1, out = 0.13, deep = 0.1 }) end, o.lip or STEEL_L, o.handMat or "Chrome")
 		head:mesh("walker.print", function() -- teeth, holes in the ear discs
 			local t, k = {}, {}
 			for i = 0, 10 do local a = lerp(-0.64, 0.64, i / 10) / HR; table.insert(t, V(sin(a) * (HR + 0.14), 1.06 + (i % 2 == 0 and 0.13 or -0.13), cos(a) * (HR + 0.14))) end
@@ -218,13 +224,13 @@ return function(Items)
 			local function hand() return side(G.extrude(wrench(), 0.95, { bevel = 0.12 })) end
 			a:cylX(q * 0.12, 0, 0, 1.5, 0.5, INK, "Smooth")
 			if bent then
-				a:mesh("walker.bent" .. (q < 0 and "L" or "R"), sleeve({ { 1.12, 1 }, { 1.05, -1.2 }, { 0.85, -2.05 }, { 2.05, -3.55 }, { 0.75, -4.75 }, { 0.15, -4.65 }, { -1.3, -2.5 }, { -1.05, 1.2 } }), o.main, "Paint", { at = mid })
-				a:mesh("walker.hand", hand, o.hand, "Chrome", { at = mid * CF(0, -5.35, 2.15) * rx(-42) })
+				a:mesh("walker.bent" .. (q < 0 and "L" or "R"), sleeve({ { 1.12, 1 }, { 1.05, -1.2 }, { 0.85, -2.05 }, { 2.05, -3.55 }, { 0.75, -4.75 }, { 0.15, -4.65 }, { -1.3, -2.5 }, { -1.05, 1.2 } }), o.arm, "Paint", { at = mid })
+				a:mesh("walker.hand", hand, o.hand, o.handMat or "Chrome", { at = mid * CF(0, -5.35, 2.15) * rx(-42) })
 			else
-				a:mesh("walker.arm" .. (q < 0 and "L" or "R"), sleeve({ { 1.12, 1.15 }, { 1.02, -5.3 }, { -1, -5.3 }, { -1.05, 1.15 } }), o.main, "Paint", { at = mid * rx(2) })
-				a:mesh("walker.hand", hand, o.hand, "Chrome", { at = mid * rx(2) * CF(0, -6.55, 0) })
+				a:mesh("walker.arm" .. (q < 0 and "L" or "R"), sleeve({ { 1.12, 1.15 }, { 1.02, -5.3 }, { -1, -5.3 }, { -1.05, 1.15 } }), o.arm, "Paint", { at = mid * rx(2) })
+				a:mesh("walker.hand", hand, o.hand, o.handMat or "Chrome", { at = mid * rx(2) * CF(0, -6.55, 0) })
 			end
-			a:mesh("walker.bolt", function() return G.lathe({ { 0.98, 0 }, { 1, 0.05 }, { 0.8, 0.18 }, { 0.56, 0.2 }, { 0.5, 0.12 }, { 0.5, 0.28 }, { 0.4, 0.4 }, { 0.2, 0.47 }, { 0, 0.49 } }, { n = 28 }) end, o.metal, "Chrome", { at = CF(q * 1.58, 0, 0) * rz(-90 * q) })
+			a:mesh("walker.bolt", function() return G.lathe({ { 0.98, 0 }, { 1, 0.05 }, { 0.8, 0.18 }, { 0.56, 0.2 }, { 0.5, 0.12 }, { 0.5, 0.28 }, { 0.4, 0.4 }, { 0.2, 0.47 }, { 0, 0.49 } }, { n = 28 }) end, o.bolt or o.metal, o.handMat or "Chrome", { at = CF(q * 1.58, 0, 0) * rz(-90 * q) })
 		end
 		arm(-1, o.bothBent, o.armIdle[1])
 		arm(1, true, o.armIdle[2])
@@ -234,11 +240,11 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- BOLTBOT: the mascot. Teal tin walker with a red pan hat, red glass eyes, a clock and gauges on the folded chest, a key in the side
 	Items.add("boltbot", { name = "Boltbot", family = "Robots", level = "Common", yaw = 18 }, function(s)
-		local TEAL, DARK, DEEP, RED = c(22, 154, 148), c(10, 98, 100), c(8, 62, 68), c(186, 24, 28)
-		local GLASS = c(206, 16, 26)
+		local TEAL, DARK, DEEP, RED = c(22, 154, 148), c(10, 98, 100), c(8, 62, 68), c(168, 22, 2)
+		local GLASS = c(186, 8, 12)
 		walker(s, {
-			main = TEAL, dark = DARK, deep = DEEP, feet = c(210, 62, 26), neck = RED, hat = RED, ear = RED, nose = RED, metal = STEEL_L, rim = STEEL_L, disc = STEEL_L, hand = STEEL,
-			rivets = s:check("count", 6, 5), eyeLeft = s:check("color", GLASS, c(240, 120, 10)), eyeRight = GLASS,
+			main = TEAL, arm = c(14, 120, 118), dark = DARK, deep = DEEP, feet = c(210, 62, 26), neck = RED, hat = RED, ear = RED, nose = RED, metal = STEEL_L, rim = STEEL_L, disc = STEEL_L, hand = STEEL,
+			rivets = s:check("count", 6, 5), eyeLeft = s:check("color", GLASS, c(226, 112, 6)), eyeRight = GLASS,
 			headIdle = "turn y 7 7", armIdle = { "turn x 4 5", "turn x 4 5 sine 0.5" },
 		})
 		local L, R = s:turn(LEFT), s:turn(RIGHT)
@@ -269,7 +275,7 @@ return function(Items)
 		end, PAPER, "Smooth")
 		s:mesh("boltbot.redprint", function() -- needles and lightning bolts
 			return G.join(bar(0.09, 1.2, 0.06, at.fan * CF(0, 0, 0.22) * rz(-6) * CF(0, 1.5, 0)), bar(0.08, 0.5, 0.06, at.h1 * CF(0, 0, 0.22) * rz(48) * CF(0, 0.26, 0)), bar(0.08, 0.5, 0.06, at.h2 * CF(0, 0, 0.22) * rz(-38) * CF(0, 0.26, 0)),
-				G.move(zig(0.5, 0.6, 0.08), at.clock * CF(0, 0.5, 0.2)), G.move(zig(0.5, 0.85, 0.1), RIGHT * CF(2.4, 10.17, 0.19)), G.move(zig(1.2, 1.85, 0.12), BACK * CF(0, 0, 0.31)))
+				G.move(zig(0.5, 0.6, 0.08), at.clock * CF(0, 0.5, 0.2)), G.move(zig(0.4, 0.7, 0.1), RIGHT * CF(2.27, 10.17, 0.19)), G.move(zig(1.2, 1.85, 0.12), BACK * CF(0, 0, 0.31)))
 		end, RED, "Smooth")
 		-- clock: the long hand jumps from mark to mark
 		L:part(CF(-1.72, 14.7, 0.24) * rz(-52) * CF(0, 0.3, 0), 0.13, 0.7, 0.06, INK, "Smooth")
@@ -277,19 +283,19 @@ return function(Items)
 		tick:part(rz(-135) * CF(0, 0.38, 0), 0.08, 1.05, 0.05, INK, "Smooth")
 		tick:cylZ(0, 0, 0, 0.24, 0.1, INK, "Smooth")
 		-- lever in its slot, STOP above, GO below
-		R:cylZ(2.02, 12.55, 0.06, 0.34, 0.14, RED, "Gloss")
+		R:cylZ(2.02, 12.55, 0.06, 0.34, 0.14, RED, "Smooth")
 		R:cylZ(2.02, 11.2, 0.06, 0.34, 0.14, c(92, 170, 214), "Gloss")
 		R:text(CF(2.74, 12.56, 0.1), 1.05, 0.46, "STOP", { color = INK, stroke = false, pad = 0, font = HEAVY })
 		R:text(CF(2.55, 11.2, 0.1), 0.66, 0.46, "GO", { color = INK, stroke = false, pad = 0, font = HEAVY })
 		local lever = R:limb("Lever", CF(1.45, 11.9, 0.1), "turn z 5 4 shake")
 		lever:box(0.35, -0.2, 0.08, 0.9, 0.4, 0.16, STEEL_D, "Smooth")
 		local function hatch() return G.extrude(rect(4, 4, 0.5), 0.36, { bevel = 0.08 }) end -- plate with round corners
-		lever:mesh("boltbot.hatch", hatch, c(214, 40, 30), "Gloss", { at = CF(1.02, 0, 0.18), size = V(0.31, 0.16, 0.75) })
+		lever:mesh("boltbot.hatch", hatch, c(196, 34, 8), "Smooth", { at = CF(1.02, 0, 0.18), size = V(0.31, 0.16, 0.75) })
 		-- knob on the lower left
 		L:cylZ(-2.45, 12.1, 0.04, 1.35, 0.2, c(176, 118, 40), "Smooth")
 		-- name plate, folded around the chest: BOLT | BOT
-		L:text(CF(-1.31, 10.17, 0.24), 2.6, 0.92, "BOLT", { color = c(14, 26, 74), stroke = false, pad = 0, font = HEAVY, align = Enum.TextXAlignment.Right })
-		R:text(CF(1.31, 10.17, 0.24), 2.6, 0.92, s:check("label", "BOT", "B0T"), { color = c(14, 26, 74), stroke = false, pad = 0, font = HEAVY, align = Enum.TextXAlignment.Left })
+		L:text(CF(-1.23, 10.17, 0.24), 2.6, 0.92, "BOLT", { color = c(14, 26, 74), stroke = false, pad = 0, font = HEAVY, align = Enum.TextXAlignment.Right })
+		R:text(CF(1.23, 10.17, 0.24), 2.6, 0.92, s:check("label", "BOT", "B0T"), { color = c(14, 26, 74), stroke = false, pad = 0, font = HEAVY, align = Enum.TextXAlignment.Left })
 		-- back: a hatch with four screws
 		local back = s:turn(BACK)
 		back:mesh("boltbot.hatch", hatch, DARK, "Smooth", { size = V(1.12, 1.12, 0.7) })
@@ -299,24 +305,27 @@ return function(Items)
 			for _, x in { -1.6, 1.6 } do for _, y in { -1.6, 1.6 } do table.insert(t, G.move(dome(0.2, 0.13, 10), BACK * CF(x, y, 0.23))) end end
 			return G.join(G.move(dome(0.43, 0.36, 18), LEFT * CF(-2.45, 12.1, 0.14)), G.move(coin(0.5, 0.2, 20), KEY), unpack(t))
 		end, STEEL_L, "Chrome")
-		back:text(CF(0, -3.35, 0.05), 3.4, 0.6, "TIN TOY No. 1", { color = INK, stroke = false, pad = 0, font = HEAVY })
+		back:mesh("boltbot.sign", function() return G.extrude(rect(3.9, 0.9, 0.2), 0.16, { bevel = 0.04 }) end, PAPER, "Smooth", { at = CF(0, -3.35, 0.02) })
+		back:text(CF(0, -3.35, 0.15), 3.5, 0.6, "TIN TOY No. 1", { color = INK, stroke = false, pad = 0, font = HEAVY })
 		-- the key turns back, click by click
 		local key = s:limb("Key", CF(W, 12, -1.3), "tick x 24 12")
 		key:cylX(1.05, 0, 0, 0.62, 2.1, STEEL_L, "Chrome")
-		key:mesh("boltbot.key", wings, STEEL, "Chrome", { at = CF(1.75, 0, 0) })
+		key:mesh("boltbot.key", wings, STEEL_L, "Chrome", { at = CF(1.75, 0, 0) })
+		key:mesh("boltbot.keyface", keyface, STEEL, "Chrome", { at = CF(1.75, 0, 0) })
 	end)
 
 	------------------------------------------------------------------------------------------------
 	-- GOLDEN BOLTBOT: the same tin walker in gold on a navy stand. Wire antenna in a small crown, glowing eyes in blue rings, a window with turning gears in the chest, heart key
 	Items.add("goldenboltbot", { name = "Golden Boltbot", family = "Robots", level = "Legendary", yaw = 18 }, function(base)
 		local GOLD, DEEP, LIGHT, NIGHT = c(222, 154, 46), c(188, 118, 20), c(236, 172, 50), c(16, 24, 70)
-		local RED, SKY, EYE = c(178, 18, 28), c(20, 128, 196), c(196, 10, 22)
+		local SHINE, BUFF, EDGE = c(184, 120, 8), c(188, 124, 24), c(218, 146, 26) -- polished gold: SHINE = Smooth, BUFF and EDGE (folded edges) = Gloss. LIGHT is only for rivets, on bigger parts it looks like vanilla ice cream
+		local RED, SKY, EYE = c(170, 14, 14), c(20, 128, 196), c(186, 8, 12)
 		local s = base:turn(CF(0, 2, 0)) -- the robot stands on the stand
 		local WX, H0, H1, ZW = 2.45, 9.45, 13.45, 1.7 -- window in the chest: half width, bottom, top, back wall
 		local n = s:check("count", 8, 6)
 		local head = walker(s, {
-			main = GOLD, dark = DEEP, deep = c(112, 66, 14), feet = DEEP, neck = LIGHT, hat = GOLD, ear = GOLD, nose = DEEP, metal = LIGHT, lip = LIGHT, disc = RED, discMat = "Gloss", rim = SKY, rimMat = "Gloss", hand = LIGHT,
-			rivets = n, plain = true, bothBent = true, eyeLeft = s:check("color", EYE, c(240, 124, 10)), eyeRight = EYE, spark = c(220, 70, 50),
+			main = GOLD, arm = c(196, 128, 24), dark = DEEP, deep = c(150, 92, 16), feet = DEEP, neck = SHINE, hat = c(186, 122, 10), ear = SHINE, nose = DEEP, metal = LIGHT, bolt = SHINE, lip = SHINE, disc = RED, discMat = "Smooth", rim = SKY, rimMat = "Gloss", hand = SHINE, handMat = "Smooth",
+			rivets = n, plain = true, bothBent = true, eyeLeft = s:check("color", EYE, c(226, 112, 6)), eyeRight = EYE, spark = c(200, 160, 80),
 			headIdle = "turn y 7 7", armIdle = { "turn x 4 5", "turn x 4 5 sine 0.5" },
 			chest = function()
 				local zw = ZR - WX * FALL
@@ -339,7 +348,7 @@ return function(Items)
 			table.insert(t, twin(G.move(press(offset(FOOT, 0.09), 0.02, 0.34, 0.08), CF(2.85, 0, 0))))
 			table.insert(t, G.move(G.frame(rect(11.96, 9.96, 1, 5), rect(11, 9, 0.6, 5), 0.22, { up = true, bevel = 0.05 }), CF(0, -0.17, 0)))
 			return G.join(unpack(t))
-		end, LIGHT, "Chrome", { crease = 30 })
+		end, EDGE, "Gloss", { crease = 30 })
 		-- behind the window: a pipe and two wheels that turn against each other
 		s:box(0, H0, ZW + 0.02, WX * 2, H1 - H0, 0.1, NIGHT, "Smooth")
 		s:mesh("golden.pipe", function() return G.move(G.lathe({ { 0.86, 0 }, { 0.86, 0.35 }, { 0.62, 0.45 }, { 0.62, 1.25 }, { 0.74, 1.3 }, { 0.74, 1.55 }, { 0.62, 1.6 }, { 0.62, 2.5 }, { 0.74, 2.55 }, { 0.74, 2.8 }, { 0.62, 2.85 }, { 0.62, 4 } }, { n = 20 }), CF(-1.42, H0, ZW + 0.55)) end, PAPER, "Smooth")
@@ -352,20 +361,20 @@ return function(Items)
 			g:cylZ(0, 0, 0.24, 0.42, 0.24, LIGHT, "Chrome")
 		end
 		-- clock with a lightning bolt and a fan gauge, like the brother has
-		local clock, dial, BOX = LEFT * CF(-2, 15.15, 0), RIGHT * CF(2.08, 13.86, 0), CF(0, 13, ZB - 0.55) * ry(180) -- BOX = the control box on the back
-		s:mesh("golden.ink", function() return G.join(G.move(Gauge.clock.ink(1.1), clock), G.move(Gauge.fan.ink(), dial * CF(0, 0, -0.04)),
+		local clock, dial, BOX = LEFT * CF(-2, 14.94, 0), RIGHT * CF(2.08, 13.66, 0), CF(0, 13, ZB - 0.55) * ry(180) -- BOX = the control box on the back
+		s:mesh("golden.ink", function() return G.join(G.move(Gauge.clock.ink(0.95), clock), G.move(Gauge.fan.ink(), dial * CF(0, 0, -0.04)),
 			G.move(G.extrude(soft({ { -1.55, 0.2 }, { 1.55, 0.2 }, { 1.55, 1.2 }, { 1.05, 2.1 }, { -1.05, 2.1 }, { -1.55, 1.2 } }, 0.25, 3), 0.2), BOX)) end, NIGHT, "Smooth")
 		s:mesh("golden.paper", function()
 			local t = {}
 			for i = -4, 4 do table.insert(t, bar(i % 4 == 0 and 0.16 or 0.09, i % 4 == 0 and 0.4 or 0.26, 0.1, BOX * CF(0, 0.45, 0.1) * rz(i * 17) * CF(0, 1.2, 0))) end
 			for i = -1, 1 do table.insert(t, G.move(coin(0.3, 0.2, 14), BOX * CF(i * 0.92, -0.5, 0))) end
-			return G.join(G.move(Gauge.clock.paper(1.1), clock), G.move(Gauge.fan.paper(), dial * CF(0, 0, -0.04)), unpack(t))
+			return G.join(G.move(Gauge.clock.paper(0.95), clock), G.move(Gauge.fan.paper(), dial * CF(0, 0, -0.04)), unpack(t))
 		end, PAPER, "Smooth")
-		s:mesh("golden.redprint", function() return G.join(G.move(zig(0.46, 0.55, 0.08), clock * CF(0, 0.4, 0.2)), bar(0.09, 1.2, 0.06, dial * CF(0, 0, 0.18) * rz(8) * CF(0, 1.5, 0)), bar(0.12, 1.1, 0.1, BOX * CF(0, 0.45, 0.13) * rz(-34) * CF(0, 0.5, 0))) end, RED, "Smooth")
+		s:mesh("golden.redprint", function() return G.join(G.move(zig(0.4, 0.46, 0.08), clock * CF(0, 0.34, 0.2)), bar(0.09, 1.2, 0.06, dial * CF(0, 0, 0.18) * rz(8) * CF(0, 1.5, 0)), bar(0.12, 1.1, 0.1, BOX * CF(0, 0.45, 0.13) * rz(-34) * CF(0, 0.5, 0))) end, RED, "Smooth")
 		s:mesh("golden.skyprint", function() local t = { G.move(G.extrude(rect(3.1, 2, 0.3), 0.2), BOX * CF(0, -1.05, 0)) }; for i = 0, 2 do table.insert(t, G.move(G.lathe({ { 0.65, 0 }, { 0.65, 0.44 } }, { n = 20 }), CF(-1.42, H0 + 0.62 + i * 1.25, ZW + 0.55))) end; return G.join(unpack(t)) end, SKY, "Smooth")
-		s:part(clock * CF(0, 0, 0.24) * rz(-52) * CF(0, 0.24, 0), 0.12, 0.56, 0.06, NIGHT, "Smooth")
+		s:part(clock * CF(0, 0, 0.24) * rz(-52) * CF(0, 0.21, 0), 0.11, 0.5, 0.06, NIGHT, "Smooth")
 		local tick = s:limb("ClockHand", clock * CF(0, 0, 0.3), "tick z 60 -60")
-		tick:part(rz(-135) * CF(0, 0.3, 0), 0.08, 0.82, 0.05, NIGHT, "Smooth")
+		tick:part(rz(-135) * CF(0, 0.25, 0), 0.08, 0.72, 0.05, NIGHT, "Smooth")
 		tick:cylZ(0, 0, 0, 0.22, 0.1, NIGHT, "Smooth")
 		-- hat: polished brim, a small crown around the dome, wire antenna on a coil
 		head:mesh("golden.crown", function()
@@ -378,7 +387,7 @@ return function(Items)
 			local t = { G.loft(rows, { closed = true }), G.lathe({ { 2.5, 3.67 }, { 2.62, 3.66 }, { 2.7, 3.74 }, { 2.7, 3.86 }, { 2.62, 3.93 }, { 2.5, 3.9 } }, { n = 44, closed = true }) }
 			table.insert(t, G.tube({ V(0, 0.8, -2.08), V(0, 3.68, -2.08) }, 0.09, { n = 8 })) -- folded seam on the back of the head
 			return G.join(unpack(t))
-		end, LIGHT, "Chrome", { crease = 30 })
+		end, EDGE, "Gloss", { crease = 30 })
 		head:mesh("golden.vents", function() -- two grilles beside it
 			local t = {}
 			for _, q in { -1, 1 } do for i = 0, 3 do table.insert(t, G.skin(function(p, k) local a = rad(180 + q * lerp(12, 38, p)); return V(sin(a) * 2.1, lerp(1.32, 1.62, k) + i * 0.52, cos(a) * 2.1) end, { nu = 5, nv = 1, out = 0.05, deep = 0.1 })) end end
@@ -391,31 +400,41 @@ return function(Items)
 			for i = 0, 112 do local a, k = 2 * pi * i / 16, i / 112; local w = lerp(0.72, 0.24, k); table.insert(coil, V(cos(a) * w, lerp(0.05, 1.3, k), sin(a) * w)) end
 			for i = 0, 32 do local a = rad(-90 + 356 * i / 32); table.insert(loop, V(cos(a) * 1.08, 3.05 + sin(a) * 1.3, i / 32 * 0.12)) end
 			return G.join(G.tube(coil, r, { n = 6 }), G.tube(loop, 0.12, { n = 8 }))
-		end, STEEL_L, "Chrome")
+		end, BUFF, "Gloss")
 		-- back: control box with a dial and three switches
 		s:mesh("golden.box", function() return G.extrude(soft({ { -2, -2.5 }, { 2, -2.5 }, { 2, 1.4 }, { 1.4, 2.5 }, { -1.4, 2.5 }, { -2, 1.4 } }, 0.35, 3), 1.1, { bevel = 0.16 }) end, DEEP, "Paint", { at = BOX * CF(0, 0, -0.5) })
 		for i = -1, 1 do s:part(BOX * CF(i * 0.92, -1.4, 0.2) * rx(-14), 0.42, 0.95, 0.3, LIGHT, "Chrome") end
 		-- key
 		s:cylX(W, 12, -1.3, 1.3, 0.3, NIGHT, "Smooth")
-		s:cylX(W + 0.15, 12, -1.3, 0.95, 0.24, LIGHT, "Chrome")
+		s:cylX(W + 0.15, 12, -1.3, 0.95, 0.24, BUFF, "Gloss")
 		local key = s:limb("Key", CF(W, 12, -1.3), "tick x 24 12")
-		key:cylX(1, 0, 0, 0.6, 2, LIGHT, "Chrome")
-		key:shCF("heart", CF(2.75, 0, 0) * rz(-90), 3.3, 3, 0.42, LIGHT, "Chrome")
+		key:cylX(1, 0, 0, 0.6, 2, BUFF, "Gloss")
+		key:shCF("heart", CF(2.75, 0, 0) * rz(-90), 3.3, 3, 0.42, BUFF, "Gloss")
+		key:shCF("heart", CF(2.78, 0, 0) * rz(-90), 2.5, 2.26, 0.54, SHINE, "Smooth")
 		-- stand with the name
 		base:mesh("golden.stand", function() return press(rect(12, 10, 1, 5), 0, 2, 0.12, 0.12) end, NIGHT, "Paint")
-		base:box(0, 0.24, 4.95, 7.56, 1.56, 0.22, LIGHT, "Chrome")
+		base:box(0, 0.24, 4.95, 7.56, 1.56, 0.22, EDGE, "Gloss")
 		base:box(0, 0.42, 5.05, 7.2, 1.2, 0.14, PAPER, "Smooth")
 		base:text(CF(0, 1.02, 5.15), 6.9, 1, s:check("label", "BOLTBOT GOLD", "BOLTBOT G0LD"), { color = NIGHT, stroke = false, pad = 0, font = HEAVY })
 		-- a fake is only painted: dull brush marks, the teal tin shines through
 		if s:check("seams", false, true) then
-			s:mesh("golden.streaks", function()
+			local WORN = { { LEFT, -3.36, 11.7, 81, 2.6 }, { LEFT, -0.64, 15.05, 84, 1.5 }, { RIGHT, 0.64, 14.95, 97, 1.6 }, { RIGHT, 3.36, 11.5, 98, 2.8 } } -- plate, x, y, turned by, length
+			s:mesh("golden.worn", function()
 				local t = {}
-				for _, q in { { LEFT, -3.25, 12.2, 82, 2.6 }, { LEFT, -0.75, 14.6, 76, 1.9 }, { RIGHT, 0.7, 15.6, 100, 1.8 }, { RIGHT, 3.3, 11.2, 84, 2.9 } } do
-					local l = q[5] / 2
-					table.insert(t, G.move(G.extrude(soft({ { -l, -0.1 }, { l * 0.4, -0.2 }, { l, 0 }, { l * 0.5, 0.17 }, { -l * 0.8, 0.13 } }, 0.2, 2), 0.1), q[1] * CF(q[2], q[3], 0) * rz(q[4])))
+				for i, q in WORN do
+					local l, m = q[5] / 2 + 0.2, i % 2 == 0 and -1 or 1
+					t[i] = G.move(G.extrude(soft({ { -l, -0.05 }, { -l * 0.7, -0.32 }, { -l * 0.2, -0.24 }, { l * 0.3, -0.42 }, { l * 0.8, -0.22 }, { l, 0.12 }, { l * 0.55, 0.34 }, { l * 0.1, 0.24 }, { -l * 0.4, 0.42 }, { -l * 0.85, 0.18 } }, 0.16, 2), 0.08), q[1] * CF(q[2], q[3], 0) * rz(q[4] + (m < 0 and 180 or 0)))
 				end
 				return G.join(unpack(t))
-			end, c(22, 132, 128), "Smooth")
+			end, c(146, 98, 34), "Smooth")
+			s:mesh("golden.streaks", function() -- each scratch is pointed at both ends
+				local t = {}
+				for i, q in WORN do for k, b in { { -0.24, 0.42, 0.22, 0.05 }, { -0.1, 0.95, -0.03, 0.055 }, { 0.05, 0.62, 0.14, 0.06 }, { 0.17, 0.7, -0.14, 0.05 }, { 0.28, 0.3, -0.3, 0.04 } } do
+					local l, w = q[5] * b[2] / 2, b[4]
+					table.insert(t, G.move(G.extrude({ { -l, 0 }, { -l * 0.5, -w }, { l * 0.6, -w * 0.8 }, { l, 0.03 }, { l * 0.3, w }, { -l * 0.7, w * 0.8 } }, 0.16), q[1] * CF(q[2], q[3], 0) * rz(q[4] + (i % 2 == 0 and 180 or 0) + (k - 3) * 2.5) * CF(b[3] * q[5], b[1], 0)))
+				end end
+				return G.join(unpack(t))
+			end, c(30, 104, 100), "Smooth")
 		end
 	end)
 
