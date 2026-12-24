@@ -46,9 +46,9 @@ Layout.SHOPS = {
 	{ n = 6, color = "pink", name = "TEDDY", item = "teddy", style = 4, wall = "Plain", cf = at(90, 0, 32, -90),
 		roof = "theodore1902", shelf = { "theodore1902", "farnelflyer", "builditbear", "beanyprincess" }, stand = "bugnottinoir" },
 	{ n = 7, color = "yellow", name = "SNAP", item = "camera", style = 3, wall = "Brick", cf = at(90, 0, -20, -90),
-		roof = "snappo", shelf = { "snappo", "nikonaut", "rolliflip", "hasselblast" }, stand = "grandsekai" },
+		roof = "snappo", shelf = { "snappo", "nikonaut", "rolliflip", "hasselblast" }, stand = "grandsekai", standTurn = 45 },
 	{ n = 8, color = "green", name = "PIXEL", item = "handheld", style = 1, wall = "Plank", cf = at(90, 0, -72, -90),
-		roof = "bleepo", shelf = { "bleepo", "tamagotcha", "bleepogrape", "gameandclock" }, stand = "rollosubmarino" },
+		roof = "bleepo", shelf = { "bleepo", "tamagotcha", "bleepogrape", "gameandclock" }, stand = "rollosubmarino", standTurn = 45 },
 }
 -- the Mythics can only be won at the auction, so they stand behind glass in the two wings of the stage: wide one below, two tall ones above
 Layout.MYTHICS = { { "nitemag", "machinoman", "winklopainter" }, { "rollschoicezero", "patrickgrandmaster", "henryslostcrown" } }

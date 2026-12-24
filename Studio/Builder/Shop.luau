@@ -258,7 +258,7 @@ function Shop.dress(b, p, Items)
 		local row, k = (slot - 1) // 4, (slot - 1) % 4 + 1
 		Items.place(s, p.shelf[i], CFrame.new(-11.5 + (k - 0.5) * Shop.SLOT, 6 + row * 4, -9.7), 3.4, 3.2, 2.9)
 	end
-	Items.place(s, p.stand, CFrame.new(Shop.STAND, 4.3, 1.5), 4.4, 3.6, 3.6)
+	Items.place(s, p.stand, CFrame.new(Shop.STAND, 4.3, 1.5), 4.4, 3.6, 3.6, { turn = p.standTurn }) -- standTurn: a watch looks half to the street and half into the room, or people inside would see its back
 end
 
 return Shop
