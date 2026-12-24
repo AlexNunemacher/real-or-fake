@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - ground: lawn, square, streets, crossings, auction yard floor, arrival terrace with stairs
 	Ground.build(parent)
-	Heights: lawn top -0.5 | square 0 | paths 0.1 | borders 0.25-0.5 | terrace 4
+	Heights: lawn top -0.5 | square 0 | paths 0.1 | white edges 0.2-0.25 | borders 0.5 | terrace 4
 	Stone slabs are 4 x 4: paths are 4, 8, 12 ... wide, so no slab is cut.
 ]]
 local Kit = require(script.Parent.Kit)
@@ -25,11 +25,16 @@ function Ground.build(parent)
 	-- main floor in pieces of 72, so it streams and lights well. The last strip lies under the gate
 	local zs = { P.z0, P.z0 + 72, P.z0 + 144, P.z0 + 216, P.z0 + 288, P.z0 + 296 }
 	for i = 1, #zs - 1 do for _, s in { -1, 1 } do q:span(s * 56, -1, zs[i], 0, 0, zs[i + 1], C.plaza, "Plaza", FLAT) end end
-	-- the crossings, from kerb to kerb
-	for _, z in Layout.CROSS do
-		if math.abs(z - Layout.LANDMARK.Z) > 20 then q:span(-K, -0.5, z - 4, K, 0.07, z + 4, C.stone, "Stone", FLAT)
-		else for _, s in { -1, 1 } do q:span(s * K, -0.5, z - 4, s * 22, 0.07, z + 4, C.stone, "Stone", FLAT) end end
-	end
+	-- the crossings, from kerb to kerb, with white edges like the main path. They begin at the main path, or at the ring round the fountain (54 wide)
+	for _, z in Layout.CROSS do for _, s in { -1, 1 } do
+		local d = z - Layout.LANDMARK.Z
+		local round = math.abs(d) < 27
+		q:span(s * K, -0.5, z - 4, s * (round and 22 or 12), 0.1, z + 4, C.stone, "Stone", FLAT)
+		for _, e in { -4.5, 4.5 } do
+			local from = round and math.sqrt(27 * 27 - (math.abs(d + e) - 0.5) ^ 2) - 0.2 or 12.5
+			q:span(s * from, -0.5, z + e - 0.5, s * (K - 0.5), 0.22, z + e + 0.5, C.white, "Smooth", DECO)
+		end
+	end end
 	for _, s in { -1, 1 } do
 		-- the paved street in front of the shops, and the plots under them. Both end where the cliffs and the pond begin
 		for _, zz in { { P.z0 - 4, P.z0 + 140 }, { P.z0 + 140, P.z1 + 2 } } do
@@ -37,13 +42,19 @@ function Ground.build(parent)
 			q:span(s * (X + 20), -1, zz[1], s * (X - 12), 0, zz[2], C.plaza, "Plaza", FLAT)
 		end
 		q:span(s * (X + 21), -1, P.z0, s * (X + 20), 0.5, P.z1 + 2, C.stoneDark, "Plain", DECO)
-		-- a bright kerb, open at the crossings
-		local from = P.z0 + 30
-		for i = #Layout.CROSS, 1, -1 do
-			q:span(s * (K + 0.5), -1, from, s * (K - 0.5), 0.25, Layout.CROSS[i] - 4.5, C.white, "Smooth", DECO)
-			from = Layout.CROSS[i] + 4.5
+		-- a bright kerb from the stage wings to the south wall, open at the crossings and before the side stairs
+		local from = S - 1
+		local gaps = { { T.side[1], T.side[2] } }
+		for _, z in Layout.CROSS do table.insert(gaps, { z - 4, z + 4 }) end
+		for i = #gaps, 1, -1 do -- from north to south
+			local g = gaps[i]
+			q:span(s * (K + 0.5), -1, from, s * (K - 0.5), 0.25, g[1], C.white, "Smooth", DECO)
+			from = g[2]
 		end
-		q:span(s * (K + 0.5), -1, from, s * (K - 0.5), 0.25, T.z0 - 1, C.white, "Smooth", DECO)
+		q:span(s * (K + 0.5), -1, from, s * (K - 0.5), 0.25, P.z1, C.white, "Smooth", DECO)
+		q:span(s * K, -0.5, T.side[1], s * (T.x - 2), 0.1, T.side[2], C.stone, "Stone", FLAT) -- from the side stairs to the street
+		-- and an edge where sand touches the street, north and south of the shops
+		for _, zz in { { P.z0 + 0.75, -87 }, { 99, P.z1 } } do q:span(s * (X - 11.5), -1, zz[1], s * (X - 12.5), 0.2, zz[2], C.white, "Smooth", DECO) end
 	end
 	-- foundation under the stage and its tower
 	q:span(-54, -1, S - 24, 54, 0, S - 16, C.stone, "Stone", FLAT)
@@ -51,7 +62,7 @@ function Ground.build(parent)
 	-- wide path from the arrival to the auction, with white edges that stop at the crossings
 	q:span(-12, -0.5, 42, 12, 0.12, T.z0 - 8, C.stone, "Stone", FLAT)
 	q:span(-12, -0.5, -52, 12, 0.12, 0, C.stone, "Stone", FLAT)
-	for _, s in { -1, 1 } do for _, zz in { { 42, 53.5 }, { 62.5, T.z0 - 8 }, { -41.5, 0 } } do q:span(s * 12.5, -0.5, zz[1], s * 11.5, 0.2, zz[2], C.white, "Smooth", DECO) end end
+	for _, s in { -1, 1 } do for _, zz in { { 42, 54 }, { 62, T.z0 - 8 }, { -42, 0 } } do q:span(s * 12.5, -0.5, zz[1], s * 11.5, 0.2, zz[2], C.white, "Smooth", DECO) end end
 	-- rings under the fountain
 	local L = Layout.LANDMARK.Position
 	q:cyl(L.X, -0.7, L.Z, 54, 0.87, C.white, "Smooth", DECO)

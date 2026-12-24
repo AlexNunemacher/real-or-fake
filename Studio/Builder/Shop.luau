@@ -11,6 +11,7 @@ local Shop = {}
 local DECO = { solid = false, shadow = false }
 Shop.EDGES = { "round", "square", "point" } -- neighbours never have the same awning
 Shop.SLOT = 3 -- width of one place on the wall shelves
+Shop.STAND = -9.7 -- x of the two show stands
 
 function Shop.build(parent, origin, o)
 	local M = C[o.color] or C.red
@@ -25,7 +26,7 @@ function Shop.build(parent, origin, o)
 
 	------------------------------------------------ ground floor
 	local base = b:sub("Base")
-	base:box(0, 0, -0.5, 30, 0.45, 25, D, "Smooth")
+	base:box(0, 0, -1, 30, 0.45, 24, D, "Smooth") -- ends with the stone at the front, so no coloured lip lies in the way
 	base:box(0, 0, -0.5, 28, 1, 23, C.stone, "Stone")
 	base:box(0, 0, 12.5, 16, 0.5, 3, C.stoneDark, "Plain") -- front step
 	base:box(0, 0.7, -2, 24, 0.5, 18, C.woodLight, "Plank", { shadow = false, tag = "Theme_Floor", turn = true })
@@ -46,6 +47,16 @@ function Shop.build(parent, origin, o)
 		w:box(s * 12.5, 9.95, -3, 1.75, 0.8, 7.25, trim, "Smooth", DECO)
 		w:box(s * 12.6, 4.25, -3, 2.5, 0.8, 8, trim, "Smooth", DECO)
 		w:box(s * 12.5, 5, -3, 0.5, 5, 0.4, trim, "Smooth", DECO)
+		-- everybody sees these sides from the gardens: a stone foot, a corner post, a little awning and flowers at the window
+		w:span(s * 12.5, 1, -10, s * 13.5, 2, 5, C.stoneDark, "Plain", { solid = false, shadow = false })
+		w:box(s * 12.5, 1, -11.5, 3, 1, 3, trim, "Plain", { solid = true })
+		w:box(s * 12.5, 2, -11.5, 2, 13, 2, M, "Plain", { solid = true })
+		w:box(s * 12.5, 15, -11.5, 3, 1, 3, trim, "Plain", { solid = false })
+		local q = w:sub("Side window", CFrame.new(s * 13, 0, -3) * CFrame.Angles(0, math.rad(s * 90), 0))
+		q:awning(0, 12.9, 0, 9, 2.4, 1.8, M, trim, { stripe = 3, tag = "Theme_Awning", rail = D, tips = 2, flap = 0.4 })
+		q:box(0, 3, 0.85, 7, 1.2, 1.3, C.wood, "Smooth", { solid = false })
+		q:box(0, 4.1, 0.85, 6.6, 0.3, 1, C.grassDark, "Leaf", DECO)
+		for k = -1, 1 do q:bloom(CFrame.new(k * 2.2, 4.35, 0.95) * CFrame.Angles(0.5, k, 0), k == 0 and C.white or C.yellow) end
 		-- inside: coloured lower panel and rail
 		w:span(s * 12, 1, -11, s * 11.5, 4, 5, M, "Plain", DECO)
 		w:span(s * 12, 4, -11, s * 11.25, 4.5, 5, trim, "Smooth", DECO)
@@ -68,8 +79,8 @@ function Shop.build(parent, origin, o)
 	end
 	w:span(-12, 1, -11, 12, 4, -10.5, M, "Plain", DECO)
 	w:span(-12, 4, -11, 12, 4.5, -10.25, trim, "Smooth", DECO)
-	-- upper half inside in a pale tint of the shop colour, so the goods stand out
-	local inner = C.cream:Lerp(P, 0.35)
+	-- upper half inside in a warm cream, the same in every shop: goods in all colours stand out in front of it
+	local inner = Color3.fromRGB(255, 236, 196)
 	local IN = { solid = false, shadow = false, tag = "Theme_InnerWall" }
 	w:span(-12, 4.5, -11, 12, 15.5, -10.8, inner, "Plain", IN)
 	for _, s in { -1, 1 } do
@@ -84,7 +95,7 @@ function Shop.build(parent, origin, o)
 	f:span(-14.5, 12.5, 6.75, 14.5, 13.05, 10.35, trim, "Smooth", { solid = false })
 	f:span(-14.5, 16, 6.5, 14.5, 17, 10.5, trim, "Plain", { solid = false })
 	f:box(0, 13.25, 10, 17, 2.5, 0.35, C.ink, "Smooth", DECO)
-	f:text(CFrame.new(0, 14.5, 10.25), 16, 2.2, "FOR RENT", { name = "OwnerName", color = C.white, strokeW = 0.05 })
+	f:text(CFrame.new(0, 14.5, 10.25), 16, 2.2, "OPENING SOON", { name = "OwnerName", color = C.white, strokeW = 0.05 })
 	for _, s in { -1, 1 } do -- the shop number, big enough for the other side of the square
 		f:box(s * 11.25, 13, 10.05, 3, 3, 0.4, C.lamp, "Smooth", DECO)
 		f:box(s * 11.25, 13.25, 10.2, 2.5, 2.5, 0.4, C.navy, "Smooth", DECO)
@@ -142,10 +153,11 @@ function Shop.build(parent, origin, o)
 
 	------------------------------------------------ inside
 	local i = b:sub("Inside")
-	-- counter: 12 wide, front panel with lighter squares
+	-- counter: 12 wide, front panel with cream squares under a thin gold strip
 	i:box(4, 1, 4, 13, 0.5, 3.5, D, "Smooth", { solid = false })
 	i:box(4, 1.5, 4, 12, 2.5, 3, M, "Plain", { solid = true, tag = "Theme_Counter" })
-	for _, x in { 0, 4, 8 } do i:box(x, 1.75, 5.5, 3, 2, 0.4, L, "Plain", DECO) end
+	for _, x in { 0, 4, 8 } do i:box(x, 1.75, 5.5, 3, 2, 0.4, C.cream, "Plain", DECO) end
+	i:box(4, 3.76, 5.5, 12.2, 0.2, 0.3, accent, "Smooth", DECO)
 	i:box(4, 4, 4, 13, 0.5, 4, C.woodLight, "Plain", { solid = true })
 	-- mat, till, lamp, stamps
 	i:box(4, 4.5, 4.2, 5.5, 0.12, 3.2, C.real, "Smooth", DECO)
@@ -194,13 +206,13 @@ function Shop.build(parent, origin, o)
 	i:box(8.5, 10.5, -10.6, 7, 1.8, 0.5, C.ink, "Smooth", DECO)
 	i:text(CFrame.new(8.5, 11.4, -10.3), 6.6, 1.5, "BACK ROOM", { color = C.gold, strokeW = 0.04 })
 	b:marker("DoorBack", 8.5, 1.2, -8, 0)
-	-- two show stands for the favourites
+	-- two show stands for the favourites, close to the wall: beside the counter 6 studs stay free
 	for k, z in { -4.5, 1.5 } do
-		local x = -8.5
-		i:box(x, 1, z, 4, 0.5, 4, accent, "Smooth", { solid = false })
-		i:box(x, 1.5, z, 3, 2, 3, trim, "Plain", { solid = true })
-		i:box(x, 3.5, z, 4, 0.5, 4, M, "Plain", { solid = false })
-		i:box(x, 4, z, 2.6, 0.3, 2.6, C.curtain, "Smooth", DECO)
+		local x = Shop.STAND
+		i:box(x, 1, z, 3, 0.5, 3, accent, "Smooth", { solid = false })
+		i:box(x, 1.5, z, 2, 2, 2, trim, "Plain", { solid = true })
+		i:box(x, 3.5, z, 3, 0.5, 3, M, "Plain", { solid = false })
+		i:box(x, 4, z, 2.3, 0.3, 2.3, C.curtain, "Smooth", DECO)
 		b:marker("PedestalSlot_" .. k, x, 4.3, z, 90, { Slot = k, Scale = 0.3 })
 	end
 	-- round rug, ceiling beams, hanging lamps
@@ -253,7 +265,7 @@ function Shop.dress(b, p, Goods)
 		local row, k = (slot - 1) // 4, (slot - 1) % 4 + 1
 		Goods[list[i]](s, CFrame.new(-11.5 + (k - 0.5) * Shop.SLOT, 6 + row * 4, -9.7), 0.25, { low = true })
 	end
-	Goods[p.item](s, CFrame.new(-8.5, 4.3, 1.5) * CFrame.Angles(0, math.rad(35), 0), 0.3, { low = true })
+	Goods[p.item](s, CFrame.new(Shop.STAND, 4.3, 1.5) * CFrame.Angles(0, math.rad(35), 0), 0.3, { low = true })
 end
 
 return Shop

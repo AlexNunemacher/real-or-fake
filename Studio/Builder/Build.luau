@@ -43,7 +43,7 @@ Build.PIECES = {
 	Nature = function(f) mod("Nature").build(f) end,
 	Moon = function(f) mod("Moon").build(f) end,
 	Arrows = function(f) mod("Arrows").build(f) end,
-	Folk = function(f) -- shopkeepers: one per stall (they turn round to the side where a player stands), the host, the style shop
+	Folk = function(f) -- shopkeepers: one per stall (they turn round to the side where a player stands), the host, the paint shop
 		local F, b = mod("Folk"), Kit.new("Shopkeepers", f)
 		for _, s in Layout.STALLS do F[s.keeper](b, s.cf * Layout.KEEPER, {}).model:SetAttribute("Turns", true) end
 		F.rooster(b, Layout.HOST, {})

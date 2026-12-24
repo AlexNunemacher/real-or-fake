@@ -233,14 +233,7 @@ function Stall.build(parent, origin, o)
 		b:crate(-9.8, 0, 2.5, 3, 0, C.yellow)
 		b:crate(-9.8, 3, 2.5, 2, 20, C.teal)
 		b:crate(-9.6, 0, -2, 3, -8, C.pink)
-	elseif o.id == "Lost" then
-		b:crate(-9.8, 0, 3, 3, 10, C.woodLight)
-		b:crate(-9.8, 0, -1.4, 3, 0, C.woodLight)
-
-	elseif o.id == "Antiques" then
-		b:barrel(9.8, 0, 3, 3, 4, C.wood, C.gold)
-		b:crate(9.8, 0, -1.5, 3, 6, C.teal)
-	else
+	elseif o.id == "Gadgets" then -- LOST & FOUND and ANTIQUES stand beside the fountain, there the way round it stays free
 		b:crate(9.8, 0, 2.8, 3, 0, C.yellow)
 		b:barrel(9.8, 0, -1.6, 3, 4, C.navyLight, C.yellow)
 	end

@@ -5,7 +5,8 @@
 	Town.WEST / EAST / NORTH      who stands where. Change a line there to change the skyline.
 
 	Players see mostly what is higher than y = 28 (over the shops), so lower floors are plain and roofs are rich.
-	Only the houses behind the little gardens (Layout.CROSS) are seen from top to bottom: they have a door and a shop window.
+	Only the houses behind the little gardens (Layout.CROSS) are seen from top to bottom: they have a door, a shop window with a sign and
+	small studs like the market (all other houses have studs of double size, so they stay calm at a distance).
 	Between the houses is room for a tree, so the town looks airy and the hills show through.
 	Windows with real depth for few parts: one sheet of glass, and in front of it upright piers and wall strips (9 windows = 12 parts).
 	THE JOKE: the last house of the west row is only a painted front, one stud thick and held up by beams.
@@ -153,18 +154,18 @@ local function frontGable(s, o, h)
 	local half, th = o.w / 2, 1
 	local yTop, run = o.top + h + th / math.cos(math.atan2(h, half)) - 0.1, half + 1.5
 	for _, q in { -1, 1 } do
-		s:wedge(q * half / 2, o.top, -1.5, 2, h, half, q * 90, o.wall, "PlainBig", DECO)
+		s:wedge(q * half / 2, o.top, -1.5, 2, h, half, q * 90, o.wall, o.mat or "PlainBig", DECO)
 		s:slope(0, yTop, -o.d / 2 + 0.25, o.d + 0.5, run, h * run / half, th, q * 90, o.roof, "RoofBig", big())
 		s:slope(0, yTop + 0.25, 1, 1, run + 0.25, h * (run + 0.25) / half, th + 0.75, q * 90, TRIM, "Smooth", deco())
 	end
 	s:box(0, yTop - 0.75, -o.d / 2 + 0.5, 1.5, 1, o.d + 1.5, TRIM, "Smooth", DECO)
 end
--- ridge along the street, tiles towards the viewer. o.tight = tall neighbours hide the gable walls, so they are left out
+-- ridge along the street, tiles towards the viewer
 local function eaves(s, o, h)
 	local half, th = o.d / 2, 1
 	local yTop, run = o.top + h + th / math.cos(math.atan2(h, half)) - 0.1, half + 1.5
 	for i, yaw in { 0, 180 } do
-		if not o.tight then s:wedge(0, o.top, i == 1 and -half / 2 or -half * 1.5, o.w, h, half, yaw, o.wall, o.mat or "PlainBig", DECO) end
+		s:wedge(0, o.top, i == 1 and -half / 2 or -half * 1.5, o.w, h, half, yaw, o.wall, o.mat or "PlainBig", DECO)
 		s:slope(0, yTop, -half, o.w + 2, run, h * run / half, th, yaw, o.roof, "RoofBig", big())
 	end
 	s:box(0, yTop - 0.75, -half, o.w + 2.5, 1, 1.5, TRIM, "Smooth", DECO)
@@ -209,12 +210,12 @@ function T.bell(s, o)
 	facade(s, o)
 	backRidge(s, o, 9)
 	local w, y, n = o.w, o.top, o.w - 8
-	s:span(-w / 2, y, -2, w / 2, y + 3, 0, o.wall, "PlainBig", DECO)
+	s:span(-w / 2, y, -2, w / 2, y + 3, 0, o.wall, o.mat or "PlainBig", DECO)
 	s:span(-w / 2 - 0.5, y + 2.75, -2.5, w / 2 + 0.5, y + 3.5, 0.6, TRIM, "Smooth", DECO)
 	s:span(-n / 2 - 0.75, y + 3, -1.75, n / 2 + 0.75, y + 9, -0.5, TRIM, "Smooth", DECO)
-	s:span(-n / 2, y + 3, -2, n / 2, y + 9, 0, o.wall, "PlainBig", DECO)
+	s:span(-n / 2, y + 3, -2, n / 2, y + 9, 0, o.wall, o.mat or "PlainBig", DECO)
 	s:cylZ(0, y + 9, -1.25, n + 1.5, 1.5, TRIM, "Smooth", DECO)
-	s:cylZ(0, y + 9, -1.2, n, 2, o.wall, "PlainBig", DECO) -- a little behind the box, or their studs would flicker
+	s:cylZ(0, y + 9, -1.2, n, 2, o.wall, o.mat or "PlainBig", DECO) -- a little behind the box, or their studs would flicker
 	for _, q in { -1, 1 } do s:cylZ(q * (n / 2 + 1.5), y + 5, -1, 4, 1.25, TRIM, "Smooth", DECO) end
 	if o.mark then question(s, y + 4.5, o.mark) else roundWindow(s, 0, y + 8.5, 0.3, 5, o.attic) end
 	s:ball(0, y + 9 + n / 2 + 1.5, -1, 2, TRIM, "Smooth", DECO)
@@ -224,8 +225,8 @@ end
 function T.timber(s, o)
 	local w, y0 = o.w, o.y0
 	o.d, o.top, o.doorZ = o.d or 16, y0 + 16, -2
-	s:span(-w / 2 + 1, 0, -o.d, w / 2 - 1, y0, -2, o.low, "PlainBig", BODY)
-	s:span(-w / 2, y0, -o.d, w / 2, o.top, -1, o.wall, "PlainBig", BODY)
+	s:span(-w / 2 + 1, 0, -o.d, w / 2 - 1, y0, -2, o.low, o.mat or "PlainBig", BODY)
+	s:span(-w / 2, y0, -o.d, w / 2, o.top, -1, o.wall, o.mat or "PlainBig", BODY)
 	for _, y in { y0, y0 + 8, o.top } do s:span(-w / 2 - 0.5, y - 0.75, -2, w / 2 + 0.5, y + 0.75, 0.5, o.beam, "Smooth", DECO) end
 	for _, x in { -w / 2 + 0.75, -5, 0, 5, w / 2 - 0.75 } do s:box(x, y0, -0.5, 1.5, 16, 1, o.beam, "Smooth", DECO) end
 	for r = 0, 1 do
@@ -273,7 +274,7 @@ function T.tower(s, o)
 	facade(m, o)
 	eaves(m, o, 10)
 	local x, h = q * (W / 2 - 4), o.top + 12
-	s:span(x - 4, 0, -7, x + 4, h, 1, o.wall, "PlainBig", BODY)
+	s:span(x - 4, 0, -7, x + 4, h, 1, o.wall, o.mat or "PlainBig", BODY)
 	s:box(x, h - 8, -3, 9, 1, 9, TRIM, "Smooth", DECO)
 	-- windows go right through the tower, so two blocks give four of them
 	s:box(x, h - 6.5, -3, 5, 5.5, 8.5, TRIM, "Smooth", DECO)
@@ -439,6 +440,7 @@ local function place(b, list, name, cfOf)
 	for i, h in list do
 		local o = table.clone(h)
 		o.low = o.low or shade(o.wall, 0.9)
+		if o.sign then o.mat = o.mat == "BrickBig" and "Brick" or o.mat or "Plain" end -- stands behind a garden: seen from near by
 		local s = b:sub(string.format("%s %d %s", name, i, o.type), cfOf(o))
 		T[o.type](s, o)
 		if o.door then door(s, (o.doorX or 0) + (o.awn and -4 or 0), o.doorZ or 0, o.door, o.awn) end
@@ -482,7 +484,7 @@ function Town.build(parent)
 			h:span(s * X, -0.5, z, s * (X + 3), odd and 3.5 or 3, z + 74, odd and shade(C.grassDark, 1.08) or C.grassDark, "LeafBig", DECO)
 		end
 		for i, z in spots do for k = -1, 1 do -- three blossoms per place
-			h:box(s * (X - 0.1), 1.1 + (k + i) % 2 * 0.9 + i % 3 * 0.15, z + k * 1.6, 0.8, 0.8, 0.8, ({ C.pink, C.yellow, C.white })[(i + (k == 0 and 1 or 0)) % 3 + 1], "Smooth", DECO)
+			h:bloom(CFrame.new(s * X, 1.1 + (k + i) % 2 * 0.9 + i % 3 * 0.15, z + k * 1.7) * CFrame.Angles(0, 0, s * math.pi / 2), ({ C.pink, C.yellow, C.white })[(i + (k == 0 and 1 or 0)) % 3 + 1], 1.1)
 		end end
 	end
 	return b

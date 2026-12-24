@@ -5,7 +5,7 @@
 		cf = middle between the feet on the ground, the front looks to +Z. At most 20 parts.
 		kind = one of Visitors.KINDS. seed = 1, 2, 3 ... picks the outfit: seeds 1 to 8 give eight shirts and eight things to wear or carry,
 		only 72 outfits later they repeat. wear = "balloon" and shirt = "teal" can also be set by hand.
-	Visitors.cutout(parentBuilder, cf, n) -> a cardboard guest, n = 1 to 6. cf = its lower edge on the bench seat, front +Z. 16 parts.
+	Visitors.cutout(parentBuilder, cf, n) -> a cardboard guest, n = 1 to 6. cf = its lower edge on the bench seat, front +Z. About 20 parts.
 	Visitors.audience(parentBuilder)      -> six cardboard guests on the benches of the auction yard
 	Visitors.build(parent)                -> the audience and eight visitors at their start points
 	Visitors.show(parent, originCF)       -> showroom: twelve visitors, six cardboard guests
@@ -261,9 +261,11 @@ function Visitors.cutout(parent, cf, n)
 		elseif type(form) == "number" then s:wedgeCF(at * ry(90 * form), V(d, h, w), col, "Smooth", DECO)
 		else turned(s, tilt and at * rz(tilt) or at, w, h, d, col, form) end
 	end
-	-- from behind you see how it stands: a stick and a strip of tape
+	-- from behind you see how it stands (a stick and a strip of tape) and what it is made of: an old parcel
 	rod(s, V(0, 3.3, -0.02), V(0, 0.1, -1.05), 0.28, C.wood)
 	turned(s, CF(0, 3, -0.21) * rz(-7), 1.5, 0.38, 0.16, TAPE)
+	box(s, 0, 0, -0.21, 4, 2, 0.12, shade(CARD, 0.86), "Plain")
+	s:text(CF(0, 3.72, -0.17) * ry(180), 2.3, 1, "GUEST\n" .. (n - 1) % #PICTURES + 1 .. " OF 6", { lines = 2, color = INK, stroke = false, pad = 0, dist = 60, name = "Parcel" }) -- on the head: the backrest hides everything below
 	paddle(s, 1.85, 0.9, 0.42, 5.1)
 	CollectionService:AddTag(s.model, "Cutout")
 	pivot(s)
@@ -277,16 +279,15 @@ local function seated(b, seat, n, at, yaw, fallen)
 	return Visitors.cutout(b, seat * CF(4.52, 0, 0.3) * rz(lean) * CF(half, 0, 0) * ry(yaw), n)
 end
 
--- the benches stand as in Stage.yard. { picture, row, side, bench, place along the bench, yaw, fallen }
--- only on the back benches: on the front ones they stood right in front of the bidders' cameras
+-- the benches stand as in Stage.yard. { picture, side, bench, place along the bench, yaw, fallen }
 local GUESTS = {
-	{ 1, 2, -1, 1, 1.5, 3 }, { 2, 2, -1, 2, 0, -4 }, { 4, 2, 1, 1, -1.5, -3 }, { 6, 2, 1, 2, 0, 5 },
-	{ 3, 2, 1, 3, -1.5, 4 }, { 5, 2, -1, 3, nil, 0, true },
+	{ 1, -1, 1, 1.5, 3 }, { 2, -1, 2, 0, -4 }, { 4, 1, 1, -1.5, -3 }, { 6, 1, 2, 0, 5 },
+	{ 3, 1, 3, -1.5, 4 }, { 5, -1, 3, nil, 0, true },
 }
 function Visitors.audience(parent)
 	local b = parent:sub("Cardboard audience", Layout.STAGE)
 	for _, q in GUESTS do
-		seated(b, Layout.bench(q[2], q[3], q[4]), q[1], q[5], q[6], q[7])
+		seated(b, Layout.bench(q[2], q[3]), q[1], q[4], q[5], q[6])
 	end
 	return b
 end
@@ -302,7 +303,7 @@ function Visitors.build(parent)
 	for i, q in START do
 		local m = Visitors.make(b, CF(q[3], 0, q[4]), { kind = q[1], seed = q[2] })
 		m = m.model or m
-		m:SetAttribute("Seat", i) -- his place behind the benches during the auction
+		m:SetAttribute("Seat", i) -- 1 to 4: his place behind the benches during the auction (Layout.WALK.watch). The others keep strolling
 	end
 	return b
 end

@@ -2,7 +2,7 @@
 	REAL OR FAKE - the arrival gate: the logo between two towers, and the spawn point
 	THE JOKE: one of the two towers is a fake with five mistakes. It teaches the game before the game starts.
 	Arrival.build(parent, originCF)   origin = on the terrace floor. The front (+Z) looks over the arriving players.
-	Size: 62 wide, z -5 .. +5, about 42 high.
+	Size: 78 wide, z -5 .. +5, about 42 high.
 	Named for game code: TowerReal, TowerFake (every wrong part has the attribute Mistake = 1..5)
 ]]
 local Kit = require(script.Parent.Kit)
@@ -73,48 +73,17 @@ local function panel(b, x, n, title, draw)
 	draw(s)
 end
 
------------------------------------------------------------------- the market from above, made of little blocks. All places come from Layout, so the map is always right
-local function marketMap(b, x)
-	local s = b:sub("Market map", CFrame.new(x, 1.4, -2))
-	s:box(0, 0, 0.3, 13, 10.2, 0.6, C.woodDark, "Smooth", SOFT)
-	s:box(0, 0.4, 0.45, 12.2, 9.4, 0.6, CREAM, "Smooth", DECO)
-	s:box(0, 8.3, 0.6, 12.28, 1.56, 0.6, TEAL, "Smooth", DECO)
-	s:text(CFrame.new(0, 9.08, 0.95), 11.6, 1.45, "MARKET MAP", { strokeW = 0.06 })
-	local k, cx, cy, face = 1 / 38, -2.85, 4.3 + 17 / 38, 0.7
-	local function area(x0, z0, x1, z1, h, col) s:span(cx + x0 * k, cy - z1 * k, face, cx + x1 * k, cy - z0 * k, face + h, col, "Smooth", DECO) end
-	local function disc(px, pz, d, h, col) s:cylZ(cx + px * k, cy - pz * k, face + h / 2, d * k, h, col, "Smooth", DECO) end
-	local P, K, X, S = Layout.PLAY, Layout.KERB, Layout.SHOP_X, Layout.STAGE.Z
-	area(P.x0 - 4, P.z0 - 4, P.x1 + 4, P.z1 + 4, 0.1, C.grass)
-	area(-X - 18, P.z0, X + 18, P.z1, 0.15, C.sand)
-	for _, q in { -1, 1 } do area(q * K, P.z0, q * (X - 12), P.z1, 0.2, C.stone) end
-	area(-11, S + 60, 11, 110, 0.2, C.stone)
-	for _, z in Layout.CROSS do
-		area(-K, z - 5, K, z + 5, 0.21, C.stone)
-		for _, q in { -1, 1 } do area(q * (X - 11), z - 9, q * (X + 12), z + 9, 0.3, C.grassDark) end
-	end
-	area(-38, 118, 38, 160, 0.25, C.plaza)
-	disc(0, S + 14, 88, 0.24, C.purple)
-	area(-42, S - 26, 42, S + 2, 0.5, C.royal)
-	disc(0, Layout.LANDMARK.Z, 40, 0.4, C.water)
-	for _, p in Layout.SHOPS do local v = p.cf.Position; area(v.X - 12, v.Z - 13, v.X + 12, v.Z + 13, 0.5, C[p.color]) end
-	for _, p in Layout.STALLS do local v = p.cf.Position; area(v.X - 9, v.Z - 7, v.X + 9, v.Z + 7, 0.4, C.orange) end
-	local a, f = Layout.STYLE_SHOP.Position, Layout.FAKE_OF_DAY.Position
-	area(a.X - 13, a.Z - 14, a.X + 13, a.Z + 14, 0.5, TEAL)
-	disc(f.X, f.Z, 30, 0.5, C.curtain)
-	s:ball(cx, cy - Layout.SPAWN.Z * k, face + 0.45, 0.6, C.fake, "Smooth", DECO)
-	for i, q in { { "YOU ARE HERE", C.fake }, { "AUCTION", C.royal }, { "SHOPS 1 - 8", C.blue }, { "STALLS", C.orange }, { "GARDENS", C.grassDark }, { "STYLE SHOP", TEAL }, { "FAKE OF THE DAY", C.curtain } } do
-		local y = 8.35 - i * 1.07
-		if i == 1 then s:ball(1.05, y, face + 0.3, 0.7, q[2], "Smooth", DECO) else s:box(1.05, y - 0.3, face, 0.6, 0.6, 0.3, q[2], "Smooth", DECO) end
-		s:text(CFrame.new(3.75, y, face + 0.1), 4.5, 0.95, q[1], { color = C.ink, stroke = false, pad = 0, align = Enum.TextXAlignment.Left, dist = 110 })
-	end
-end
-
 ------------------------------------------------------------------ the newspaper. Game code can change the text "Headline", for example on the day of an update
 local function newspaper(b, x)
-	local s = b:sub("The Daily Fake", CFrame.new(x, 1.5, -1.95) * CFrame.Angles(0, 0, math.rad(-1.5)))
+	-- on two posts, as far forward as the Wanted board on the other side: on the wall it hung in the shade behind the tower
+	for _, q in { -4, 4 } do
+		b:box(x + q, 0, 0.4, 2, 1, 2, C.stoneDark, "Stone")
+		b:box(x + q, 1, 0.4, 1, 11, 1, C.woodDark, "Smooth", { solid = true })
+	end
+	local s = b:sub("The Daily Fake", CFrame.new(x, 1.7, 0.8) * CFrame.Angles(0, 0, math.rad(-1.5)))
 	s:box(0.25, -0.2, 0.25, 12.4, 10, 0.3, shade(CREAM, 0.78), "Smooth", SOFT) -- the page below
 	s:box(0, 0, 0.4, 12.4, 10, 0.4, WHITE, "Smooth", DECO)
-	s:text(CFrame.new(0, 8.75, 0.64), 11.8, 2, "THE DAILY FAKE", { color = C.ink, stroke = false, pad = 0.01 })
+	s:text(CFrame.new(0, 8.75, 0.64), 10.4, 1.9, "THE DAILY FAKE", { color = C.ink, stroke = false, pad = 0.01 })
 	for _, y in { 7.55, 6.75 } do s:box(0, y, 0.5, 11.4, 0.14, 0.3, C.ink, "Smooth", DECO) end
 	s:text(CFrame.new(0, 7.22, 0.64), 11, 0.72, "100% TRUE. MOSTLY.", { color = C.ink, stroke = false, pad = 0, dist = 90 })
 	s:text(CFrame.new(0, 5.75, 0.64), 11.6, 1.7, "GRAND OPENING!", { color = C.fake, stroke = false, pad = 0.01, name = "Headline" })
@@ -206,9 +175,8 @@ function Arrival.build(parent, origin)
 		cross(s, CFrame.new(1.75, 3.1, 1.15), 0.72, WHITE)
 	end)
 
-	-------------------------------------------------------------- on the walls beside the towers
-	marketMap(b, -31.4)
-	newspaper(b, 31.4)
+	-------------------------------------------------------------- beside the real tower. (Beside the fake one stands the Wanted board, see Boards)
+	newspaper(b, 31.1)
 
 	-------------------------------------------------------------- flowers at the tower feet
 	for _, s in { -1, 1 } do

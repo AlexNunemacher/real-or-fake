@@ -300,7 +300,7 @@ function Stage.build(parent, origin)
 	b:marker("StampHome_FAKE", 6, 20, 2.5)
 
 	-------------------------------------------------------------- screens, desk, speakers, lights
-	screen(b, "LotScreen", CFrame.new(-19.5, 18.5, -8) * CFrame.Angles(0, math.rad(16), 0), "TO AUCTION", "3:25", PURPLE)
+	screen(b, "LotScreen", CFrame.new(-19.5, 18.5, -8) * CFrame.Angles(0, math.rad(16), 0), "TO GO", "3:25", PURPLE)
 	screen(b, "BidScreen", CFrame.new(19.5, 18.5, -8) * CFrame.Angles(0, math.rad(-16), 0), "TOP BID", "$ ?", C.curtain)
 
 	local p = b:sub("Host desk", CFrame.new(-17, 5, -5) * CFrame.Angles(0, math.rad(18), 0))
@@ -417,7 +417,7 @@ function Stage.build(parent, origin)
 	return b
 end
 
------------------------------------------------------------------- yard: bidder stands, carpet, benches
+------------------------------------------------------------------ yard: bidder stands, carpet, one row of benches
 function Stage.yard(parent, origin)
 	local b = Kit.new("Auction yard", parent, origin)
 	b:pad(0, 0, 0, 1, PURPLE) -- hidden under the stage, keeps the group centred
@@ -445,10 +445,16 @@ function Stage.yard(parent, origin)
 		s:text(CFrame.new(0, 0.53, 2.05) * CFrame.Angles(-math.pi / 2, 0, 0), 3.2, 3.2, tostring(i), { strokeW = 0.06, dist = 70 }) -- on the floor, readable for the player
 		s:marker("BidSpot_" .. i, 0, 0.5, 1.2, 180, { Seat = i })
 	end
-	-- two rows of benches behind the stands, aisle in the middle
-	for row = 1, 2 do for _, s in { -1, 1 } do for i = 1, 3 do
-		b:sub("Seat", Layout.bench(row, s, i)):bench(0, 0, 0, 0, row == 1 and C.woodLight or C.wood)
-	end end end
+	-- one row of benches far behind the stands: between them the bidders and their cameras have room
+	for _, s in { -1, 1 } do for i = 1, 3 do b:sub("Bench", Layout.bench(s, i)):bench(0, 0, 0, 0, C.woodLight) end end
+	-- at the start of the carpet two words on the ground point at the stands beside the yard
+	for _, q in { { -1, "THROW STUFF" }, { 1, "NEXT ITEMS" } } do
+		local x = q[1] * 20
+		b:text(CFrame.new(x, 0.16, 66) * CFrame.Angles(-math.pi / 2, 0, 0), 13, 2.6, q[2], { color = PURPLE, stroke = false, pad = 0, dist = 90, name = "FloorWord" })
+		for _, a in { -1, 1 } do -- an arrow head out of two bars
+			b:part(CFrame.new(x + q[1] * 8.6, 0.13 + a * 0.01, 66 + a * 0.75) * CFrame.Angles(0, math.rad(q[1] * a * 45), 0), Vector3.new(2.6, 0.08, 0.7), PURPLE, "Smooth", DECO)
+		end
+	end
 	-- rope posts along the carpet. They start behind the cameras of stand 4 and 5: closer to the stage a post stood in front of the player there
 	for _, s in { -1, 1 } do
 		local last

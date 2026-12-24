@@ -33,7 +33,7 @@ function Props.robot(b, cf, M) -- a giant wind-up key
 	s:box(0, 2, 0, 1.2, 0.5, 1.2, C.goldDark, "Smooth", DECO)
 	for _, x in { -1.05, 1.05 } do
 		s:cylZ(x, 3.55, 0, 2.2, 0.8, C.gold, "Smooth", SOFT)
-		s:cylZ(x, 3.55, 0, 1.1, 0.9, C.ink, "Smooth", DECO)
+		s:cylZ(x, 3.55, 0, 1.1, 0.9, M, "Smooth", DECO) -- in black they looked like the eyes of an owl
 	end
 	s:box(0, 2.5, 0, 0.9, 1.7, 0.7, C.gold, "Smooth", DECO)
 end
@@ -155,7 +155,7 @@ function Props.handheld(b, cf, M) -- an arcade machine
 	s:part(CF(0, 3.55, 0.2) * rx(-14), V(1.95, 1.55, 0.3), c(28, 60, 74), "Neon", DECO)
 	s:pixels({ ".#.#.", "#####", "#.#.#", "#####", "#...#" }, { ["#"] = c(150, 255, 120) }, CF(0, 3.58, 0.36) * rx(-14), 0.22, 0.12, "Neon", { shadow = false, name = "Alien" })
 	s:box(0, 5, 0.15, 2.7, 0.8, 1, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
-	s:letters("PLAY", CF(0, 5.4, 0.62), 0.12, 0.12, C.ink, "Smooth", { gap = 1, shadow = false })
+	s:letters("OOPS", CF(0, 5.4, 0.62), 0.12, 0.12, C.ink, "Smooth", { gap = 1, shadow = false })
 	-- desk with stick and buttons
 	s:part(CF(0, 2.7, 0.75) * rx(12), V(2.6, 0.35, 1.2), C.navy, "Smooth", DECO)
 	s:cyl(-0.65, 2.8, 0.75, 0.18, 0.6, C.stone, "Smooth", DECO)

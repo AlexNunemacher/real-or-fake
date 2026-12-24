@@ -88,7 +88,7 @@ end
 --[[ Roblox's camera only stops at solid parts. A big soft plate (curtain, door picture, awning) let the camera slip behind it and the
 	screen went one flat colour. So every plate that could fill the screen becomes solid. Left out: everything that moves, see-through parts,
 	things below 2.6 studs (nobody should trip over them) and models with the attribute Soft.
-	The houses behind the hedges count too: the camera hangs 12 studs behind a player, so at the edge it would be inside a living room. ]]
+	The houses behind the hedges count too: the camera hangs 16 studs behind a player, so at the edge it would be inside a living room. ]]
 function Install.solids(map, off)
 	off = off or Vector3.zero
 	local CollectionService, n = game:GetService("CollectionService"), 0
@@ -149,7 +149,7 @@ function Install.settings()
 	local sp = game:GetService("StarterPlayer")
 	set(sp, "CameraMaxZoomDistance", 48) -- farther out the camera would look over the cliffs
 	set(sp, "CameraMinZoomDistance", 0.5)
-	set(sp, "CharacterWalkSpeed", 24) -- the market is wide: with this speed every walk takes about 10 seconds or less (Check.ways). Roblox's normal speed is 16
+	set(sp, "CharacterWalkSpeed", 24) -- the market is wide: with this speed the longest walk (shop 8 to the paint shop) takes 14 seconds, every shop reaches the auction in 10.5. Roblox's normal speed is 16
 	return table.concat(notes, "\n")
 end
 

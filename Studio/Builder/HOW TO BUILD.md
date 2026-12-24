@@ -14,7 +14,9 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Folk` | The eight shopkeepers |
 | `Visitors` | Animals that stroll around, and the cardboard audience |
 | `Arrows` | Purple floor arrows for the bell |
-| `Ground`, `Stage`, `Landmark`, `Stall`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon` | The other pieces |
+| `Boards` | Leaderboards, Guidebook, market map, Wanted board, the stand THROW STUFF! (`extras`) and the board NEXT 4 ITEMS (`tonight`) |
+| `StyleShop` | The paint shop. Its first name was Style Shop, in the code it still has it |
+| `Ground`, `Stage`, `Landmark`, `Stall`, `Arrival`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon` | The other pieces |
 | `Light` | The three looks: Day, Bell, Night |
 | `Build` | Puts the pieces into `Workspace.Map` |
 | `Install` | Outer walls, scripts, streaming, light, camera-proof plates (`solids`), fewer shadows (`shadows`), then the flicker repair |
@@ -70,6 +72,7 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 - Two faces must never lie in exactly the same plane (they flicker). Offset one by at least 0.05.
 - Use `b:sub("Name", cf)` to group parts, `b:marker(...)` for places the game code needs, `b:camera(name, from, to)` for camera places. A marker for an item gets the attribute `Scale`: how big the item is there (shelf 0.2, inspection 0.3, stage 0.6).
 - **Room:** the owner wants an airy map. Streets and the gaps between shops are 26 wide, all distances are in `Layout`. The whole market grows from there.
+- **Fill a wide place with a picture on the ground** (`Decor`: paint splashes, chalk games), not with things in the way. No ropes across a street: they hang in the players' cameras. About 15 studs before every shop door stay empty.
 - **Letters:** `b:text(cf, w, h, str, {...})` picks its own sharpness. For a painted word give at least 1.1 studs of height, for a street sign 2 or more. Block letters: `b:letters`, but not with blocks under half a stud: Roblox stops drawing them from far away.
 - Price tags: `Kit.priceTag(b, x, y0, z, w, h, size)`. Awnings: option `edge = "round"`, `"square"` or `"point"`. `tips` = round tips per stripe, `flap` = how far the cloth hangs down before the tips. Check that it does not cover the face of whoever stands behind it.
 - **Big plates (over about 2 x 2.5 studs) become solid** in `Install`, because the camera only stops at solid parts. Put the attribute `Soft` on a part or model that must stay soft.
@@ -90,10 +93,11 @@ print(Check.ways())                             -- walking times. Only in a runn
 ```
 - **Path finder:** `AgentCanJump` must stay on (the default). Without it, it finds no way up to the stage, although real players walk up both stairs without jumping.
 - **Light: look at it at graphics levels 21, 10, 4 and 1** in a running playtest: `settings().Rendering.QualityLevel = Enum.QualityLevel.Level04`. Weak phones add all lamps up, so white parts burn out there first. The values that hold: `Kit.LIGHT` 0.53, bloom threshold 1.5 by day, 1.6 at the bell, 2 at night. Set the level back to `Automatic` afterwards.
-- **Check every place where a player stands with the player's own camera**: 16 studs behind the head, 3 studs above it (`Check.views(nil, nil, 16)`). A wall, a shelf or a sign must not stand there.
+- **Check every place where a player stands with the player's own camera**: 16 studs behind the head, 3 studs above it (`Check.views()`). A wall, a shelf or a sign must not stand there. Where the room behind a player is short, add the place to `Layout.ROOMS`: there the camera comes closer.
 - **A solid wall right behind the player is better than an open one with posts.** The camera stops at the wall and the view is free. Thin posts do not stop it, they stand in the picture (that is why two stalls have a closed side towards the street).
 - **Never remove the invisible block over the shop roofs** (`Install.walls`, "Roofs"). Players could climb up and fall into the closed lane behind the shops.
-- **The gaps beside the shops** are closed by a hedge you can see and an invisible wall in it. Both must stay, also when the small level 1 shop stands there.
+- **The gaps beside the shops** are open gardens. At the back of each one stands a wall you can see and an invisible one. Both must stay, also when the small level 1 shop stands there.
+- **Upright round things** (`b:cyl`) are always turned the same way, so their studs look raised. A round floor made in another way can look as if its studs were pressed in.
 
 ## Try a change without touching the real map
 ```lua

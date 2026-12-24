@@ -116,14 +116,15 @@ function FakeOfDay.build(parent, origin)
 	end
 
 	-------------------------------------------------------------- board with yesterday's score
-	local s = b:sub("Score", CFrame.new(-13, 0.5, 11.4) * CFrame.Angles(0, math.rad(-24), 0))
+	-- on the far side, so the way from the side stairs to the two buttons stays free
+	local s = b:sub("Score", CFrame.new(15, 0, 11.4) * CFrame.Angles(0, math.rad(-24), 0))
 	for _, x in { -2.6, 2.6 } do s:box(x, 0, -0.3, 0.8, 7.4, 0.8, C.wood, "Smooth", { solid = true }) end
 	s:box(0, 2, 0, 6.6, 5.6, 0.7, C.woodDark, "Smooth", SOFT)
 	s:box(0, 2.35, 0.2, 5.9, 4.9, 0.7, CREAM, "Smooth", DECO)
 	s:text(CFrame.new(0, 5.4, 0.62), 5.6, 2.8, "81%", { name = "FooledText", color = C.fake, stroke = WHITE, strokeW = 0.06 })
 	s:text(CFrame.new(0, 3.4, 0.62), 5.6, 1.7, "WERE FOOLED\nYESTERDAY", { color = C.ink, stroke = false, lines = 2 })
 
-	b:planter(13, 0.5, 10.8, 4, 3, RED, { WHITE, C.yellow, C.pink })
+	b:planter(-13.5, 0, 11.4, 4, 3, RED, { WHITE, C.yellow, C.pink })
 	return b
 end
 

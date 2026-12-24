@@ -10,7 +10,7 @@
 	   shop 2   |  stall       stall  |  shop 6         z =  32    (stalls at 21)
 	  [garden] ====== crossing ======= [garden]         z =  58
 	   shop 1   |  stall       stall  |  shop 5         z =  84    (stalls at 70)
-	   STYLE    |  stairs, terrace    |  FAKE OF DAY    z = 138
+	   PAINT    |  stairs, terrace    |  FAKE OF DAY    z = 138
 	             S  z = 155   GATE with the big logo, spawn at z = 134
 
 	ROOM TO WALK: the streets are 26 wide. The shops stand 52 apart, so 26 studs lie between the walls of two neighbours.
@@ -27,7 +27,7 @@ Layout.KERB = 50 -- here the square ends and the street in front of the shops be
 Layout.LANE = 63 -- middle of both streets
 Layout.SHOP_X = 90 -- middle of the shop plots. Their front steps reach 76
 Layout.CROSS = { 58, 6, -46 } -- z of the three crossings. At both ends of each one lies a little garden, between two shops
-Layout.LAMPS = { 149, 123, 97, 71, 45, 19, -7, -33, -59, -85 } -- z of the street lamps, always 26 apart: 13 left and right of the middle of every shop
+Layout.LAMPS = { 149, 123, 97, 71, 45, 19, -7, -33, -59 } -- z of the street lamps, always 26 apart: 13 left and right of the middle of every shop. None beside the auction yard: there it stood in front of the posters
 Layout.AVENUE = { { 15, 88 }, { 15, -37 } } -- lamps beside the main path
 
 -- player shops: west side 1-4 (faces east), east side 5-8 (faces west), 1 and 5 next to the arrival
@@ -59,22 +59,24 @@ Layout.HOST = Layout.STAGE * at(-10, 5.5, -1, 8) -- the auction host, on the rou
 -- rooms with a ceiling: inside them the camera comes closer (script ShopCamera). x, z0, z1 = half width and depth of the floor
 Layout.ROOMS = { { cf = at(-90, 0, 138, 90), x = 12.5, z0 = -10, z1 = 7 } }
 for _, s in Layout.SHOPS do table.insert(Layout.ROOMS, { cf = s.cf, x = 12.5, z0 = -11.5, z1 = 7, shop = s.n }) end
+for _, x in { -32, 32 } do table.insert(Layout.ROOMS, { cf = at(x, 0, 70, 0), x = 8, z0 = 5, z1 = 10.2 }) end -- the south counters of TOYS and TOOLS: behind the customer stand the guidebook and the market map
 
 --[[ the auction yard, in the stage's own space (0, 0 = middle of the stage front, z = towards the square)
-	stands: r studs away, turn degrees apart, gap = extra degrees left and right of the carpet.  benches: the same, first = degrees from the middle ]]
-Layout.YARD = { floor = { z = 14, r = 47 }, stands = { r = 34, turn = 16, gap = 6 }, benches = { { r = 46, first = 15.5, turn = 11.5 }, { r = 54, first = 14, turn = 10 } } }
+	stands: r studs away, turn degrees apart, gap = extra degrees left and right of the carpet.  benches: the same, first = degrees from the middle.
+	Only one row of benches, far behind the stands: a second one filled the way that the bidders and their cameras need ]]
+Layout.YARD = { floor = { z = 14, r = 47 }, stands = { r = 34, turn = 16, gap = 6 }, benches = { r = 54, first = 14, turn = 10 } }
 local function polar(r, deg, turned)
 	local a = math.rad(deg)
 	return CFrame.new(math.sin(a) * r, 0, math.cos(a) * r) * CFrame.Angles(0, a + (turned and math.pi or 0), 0)
 end
 function Layout.stand(i) local s = Layout.YARD.stands; return polar(s.r, (i - 4.5) * s.turn + (i <= 4 and -s.gap or s.gap)) end -- front looks away from the stage
-function Layout.bench(row, side, i) local q = Layout.YARD.benches[row]; return polar(q.r, side * (q.first + (i - 1) * q.turn), true) end -- front looks at the stage
+function Layout.bench(side, i) local q = Layout.YARD.benches; return polar(q.r, side * (q.first + (i - 1) * q.turn), true) end -- front looks at the stage
 
 --[[ where visitors stroll. Everything named W... also exists mirrored as E...
 	nodes  name = { x, z }
 	edges  which nodes are joined by a free, straight way
 	stops  places to stand still: { x, z, what they look at { x, y, z }, joined to these nodes }
-	watch  places behind the benches during the auction: { x, z, nearest node } ]]
+	watch  places behind the benches during the auction: { x, z, nearest node }. Visitor 1 to 4 come, the others keep strolling, so the yard stays roomy ]]
 Layout.WALK = {
 	nodes = {
 		W1 = { -63, 100 }, W2 = { -63, 58 }, W3 = { -63, 32 }, W4 = { -63, 6 }, W5 = { -63, -46 }, W6 = { -63, -84 }, -- the street
@@ -89,9 +91,9 @@ Layout.WALK = {
 		WA = { -32, 59.6, { -32, 6, 70 }, "C2 W2" }, WB = { -37, 31.8, { -37, 6, 21 }, "W7" }, WC = { -32, -16.4, { -32, 6, -27 }, "W9 C4" },
 		WD = { -30, -37.6, { -32, 6, -27 }, "C5 W0" }, WE = { -72.5, 84, { -82, 9, 84 }, "W1 W2" }, WF = { -72.5, 32, { -82, 9, 32 }, "W3 W4" },
 		WG = { -72.5, -20, { -82, 9, -20 }, "W4 W5" }, WH = { -72.5, -72, { -82, 9, -72 }, "W5 W6" }, C0 = { 0, 41, { 0, 14, 22 }, "C3" },
-		WI = { -84, 58, { -97, 4, 58 }, "W2" }, WJ = { -84, 6, { -97, 2, 6 }, "W4" }, WK = { -84, -46, { -97, 4, -46 }, "W5" }, -- in the gardens
+		WI = { -76, 58, { -97, 4, 58 }, "W2" }, WJ = { -76, 6, { -97, 2, 6 }, "W4" }, WK = { -76, -46, { -97, 4, -46 }, "W5" }, -- at the entrance of the gardens
 	},
-	watch = { { -12.6, -52.8, "C5" }, { 19.8, -54.8, "E0" }, { -27, -57.9, "W0" }, { 34.2, -62.1, "E0" }, { 12.6, -52.8, "C5" }, { -19.8, -54.8, "W0" }, { 27, -57.9, "E0" }, { -34.2, -62.1, "W0" } },
+	watch = { { -27, -57.9, "W0" }, { 27, -57.9, "E0" }, { -34.2, -62.1, "W0" }, { 34.2, -62.1, "E0" } },
 }
 do -- add the mirrored half
 	local W = Layout.WALK
@@ -109,18 +111,19 @@ end
 Layout.TERRACE = { x = 38, z0 = 118, z1 = 160, y = 4, stairs = 17, side = { 132, 144 } } -- x = half its width, stairs = half the width of the big stairs, side = z of the side stairs
 Layout.SPAWN = at(0, 4, 134, 0)
 Layout.GATE = at(0, 4, 155, 180) -- its front looks north, over the arriving players
-Layout.STYLE_SHOP = at(-90, 0, 138, 90)
+Layout.STYLE_SHOP = at(-90, 0, 138, 90) -- the PAINT SHOP
 Layout.FAKE_OF_DAY = at(90, 0, 138, -90)
 
 -- boards
 Layout.GUIDE = at(-31, 0, 93, 18) -- whoever reads it has the camera behind him still in front of the terrace, not between its signs
-Layout.WANTED = at(31, 0, 93, -18)
-Layout.EXTRAS = at(-41, 0, -56, 18) -- the auction board: throws and hosting are sold here, beside the yard
-Layout.TONIGHT = at(41, 0, -56, -18) -- the four lots of the next auction
+Layout.MAP = at(31, 0, 93, -18)
+Layout.WANTED = at(31.65, 4, 154.5, 180) -- beside the gate: it has no job before the launch, so it does not stand in the first view
+Layout.EXTRAS = at(-41, 0, -56, 18) -- the stand THROW STUFF!: throws and hosting are sold here, beside the yard
+Layout.TONIGHT = at(41, 0, -56, -18) -- the board NEXT 4 ITEMS
 Layout.LEADERBOARDS = {
 	{ id = "Richest", title = "RICHEST", icon = "coin", color = "gold", cf = at(-35, 4, 125, 90) },
 	{ id = "Bluff", title = "BEST BLUFF", icon = "mask", color = "pink", cf = at(35, 4, 125, -90) },
-	-- these two stand back to back with the first two and look outwards, over the style shop and Fake of the Day (beside the gate the towers hid them)
+	-- these two stand back to back with the first two and look outwards, over the paint shop and Fake of the Day (beside the gate the towers hid them)
 	{ id = "Collectors", title = "COLLECTORS", icon = "star", color = "blue", cf = at(-38, 4, 125, -90) },
 	{ id = "Eyes", title = "SHARP EYES", icon = "eye", color = "teal", cf = at(38, 4, 125, 90) },
 }

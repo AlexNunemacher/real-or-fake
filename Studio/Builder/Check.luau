@@ -297,11 +297,11 @@ function Check.leaks(map, off)
 end
 
 -- What does a player really see? Stands on every place (4 studs apart, below 7 studs), turns round in 8 steps and looks with the normal camera,
--- 12.5 studs behind the head. Like Roblox's own camera it stops in front of solid parts. A view is bad when things between the camera and the
+-- 16 studs behind the head (the script ShopCamera starts the game with that distance). Like Roblox's own camera it stops in front of solid parts. A view is bad when things between the camera and the
 -- player cover 70% of the screen, or hide the player. The list shows what hides the player. (Walls left and right in an alley are normal.)
 function Check.views(map, off, distance, small)
 	map, off = map or workspace.Map, off or Vector3.zero
-	local FAR, PITCH, T = distance or 12.5, math.rad(16), math.tan(math.rad(35))
+	local FAR, PITCH, T = distance or 16, math.rad(16), math.tan(math.rad(35))
 	local queue, rooms = walkEverywhere(map, off), require(script.Parent.Layout).ROOMS
 	local before = {} -- for this test everything you can see can be hit, and nothing else. (A solid part can always be hit, so glass has to go soft)
 	for _, p in map:GetDescendants() do

@@ -172,7 +172,13 @@ local function cyl(self, cf, d, len, col, mat, o)
 	p.Shape = Enum.PartType.Cylinder
 	return p
 end
-function B:cyl(cx, y0, cz, d, h, col, mat, o) return cyl(self, CFrame.new(cx, y0 + h / 2, cz) * CFrame.Angles(0, 0, math.pi / 2), d, h, col, mat, o) end -- upright
+-- upright. A round thing may turn freely, so its studs always lie like those of the boxes: their painted shadow falls the same way (turned the other way they look pressed in)
+local UPRIGHT = CFrame.Angles(0, math.rad(270), 0) * CFrame.Angles(0, 0, math.pi / 2)
+function B:cyl(cx, y0, cz, d, h, col, mat, o)
+	local p = cyl(self, CFrame.new(cx, y0 + h / 2, cz) * CFrame.Angles(0, 0, math.pi / 2), d, h, col, mat, o)
+	if self.origin.UpVector.Y > 0.9999 and not (o and o.keep) then p.CFrame = CFrame.new(p.Position) * UPRIGHT end
+	return p
+end
 function B:cylZ(cx, cy, cz, d, len, col, mat, o) return cyl(self, CFrame.new(cx, cy, cz) * CFrame.Angles(0, math.pi / 2, 0), d, len, col, mat, o) end -- faces the viewer
 function B:cylX(cx, cy, cz, d, len, col, mat, o) return cyl(self, CFrame.new(cx, cy, cz), d, len, col, mat, o) end
 function B:cylCF(cf, d, len, col, mat, o) return cyl(self, cf, d, len, col, mat, o) end -- long axis = local X
@@ -600,7 +606,17 @@ function B:bush(cx, y0, cz, w, col, flower)
 	w = w or 3
 	self:box(cx, y0, cz, w, 2, w, col, "Leaf", { solid = false })
 	self:box(cx, y0 + 2, cz, math.max(1, w - 1), 1, math.max(1, w - 1), shade(col, 1.18), "Leaf", { solid = false })
-	if flower then for i = 1, 4 do local a = i * 1.7 + cx; self:box(cx + math.cos(a) * w * 0.5, y0 + 1 + (i % 2) * 0.7, cz + math.sin(a) * w * 0.5, 0.7, 0.7, 0.7, flower, "Smooth", { solid = false, shadow = false }) end end
+	if flower then -- one blossom on every side and one on top
+		for i = 0, 3 do self:bloom(CFrame.new(cx, y0 + 0.9 + i % 2 * 0.5, cz) * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new((i % 3 - 1) * w * 0.22, 0, w / 2) * CFrame.Angles(math.pi / 2, 0, 0), flower) end
+		self:bloom(CFrame.new(cx + w * 0.12, y0 + 3, cz - w * 0.1) * CFrame.Angles(0, 0.5, 0), flower)
+	end
+end
+function B:bloom(cf, col, k) -- a blossom without a stem, for hedges, bushes and flower boxes. It looks along the +Y of cf, k = size
+	k = k or 1
+	local o = { solid = false, shadow = false }
+	self:part(cf * CFrame.new(0, 0.13 * k, 0), Vector3.new(1.3 * k, 0.26 * k, 0.5 * k), col, "Smooth", o)
+	self:part(cf * CFrame.new(0, 0.12 * k, 0), Vector3.new(0.5 * k, 0.24 * k, 1.3 * k), col, "Smooth", o)
+	self:part(cf * CFrame.new(0, 0.2 * k, 0), Vector3.new(0.55 * k, 0.4 * k, 0.55 * k), col == C.yellow and C.orange or C.yellow, "Smooth", o)
 end
 function B:flower(x, y0, z, h, col) -- a stem, a head shaped like a plus and a middle
 	local o = { solid = false, shadow = false }
@@ -629,6 +645,16 @@ function B:bench(cx, y0, cz, yaw, col)
 	s:box(0, 1.5, 0.1, 7, 0.5, 2, col, "Plain", { solid = true })
 	s:box(0, 2.6, -1, 7, 1, 0.5, col, "Plain", { solid = false })
 	return s
+end
+function B:seat(cx, y0, cz, yaw, w) -- invisible, on top of a bench: whoever jumps on it sits down and looks towards the +Z of yaw. Only at quiet places
+	local p = Instance.new("Seat")
+	p.Name, p.Anchored, p.Transparency = "Seat", true, 1
+	p.CanCollide, p.CanQuery, p.CastShadow, p.CanTouch = false, false, false, true
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Size = Vector3.new(w or 2, 0.2, 1.2)
+	p.CFrame = self.origin * self:at(cx, y0 + 0.1, cz, yaw) * CFrame.Angles(0, math.pi, 0)
+	p.Parent = self.model
+	return p
 end
 function B:crate(cx, y0, cz, k, yaw, col)
 	local s = self:sub("Crate", self:at(cx, y0, cz, yaw))

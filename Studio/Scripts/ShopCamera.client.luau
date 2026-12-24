@@ -69,7 +69,7 @@ while true do
 	if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
 		if not started and me.Character and me.Character:FindFirstChild("HumanoidRootPart") then
 			started = true
-			if distance() < START then push(START) end
+			push(START) -- always: right after joining the camera can still be somewhere else, then a measured distance means nothing
 		end
 		local now = room() ~= nil
 		if not now then

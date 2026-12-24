@@ -40,7 +40,7 @@ function ShopStall.build(parent, origin, o)
 
 	------------------------------------------------ plot: grass with a kerb, wooden deck, front step
 	local g = b:sub("Base")
-	g:box(0, 0, -0.5, 30, 0.45, 25, D, "Smooth")
+	g:box(0, 0, -1, 30, 0.45, 24, D, "Smooth")
 	g:box(0, 0, -0.5, 28, 1, 23, C.grass, "Plain")
 	g:box(0, 0, 12.5, 16, 0.5, 3, C.stoneDark, "Plain")
 	g:box(0, 0.2, 0.5, 23, 0.75, 16, D, "Smooth", DECO)
@@ -69,7 +69,7 @@ function ShopStall.build(parent, origin, o)
 	r:span(-10, 12, 4, 10, 15, 6, M, "Plain", { solid = false, tag = "Theme_Sign" })
 	r:span(-10.5, 15, 3.5, 10.5, 15.5, 6.5, trim, "Smooth", SOFT)
 	r:box(0, 12.25, 6, 14, 2.5, 0.35, C.ink, "Smooth", DECO)
-	r:text(CFrame.new(0, 13.5, 6.25), 13.2, 2.2, "FOR RENT", { name = "OwnerName", color = C.white, strokeW = 0.05 })
+	r:text(CFrame.new(0, 13.5, 6.25), 13.2, 2.2, "OPENING SOON", { name = "OwnerName", color = C.white, strokeW = 0.05 })
 	for _, s in { -1, 1 } do r:box(s * 8.5, 12.5, 6, 2, 2, 0.5, accent, "Plain", DECO) end
 	r:awning(0, 11.55, 7.5, 21, 3.873, 1, M, trim, { stripe = 3, tag = "Theme_Awning", rail = D })
 	-- plinth for the item, name in block letters: the same look as the big shop, a size smaller
@@ -156,7 +156,7 @@ function ShopStall.build(parent, origin, o)
 	-- a low hedge at the end of the garden. The invisible wall in it keeps players away from the bare backs of the neighbours
 	e:box(0.5, 1, -11, 20, 2, 2, C.grassDark, "Leaf", { solid = true })
 	for _, x in { -6, 1, 7 } do e:box(x, 3, -11, 3, 1, 2, shade(C.grassDark, 1.12), "Leaf", { solid = false, shadow = false }) end
-	for i, x in { -8.4, -2.6, 4.3, 9.6 } do e:box(x, 2.1 + i % 2 * 0.5, -9.9, 0.7, 0.7, 0.3, i % 2 == 0 and C.pink or trim, "Smooth", DECO) end
+	for i, x in { -8.4, -2.6, 4.3, 9.6 } do e:bloom(CFrame.new(x, 1.9 + i % 2 * 0.5, -10) * CFrame.Angles(math.pi / 2, 0, 0), i % 2 == 0 and C.pink or trim) end
 	local back = e:box(0, 0, -12, 29, 16, 1, C.white, "Smooth", { solid = true, t = 1, shadow = false, name = "Block" })
 	back.CanQuery = false
 	-- house number on a post

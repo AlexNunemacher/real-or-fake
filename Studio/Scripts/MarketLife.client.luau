@@ -125,7 +125,7 @@ local function tickClock()
 	end
 	local open, host = look() == "Night", workspace:GetAttribute("Host")
 	local clock = string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
-	write(titles, open and "LOT 1 of 4" or "TO AUCTION") -- stands below the time
+	write(titles, open and "ITEM 1/4" or "TO GO") -- stands below the time
 	write(countdown, open and "OPEN!" or clock)
 	write(times, open and "OPEN!" or clock)
 	write(words, open and "AUCTION IS" or "AUCTION IN")

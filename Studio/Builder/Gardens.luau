@@ -4,12 +4,14 @@
 	Gardens.build(parent)               all six, at the ends of the three crossings (Layout.CROSS)
 	Gardens.THEMES.<name>(b)            what stands in one garden
 	LOCAL SPACE: x = along the street, +z = towards the street, the garden wall stands at z = -12.5.
-	26 wide between the walls of the shops, 22 between their floors. The path in the middle (x -4..4, z 0..12) stays free.
+	26 wide between the walls of the shops, 22 between their floors. The path in the middle (x -4..4, z 0..12) stays free,
+	and nothing stands at the entrance. The poles with flags there belong to Decor.
 	Marker: GardenSpot (attribute Garden = name of the theme)
 ]]
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Parent.Layout)
 local Landmark = require(script.Parent.Landmark)
+local CollectionService = game:GetService("CollectionService")
 local C, shade = Kit.C, Kit.shade
 local Gardens = {}
 local DECO = { solid = false, shadow = false }
@@ -19,38 +21,6 @@ local V, CF = Vector3.new, CFrame.new
 local function ry(d) return CFrame.Angles(0, math.rad(d), 0) end
 local function rz(d) return CFrame.Angles(0, 0, math.rad(d)) end
 local TOP = 0.35 -- height of the lawn
-
------------------------------------------------------------------- plants in white pots, one on each side of the entrance
-local PLANT = {
-	function(g) -- a round bush
-		g:box(0, 2.3, 0, 4, 2, 4, C.grassDark, "Leaf", HARD)
-		g:box(0, 4.3, 0, 3, 1, 3, C.grass, "Leaf", SOFT)
-		for i, q in { { 1.6, 3.4, 1.9 }, { -1.3, 3.8, 1.9 }, { 1.9, 3.9, -0.9 }, { -1.9, 3, 0.6 }, { 0.6, 5.1, 0.7 } } do g:box(q[1], q[2], q[3], 0.7, 0.7, 0.7, i % 2 == 0 and C.white or C.pink, "Smooth", DECO) end
-	end,
-	function(g) -- a small round tree
-		g:box(0, 2.3, 0, 1, 2.7, 1, C.wood, "Plain", HARD)
-		g:box(0, 4.6, 0, 4, 3, 4, C.grass, "Leaf", HARD)
-		g:box(0, 5.1, 0, 5, 2, 3, shade(C.grass, 0.93), "Leaf", SOFT)
-		g:box(0, 5.1, 0, 3, 2, 5, shade(C.grass, 0.93), "Leaf", SOFT)
-		g:box(0, 7.6, 0, 2, 1, 2, shade(C.grass, 1.18), "Leaf", SOFT)
-	end,
-	function(g) -- a tower of flower pots
-		g:box(0, 2.3, 0, 2.6, 0.5, 2.6, C.grassDark, "Leaf", DECO)
-		g:box(0, 2.3, 0, 1.6, 2, 1.6, C.white, "Smooth", HARD)
-		g:box(0, 4.1, 0, 2.2, 0.4, 2.2, C.gold, "Smooth", DECO)
-		g:box(0, 4.3, 0, 1.8, 0.4, 1.8, C.grassDark, "Leaf", DECO)
-		for i, q in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
-			g:flower(q[1] * 1.15, 2.6, q[2] * 1.15, 0.5 + i % 2 * 0.35, ({ C.pink, C.yellow, C.white, C.orange })[i])
-			g:flower(q[1] * 0.55, 4.5, q[2] * 0.55, 0.4 + i % 2 * 0.5, ({ C.white, C.pink, C.orange, C.yellow })[i])
-		end
-	end,
-}
-local function pot(b, x, z, kind)
-	local g = b:sub("Pot", CF(x, 0, z))
-	g:box(0, 0, 0, 3, 2, 3, C.white, "Plain", HARD)
-	g:box(0, 2, 0, 3.4, 0.5, 3.4, C.gold, "Smooth", DECO)
-	PLANT[kind](g:sub("Plant"))
-end
 
 ------------------------------------------------------------------ small signs
 local function sign(b, cf, w, h, str, lines, up) -- up = height of the posts
@@ -70,7 +40,7 @@ local function tag(b, cf, str, k) -- a yellow price tag on a string. Only a joke
 	t:box(0, -0.45 * k, 0, 0.14, 0.9 * k, 0.1, C.ink, "Smooth", DECO)
 end
 
------------------------------------------------------------------- what every garden has: lawn, kerb, path, wall, hedges, bench, lantern
+------------------------------------------------------------------ what every garden has: lawn, kerb, path, wall with a lamp, hedges or fences, a bench
 local function plot(b, n, o)
 	local g = b:sub("Plot")
 	g:span(-10, -0.5, -11.5, 10, TOP, 11, C.grass, "Tile", { solid = true, shadow = false })
@@ -78,9 +48,12 @@ local function plot(b, n, o)
 		g:span(s * 10, -0.5, -11.5, s * 11, 0.6, 12, C.white, "Smooth", { solid = true, shadow = false })
 		g:span(s * 4, -0.5, 11, s * 10, 0.6, 12, C.white, "Smooth", { solid = true, shadow = false })
 		-- low hedges along the shop walls. The front half stays open to the porches
-		g:span(s * 8, 0, -11, s * 10, 3, -2, C.grassDark, "Leaf", HARD)
-		g:span(s * 8.5, 3, -10, s * 9.5, 3.5, -3, shade(C.grassDark, 1.16), "Leaf", DECO)
-		pot(b, s * 8, 9, (n + (s > 0 and 1 or 0)) % 3 + 1)
+		if o.fence then g:fence(s * 9, -10, s * 9, -2, { post = C.white, rail = C.white, cap = o.main, gap = 4, low = true })
+		else
+			g:span(s * 8, 0, -11, s * 10, 3, -2, C.grassDark, "Leaf", HARD)
+			g:span(s * 8.5, 3, -10, s * 9.5, 3.5, -3, shade(C.grassDark, 1.16), "Leaf", DECO)
+			for i = 0, 2 do g:bloom(CF(s * 8, 1.3 + (i + n) % 2 * 0.8, -9 + i * 2.8) * rz(s * 90), i == 1 and C.white or o.main) end
+		end
 	end
 	g:span(-4, -0.5, 0, 4, 0.45, 12, C.stone, "Stone", { solid = true, shadow = false })
 	-- the wall at the back
@@ -91,18 +64,22 @@ local function plot(b, n, o)
 	for _, x in { -12, 0, 12 } do
 		w:box(x, 0, 0, 2, 7, 2, x == 0 and o.main or C.white, "Plain", HARD)
 		w:box(x, 7, 0, 2.6, 0.6, 2.6, C.gold, "Smooth", SOFT)
-		if x == 0 then w:ball(0, 8.3, 0, 1.6, C.white, "Smooth", DECO) end
+		if x == 0 then -- the lamp of the garden: a glowing ball. It needs no post on the lawn
+			w:cyl(0, 7.6, 0, 1.5, 0.5, C.navy, "Smooth", DECO)
+			local glow = w:ball(0, 9.1, 0, 2.4, C.lamp, "Neon", { solid = false, shadow = false, name = "Glow", tag = "LampGlow" })
+			CollectionService:AddTag(b:light(glow, 22, 0.9), "LampLight")
+		end
 	end
 	-- green that hangs over it: { x, y, width, height }
 	for i, q in { { -8.5, 3, 4, 3 }, { -5.5, 4, 3, 2 }, { 4.5, 4, 4, 2 }, { 7.5, 2, 3, 4 } } do
 		local x = n % 2 == 0 and -q[1] or q[1]
 		w:box(x, q[2], 0.3, q[3], q[4], 3, i % 2 == 0 and C.grass or C.grassDark, "Leaf", SOFT)
-		w:box(x + 0.7, q[2] + 0.5, 1.9, 0.8, 0.8, 0.5, i % 2 == 0 and C.white or o.main, "Smooth", DECO)
+		w:bloom(CF(x + 0.7, q[2] + 1, 1.8) * CFrame.Angles(math.pi / 2, 0, 0), i % 2 == 0 and C.white or o.main)
 	end
-	-- a bench on one side and a lantern on the other
+	-- a bench for two. Here players can really sit down: in the streets a seat would only catch those who run past
 	local q = o.flip and 1 or -1
 	b:bench(q * 7.4, TOP, 2.6, -q * 90, o.main)
-	b:lamp(-q * 7.6, TOP, 2.6, { h = 6, light = true, range = 19 })
+	for _, z in { -1.7, 1.7 } do b:seat(q * 7.3, TOP + 2.02, 2.6 + z, -q * 90, 3) end
 	b:marker("GardenSpot", 0, 0.5, 5, 180, { Garden = o.name })
 end
 
@@ -262,15 +239,16 @@ function T.cake(b)
 	sign(b, CF(-4.7, TOP, -0.6) * ry(16), 6, 2.5, "PLEASE DO NOT\nEAT THE ROCKS", 2)
 end
 
--- who stands where: side, crossing (1 = next to the arrival), theme, colour of the middle post and the bench, colour of the wall
+-- who stands where: side, crossing (1 = next to the arrival), theme, colour of the middle post and the bench, colour of the wall, white fences instead of hedges.
+-- Every wall has its own colour, so players can say "at the blue wall". The west side never gets sun, there only warm colours stay bright
 Gardens.LIST = {
-	{ -1, 1, "trees", C.orange, C.cream }, { -1, 2, "pond", C.teal, C.cream }, { -1, 3, "statue", C.purple, C.cream },
-	{ 1, 1, "flower", C.pink, C.cream }, { 1, 2, "roll", C.yellow, C.cream }, { 1, 3, "cake", C.green, C.cream },
+	{ -1, 1, "trees", C.orange, Kit.c(255, 222, 134) }, { -1, 2, "pond", C.teal, Kit.c(255, 196, 146), true }, { -1, 3, "statue", C.purple, Kit.c(255, 172, 170) },
+	{ 1, 1, "flower", C.pink, Kit.c(164, 222, 188) }, { 1, 2, "roll", C.yellow, Kit.c(146, 194, 238), true }, { 1, 3, "cake", C.green, Kit.c(190, 178, 238) },
 }
 function Gardens.build(parent)
 	for n, q in Gardens.LIST do
 		local b = Kit.new("Garden " .. n .. " " .. q[3], parent, Layout.at(q[1] * Layout.SHOP_X, 0, Layout.CROSS[q[2]], -q[1] * 90))
-		plot(b, n, { name = q[3], main = q[4], wall = q[5], flip = q[1] > 0 })
+		plot(b, n, { name = q[3], main = q[4], wall = q[5], fence = q[6], flip = q[1] > 0 })
 		T[q[3]](b)
 	end
 end

@@ -5,9 +5,9 @@
 	                           wave, say a short line - only to you, every player sees his own words.
 	                           The rooster crows when the bell rings and swings the gavel during the auction. When a player hosts
 	                           (Workspace attribute Host) he takes a break.
-	                           The chameleon of the style shop slowly changes colour.
-	Visitors (tag "Visitor")   stroll along the ways in MarketLayout.WALK, stop at stalls and shops. When the bell rings they run
-	                           to the auction and watch from behind the benches.
+	                           The chameleon of the paint shop slowly changes colour.
+	Visitors (tag "Visitor")   stroll along the ways in MarketLayout.WALK, stop at stalls and shops. When the bell rings four of them run
+	                           to the auction and watch from behind the benches (more would fill the yard), the others keep strolling.
 	Cardboard guests (tag "Cutout")  wobble and turn their paddles during the auction.
 
 	A figure is a Model whose child Models ("Head", "ArmL", "LegR" ...) have their pivot in the joint. The pivot looks to the front.
@@ -82,7 +82,7 @@ local function bubble(f)
 	g.StudsOffsetWorldSpace = Vector3.new(0, (f.model:GetAttribute("Height") or 8) - (head.parts[1].Position.Y - f.home.Position.Y) + 0.45, 0)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
-	g.MaxDistance = 60
+	g.MaxDistance = f.kind == "rooster" and 110 or 60 -- the rooster speaks to the whole yard
 	g.Enabled = false
 	g.ResetOnSpawn = false
 	local box = Instance.new("Frame")
@@ -172,7 +172,7 @@ end
 
 local function keep(f, t)
 	-- who is there? You come first. Another player only counts while you are away
-	local range = f.kind == "rooster" and 34 or 24
+	local range = f.kind == "rooster" and 52 or 24 -- from the farthest bid stand to the rooster it is 46
 	local pos = myPlace()
 	local you = pos and (pos - f.home.Position).Magnitude or 1e9
 	local d = you
@@ -275,8 +275,9 @@ end
 ---------------------------------------------------------------- visitors
 local walkers, order = {}, 0
 local STAGE = Layout.STAGE.Position + Vector3.new(0, 14, 0)
-local function seat(f) return WALK.watch[(f.n - 1) % #WALK.watch + 1] end
+local function seat(f) return WALK.watch[f.n] end -- only the first four visitors have one
 local function called(f) -- the bell rings: run to the auction
+	if not seat(f) then return end
 	f.mode, f.path = "walk", route(f.goal, seat(f)[3])
 	f.toSeat = true
 end

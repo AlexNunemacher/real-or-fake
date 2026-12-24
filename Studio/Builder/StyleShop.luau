@@ -1,5 +1,5 @@
 --[[
-	REAL OR FAKE - the style shop: a clean white paint workshop, all eight shop colours run down over its edges
+	REAL OR FAKE - the PAINT SHOP (in the code it is called StyleShop): a clean white paint workshop, all eight shop colours run down over its edges
 	StyleShop.build(parent, originCF)   origin = middle of the plot, on the ground. Front faces +Z. Floor top is y = 1.
 	Markers: KeeperSpot (behind the counter), StyleSpot (customer side, the menu opens here)
 ]]
@@ -101,7 +101,7 @@ function StyleShop.build(parent, origin)
 	f:span(-13.5, 21.5, -11.5, 13.5, 22.5, 8.5, C.white, "Plain")
 	f:span(-12.5, 22.5, -11, 12.5, 23, 8, C.stone, "Smooth", SOFT)
 	f:span(-13.875, 10.475, 9.7, 13.875, 17.725, 10.6, C.ink, "Smooth", SOFT) -- ink plate behind the letters
-	f:letters("STYLE", CFrame.new(0, 14.1, 10.4), 1.25, 1, C.white, "Plain", { gap = 0.6, name = "Sign", shadow = false }) -- plain white: rainbow letters under rainbow paint were hard to read
+	f:letters("PAINT", CFrame.new(0, 14.1, 10.4), 1.25, 1, C.white, "Plain", { gap = 0.6, name = "Sign", shadow = false }) -- plain white: rainbow letters under rainbow paint were hard to read
 	for _, x in { -7, 7 } do -- lamps for the letters, on only at night
 		local h = f:box(x, 13, 17, 0.2, 0.2, 0.2, C.white, "Smooth", { solid = false, shadow = false, t = 1, name = "SignLight" })
 		CollectionService:AddTag(f:light(h, 17, 0.9, Color3.fromRGB(255, 240, 214)), "LampLight")
