@@ -7,7 +7,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 |---|---|
 | `Kit` | Building blocks: boxes, text, letters, awnings, lamps, trees |
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
-| `Items<Family>` (11 files) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
+| `Items<Family>` (12 files, three for the cars) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
 | `ItemKit`, `Shapes` | The builder for collectibles, and the curved shapes they are made of |
 | `Bake`, `Thin`, `Hidden` | Make the light copy of an item for shelves (fewer parts, fewer triangles, looks the same) and the one-part copy for players who are far away. `Hidden` finds the triangles that nobody can ever see |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
@@ -145,7 +145,7 @@ print(Check.ways())                             -- walking times. Only in a runn
 ```lua
 local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/Lab.luau", true); print(require(m)())
 ```
-- Builds a second market at (1400, 0, 900) from the files on disk, in 2 seconds. `require(m)({ "Stalls" })` rebuilds one piece.
+- Builds a second market at (1400, 0, 900) from the files on disk, in about 80 seconds (most of it for the collectibles). `require(m)({ "Stalls" })` rebuilds one piece. It also fills `ServerStorage.Collectibles`, delete that folder afterwards.
 - `require(m)("remove")` takes it away. **Do that before you press play or save.**
 
 ## Try it in Studio

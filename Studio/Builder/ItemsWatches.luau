@@ -191,197 +191,318 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- GRAND SEKAI: steel watch, dial like the waves of a lake at night, golden second hand that glides without ticking
 	Items.add("grandsekai", { name = "Grand Sekai", family = "Watches", level = "Epic", yaw = -28 }, function(base)
-		foot(base, 9, 13)
-		local s = base:turn(CF(0, 12, 0) * rx(-9) * CF(0, 0, 3.4)) -- middle of the dial, leaning back
+		local lean = CF(0, 12, 0) * rx(-9) * CF(0, 0, 3.4) -- middle of the dial, leaning back
+		local s = base:turn(lean)
 		local STEEL, STEEL_L, STEEL_D = c(156, 146, 130), c(206, 197, 182), c(112, 104, 92) -- warm like titanium, the sky makes it cooler
-		local LINK, LINK_M = c(166, 156, 139), c(190, 180, 164)
-		local GOLD, GOLD_D, INK, SHADE = c(226, 162, 56), c(168, 110, 26), c(20, 20, 26), c(56, 52, 46)
+		local LINK, LINK_M, FRAME = c(168, 153, 128), c(174, 159, 133), c(184, 171, 149) -- bracelet: studs of the side links, of the middle links, everything smooth
+		local GOLD, INK, SHADE = c(204, 142, 48), c(20, 20, 26), c(84, 78, 68)
+		local SATIN, DARK = Color3.new(0.74, 0.72, 0.68), Color3.new(0.42, 0.39, 0.35) -- the dark fields of brushed and of polished steel
 		local blue = s:check("color", true, false)
-		local LAKE = blue and c(46, 104, 178) or c(40, 172, 158) -- the crests of the waves, all other tones are darker steps of it
-		local NIGHT = blue and c(9, 28, 66) or c(6, 62, 68)
-		local SATIN, DARK = Color3.new(0.7, 0.66, 0.59), Color3.new(0.4, 0.37, 0.33) -- the dark fields of brushed and of polished steel
-		local A, B, ZC, Y0, N = 10.3, 6.4, -4.1, 6.3, 20 -- the way of the bracelet
+		local LAKE = blue and c(107, 117, 145) or c(40, 172, 158) -- the crests of the waves, all other tones are darker steps of it
+		local NIGHT, SHORE = blue and c(12, 28, 58) or c(6, 62, 68), blue and c(50, 64, 94) or c(14, 100, 100) -- the depth, the ring with the minutes
+		base:studded("sekai.foot", function() return G.move(G.scale(G.super(6, 6, { n = 20 }), 9, 1.6, 13), CF(0, 0.8, 0)) end, WALNUT, "Stud", { room = { V(-6.9, 0, -8), V(6.9, 22, 8) } }) -- the wooden stand
 
-		-- case: slim round middle, long lugs that bend down to the wrist, a broad polished edge along the whole side
-		local wide = G.curve({ { 0, 6.94 }, { 1.5, 6.92 }, { 2.8, 6.78 }, { 4.2, 6.42 }, { 5.6, 5.92 }, { 7, 5.36 }, { 8.2, 4.84 } })
+		-- case, measured in the photo: slim round middle, long lugs that bend down to the wrist and end in a cut corner, a polished edge along the whole side
+		local wide = G.curve({ { 0, 6.94 }, { 1.5, 6.9 }, { 2.8, 6.62 }, { 4.2, 6.1 }, { 5.6, 5.52 }, { 7, 4.96 }, { 7.8, 4.62 }, { 8.2, 4.12 } })
 		local front = G.curve({ { 0, 2.42 }, { 3.5, 2.38 }, { 5, 2.22 }, { 6.6, 1.86 }, { 8.2, 1.2 } })
 		local under = G.curve({ { 0, -0.5 }, { 5, -0.68 }, { 8.2, -1.35 } })
-		local BX, BZ, IN = 0.46, 0.86, 3.92 -- polished edge: width, height. IN = inner side of the lugs
-		local TOP = { 3.4, 4.2, 5, 5.8, 6.6, 7.3, 7.8, 8.2 }
-		local function row(y, l, r) -- cross section at the height y
+		local BZ, IN = 0.86, 3.92 -- height of the polished edge, inner side of the lugs
+		local function bx(y) return 0.46 - 0.2 * math.clamp((abs(y) - 5) / 2.6, 0, 1) - (abs(y) > 8 and 0.14 or 0) end -- width of the polished edge, slimmer towards the tip
+		local function fx(y) return IN + 0.05 + 0.21 * (8.16 - y) end -- where the polished facet on the inner side of a lug ends
+		local function row(y, l, r) -- cross section at the height y. l above 0 = a lug, it is slanted on the inner side too
 			local f, k = front(abs(y)), under(abs(y))
-			return { V(l, y, k), V(r, y, k), V(r, y, f - BZ), V(r - (r > 4.2 and BX or 0), y, f), V(l + (l < -4.2 and BX or 0), y, f), V(l, y, f - BZ) }
+			local e = abs(y) > 7 and 0.07 or 0.03 -- the studded steel stays a little back, so nothing pokes through the polished edge
+			local x, z = l > 0 and fx(y) or l + bx(y) + e, l > 0 and 0.45 * (fx(y) - IN) + 0.02 or BZ
+			return { V(l, y, k), V(r, y, k), V(r - e, y, f - BZ), V(r - bx(y) - e, y, f), V(x, y, f), V(l > 0 and l or l + e, y, f - z) }
 		end
 		s:mesh("sekai.case", function()
 			local body, lug = {}, {}
-			for _, y in { -6.1, -5, -4.2, -3.4, -2.6, -1.8, -0.9, 0, 0.9, 1.8, 2.6, 3.4, 4.2, 5, 6.1 } do table.insert(body, row(y, -wide(abs(y)), wide(abs(y)))) end
-			for _, y in { 6, 6.6, 7.3, 7.8, 8.2 } do table.insert(lug, row(y, IN, wide(y))) end
-			local one = G.loft(lug)
-			local two = pair(one)
+			for _, y in { -5.8, -5, -4.2, -3.4, -2.6, -1.8, -0.9, 0, 0.9, 1.8, 2.6, 3.4, 4.2, 5, 5.8 } do -- with a round hollow, so the dial lies deep and the ring stays flat
+				local w, f = wide(abs(y)), front(abs(y))
+				local q, v, g = row(y, -w, w), min(sqrt(max(6.4 * 6.4 - y * y, 0)), w - 0.56), 1.7
+				if abs(y) > 5.7 then v, g = 0.02, f - 0.01 end
+				table.insert(body, { q[1], q[2], q[3], q[4], V(v, y, f), V(v, y, g), V(-v, y, g), V(-v, y, f), q[5], q[6] })
+			end
+			for _, y in { 5.5, 6, 6.6, 7.3, 7.8, 8.2 } do table.insert(lug, row(y, IN, wide(y))) end
+			local two = pair(G.loft(lug))
 			return G.join(G.loft(body), two, G.move(two, rz(180)))
 		end, STEEL, "Paint", { crease = 25 })
-		s:mesh("sekai.edge", function() -- the polished edge: bright where it looks up, dark where it looks away
-			local t, e = {}, 0.04
-			for i = -#TOP - 3, #TOP + 3 do
-				local k = abs(i)
-				local y = (k <= 3 and k * 0.9 or TOP[k - 3]) * (i < 0 and -1 or 1)
-				local x, f = wide(abs(y)), front(abs(y))
-				table.insert(t, { V(x + e, y, f - BZ - 0.03), V(x - BX + 0.01, y, f + e), V(x - BX - 0.09, y, f + e), V(x - BX - 0.09, y, f - 0.2), V(x - 0.12, y, f - BZ - 0.03) })
+		s:mesh("sekai.edge", function() -- the polished edge: bright on the side the light comes from, dark where it looks away
+			local t, e, Y = {}, 0.04, { 0, 0.9, 1.8, 2.6, 3.4, 4.2, 5, 5.8, 6.6, 7.3, 7.8, 8.2 }
+			for i = 1 - #Y, #Y - 1 do
+				local y = Y[abs(i) + 1] * (i < 0 and -1 or 1)
+				local x, f, b = wide(abs(y)), front(abs(y)), bx(y)
+				table.insert(t, { V(x + e, y, f - BZ - 0.03), V(x - b + 0.01, y, f + e), V(x - b - 0.06, y, f + e), V(x - b - 0.06, y, f - 0.2), V(x - 0.12, y, f - BZ - 0.03) })
 			end
-			local one = G.loft(t)
-			return paint(pair(one), function(p, n)
-				local k = 0.5 + 0.5 * math.clamp(p.Y / 7, -1, 1) -- left side: bright above, dark below. Right side the other way round
-				if p.X > 0 then k = 1 - k end
-				return DARK:Lerp(FULL, (k * k * (3 - 2 * k)) * 0.95 + 0.05)
+			return paint(pair(G.loft(t)), function(p)
+				local k = 0.5 + 0.5 * math.clamp((p.Y + 0.8 * p.X) / 9, -1, 1)
+				return DARK:Lerp(FULL, 0.15 + 0.85 * k * k * (3 - 2 * k))
 			end, 30)
-		end, STEEL_L, "Chrome", { reflect = 0.06 })
-		s:mesh("sekai.lugs", function() -- brushed tops of the four lugs
-			local t = {}
+		end, c(210, 197, 174), "Chrome", { reflect = 0.03 })
+		s:mesh("sekai.lugs", function() -- the lugs: brushed tops, a polished facet inside, a smooth end with the drilled hole on every flank
+			local top, facet, flank = {}, {}, {}
 			for i, y in { 4.3, 4.8, 5.4, 6, 6.6, 7.3, 7.8, 8.16 } do
-				local a, b, f = y < 5.8 and sqrt(max(49 - y * y, 0)) - 0.06 or IN + 0.03, wide(y) - BX - 0.1, front(y)
-				if y < 5.8 then a = max(a, IN + 0.03) end
-				t[i] = { V(min(a, b - 0.02), y, f - 0.3), V(b, y, f - 0.3), V(b, y, f + 0.05), V(min(a, b - 0.02), y, f + 0.05) }
+				local b, f = wide(y) - bx(y) - 0.08, front(y)
+				local a = min(max(y < 6.9 and sqrt(49 - y * y) - 0.06 or 0, IN + 0.03), b - 0.02)
+				local m = min(max(a, fx(y)), b - 0.01)
+				top[i] = { V(m, y, f - 0.3), V(b, y, f - 0.3), V(b, y, f + 0.05), V(m, y, f + 0.05) }
+				facet[i] = { V(a, y, f - 0.4), V(m, y, f - 0.4), V(m, y, f + 0.05), V(a, y, f + 0.05 - 0.45 * (m - a)) }
 			end
-			local one = pair(G.loft(t))
-			return paint(G.join(one, G.move(one, rz(180))), function(p) return SATIN:Lerp(FULL, 0.25 + 0.75 * (0.5 + 0.5 * cos((p.Y - 5.6) * 0.8))) end, 25)
-		end, c(186, 177, 161), "Smooth")
+			for i, y in { 6.03, 6.6, 7.3, 7.8, 8.18 } do local x, k, f = wide(y), under(y) + 0.02, front(y) - BZ - 0.035; flank[i] = { V(x - 0.2, y, k), V(x + 0.04, y, k), V(x + 0.04, y, f), V(x - 0.2, y, f) } end
+			local hole = G.move(plateZ({ { 0.2, -0.04 }, { 0.2, 0.04 }, { 0, 0.04 } }, 14), CF(wide(7.1) + 0.03, 7.1, -0.12) * ry(90) * rx(-22))
+			local function four(m) local two = pair(m); return G.join(two, G.move(two, rz(180))) end
+			return mix({
+				{ four(G.loft(top)), function(p) return SATIN:Lerp(FULL, (p.Y > 0 and 0.1 or 0.7) + 0.3 * (0.5 + 0.5 * cos((abs(p.Y) - 5.6) * 0.8))) end, 25 },
+				{ four(G.loft(facet)), FULL, 25 }, { four(G.loft(flank)), function(p) return SATIN:Lerp(FULL, p.Y > 0 and 0.5 or 0.2) end, 25 }, { four(hole), 0.14 },
+			})
+		end, c(182, 173, 158), "Chrome", { reflect = 0.02 })
 
-		-- ring around the glass: broad brushed face, polished slope outside. Nobody sees that it sways, only its reflections wander
-		local ring = s:limb("Ring", CF(), "turn z 14 9")
-		ring:mesh("sekai.slope", function() return paint(ringZ({ { 6.4, 2.2 }, { 6.96, 2.2 }, { 7.04, 2.5 }, { 7.04, 2.94 }, { 6.58, 3.66 }, { 6.4, 3.66 } }, 64), function(p, n)
-			return n.Z < 0.1 and DARK:Lerp(FULL, 0.62) or DARK:Lerp(FULL, sheen(p, 118, 64, 1.5))
-		end, 24) end, STEEL_L, "Chrome", { reflect = 0.06 })
-		ring:mesh("sekai.face", function() return paint(ringZ({ { 5.9, 3.4 }, { 6.56, 3.4 }, { 6.56, 3.68 }, { 5.9, 3.78 } }, 64), function(p) return SATIN:Lerp(FULL, sheen(p, 104, 64, 0.8)) end, 24) end, c(202, 193, 177), "Chrome", { reflect = 0.03 })
-		s:mesh("sekai.rim", function() return paint(ringZ({ { 5.46, 2.8 }, { 5.92, 2.8 }, { 5.92, 3.88 }, { 5.8, 3.92 }, { 5.7, 3.8 }, { 5.5, 3.1 } }, 64), function(p, n) -- edge of the glass
-			return n.Z > 0.75 and FULL or DARK:Lerp(FULL, 0.15 + 0.75 * sheen(p, 60, 64, 2))
-		end, 24) end, STEEL_L, "Chrome", { reflect = 0.05 })
+		-- ring, glass edge, dial and hands lie in the hollow. Seen from the front: polished slope, bright line, brushed ring, dark line, bright glass edge, dark line, blue slope with the minutes
+		local d = s:turn(CF(0, 0, -0.45))
+		d:limb("Ring", CF(), "turn z 14 9"):mesh("sekai.slope", function() -- polished slope. Nobody sees that it sways, only its reflections wander
+			return paint(ringZ({ { 6.3, 2.2 }, { 6.74, 2.2 }, { 7.04, 2.84 }, { 7.04, 3 }, { 6.58, 3.62 }, { 6.52, 3.66 }, { 6.3, 3.66 } }, 96), function(p, n)
+				return n.Z < 0.1 and DARK:Lerp(FULL, 0.05) or p.X * p.X + p.Y * p.Y < 6.56 * 6.56 and FULL or DARK:Lerp(FULL, 0.4 + 0.6 * sheen(p, 322, 96, 0.7)) -- with a fine bright line where it meets the broad ring. The bright fields lie at the lower right and the upper left: down there the sun never comes, it would turn black
+			end, 24)
+		end, c(182, 167, 144), "Chrome", { reflect = 0.05 })
+		d:mesh("sekai.face", function() -- broad brushed ring with fine lines
+			return paint(ringZ({ { 5.96, 3.4 }, { 6.5, 3.4 }, { 6.5, 3.68 }, { 5.99, 3.74 }, { 5.95, 3.68 } }, 180), function(p)
+				if p.X * p.X + p.Y * p.Y < 5.98 * 5.98 then return 0.34 end
+				local g = sin(math.floor((math.atan2(p.Y, p.X) / pi + 1) * 90) * 12.99) * 437.5
+				return SATIN:Lerp(FULL, math.clamp(0.38 + 0.5 * sheen(p, 104, 180, 0.8) + 0.36 * (g - math.floor(g) - 0.5), 0, 1))
+			end, 24)
+		end, c(200, 188, 171), "Chrome", { reflect = 0.03 })
+		d:mesh("sekai.rim", function() -- edge of the glass: a slim bright ring between two fine dark lines
+			return paint(ringZ({ { 5.5, 3 }, { 5.97, 3 }, { 5.97, 3.62 }, { 5.93, 3.68 }, { 5.91, 3.78 }, { 5.78, 3.86 }, { 5.64, 3.88 }, { 5.57, 3.64 }, { 5.53, 3.42 } }, 80), function(p, n)
+				local r = sqrt(p.X * p.X + p.Y * p.Y)
+				return (r > 5.94 or r < 5.57) and 0.34 or r > 5.78 and DARK:Lerp(FULL, 0.4 + 0.5 * sheen(p, 60, 80, 1)) or FULL
+			end, 24)
+		end, STEEL_L, "Chrome", { reflect = 0.05 })
 
-		-- dial: rows of waves, each with a dark foot, a bright crest and a long back. In the fake they stand upright
-		local LOW = 2.56
-		s:cylZ(0, 0, LOW - 0.1, 11.2, 0.3, NIGHT, "Smooth")
+		-- dial: low ripples like on a lake. Each has a narrow front that looks up into the light, and a long back that looks down and gets darker towards the next one:
+		-- so the dial stays deep blue from every side. The ripples run out and start again. In the fake they stand upright
+		local LOW, RAD = 2.76, 5.46
+		d:cylZ(0, 0, LOW - 0.3, 11.2, 0.3, NIGHT, "Smooth")
 		local upright = s:check("seams", false, true)
-		local ROWS, COLS, GROUPS, RAD = s.rec and 10 or 20, s.rec and 10 or 30, 5, 5.34
-		local MID, FOOT = Color3.new(0.27, 0.42, 0.54), Color3.new(0.15, 0.27, 0.38)
+		local ROWS, GROUPS = s.rec and 12 or 18, s.rec and 3 or 6
+		local MID, FOOT, TIP = Color3.new(0.36, 0.52, 0.62), Color3.new(0.26, 0.4, 0.49), Color3.new(0.6, 0.7, 0.74)
 		local step = 2 * RAD / ROWS
-		local function hollow(j, x) return -RAD + j * step + 0.1 * sin(1.25 * x + j * 2.4) + 0.05 * sin(2.9 * x + j * 4.1) - 0.035 * x end -- the lines between the waves
+		local function crest(j, x) return RAD + step * (0.23 * sin(0.9 * x + j * 2.4) + 0.12 * sin(2.3 * x + j * 4.1) + 0.03 * sin(4.7 * x + j * 1.7) + 0.16 * sin(j * 2.1) - j) end -- upper line of ripple j
+		local function force(j, x) return 0.5 + 0.32 * sin(0.8 * x + j * 3.7) + 0.18 * sin(2.1 * x + j * 1.3) end -- 0 = the ripple runs out, 1 = full height
 		local function waves(group)
-			local list = {}
-			for j = math.floor((group - 1) * ROWS / GROUPS + 0.5), math.floor(group * ROWS / GROUPS + 0.5) - 1 do
-				local function line4(k, x) -- 0 = lower hollow, 1 = foot of the crest, 2 = top of the crest, 3 = next hollow
-					local a, b = hollow(j, x), hollow(j + 1, x)
-					if k == 0 then return a, 0 elseif k == 3 then return b, 0 end
-					local foot4 = 0.1 + 0.2 * (0.5 + 0.5 * sin(1.7 * x + j * 1.3))
-					if k == 1 then return a + (b - a) * foot4, 0.2 end
-					return a + (b - a) * (foot4 + 0.02 + 0.32 * max(0, 0.1 + 0.75 * sin(0.95 * x + j * 3.7) + 0.35 * sin(2.3 * x + j))), 0.24
+			local list, each = {}, ROWS / GROUPS
+			local back = s.rec and { 0, 0.5, 1 } or { 0, 0.22, 0.5, 0.78, 1 }
+			for j = (group - 1) * each, group * each - 1 do
+				local near = min(abs(RAD - (j - 0.4) * step), abs(RAD - (j + 1.4) * step))
+				local half = sqrt(max(RAD * RAD - near * near, 1))
+				if abs(RAD - (j + 0.5) * step) < step then half = RAD end
+				local cols = math.ceil(half / (s.rec and 0.5 or 0.2))
+				local function at(k, x)
+					local a, b, h = crest(j, x), crest(j + 1, x), 0.05 + 0.1 * force(j, x)
+					local y, z = a, 0
+					if k > 0 then local e, t = min(0.05 + 0.06 * force(j, x), 0.3 * (a - b)), back[k]; y, z = a - e + (b - a + e) * t, h * (1 - t) end
+					local r = sqrt(max(RAD * RAD - x * x, 0))
+					return V(x, math.clamp(y, -r, r), LOW + z)
 				end
-				local half = sqrt(max(RAD * RAD - min(abs(-RAD + j * step), abs(-RAD + (j + 1) * step)) ^ 2, 0.4)) + 0.05
-				for k, tone in { FOOT, FULL, MID } do
+				for k = 1, #back do
 					local m = { v = {}, f = {} }
-					for i = 0, COLS do
-						local x = half * (2 * i / COLS - 1)
-						for h = 0, 1 do local y, z = line4(k - 1 + h, x); table.insert(m.v, V(x, y, LOW + 0.2 + z)) end
-						if i > 0 then local a = i * 2; table.insert(m.f, { a - 1, a + 1, a + 2 }); table.insert(m.f, { a - 1, a + 2, a }) end
+					for i = 0, cols do
+						local x = half * (2 * i / cols - 1)
+						table.insert(m.v, at(k, x)); table.insert(m.v, at(k - 1, x))
+						if i > 0 then local q = i * 2; table.insert(m.f, { q - 1, q + 1, q + 2 }); table.insert(m.f, { q - 1, q + 2, q }) end
 					end
-					table.insert(list, { m, tone, 70 })
+					local t = k == 1 and -0.1 or (back[k - 1] + back[k]) / 2
+					table.insert(list, { m, function(p) return t < 0.55 and MID:Lerp(TIP, (1 - t / 0.55) * (0.1 + 0.9 * force(j, p.X))) or MID:Lerp(FOOT, (t - 0.55) / 0.45 * (0.1 + 1.1 * force(j + 1, p.X))) end, 70 })
 				end
 			end
 			return mix(list)
 		end
 		for i = 1, GROUPS do -- a soft light runs over the lake from the lower to the upper waves
-			s:limb("Waves", CF(), "glow 0.66 6 up " .. (GROUPS - i) / GROUPS):mesh("sekai.waves" .. i, function() return waves(i) end, LAKE, "Smooth", { at = upright and rz(90) or nil })
+			d:limb("Waves", CF(), "glow 0.7 6 up " .. (i - 1) / GROUPS):mesh("sekai.waves" .. i, function() return waves(i) end, LAKE, "Smooth", { at = upright and rz(90) or nil })
 		end
-		s:mesh("sekai.track", function() return ringZ({ { 5.16, 2.7 }, { 5.6, 2.7 }, { 5.6, 3.18 }, { 5.16, 3.06 } }, 64) end, NIGHT, "Smooth")
-		s:mesh("sekai.minutes", function() return G.spin(nil, 60, "z", function(i) local five = i % 5 == 1; return G.move(G.cube(five and 0.2 or 0.07, five and 0.25 or 0.22, 0.06), CF(0, 5.35, 3.135) * rx(15)) end) end, C.white, "Smooth")
+		d:mesh("sekai.track", function() return ringZ({ { 5.2, 2.7 }, { 5.6, 2.7 }, { 5.6, 3.46 }, { 5.55, 3.46 }, { 5.2, 3.04 } }, 64) end, SHORE, "Smooth")
+		d:mesh("sekai.minutes", function() return G.spin(nil, 60, "z", function(i) local five = i % 5 == 1; return G.move(G.cube(five and 0.2 or 0.07, five and 0.25 or 0.22, 0.06), CF(0, 5.37, 3.262) * rx(50)) end) end, C.white, "Smooth")
 
-		-- hour marks: polished bars with a dark groove. They light up one after the other when the golden hand passes. The date takes the place of the 3
+		-- hour marks: polished bars with a black groove, white slopes outside, a slanted foot. They light up one after the other when the golden hand passes. The date takes the place of the 3
 		local TURN, START = 24, 200 -- seconds for one round of the golden hand, where it starts
 		local marks = s:check("count", 11, 10)
+		local function rail(rows, cut) -- one bar: rows = { y, inner x, outer x, how much lower it is there }
+			local t = {}
+			for i, q in rows do local y, a, b, z = q[1], q[2], q[3], 0.25 - (q[4] or 0); t[i] = { V(a, y, -0.25), V(b, y, -0.25), V(b, y, z - 0.13), V(b - cut, y, z), V(a, y, z) } end
+			return G.loft(t)
+		end
+		local function heel(w1, w2) -- the slanted foot that closes the grooves
+			local t = {}
+			for i, q in { { -0.52, w1, 0.27 }, { -0.6, w1 * 0.99, 0.27 }, { -0.8, w2, 0.05 } } do t[i] = { V(-q[2], q[1], -0.25), V(q[2], q[1], -0.25), V(q[2], q[1], q[3]), V(-q[2], q[1], q[3]) } end
+			return G.loft(t)
+		end
+		local function jewel(_, n) return n.Z > 0.93 and 0.8 or n.Z > 0.3 and 1 or 0.42 end
+		local function lit(_, n) return n.Z > 0.93 and 0.86 or abs(n.X) > 0.8 and 0.5 or 1 end
 		for h = 1, 12 do
 			if h ~= 3 and (h ~= 8 or marks == 11) then
-				local bar = s:limb("Bar", CF(), string.format("glow 1.24 %d pulse %.3f", TURN, (0.15 - (30 * h - START) / 360) % 1))
+				local bar = s.rec and d or d:limb("Bar", CF(), string.format("glow 1.24 %d pulse %.3f", TURN, (0.15 - (30 * h - START) / 360) % 1))
 				bar:mesh(h == 12 and "sekai.bar12" or "sekai.bar", function()
-					local function half(o, tone, side, depth) local t = {}; for i, p in o do t[i] = { p[1] * side, p[2] } end; return { relief(G.extrude(t, depth or 0.5, { bevel = 0.06 }), tone, 25), nil } end
-					local pieces = h == 12 and {
-						half({ { -0.84, 0.8 }, { -0.33, 0.8 }, { -0.2, -0.8 }, { -0.52, -0.8 } }, 1, 1), half({ { -0.84, 0.8 }, { -0.33, 0.8 }, { -0.2, -0.8 }, { -0.52, -0.8 } }, 0.78, -1),
-						half({ { -0.17, 0.8 }, { 0.17, 0.8 }, { 0.1, -0.8 }, { -0.1, -0.8 } }, 0.9, 1),
-					} or {
-						half({ { -0.34, 0.8 }, { -0.1, 0.8 }, { -0.085, -0.62 }, { -0.29, -0.62 } }, 1, 1), half({ { -0.34, 0.8 }, { -0.1, 0.8 }, { -0.085, -0.62 }, { -0.29, -0.62 } }, 0.78, -1),
-						half({ { -0.29, -0.56 }, { 0.29, -0.56 }, { 0.28, -0.8 }, { -0.28, -0.8 } }, 0.92, 1),
-					}
-					local out = { v = {}, f = {}, n = {}, c = {}, raw = true }
-					table.insert(pieces, { paint(G.move(G.extrude(h == 12 and { { -0.7, 0.78 }, { 0.7, 0.78 }, { 0.4, -0.76 }, { -0.4, -0.76 } } or { { -0.2, 0.78 }, { 0.2, 0.78 }, { 0.2, -0.6 }, { -0.2, -0.6 } }, 0.24), CF(0, 0, -0.1)), function() return 0.1 end) })
-					for _, q in pieces do
-						local m, first = q[1], #out.v
-						for _, p in m.v do table.insert(out.v, p) end
-						for i, t in m.f do table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, m.n[i]); table.insert(out.c, m.c[i]) end
+					if h == 12 then
+						return mix({
+							{ pair(rail({ { 0.8, 0.3, 0.62, 0.08 }, { 0.68, 0.29, 0.78 }, { -0.56, 0.2, 0.55 } }, 0.16)), jewel, 25 }, { rail({ { 0.8, -0.15, 0.15, 0.08 }, { 0.68, -0.15, 0.15 }, { -0.56, -0.11, 0.11 } }, 0), jewel, 25 },
+							{ heel(0.55, 0.51), lit, 25 }, { G.move(G.extrude({ { -0.5, 0.76 }, { 0.5, 0.76 }, { 0.4, -0.6 }, { -0.4, -0.6 } }, 0.24), CF(0, 0, -0.1)), 0.08 },
+						})
 					end
-					return out
-				end, c(204, 196, 182), "Chrome", { at = rz(-30 * h) * CF(0, 4.34, 3.12), reflect = 0.03 })
+					return mix({
+						{ pair(rail({ { 0.8, 0.085, 0.32, 0.08 }, { 0.7, 0.085, 0.335 }, { -0.56, 0.075, 0.262 } }, 0.1)), jewel, 25 },
+						{ heel(0.262, 0.245), lit, 25 }, { G.move(G.extrude({ { -0.2, 0.76 }, { 0.2, 0.76 }, { 0.2, -0.6 }, { -0.2, -0.6 } }, 0.24), CF(0, 0, -0.1)), 0.08 },
+					})
+				end, c(222, 217, 207), "Chrome", { at = rz(-30 * h) * CF(0, 4.36, 3.01), reflect = 0.03 })
 			end
 		end
 
-		-- date: white window in a thick polished frame
-		s:mesh("sekai.dateframe", function() return relief(G.frame({ { -0.92, -0.74 }, { 0.92, -0.74 }, { 0.92, 0.74 }, { -0.92, 0.74 } }, { { -0.68, -0.51 }, { 0.68, -0.51 }, { 0.68, 0.51 }, { -0.68, 0.51 } }, 0.5, { bevel = 0.09 }), 0.86, 25) end, STEEL_L, "Chrome", { at = CF(4.22, 0, 3.12) })
-		s:box(4.22, -0.56, 3.02, 1.46, 1.12, 0.4, C.white, "Smooth")
-		s:mesh("sekai.date", function() return digits("24", 0.74, 0.14, 0.07, 0.62) end, INK, "Smooth", { at = CF(4.22, 0, 3.24) })
+		-- date: white window in a polished frame
+		d:mesh("sekai.dateframe", function() return relief(G.frame({ { -0.8, -0.63 }, { 0.8, -0.63 }, { 0.8, 0.63 }, { -0.8, 0.63 } }, { { -0.62, -0.46 }, { 0.62, -0.46 }, { 0.62, 0.46 }, { -0.62, 0.46 } }, 0.5, { bevel = 0.08 }), 0.86, 25) end, STEEL_L, "Chrome", { at = CF(4.17, 0, 3) })
+		d:box(4.17, -0.5, 2.93, 1.34, 1, 0.4, C.white, "Smooth")
+		d:mesh("sekai.datenumber", function() return digits("24", 0.68, 0.13, 0.07, 0.6) end, INK, "Smooth", { at = CF(4.17, 0, 3.15) })
 
-		-- our sign: the moon over two waves. h = 1 unit wide
-		local function sign(d)
-			local moon, inner = G.arc(0, 0, 0.3, 58, 302, 16), G.arc(0.13, 0, 0.225, 290, 70, 12)
+		-- our sign: the moon over two waves
+		local function sign(depth)
 			local t = {}
-			for _, p in moon do table.insert(t, p) end
-			for _, p in inner do table.insert(t, p) end
-			local list = { G.move(G.extrude(t, d), CF(0.03, 0.36, 0) * rz(18)) }
+			for _, p in G.arc(0, 0, 0.3, 58, 302, 16) do table.insert(t, p) end
+			for _, p in G.arc(0.13, 0, 0.225, 290, 70, 12) do table.insert(t, p) end
+			local list = { G.move(G.extrude(t, depth), CF(0.03, 0.36, 0) * rz(18)) }
 			for i, y in { -0.12, -0.36 } do
-				local w, pts = i == 1 and 0.62 or 0.4, {}
-				for k = 0, 16 do local x = -w + 2 * w * k / 16; table.insert(pts, { x, y + 0.075 * cos(x * 2 * pi / 0.41) }) end
-				table.insert(list, line(pts, 0.12, d))
+				local w, n, pts = i == 1 and 0.75 or 0.45, s.rec and 16 or 40, {}
+				for k = 0, n do local x = -w + 2 * w * k / n; table.insert(pts, { x, y + 0.075 * cos(x * 2 * pi / 0.6) }) end
+				table.insert(list, line(pts, 0.11, depth))
 			end
 			return G.join(table.unpack(list))
 		end
-		s:mesh("sekai.sign", function() return sign(0.1) end, GOLD, "Gloss", { at = CF(0, 2.86, 3.07), reflect = 0.02 })
-		s:text(CF(0, 2.03, 3.09), 4.3, 0.92, s:check("label", "Grand Sekai", "Grand Sekia"), { color = c(244, 184, 74), stroke = NIGHT, pad = 0, font = face("GrenzeGotisch") })
-		s:text(CF(0, -2.2, 3.09), 3, 0.56, "GLIDE DRIVE", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
-		s:text(CF(0, -2.74, 3.09), 1.8, 0.5, "5 DAYS", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
+		d:mesh("sekai.sign", function() return sign(0.1) end, GOLD, "Gloss", { at = CF(0, 2.86, 3.02), size = V(0.82, 0.82, 1), reflect = 0.02 })
+		d:text(CF(0, 1.96, 3.04), 4.4, 1.22, s:check("label", "Grand Sekai", "Grand Sekia"), { color = c(244, 184, 74), stroke = NIGHT, pad = 0, font = face("GrenzeGotisch") })
+		d:text(CF(0, -2.34, 3.04), 3, 0.56, "GLIDE DRIVE", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
+		d:text(CF(0, -2.88, 3.04), 1.8, 0.5, "5 DAYS", { color = C.white, stroke = NIGHT, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
 
-		-- hands: ten past ten, broad blades with a groove. The golden one glides, that is what the real one is famous for
-		local hour = s:limb("HourHand", CF(0, 0, 3.5) * rz(-303), "spin z -1440")
-		blade(hour, "sekai.hour", { { -1.02, 0.3 }, { -0.84, 0.36 }, { 0, 0.5 }, { 3.2, 0.2 } }, 0.16, STEEL_L, c(142, 133, 118), 0, 0.02)
-		hour:mesh("sekai.hourline", function() return G.extrude({ { -0.09, 0.3 }, { 0.09, 0.3 }, { 0.045, 3.2 }, { -0.045, 3.2 } }, 0.1) end, STEEL_D, "Smooth", { at = CF(0, 0, 0.055) })
-		local minute = s:limb("MinuteHand", CF(0, 0, 3.68) * rz(-56), "spin z -240")
-		blade(minute, "sekai.minute", { { -0.92, 0.26 }, { -0.74, 0.32 }, { 0, 0.44 }, { 4.6, 0.1 }, { 5.15, 0 } }, 0.14, STEEL_L, c(142, 133, 118), 0, 0.02)
-		local second = s:limb("SecondHand", CF(0, 0, 3.86) * rz(-START), "spin z -" .. TURN)
-		second:mesh("sekai.second", function() return G.join(G.extrude({ { -0.1, -1.7 }, { 0.1, -1.7 }, { 0.075, 0 }, { 0.025, 5.3 }, { -0.025, 5.3 }, { -0.075, 0 } }, 0.1), plateZ({ { 0.34, -0.12 }, { 0.34, 0.08 }, { 0.24, 0.16 }, { 0, 0.18 } }, 24)) end, GOLD, "Gloss", { reflect = 0.02 })
+		-- hands: ten past ten, broad brushed blades with polished edges and a fold in the middle. The golden one glides, that is what the real one is famous for
+		local function hand(prof, thick) -- prof = { { y, half width }, ... } from the tail to the tip
+			local list, z = {}, thick / 2
+			for _, q in { { -1, 0.86 }, { 1, 0.7 } } do
+				local side, t = q[1], {}
+				for i, p in prof do
+					local y, w = p[1], p[2]
+					local b, g = min(0.075, w * 0.4), min(0.05, w * 0.25)
+					t[i] = { V(0, y, -z), V(side * w, y, -z), V(side * w, y, z - 0.06), V(side * (w - b), y, z), V(side * g, y, z), V(0, y, z - 0.05) }
+				end
+				table.insert(list, { G.loft(t), function(_, n) return n.Z > 0.93 and q[2] or n.Z < 0.25 and 0.5 or n.X * side > 0 and 1 or 0.5 end, 25 })
+			end
+			return mix(list)
+		end
+		d:limb("HourHand", CF(0, 0, 3.43) * rz(-303), "spin z -2880"):mesh("sekai.hour", function() return hand({ { -1, 0.15 }, { -0.66, 0.39 }, { 0.3, 0.46 }, { 3.12, 0.2 }, { 3.24, 0.15 } }, 0.16) end, c(218, 213, 204), "Chrome", { reflect = 0.02 })
+		d:limb("MinuteHand", CF(0, 0, 3.61) * rz(-56), "spin z -240"):mesh("sekai.minute", function() return hand({ { -0.96, 0.12 }, { -0.62, 0.34 }, { 0.3, 0.41 }, { 4.6, 0.1 }, { 5.2, 0.012 } }, 0.14) end, c(218, 213, 204), "Chrome", { reflect = 0.02 })
+		d:limb("SecondHand", CF(0, 0, 3.78) * rz(-START), "spin z -" .. TURN):mesh("sekai.second", function() -- thin needle, broad tail, flat cap. One side bright, one side dark, like a folded strip
+			local function strip(side) return G.extrude({ { 0, -1.32 }, { side * 0.105, -1.32 }, { side * 0.105, -0.12 }, { side * 0.065, 0.1 }, { side * 0.024, 5.2 }, { 0, 5.2 } }, 0.1) end
+			return mix({ { strip(-1), 1 }, { strip(1), 0.8 }, { plateZ({ { 0.26, -0.12 }, { 0.26, 0.08 }, { 0.2, 0.13 }, { 0, 0.13 } }, 24), function(p, n) return n.Z > 0.9 and 0.9 or 0.72 + 0.28 * sheen(p, 110, 24, 1) end } })
+		end, GOLD, "Gloss", { reflect = 0.02 })
 
-		-- crown: broad polished ribs, our sign on its end
-		s:cylX(7.02, 0, 0.72, 1.7, 0.6, STEEL_D, "Smooth")
-		s:mesh("sekai.crown", function()
+		-- crown: broad polished ribs, our sign on its end. It turns a little now and then
+		s:cylX(6.9, 0, 0.72, 1.7, 0.6, STEEL_D, "Smooth")
+		local crown = s.rec and s:turn(CF(7.63, 0, 0.72)) or s:limb("Crown", CF(7.63, 0, 0.72), "turn x 12 7 pulse")
+		crown:mesh("sekai.crown", function()
 			local o, n = {}, 22
 			for k = 0, n - 1 do for _, q in { { -0.29, 1.22 }, { 0.29, 1.22 }, { 0.37, 1.08 }, { 0.63, 1.08 } } do local a = 2 * pi * (k + q[1]) / n; table.insert(o, { cos(a) * q[2], sin(a) * q[2] }) end end
-			return paint(G.move(G.extrude(o, 1.24, { bevel = 0.12 }), ry(90)), function(p, n) return abs(n.X) < 0.4 and p.Y * p.Y + p.Z * p.Z < 1.36 and DARK or DARK:Lerp(FULL, abs(n.X) > 0.9 and 0.55 or shine(n)) end, 25)
-		end, STEEL_L, "Chrome", { at = CF(7.98, 0, 0.72) })
-		s:cylX(8.64, 0, 0.72, 1.86, 0.14, STEEL_L, "Chrome")
-		s:mesh("sekai.crownsign", function() return sign(0.1) end, STEEL_D, "Smooth", { at = CF(8.72, -0.04, 0.72) * ry(90) })
+			return paint(G.move(G.extrude(o, 1.24, { bevel = 0.12 }), ry(90)), function(p, n) return abs(n.X) < 0.4 and p.Y * p.Y + p.Z * p.Z < 1.36 and 0.32 or DARK:Lerp(FULL, abs(n.X) > 0.9 and 0.55 or shine(n)) end, 25)
+		end, c(200, 187, 166), "Chrome", { reflect = 0.04 })
+		crown:mesh("sekai.crownsign", function() -- its end: a raised rim, a brushed plate, the sign on it
+			return mix({
+				{ G.move(G.lathe({ { 1.02, -0.1 }, { 1.02, 0.06 }, { 0.95, 0.13 }, { 0.84, 0.13 }, { 0.8, 0.06 }, { 0, 0.06 } }, { n = 28 }), CF(0.62, 0, 0) * rz(-90)), function(p, n) return p.Y * p.Y + p.Z * p.Z < 0.6 and 0.8 or DARK:Lerp(FULL, 0.4 + 0.6 * shine(n)) end, 25 },
+				{ G.move(G.scale(sign(0.12), 0.92, 0.92, 1), CF(0.7, -0.03, 0) * ry(90)), 0.42 },
+			})
+		end, STEEL_L, "Chrome")
 
-		-- bracelet: broad studded middle links with a thin polished line on both sides, side links half a link further
-		s:mesh("sekai.band", function() return band(A, B, ZC, Y0 + 0.4, 7.2, 0.7, -0.08) end, SHADE, "Smooth")
-		strap(A, B, ZC, Y0, N, function(at, i)
-			if i >= 9 and i <= 12 then return end
-			s:mesh("sekai.mid", function() return link(-2.02, 2.02, 2, 1.3, 0.22) end, LINK_M, "Paint", { at = at })
-			s:mesh("sekai.lines", function() local m = G.move(G.cube(0.12, 1.94, 1.16), CF(2.09, 0, 0.09)); return pair(m) end, STEEL_L, "Chrome", { at = at, reflect = 0.06 })
-		end)
-		strap(A, B, ZC, 5.28, N + 1, function(at, i)
-			if i >= 10 and i <= 12 then return end
-			s:mesh("sekai.side", function() return pair(link(2.19, 3.88, 2, 1.18, 0.3)) end, LINK, "Paint", { at = at * CF(0, 0, -0.04) })
-		end)
-		-- folding clasp at the back
-		strap(A, B, ZC, Y0, 1, function(at)
-			s:mesh("sekai.clasp", function() return G.extrude(G.roundRect(7.4, 8.6, 0.5, 3), 1.5, { bevel = 0.3 }) end, STEEL, "Paint", { at = at * CF(0, 0, 0.12) })
-			s:mesh("sekai.lock", function() return G.extrude(G.roundRect(4.2, 5.2, 0.4, 3), 0.5, { bevel = 0.16 }) end, STEEL_L, "Chrome", { at = at * CF(0, 0, 0.98) })
-			s:mesh("sekai.claspsign", function() return G.scale(sign(0.1), 1.9, 1.9, 1.4) end, STEEL_D, "Smooth", { at = at * CF(0, -0.1, 1.26) * rz(180) })
-			for _, x in { -3.76, 3.76 } do s:cylCF(at * CF(x, 0, 0.1), 0.9, 0.3, STEEL_L, "Chrome") end
-		end)
-		s:shCF("pillow", CF(0, 0, -4.4), 8.6, 17.6, 9.6, CREAM, "Stud") -- cushion inside the strap
+		-- bracelet: smooth steel links with studded plates. Middle links with a polished rail on both sides, side links a third of a link further. It gets narrower from 55 to 48 % of the ring
+		local A, B, ZC = 10.3, 6.4, -4.1 -- its way
+		local track = {}
+		strap(A, B, ZC, 5, 900, function(at) table.insert(track, at) end)
+		local function way(y) for _, at in track do if at.Position.Y >= y then return at end end end -- the place on it above the upper lugs, at the height y
+		local mids, sides = {}, {} -- { place, number counted from the case, 1 = its y leads away from the case }
+		strap(A, B, ZC, 8.35, 17, function(at, i) local k = min(i, 18 - i); if k <= 7 then table.insert(mids, { at, k, i < 9 and 1 or -1 }) end end)
+		strap(A, B, ZC, 7.65, 18, function(at, i) local k = min(i, 19 - i); if k <= 7 then table.insert(sides, { at, k, i < 10 and 1 or -1 }) end end)
+		local function outer(q) return 3.88 - 0.075 * q end -- half width of the bracelet, q = how many links away from the case
+		local function inner(q) return 2.1 - 0.035 * q end -- half width of the middle links with their rails
+		local function standing(at) return (at.UpVector.Y < -0.05 or at.UpVector.Y < 0.05 and at.UpVector.Z > 0.05) and at * rz(180) or at end -- the painted shadows of the studs fall down, also on the back
+		local clasp
+		strap(A, B, ZC, 6, 1, function(at) clasp = standing(at) end)
+		base:mesh("sekai.links", function() -- drawn upright, so the box around it is not bigger than the watch
+			local list = {}
+			local function put(m, k) table.insert(list, { G.move(m, lean), function(_, n) return SATIN:Lerp(FULL, shine(n) * k) end, 25 }) end
+			local function brick(at, l, x0, x1, h, cut) -- body of a link with rounded ends. x0, x1 = functions of y: inner and outer side, h = height of its front, cut = slanted outer edge
+				local rows = {}
+				for i, q in { { -0.5, 0.2 }, { -0.47, 0.07 }, { -0.41, 0 }, { 0.41, 0 }, { 0.47, 0.07 }, { 0.5, 0.2 } } do
+					local y, z = q[1] * l, h - q[2]
+					local a, b = x0(y), x1(y)
+					rows[i] = { at * V(a, y, -0.6), at * V(b, y, -0.6), at * V(b, y, z - cut), at * V(b - cut, y, z), at * V(a, y, z) }
+				end
+				return G.loft(rows)
+			end
+			for _, q in mids do
+				local at, k, out = q[1], q[2], q[3]
+				local function edge(y) return inner(k - 0.2 + out * y / 2.22) end
+				put(brick(at, 2.05, function() return -1.55 end, function() return 1.55 end, 0.62, 0), 0.7)
+				put(pair(brick(at, 2.05, function() return 1.6 end, edge, 0.67, 0)), 1)
+			end
+			for _, q in sides do
+				local at, k, out = q[1], q[2], q[3]
+				local function at2(y) return k - 0.5 + out * y / 2.19 end
+				put(pair(brick(at, 2.02, function(y) return inner(at2(y)) + 0.06 end, function(y) return outer(at2(y)) end, 0.55, 0.14)), 0.85)
+				local hole = { v = { V(0, 0, 0) }, f = {} }
+				for i = 0, 7 do table.insert(hole.v, V(cos(pi * i / 4) * 0.13, sin(pi * i / 4) * 0.13, 0)); table.insert(hole.f, { 1, i + 2, (i + 1) % 8 + 2 }) end
+				table.insert(list, { G.move(pair(G.move(hole, at * CF(outer(at2(out * 0.6)) + 0.012, out * 0.6, -0.08) * ry(90))), lean), 0.16 })
+			end
+			-- the first link is fixed between the lugs, from under the ring to their tips
+			local function fixed(x0, x1, y1, h)
+				local rows, e = {}, way(y1)
+				for i, y in { 5.7, 6.3, 6.9, y1 - 0.5 } do rows[i] = { way(y), h } end
+				for _, q in { { -0.3, 0 }, { -0.14, 0.07 }, { -0.08, 0.2 } } do table.insert(rows, { e * CF(0, q[1], 0), h - q[2] }) end
+				for i, q in rows do rows[i] = { q[1] * V(x0, 0, -0.5), q[1] * V(x1, 0, -0.5), q[1] * V(x1, 0, q[2]), q[1] * V(x0, 0, q[2]) } end
+				return G.loft(rows)
+			end
+			for _, m in { fixed(-1.55, 1.55, 8.35, 0.62), pair(fixed(1.6, 2.1, 8.35, 0.67)), pair(fixed(2.16, 3.88, 7.65, 0.55)) } do put(m, 0.8); put(G.scale(m, 1, -1, 1), 0.8) end
+			-- body of the folding clasp: a cover, the blade under it, a button on both sides
+			put(G.move(G.extrude(G.roundRect(7, 8.6, 0.45, 4), 1.05, { bevel = 0.16 }), clasp * CF(0, 0, 0.35)), 0.9)
+			put(G.move(G.extrude(G.roundRect(6.3, 8.2, 0.3, 3), 0.42), clasp * CF(0, 0, -0.46)), 0.5)
+			put(G.move(pair(G.move(G.extrude(G.roundRect(1.5, 0.5, 0.2, 4), 0.3, { bevel = 0.06 }), CF(3.56, 0, 0.35) * ry(90) * rz(90))), clasp), 1)
+			return mix(list)
+		end, FRAME, "Chrome", { reflect = 0.04 })
+		s:mesh("sekai.band", function() return band(A, B, ZC, 6.7, function(k) return 7.2 - 1.1 * min(1, k / 0.38) end, 0.7, -0.08) end, SHADE, "Smooth")
+		local BUMP = 0.75 -- the studs of the bracelet are a little smaller, so every one of them stays whole: 4 x 2 on a middle link, 2 x 2 on a side link
+		for _, q in mids do s:mesh("sekai.mid", function() return G.extrude({ { -1.5, -0.8 }, { 1.5, -0.8 }, { 1.5, 0.8 }, { -1.5, 0.8 } }, 0.3, { bevel = 0.04 }) end, LINK_M, "Paint", { at = standing(q[1] * CF(0, 0, 0.53)), bump = BUMP }) end
+		for _, q in sides do
+			local a, b = inner(q[2] - 0.5) + 0.13, outer(q[2] - 0.5) - 0.15
+			for _, x in { -1, 1 } do s:mesh("sekai.side", function() return G.extrude({ { -0.75, -0.79 }, { 0.75, -0.79 }, { 0.75, 0.79 }, { -0.75, 0.79 } }, 0.3, { bevel = 0.04 }) end, LINK, "Paint", { at = standing(q[1] * CF(x * (a + b) / 2, 0, 0.44)), size = V((b - a) / 1.5, 1, 1), bump = BUMP }) end
+		end
+		-- the studded plates of the fixed link, drawn as seen from its middle. Their studs are counted from the lower end
+		for i, up in { 1, -1 } do
+			local E = way(7.1)
+			s:mesh(i == 1 and "sekai.end" or "sekai.endlow", function()
+				local list, y1 = {}, (E:Inverse() * way(8.35) * V(0, -0.32, 0.68)).Y
+				for _, q in { { -1.5, 1.5, y1, 0.68, -1.2 }, { 2.25, 3.75, y1 - 0.75, 0.6, -1.75 }, { -3.75, -2.25, y1 - 0.75, 0.6, -1.75 } } do -- { from x, to x, upper end, height, lower end under the ring }
+					local rows = {}
+					for _, at in track do
+						local p = E:Inverse() * at
+						local y = (p * V(0, 0, q[4])).Y
+						if y > q[5] and #rows < 5 and y >= q[5] + (q[3] - q[5]) * #rows / 4 - 0.03 then table.insert(rows, { p * V(q[1], 0, 0.3), p * V(q[2], 0, 0.3), p * V(q[2], 0, q[4]), p * V(q[1], 0, q[4]) }) end
+					end
+					table.insert(list, G.loft(rows))
+				end
+				table.insert(list, speck(0, y1 - 4.49, -1.6)) -- inside the case: moves the middle of the box
+				return G.scale(G.join(table.unpack(list)), 1, up, 1)
+			end, c(166, 151, 126), "Paint", { at = up == 1 and E or CF(0, -E.Position.Y, E.Position.Z) * rx(math.deg(math.asin(-E.UpVector.Z))), bump = BUMP })
+		end
+		-- the clasp at the back: studded cover, polished plate with an engraved frame and our sign
+		s:mesh("sekai.clasp", function() return G.extrude({ { -3, -3.75 }, { 3, -3.75 }, { 3, 3.75 }, { -3, 3.75 } }, 0.3, { bevel = 0.05 }) end, c(172, 156, 130), "Paint", { at = clasp * CF(0, 0, 0.78), bump = BUMP })
+		s:mesh("sekai.locksign", function()
+			local function rect(w, h) return { { -w, -h }, { w, -h }, { w, h }, { -w, h } } end
+			return mix({
+				{ G.extrude(G.roundRect(3, 4.5, 0.3, 4), 0.5, { bevel = 0.14 }), function(_, n) return n.Z > 0.9 and SATIN:Lerp(FULL, 0.7) or DARK:Lerp(FULL, 0.4 + 0.6 * shine(n)) end },
+				{ G.move(G.frame(rect(1.27, 2.02), rect(1.2, 1.95), 0.06), CF(0, 0, 0.25)), 0.5 }, { G.move(G.scale(sign(0.1), 1.35, 1.35, 1), CF(0, -0.08, 0.27)), 0.4 },
+			})
+		end, c(178, 164, 140), "Chrome", { at = clasp * CF(0, 0, 0.98), reflect = 0.03 })
+		s:studded("sekai.cushion", function() return G.move(G.scale(G.super(3, 3, { n = 18 }), 8.6, 17.6, 9.6), CF(0, 0, -4.4)) end, CREAM, "Stud", { room = { V(-6.9, -10.4, -10.8), V(6.9, 10.4, 2.6) } }) -- cushion inside the strap
 	end)
 
 	------------------------------------------------------------------------------------------------
