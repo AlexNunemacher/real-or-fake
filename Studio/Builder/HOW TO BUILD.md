@@ -72,6 +72,7 @@ return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 
    The first line of `run` says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
 3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
 4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
+- **The first big upload** (not done yet, 2026-12-24): about 2,250 shapes, the parts that only fakes have included. Estimate: 15 to 40 minutes, four at a time. Look at the quota of the account first: `open_cloud_invoke`, GET `/cloud/v2/users/{userId}/asset-quotas?maxPageSize=100`, with the Roblox version open. Only one Studio at a time, two are too much for the memory.
 - **Not uploaded yet?** The collectibles look right while you build. When you press play, and after closing and opening the place, their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes a minute and a half and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
 - To see them move in the running game before the upload: `Film.luau`.
 - The uploads belong to the owner of the game and cost nothing.
