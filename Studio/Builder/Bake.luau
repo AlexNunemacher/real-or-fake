@@ -226,7 +226,7 @@ end
 
 -- the whole item in ONE part, for looking at it from far away: only outline and colors, no studs, no movement. ItemIdle swaps it in.
 -- A fake looks like the real one from there, only a wrong color can be seen
-Bake.FAR = { most = 1500, steps = { { 0.2, 0.6 }, { 0.3, 0.9 }, { 0.45, 1 }, { 0.6, 1.2 }, { 0.8, 1.6 } } } -- triangles, and what may be tried: { how far off the surface may be, loose pieces under this size are left out }
+Bake.FAR = { most = 1500, steps = { { 0.2, 0.6 }, { 0.3, 0.8 }, { 0.45, 0.9 }, { 0.6, 1 }, { 0.8, 1.3 } } } -- triangles, and what may be tried: { how far off the surface may be, loose pieces under this size are left out }
 function Bake.far(id, fake)
 	local r = Bake.recipe(id, fake and fake.color and { color = true } or nil)
 	if r.far then return r.far end
@@ -256,18 +256,27 @@ function Bake.far(id, fake)
 	local function find(i) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
 	for _, t in f do local a = find(t[1]); up[find(t[2])] = a; up[find(t[3])] = a end
 	for i, p in v do local a = find(i); lo[a], hi[a] = lo[a] and lo[a]:Min(p) or p, hi[a] and hi[a]:Max(p) or p end
+	local size, area, total = table.create(#f, 0), table.create(#f, 0), 0
+	for i, t in f do
+		local a = find(t[1])
+		local s = hi[a] - lo[a]
+		size[i], area[i] = math.max(s.X, s.Y, s.Z), (v[t[2]] - v[t[1]]):Cross(v[t[3]] - v[t[1]]).Magnitude
+		total += area[i]
+	end
 	local best
-	for _, step in Bake.FAR.steps do
-		local f2, c2 = {}, {}
-		for i, t in f do
-			local a = find(t[1])
-			local s = hi[a] - lo[a]
-			if math.max(s.X, s.Y, s.Z) >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) end
-		end
-		best = { name = "far." .. id .. (fake and fake.color and "-co" or ""), raw = true, step = step }
+	local function try(step, all)
+		local f2, c2, lost = {}, {}, 0
+		for i, t in f do if all or size[i] >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) else lost += area[i] end end
+		best = { name = "far." .. id .. (fake and fake.color and "-co" or ""), raw = true, step = step, lost = lost / total }
 		best.v, best.f, best.n, best.c = lean(v, f2, c2, function(size) return math.min(step[1], size * 0.17) end, 50) -- small pieces (ears, wheels) keep their form
 		strip({ best })
-		if #best.f <= Bake.FAR.most then break end
+		return #best.f <= Bake.FAR.most
+	end
+	for _, step in Bake.FAR.steps do if try(step) then break end end
+	if best.lost > 0.08 then -- many little ones that make up the look together (the mirror tiles of the disco duck): keep them, unless that gets too heavy
+		local first = best
+		try(Bake.FAR.steps[#Bake.FAR.steps], true)
+		if #best.f > Bake.FAR.most * 2 then best = first end
 	end
 	r.far = best
 	return best
