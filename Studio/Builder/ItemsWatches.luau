@@ -279,6 +279,7 @@ return function(Items)
 		local function slim(j) return 1 - 0.03 * min(j - 1, 4) end -- it gets narrower over the first five links, from 49 to 43 % of the ring. Every stud stays whole
 		local INK, RING = c(18, 16, 14), s:check("color", c(26, 21, 15), c(34, 62, 120))
 		local MARK, LUME, SHADE, FRAME = c(214, 208, 196), c(124, 150, 184), c(56, 52, 46), c(124, 117, 106)
+		local SATIN, DARK = Color3.new(0.88, 0.81, 0.71), Color3.new(0.5, 0.47, 0.42) -- the dark fields of brushed and of polished steel
 		-- our sign: a sea shell, h = height, stands on y = 0
 		local function shell(h, d)
 			local list = {}
@@ -328,11 +329,17 @@ return function(Items)
 			local guard = G.loft(g)
 			table.insert(list, guard); table.insert(list, G.scale(guard, 1, -1, 1))
 			strap(A, B, ZC, 5.28, N + 1, function(at, i) if i < 10 or i > 12 then for _, x in { -1, 1 } do table.insert(list, G.move(G.cube(0.12, 1.7, 0.92), at * CF(x * (0.04 + 3.46 * slim(min(i, N + 2 - i))), 0, -0.06))) end end end)
-			return G.join(table.unpack(list))
-		end, SLAB, "Chrome", { crease = 25, reflect = 0.12 })
+			return polish(G.join(table.unpack(list)), SATIN, 25)
+		end, SLAB, "Chrome", { reflect = 0.05 })
 		-- crown with the shell on it
 		s:cylX(7.2, 0, 0.98, 1.6, 1.1, STEEL_D, "Smooth")
-		s:shCF("knurl", CF(8.16, 0, 0.98) * rz(90), 2.5, 1.2, 2.5, STEEL, "Chrome")
+		s:mesh("rollo.crown", function() -- polished ribs, dark grooves
+			local o, n = {}, 26
+			for k = 0, n - 1 do for _, q in { { -0.27, 1.25 }, { 0.27, 1.25 }, { 0.36, 1.13 }, { 0.64, 1.13 } } do local a = 2 * pi * (k + q[1]) / n; table.insert(o, { cos(a) * q[2], sin(a) * q[2] }) end end
+			return paint(G.move(G.extrude(o, 1.2, { bevel = 0.1 }), ry(90)), function(p, n)
+				return abs(n.X) < 0.4 and p.Y * p.Y + p.Z * p.Z < 1.4 and DARK or DARK:Lerp(FULL, abs(n.X) > 0.9 and 0.6 or shine(n))
+			end, 25)
+		end, STEEL_L, "Chrome", { at = CF(8.16, 0, 0.98) })
 		s:cylX(8.8, 0, 0.98, 1.94, 0.16, STEEL_L, "Chrome")
 		s:mesh("rollo.crownsign", function() return shell(1.15, 0.1) end, STEEL_D, "Smooth", { at = CF(8.9, -0.52, 0.98) * ry(90) })
 		local PULSE = "glow 0.8 5 up" -- all light marks turn softly blue together
@@ -344,8 +351,8 @@ return function(Items)
 				local a = 2 * pi * (k + q[1]) / n
 				table.insert(o, { cos(a) * (7.2 - q[2]), sin(a) * (7.2 - q[2]) }); table.insert(i, { cos(a) * 6, sin(a) * 6 })
 			end end
-			return G.frame(o, i, 0.95, { bevel = 0.09 })
-		end, STEEL_L, "Chrome", { at = CF(0, 0, 2.86), crease = 30 })
+			return polish(G.frame(o, i, 0.95, { bevel = 0.09 }), DARK, 30)
+		end, STEEL_L, "Chrome", { at = CF(0, 0, 2.86) })
 		ring:mesh("rollo.teethback", function() return ringZ({ { 6.3, 2.3 }, { 7.24, 2.3 }, { 7.24, 2.58 }, { 6.3, 2.58 } }, 64) end, c(52, 48, 42), "Smooth")
 		ring:mesh("rollo.insert", function() return ringZ({ { 5.22, 2.6 }, { 6.84, 2.6 }, { 6.84, 3.4 }, { 5.22, 3.79 } }, 64) end, RING, "Gloss", { reflect = 0 })
 		local function onRing(minute, r) return rz(-6 * minute) * CF(0, r, 3.4 + (6.84 - r) * 0.2405) * rx(-13.5) end
@@ -363,7 +370,7 @@ return function(Items)
 		ring:shCF("ovalsoft", onRing(0, 6.3) * CF(0, 0, 0.1) * rx(90), 0.86, 0.22, 0.86, STEEL_D, "Chrome")
 		ring:limb("Glow", CF(), PULSE):shCF("dome", onRing(0, 6.3) * CF(0, 0, 0.28) * rx(90), 0.62, 0.26, 0.62, LUME, "Neon")
 		-- glass edge, slanted inner ring, dial
-		s:mesh("rollo.rim", function() return ringZ({ { 4.96, 2.7 }, { 5.26, 2.7 }, { 5.26, 3.86 }, { 5.16, 3.98 }, { 5.02, 3.9 } }, 64) end, STEEL_L, "Chrome")
+		s:mesh("rollo.rim", function() return turned(ringZ({ { 4.96, 2.7 }, { 5.26, 2.7 }, { 5.26, 3.86 }, { 5.16, 3.98 }, { 5.02, 3.9 } }, 64), 112, DARK) end, STEEL_L, "Chrome")
 		s:mesh("rollo.wall", function() return ringZ({ { 4.84, 2.9 }, { 5.05, 2.9 }, { 5.05, 3.86 } }, 64) end, SHADE, "Smooth")
 		s:cylZ(0, 0, 2.85, 9.9, 0.3, INK, "Smooth")
 		s:mesh("rollo.minutes", function() return G.spin(nil, 60, "z", function(i) return G.move(G.cube(i % 5 == 1 and 0.12 or 0.06, 0.28, 0.05), CF(0, 4.62, 3.01)) end) end, MARK, "Smooth")
