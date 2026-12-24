@@ -249,7 +249,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 - **Items:** toys built from smooth blocks (on small parts the studs would be cut off), slightly oversized, so small mistakes can be seen on a phone. Only giant versions, like those on the shop roofs and the fountain, have studs.
 - **UI:** chunky studded buttons and panels, plus price tags, ink stamps and receipts.
 - **Signature moment:** the big **REAL / FAKE** stamp slam.
-- **Brands:** all invented. No real sneaker, card or toy names.
+- **Brands:** every item is based on a real collectible, but with its own name and design. The name may wink at the original. No real brand names, logos, characters or exact shapes ([[Item List]], section 3).
 
 ---
 
@@ -302,6 +302,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 ## 14. Risks
 | Risk | Plan |
 |---|---|
+| A brand complains about a name that is too close | Reserve names are ready ([[Item Sources]]). Names and labels stay easy to swap |
 | Spotting gets boring | Fakes built from parts, Factory Errors, weekly drops |
 | Players hate being fooled | Bid limit, refunds at the start, fakes become trophies |
 | Empty servers at launch | Computer bidders |

@@ -21,6 +21,7 @@ You asked if there will be rarer items, and who picks the items for the auction.
 - [x] **Your idea: Mythic items,** a fifth level that only the special item can bring (15% chance). Three of them at launch, one per family
 - [x] **List of all 15 items** with price, look and how each fake gives itself away → [[Item List]]
 - [x] **30 more items, now 45 in 10 families.** New: cars (Epic to Mythic), ducks, teddies, cameras, handheld games, watches, crowns. 21 are for launch, 24 for weekly drops
+- [x] **All items now based on real collectibles,** with names that wink at the original (your wish). No real logos, brand names or exact copies
 
 Only the plan changed. Map and scripts are the same: the board, clock and stage screen still count 4 items until step 3.
 
