@@ -16,10 +16,15 @@ local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), requir
 local Publish = {}
 local PAGE = 25000
 local list, order, clash = {}, {}, {}
+-- the list is kept short, one line per shape: name, asset number and check number with the digits 0 to z. A script may only have 200000 letters
+local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+local function short(n) local s = ""; repeat local d = n % 36; s = string.sub(DIGITS, d + 1, d + 1) .. s; n = (n - d) / 36 until n <= 0; return s end
 local backup = dir:FindFirstChild("ShapeIdsNow")
-if backup then for n, id, h in string.gmatch(backup.Value, '%["([^"]+)"%] = { (%d+), (%-?%d+) }') do if not Shapes.IDS[n] then Shapes.IDS[n] = { tonumber(id), tonumber(h) } end end end
+if backup then for n, id, h in string.gmatch(backup.Value, "(%S+) (%w+) (%w+)\n") do if not Shapes.IDS[n] then Shapes.IDS[n] = { tonumber(id, 36), tonumber(h, 36) } end end end
 
-local function keep(name, d, who, rank) -- rank: 1 = light copy on the shelves, 2 = the full real one, 3 = only in a fake. The lowest go up first, in case Roblox stops us half way
+local function keep(name, d, who, rank)
+	if string.find(name, "%s") then error("shape " .. name .. ": no spaces in names, please") end
+	-- rank: 1 = light copy on the shelves, 2 = the full real one, 3 = only in a fake. The lowest go up first, in case Roblox stops us half way
 	local h = Shapes.hash(d)
 	if list[name] then
 		if list[name].hash ~= h then clash[name] = list[name].who .. " and " .. who end -- one name for two different drawings: only the first one would be uploaded
@@ -71,14 +76,16 @@ function Publish.collect()
 		#double > 0 and "PROBLEM, one name for two different drawings: " .. table.concat(double, ", ") or "Every name stands for one drawing")
 end
 
-function Publish.source()
+local function rows()
 	local names = {}
 	for n in Shapes.IDS do if #order == 0 or list[n] then table.insert(names, n) end end -- shapes that nobody uses any more are left out
 	table.sort(names)
-	local lines = { "-- made by Publish.luau: name = { asset number on Roblox, check number of the drawing }. A changed drawing gets a new check number and is uploaded again", "return {" }
-	for _, n in names do table.insert(lines, string.format("\t[%q] = { %d, %d },", n, Shapes.IDS[n][1], Shapes.IDS[n][2])) end
-	table.insert(lines, "}")
-	return table.concat(lines, "\n") .. "\n"
+	for i, n in names do names[i] = n .. " " .. short(Shapes.IDS[n][1]) .. " " .. short(Shapes.IDS[n][2]) .. "\n" end
+	return table.concat(names)
+end
+function Publish.source()
+	return "-- made by Publish.luau. One line per shape: its name, its asset number on Roblox and the check number of its drawing (both with the digits 0 to z).\n-- A changed drawing gets a new check number and is uploaded again\nlocal t = {}\nfor name, id, sum in string.gmatch([[\n"
+		.. rows() .. "]], \"(%S+) (%w+) (%w+)\\n\") do t[name] = { tonumber(id, 36), tonumber(sum, 36) } end\nreturn t\n"
 end
 function Publish.text(page) local s = Publish.source(); return string.sub(s, (page - 1) * PAGE + 1, page * PAGE), math.ceil(#s / PAGE) end
 
@@ -131,7 +138,7 @@ function Publish.run(seconds, limit)
 		if done - saved >= 25 or running == 0 then
 			saved = done
 			local v = dir:FindFirstChild("ShapeIdsNow") or Instance.new("StringValue")
-			v.Name, v.Value, v.Parent = "ShapeIdsNow", Publish.source(), dir
+			v.Name, v.Value, v.Parent = "ShapeIdsNow", rows(), dir
 		end
 	end
 	local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
