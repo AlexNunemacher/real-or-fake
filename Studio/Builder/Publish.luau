@@ -19,13 +19,13 @@ local list, order, clash = {}, {}, {}
 local backup = dir:FindFirstChild("ShapeIdsNow")
 if backup then for n, id, h in string.gmatch(backup.Value, '%["([^"]+)"%] = { (%d+), (%-?%d+) }') do if not Shapes.IDS[n] then Shapes.IDS[n] = { tonumber(id), tonumber(h) } end end end
 
-local function keep(name, d, who)
+local function keep(name, d, who, rank) -- rank: 1 = light copy on the shelves, 2 = the full real one, 3 = only in a fake. The lowest go up first, in case Roblox stops us half way
 	local h = Shapes.hash(d)
 	if list[name] then
 		if list[name].hash ~= h then clash[name] = list[name].who .. " and " .. who end -- one name for two different drawings: only the first one would be uploaded
 		return
 	end
-	list[name] = { data = d, hash = h, who = who }
+	list[name] = { data = d, hash = h, who = who, rank = rank }
 	table.insert(order, name)
 end
 function Publish.collect()
@@ -38,7 +38,7 @@ function Publish.collect()
 		local inner = rec.shape
 		function rec.shape(name, make, crease)
 			local d = inner(name, make, crease)
-			keep(name, d, id)
+			keep(name, d, id, (mask == 0 or id == Layout.DAILY.item or id == "goldenboltbot") and 2 or 3) -- the fakes of these two stand on the map: Fake of the Day and the fountain
 			return d
 		end
 		Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
@@ -50,8 +50,8 @@ function Publish.collect()
 		local before = #order
 		look(id, 15)
 		if #order > before then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(id, mask) end end -- a shape that hangs on two mistakes at once: look at every mixture
-		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light fake)") end end end
-		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light)") end
+		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light fake)", 1) end end end
+		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light)", 1) end
 		task.wait()
 	end
 	f:Destroy()
@@ -92,6 +92,7 @@ function Publish.run(seconds, limit)
 			else table.insert(todo, n) end
 		end
 	end
+	table.sort(todo, function(a, b) local x, y = list[a].rank, list[b].rank; if x ~= y then return x < y end return a < b end)
 	local function worker()
 		running += 1
 		while not stop and nextOne <= math.min(#todo, limit or #todo) and os.clock() - t0 < (seconds or 600) do
