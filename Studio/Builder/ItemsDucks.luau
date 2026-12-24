@@ -424,7 +424,7 @@ return function(Items)
 		meet, and at every edge. whole(m, crease) looks at every single stud. Where there is room for it, it stays in one piece: the few triangles that would
 		take another way are tilted by a hair, which nobody sees, because the light still follows the round skin. The pieces of all other studs are taken out,
 		and a smooth skin closes these places. Gives back two meshes for the same place: stud and bare.
-		o.off(p) = true where something lies on the skin: studs that would be half hidden there are left out too ]]
+		o.off(p) = true where something lies on the skin (an eye, a badge): no studs there, or half of them would look out ]]
 	local ACROSS = { { 3, 2 }, { 1, 3 }, { 1, 2 } } -- the two other axes
 	local function clip(poly, k, at, side) -- cuts off everything beyond p[k] = at. Points: x, y, z and how much of the three corners is in them
 		local out, n = {}, #poly
@@ -486,7 +486,7 @@ return function(Items)
 								c.cover += area
 								if k == e.own then c.own += area; table.insert(e.all, c) end
 								table.insert(c.parts, { t, piece })
-								if o and o.off then for _, p in piece do if o.off(V(p[1], p[2], p[3]) + mid) then c.hidden = true else c.open = true end end end
+								if o and o.off and not c.hidden then for _, p in piece do if o.off(V(p[1], p[2], p[3]) + mid) then c.hidden = true end end end
 							end
 						end end
 					elseif k == e.own then e.steep = true end
@@ -497,7 +497,7 @@ return function(Items)
 		-- which studs have room? The ones that lie completely in their own way first
 		local full, good = (1 - 2 * RIM) ^ 2, {}
 		for _, c in list do
-			if c.cover > full * 0.985 and not (c.hidden and c.open) then c.rank = floor(c.own / c.cover * 40 + 0.5); table.insert(good, c) end
+			if c.cover > full * 0.985 and not c.hidden then c.rank = floor(c.own / c.cover * 40 + 0.5); table.insert(good, c) end
 		end
 		table.sort(good, function(a, b)
 			if a.rank ~= b.rank then return a.rank > b.rank end
@@ -637,6 +637,7 @@ return function(Items)
 		}, { tip1 = true, up = 1.9, low = 2.2 })
 		D.all = function(x, y, z) return melt(D.body(x, y, z), D.head(x, y, z), 4.5 * K) end
 		D.neck, D.joint = 54.4 * K, CF(0, 54.4 * K, 13 * K) -- here the head is cut off, so it can turn
+		D.low = function(x, y, z) return D.all(x, y, z) + 0.5 * max(y - D.neck + 0.3, 0) end -- the body: at the neck it slips under the skin of the head, so the crease is one clean line
 		D.floor = function(_, y) return -y end
 		D.above = function(_, y) return D.neck - y end
 		D.under = function(_, y) return y - D.neck - 0.3 end -- the body goes on a little inside the head, so no gap opens when the head turns
@@ -650,7 +651,7 @@ return function(Items)
 				if p.Z < 0 then return false end
 				local q, a, h = eye:PointToObjectSpace(V(abs(p.X), p.Y, p.Z)), abs(p.X) / (17.6 * K + 0.2), p.Y / K
 				if (q.X / (3.5 * B + 0.12)) ^ 2 + (q.Y / (4.6 * B + 0.12)) ^ 2 < 1 then return true end
-				return a < 1 and h < 68 + 4.9 * sqrt(1 - a ^ 10) + 6.6 * (1 - a ^ 1.3) and h > 64 - 2.2 * sqrt(1 - a ^ 10) - 3.3 * (1 - a ^ 2.4) - 1.8 * (1 - a * a)
+				return a < 1 and h < 66.8 + 4.9 * sqrt(1 - a ^ 10) + 6.6 * (1 - a ^ 1.3) and h > 64 - 2.2 * sqrt(1 - a ^ 10) - 3.3 * (1 - a ^ 2.4) - 1.8 * (1 - a * a)
 			end
 		end
 		-- a place on the right side of the body, { s, y } in percent
@@ -716,7 +717,7 @@ return function(Items)
 		local K = 0.18
 		local D = once("classic", function() return classic(K) end)
 		local duck = s:limb("Duck", CF(), "turn z 2.4 5; slide y 0.2 2.5 up") -- rocks on the water, always touching it
-		studded(duck, "ruba.body", function() return skin(D.all, V(-8.4, -0.6, -9.6), V(8.4, 10.9, 9.6), 0.5, { cuts = { D.floor, D.under }, specks = { V(0, 14.9, 2.2) } }) end, YELLOW, { crease = 50 }, { off = function(p) return p.Y > D.neck - 0.1 or p.Z > 0 and (p.X / 4) ^ 2 + ((p.Y - 28.5 * K) / 2.4) ^ 2 < 1 end })
+		studded(duck, "ruba.body", function() return skin(D.low, V(-8.4, -0.6, -9.6), V(8.4, 10.9, 9.6), 0.5, { cuts = { D.floor, D.under }, specks = { V(0, 14.9, 2.2) } }) end, YELLOW, { crease = 50 }, { off = function(p) return p.Y > D.neck - 0.1 or p.Z > 0 and (p.X / 4.1) ^ 2 + ((p.Y - 28.5 * K) / 2.5) ^ 2 < 1 end })
 		-- wings: low on the sides, under the back edge three round feathers come out, like steps
 		local feathers = s:check("count", 3, 2)
 		local wingWay = ray(CF(60 * K, 21 * K, -4 * K) * ry(90)) -- x = towards the tail, y = up, middle at { 54, 21 }
@@ -763,44 +764,73 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- CAPTAIN DUCKWORTH: the bath duck in a captain's uniform
 	Items.add("captainduckworth", { name = "Captain Duckworth", family = "Ducks", level = "Common", yaw = -35 }, function(s)
-		local YELLOW, CLOTH, SEAM, GOLD, DARK = c(255, 186, 28), c(232, 228, 216), c(196, 192, 180), c(230, 164, 34), c(16, 24, 62)
-		local BLUE = s:check("color", c(24, 56, 148), c(26, 122, 58))
+		plain = light(s)
+		local YELLOW, CLOTH, GOLD, DARK = c(255, 186, 28), c(232, 228, 216), c(230, 164, 34), c(16, 24, 62)
+		local BLUE = s:check("color", c(26, 46, 88), c(26, 122, 58))
 		local K = 0.168
 		local T = K / 0.827 -- one percent of the height with the cap, the body alone is 82.7 of it
 		local D = once("captain", function() return classic(K) end)
 		local function jacket(x, y, z) return D.all(x, y, z) - 0.3 end
-		local function hem(_, y, z) return (50 - 74 - 9 * y / (46 * K)) * K - z end -- behind this the yellow tail comes out
+		local function hem(_, y, z) return (50 - 69 - 9 * y / (46 * K)) * K - z end -- behind this the yellow tail comes out
 		local front = ray(CF(0, 0, 60 * K)) -- x, y seen from the front
 		local duck = s:limb("Duck", CF(), "turn z 3 5")
-		duck:mesh("capt.jacket", function() return once("capt.jacket", function() return skin(jacket, V(-8, -0.6, -7), V(8, 9.8, 9.4), 0.56, { cuts = { D.floor, D.under, hem } }) end) end, CLOTH, "Stud", { crease = 50 })
-		duck:mesh("capt.tail", function() return skin(D.all, V(-7, -0.6, -9.4), V(7, 9.6, -2.6), 0.53, { cuts = { D.floor, function(_, y, z) return z - (50 - 72.5 - 9 * y / (46 * K)) * K end } }) end, YELLOW, "Stud", { crease = 50 })
+		local strip = CF(0, 21 * K, 60 * K) -- the name
+		local buttons = { 39, 30.5, 22, 13.5 }
+		local bx = 23.5
+		local pos, up = hit(jacket, V(29.5, 45, 0) * K + V(1, 1, 0) * 25 * K + V(0, 0, 10.5 * K), V(-0.7071, -0.7071, 0), 60 * K)
+		local along = (V(0.72, -0.69, -0.06) - up * up:Dot(V(0.72, -0.69, -0.06))).Unit
+		local shoulder = CFrame.fromMatrix(pos + up * 2, along, up:Cross(along), up) -- x = from the collar down to the sleeve
+		local function covered(p) -- by the collar, the name, a button or a shoulder board
+			if p.Y > 48.5 * K then return true end
+			if p.Z > 0 then
+				if abs(p.X) < 17.3 * K and abs(p.Y - strip.Y) < 4 * K then return true end
+				for _, y in buttons do if (abs(p.X) - bx * K) ^ 2 + (p.Y - y * K) ^ 2 < (2.1 * K + 0.04) ^ 2 then return true end end
+			end
+			local q = shoulder:PointToObjectSpace(V(abs(p.X), p.Y, p.Z))
+			return abs(q.X) < 8.5 * K and abs(q.Y) < 4.7 * K
+		end
+		studded(duck, "capt.jacket", function() return skin(jacket, V(-8, -0.6, -7), V(8, 9.8, 9.4), 0.61, { cuts = { D.floor, function(_, y) return y - D.neck end, hem }, specks = { V(0, 9.75, 2) } }) end, CLOTH, { crease = 50 }, { off = covered })
+		studded(duck, "capt.tail", function() return skin(D.all, V(-7, -0.6, -9.4), V(7, 9.6, -1.6), 0.6, { cuts = { D.floor, function(_, y, z) return z - (50 - 67.5 - 9 * y / (46 * K)) * K end } }) end, YELLOW, { crease = 50 })
 
 		-- sleeves: low bumps like the wings, with gold stripes near the end
 		local side = ray(CF(60 * K, 21 * K, -4 * K) * ry(90)) -- x = towards the tail, y = up, middle at { 54, 21 }
 		local function units(t) for _, p in t do p[1], p[2] = (p[1] - 54) * K, (p[2] - 21) * K end return t end
-		local function sleeve() return units(round({ { 33, 10 }, { 29.5, 16 }, { 29, 22 }, { 32, 27.6 }, { 39, 31.8 }, { 48, 34.4 }, { 58, 35.4 }, { 68, 34.6 }, { 75, 30.6 }, { 78, 24 }, { 77.4, 17 }, { 73, 11 }, { 65, 7.6 }, { 55, 6.6 }, { 46, 6.8 }, { 38.6, 7.8 } }, 3)) end
-		duck:mesh("capt.sleeves", function() return pairX(plate(jacket, side, sleeve(), { out = 0.6, edge = 0.5, mid = { 0, 0 }, rings = 5 })) end, CLOTH, "Stud", { crease = 50 })
+		local function sleeve() return units(round({ { 33, 10 }, { 29.5, 16 }, { 29, 22 }, { 32, 27.6 }, { 39, 31.8 }, { 48, 34.4 }, { 56, 35 }, { 62.5, 33.6 }, { 67, 29.6 }, { 68.6, 23.6 }, { 67.6, 17 }, { 64, 11.4 }, { 58, 8 }, { 51, 6.8 }, { 44.5, 6.9 }, { 38.2, 7.8 } }, 3)) end
 		local stripes = s:check("count", 2, 3)
-		local function rings() -- the gold stripes
+		local broad = stripes == 2 and 0.28 or 0.25
+		local function stripe(i, y) return ((stripes == 2 and 41 + 7 * (i - 1) or 38 + 6.2 * (i - 1)) + 3 * (1 - ((y / K) / 14) ^ 2) - 54) * K end -- its middle at this height
+		local function rings() -- the gold stripes, they go around the edges of the sleeve
 			local list, o = {}, sleeve()
 			for i = 1, stripes do
-				local x0 = stripes == 2 and 57.5 + 7 * (i - 1) or 53.5 + 6.2 * (i - 1)
-				local function at(y) return (x0 + 3 * (1 - ((y / K) / 14) ^ 2) - 54) * K end
-				local lo, hi = 9, -9
-				for k, p in o do -- how far the sleeve goes up and down there
-					local q = o[k % #o + 1]
-					if abs(p[2]) > 4 * K and (p[1] < at(p[2])) ~= (q[1] < at(q[2])) then lo, hi = min(lo, p[2], q[2]), max(hi, p[2], q[2]) end
+				local lines, n = {}, stripes == 2 and 9 or 6
+				for _, w in { { -1, -0.3 }, { -1, 0.04 }, { -0.62, 0.1 }, { 0.62, 0.1 }, { 1, 0.04 }, { 1, -0.3 } } do -- lines along the stripe: place across, height over the cloth
+					local function at(y) return stripe(i, y) + w[1] * broad end
+					local lo, hi = 9, -9
+					for k, p in o do -- how far the sleeve goes up and down there
+						local q = o[k % #o + 1]
+						local a, b = p[1] - at(p[2]), q[1] - at(q[2])
+						if (a < 0) ~= (b < 0) then local y = lerp(p[2], q[2], a / (a - b)); lo, hi = min(lo, y), max(hi, y) end
+					end
+					local t = { { lo - 0.06, 0.02 }, { lo + 0.02, 0.18 }, { lo + 0.15, 0.43 }, { lo + 0.5, 0.6 } }
+					for k = 1, n do table.insert(t, { lerp(lo + 0.5, hi - 0.5, k / (n + 1)), 0.6 }) end
+					for _, q in { { hi - 0.5, 0.6 }, { hi - 0.15, 0.43 }, { hi - 0.02, 0.18 }, { hi + 0.06, 0.02 } } do table.insert(t, q) end
+					for k, q in t do local p, u = hit(jacket, side(at(q[1]), q[1])); t[k] = p + u * (q[2] + w[2]) end
+					table.insert(lines, t)
 				end
-				local t = { { at(lo), lo - 0.06, 0.1 }, { at(lo), lo + 0.12, 0.42 }, { at(lo), lo + 0.5, 0.6 } }
-				local n = stripes == 2 and 9 or 6
-				for k = 1, n do local y = lerp(lo + 0.5, hi - 0.5, k / (n + 1)); table.insert(t, { at(y), y, 0.6 }) end
-				for _, q in { { at(hi), hi - 0.5, 0.6 }, { at(hi), hi - 0.12, 0.42 }, { at(hi), hi + 0.06, 0.1 } } do table.insert(t, q) end
-				table.insert(list, ribbon(jacket, side, t, stripes == 2 and 0.56 or 0.5, 0.1, { flat = true, deep = 0.3 }))
+				local rows = {}
+				for k = 1, #lines[1] do rows[k] = {}; for j, t in lines do rows[k][j] = t[k] end end
+				table.insert(list, G.loft(rows))
 			end
 			return pairX(G.join(table.unpack(list)))
 		end
+		local function braid(p) -- is there a stripe?
+			local x, y = -4 * K - p.Z, p.Y - 21 * K
+			for i = 1, stripes do if abs(x - stripe(i, y)) < broad + 0.04 then return true end end
+			return false
+		end
+		studded(duck, stripes == 2 and "capt.sleeves" or "capt.sleeves.fake", function() return pairX(plate(jacket, side, sleeve(), { out = 0.6, edge = 0.5, mid = { -5 * K, 0 }, rings = 5 })) end, CLOTH, { crease = 50 }, { off = braid })
 
-		-- collar, and the edge of the jacket down the front
+		-- collar
 		duck:mesh("capt.collar", function()
 			local n, base, rows = rough() and 18 or 40, {}, {}
 			for i = 1, n do
@@ -816,18 +846,13 @@ return function(Items)
 			end
 			return G.loft(rows, { closed = true })
 		end, CLOTH, "Smooth", { crease = 60 })
-		duck:mesh("capt.edge", function() -- { x, y } from the front, percent
-			local t = round({ { 13, 46.6 }, { 20, 40 }, { 25.4, 31 }, { 26.8, 20 }, { 26, 8 }, { 23, 0.6 } }, 4, true)
-			for _, p in t do p[1] *= K; p[2] *= K end
-			return ribbon(jacket, front, t, 0.2, 0.05)
-		end, SEAM, "Smooth")
 
 		-- blue neckerchief: around the collar, down to a knot on the breast, two loose ends
 		local mid = V(0, 42 * K, 13 * K)
 		local around = function(a, b) local d = V(sin(a) * cos(b), sin(b), cos(a) * cos(b)); return mid + d * 60 * K, -d end
 		duck:mesh("capt.scarf", function()
 			local t, u = {}, {}
-			for _, p in round({ { -183, 24 }, { -130, 24 }, { -100, 22.4 }, { -78, 19 }, { -54, 14 }, { -31, 7.4 }, { -14, 0 }, { 0, -7, true }, { 14, 0 }, { 31, 7.4 }, { 54, 14 }, { 78, 19 }, { 100, 22.4 }, { 130, 24 }, { 183, 24 } }, 4, true) do
+			for _, p in round({ { -180, 24 }, { -130, 24 }, { -100, 22.4 }, { -78, 19 }, { -54, 14 }, { -31, 7.4 }, { -14, 0 }, { 0, -7, true }, { 14, 0 }, { 31, 7.4 }, { 54, 14 }, { 78, 19 }, { 100, 22.4 }, { 130, 24 }, { 180, 24 } }, 4, true) do
 				table.insert(t, { rad(p[1]), rad(p[2]) })
 				table.insert(u, { rad(p[1]), rad(p[2] + 2.2), 0.14 })
 			end
@@ -842,28 +867,25 @@ return function(Items)
 			local list = {}
 			for _, x in { -1, 1 } do
 				local t = {}
-				for _, p in { { 0.2, 38 }, { 1.8, 38.4 }, { 4, 36.4 }, { 6.4, 32.6 }, { 8.8, 28 }, { 10.8, 24.2 }, { 7.4, 23.4 }, { 3.8, 22.2 }, { 2.7, 27 }, { 1.4, 32 }, { 0.2, 35.6 } } do table.insert(t, { p[1] * x * K, p[2] * K, p[2] < 26 and p[1] ~= 7.4 or nil }) end
+				for _, p in { { 0.2, 38 }, { 1.8, 38.4 }, { 4, 36.6 }, { 6.2, 34 }, { 8.2, 31 }, { 9.8, 28.6 }, { 7, 27.8 }, { 3.6, 26.8 }, { 2.6, 30 }, { 1.4, 33.4 }, { 0.2, 36 } } do table.insert(t, { p[1] * x * K, p[2] * K, p[2] < 29 and p[1] ~= 7 or nil }) end
 				local fold = {}
-				for k = 0, 6 do fold[k + 1] = { x * lerp(1.8, 7, k / 6) * K, lerp(35, 25, k / 6) * K, x > 0 and 0.36 or 0.3 } end
-				table.insert(list, plate(jacket, front, round(t, 3), { out = x > 0 and 0.36 or 0.3, deep = -0.06, edge = 0.12, mid = { x * 4.4 * K, 30 * K } }))
+				for k = 0, 6 do fold[k + 1] = { x * lerp(1.8, 6.2, k / 6) * K, lerp(35.6, 29.4, k / 6) * K, x > 0 and 0.42 or 0.36 } end
+				table.insert(list, plate(jacket, front, round(t, 3), { out = x > 0 and 0.42 or 0.36, deep = -0.06, edge = 0.12, mid = { x * 4 * K, 32 * K } }))
 				table.insert(list, ribbon(jacket, front, fold, 0.14, 0.07))
 			end
 			return G.join(table.unpack(list))
 		end, BLUE, "Smooth", { at = joint:Inverse(), crease = 50 })
 
 		-- name strip and shoulder boards
-		local strip = ray(CF(0, 16.6 * K, 60 * K))
-		local pos, up = hit(jacket, V(29.5, 45, 0) * K + V(1, 1, 0) * 25 * K + V(0, 0, 10.5 * K), V(-0.7071, -0.7071, 0), 60 * K)
-		local along = (V(0.72, -0.69, -0.06) - up * up:Dot(V(0.72, -0.69, -0.06))).Unit
-		local board = ray(CFrame.fromMatrix(pos + up * 2, along, up:Cross(along), up)) -- x = from the collar down to the sleeve
-		duck:mesh("capt.dark", function() return G.join(plate(jacket, strip, label(34.5 * K, 8 * K, 1.6 * K), { out = 0.14, edge = 0.12, rings = 3 }), pairX(plate(jacket, board, label(17 * K, 9.4 * K, 1.8 * K), { out = 0.2, edge = 0.12, rings = 2 }))) end, DARK, "Smooth", { crease = 50 })
+		local board = ray(shoulder)
+		duck:mesh("capt.dark", function() return G.join(plate(jacket, ray(strip), label(34.5 * K, 8 * K, 1.6 * K), { out = 0.14, edge = 0.12, rings = 3 }), pairX(plate(jacket, board, label(17 * K, 9.4 * K, 1.8 * K), { out = 0.2, edge = 0.12, rings = 2 }))) end, DARK, "Smooth", { crease = 50 })
 		local name = s:check("label", "DUCKWORTH", "DUCKWROTH")
-		duck:mesh(name == "DUCKWORTH" and "capt.name" or "capt.name.fake", function() return letters(jacket, strip, name, 0.8, 0.17, 0.24, 0.1, 0.68) end, GOLD, "Gloss")
+		duck:mesh(name == "DUCKWORTH" and "capt.name" or "capt.name.fake", function() return letters(jacket, ray(strip), name, 0.8, 0.16, 0.24, 0.1, 0.62) end, GOLD, "Gloss")
 		duck:mesh(stripes == 2 and "capt.gold" or "capt.gold.fake", function()
 			local list = { rings() }
-			for _, y in { 36, 27, 18, 9 } do -- two rows of buttons
+			for _, y in buttons do -- two rows
 				local o = oval(2.1 * K, 2.1 * K, 14)
-				for _, p in o do p[1] += 21.5 * K; p[2] += y * K end
+				for _, p in o do p[1] += bx * K; p[2] += y * K end
 				table.insert(list, pairX(plate(jacket, front, o, { out = 0.32, edge = 0.18, rings = 1 })))
 			end
 			local function bar(x) return ribbon(jacket, board, { { x * K, -3.4 * K }, { x * K, 0 }, { x * K, 3.4 * K } }, 0.24, 0.3) end
@@ -876,7 +898,8 @@ return function(Items)
 		local home = { at = D.joint:Inverse(), crease = 50 }
 		local capAt = CF(0, 84.6 * K, 4 * K) * rx(-40)
 		local function hidden(x, y, z) return (V(x, y, z) - capAt.Position):Dot(capAt.YVector) + 0.35 end -- under the cap
-		head:mesh("capt.head", function() return once("capt.head", function() return skin(D.all, V(-5, 8.6, -3.2), V(5, 17.4, 7), 0.5, { cuts = { D.above, hidden } }) end) end, YELLOW, "Stud", home)
+		local face = D.covered(82.6, 1.12)
+		studded(head, "capt.head", function() return skin(D.all, V(-5, 8.6, -3.2), V(5, 17.4, 7), 0.5, { cuts = { D.above, hidden } }) end, YELLOW, home, { off = function(p) return p.Y < 56.8 * K or hidden(p.X, p.Y, p.Z) > 0.3 - 3.4 * T or face(p) end })
 		head:mesh("capt.beak", function() local b = once("capt.lips", function() return beak(D) end); return G.join(b.up, b.low) end, c(240, 98, 10), "Gloss", { at = home.at, crease = 80 })
 		head:mesh("capt.mouth", function() return once("capt.lips", function() return beak(D) end).dark end, c(120, 34, 10), "Smooth", home)
 		eyes(D, head, home, "capt.eyes", 0, 0, 82.6, 1.12)
@@ -896,27 +919,28 @@ return function(Items)
 			for _, k in { 0.72, 0.48, 0.24 } do ring(function(x, z) local p = rim(x, z); local r = 2.4 + (p.Z - 2.4) * k; return V(p.X * k, top(r) - 1.3 * (1 - k * k), r) end) end
 			return G.loft(rows)
 		end
-		cap:mesh("capt.crown", function() return once("capt.crown", crown) end, CLOTH, "Stud", { crease = 60 })
+		local badge = CF(0, 8.8 * T, 24 * T) * rx(31) -- the anchor
+		studded(cap, "capt.crown", crown, CLOTH, { crease = 60 }, { off = function(p) local q = badge:PointToObjectSpace(p) / T; return (q.X / 5.4) ^ 2 + (q.Y / 5.8) ^ 2 < 1 and abs(q.Z) < 4 or p.Y < 2.4 * T end })
 		cap:mesh("capt.cord", function() -- double gold cord, two buttons at the ends of the visor
 			local list = {}
-			for _, y in { 0, 1.7 } do
+			for _, y in { 0, 1.55 } do
 				local t = { { 17.4, y - 0.8 } }
 				for k = 0, 5 do local a = rad(-80 + 32 * k); table.insert(t, { 17.9 + cos(a) * 0.85, y + sin(a) * 0.95 }) end
 				table.insert(t, { 17.4, y + 0.8 })
 				for _, p in t do p[1] *= T; p[2] *= T end
-				table.insert(list, G.lathe(t, { n = 52, closed = true }))
+				table.insert(list, G.lathe(t, { n = 44, closed = true }))
 			end
-			for _, x in { -1, 1 } do table.insert(list, G.move(G.lathe({ { 0, 0 }, { 2.1 * T, 0 }, { 2.1 * T, 0.8 * T }, { 1.5 * T, 1.5 * T }, { 0, 1.7 * T } }, { n = 16 }), CFrame.Angles(0, rad(66 * x), 0) * CF(0, 0.6 * T, 17.8 * T) * rx(90))) end
+			for _, x in { -1, 1 } do table.insert(list, G.move(G.lathe({ { 0, 0 }, { 2.1 * T, 0 }, { 2.1 * T, 0.8 * T }, { 1.5 * T, 1.5 * T }, { 0, 1.7 * T } }, { n = 16 }), CFrame.Angles(0, rad(56 * x), 0) * CF(0, 0.6 * T, 17.8 * T) * rx(90))) end
 			return G.join(table.unpack(list))
 		end, GOLD, "Gloss", { crease = 60 })
 		cap:mesh("capt.visor", function()
 			local rows, n = {}, rough() and 10 or 22
 			for i = -n, n do
 				local k = i / n * 0.995
-				local a = rad(68 * k)
-				local e, y0 = 9.4 * (1 - abs(k) ^ 2.6) ^ 0.62 + 0.4, -0.9 - 4.6 * abs(k) ^ 2.2
+				local a = rad(54 * k)
+				local e, y0 = 9.2 * (1 - abs(k) ^ 2) ^ 0.6 + 0.4, -0.9 - 1.8 * abs(k) ^ 2.2
 				local r = {}
-				for j, q in { { -1.6, 0.1 }, { 0.3, -0.08 }, { 0.65, -0.34 }, { 0.93, -0.68 }, { 1, -0.82 }, { 0.95, -0.92 }, { 0.65, -0.54 }, { 0.3, -0.24 }, { -1.6, -0.06 } } do
+				for j, q in { { -1.6, 0.05 }, { 0.3, -0.04 }, { 0.65, -0.16 }, { 0.93, -0.31 }, { 1, -0.37 }, { 0.95, -0.42 }, { 0.65, -0.25 }, { 0.3, -0.11 }, { -1.6, -0.03 } } do
 					local out, y = q[1] < 0 and q[1] or q[1] * e, y0 + q[2] * e - (j >= 6 and 0.75 or j == 5 and 0.4 or 0)
 					r[j] = V(sin(a) * (17.4 + out), y, cos(a) * (17.4 + out)) * T
 				end
@@ -925,7 +949,7 @@ return function(Items)
 			return G.loft(rows)
 		end, c(30, 27, 26), "Gloss", { crease = 50, reflect = 0.02 })
 		local crooked = s:check("seams", 0, 20)
-		cap:mesh(crooked == 0 and "capt.anchor" or "capt.anchor.fake", function() return anchor(solid(once("capt.crown", crown)), ray(CF(0, 8.8 * T, 24 * T) * rx(31) * CF(0, 0, 2)), 10.5 * T, 0.16, crooked, 1.15) end, GOLD, "Gloss", { crease = 50 })
+		cap:mesh(crooked == 0 and "capt.anchor" or "capt.anchor.fake", function() return anchor(solid(once("capt.crownskin", crown)), ray(badge * CF(0, 0, 2)), 10.5 * T, 0.16, crooked, 1.15) end, GOLD, "Gloss", { crease = 50 })
 	end)
 
 	------------------------------------------------------------------------------------------------

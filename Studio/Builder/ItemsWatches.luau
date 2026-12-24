@@ -257,14 +257,16 @@ return function(Items)
 	local function relief(m, front, crease) -- front = tone of the front, a number or function(point)
 		return paint(m, function(p, n)
 			if n.Z > 0.93 then return type(front) == "function" and front(p) or front or 0.88 end
-			local up = (n.Y * 0.86 - n.X * 0.5) / max(sqrt(n.X * n.X + n.Y * n.Y), 1e-6)
+			local up = (n.Y * 0.86 + n.X * 0.5) / max(sqrt(n.X * n.X + n.Y * n.Y), 1e-6)
 			return n.Z > 0.25 and 0.8 + 0.28 * up or 0.46 + 0.14 * up
 		end, crease)
 	end
-	local LIGHT = V(-0.36, 0.74, 0.57)
-	local function polish(m, dark, crease) -- round bars and balls: bright towards the light above, darkest where the surface turns away, a little brighter again below
-		return paint(m, function(_, n) local k = n:Dot(LIGHT); return (dark or DIM):Lerp(FULL, k > 0.85 and 1 or k > 0 and 0.12 + 0.88 * (k / 0.85) ^ 1.6 or k > -0.35 and 0.12 + 0.34 * k or 0.5 * (-k - 0.35) / 0.65) end, crease)
+	-- what polished metal mirrors in the direction n: 1 = the light above, 0 = the dark where a surface turns away, a little brighter again below. The light comes a little from the right, that is the side the shop shows
+	local function shine(n)
+		local k = 0.3 * n.X + 0.74 * n.Y + 0.6 * abs(n.Z)
+		return k > 0.85 and 1 or k > 0 and 0.12 + 0.88 * (k / 0.85) ^ 1.6 or k > -0.35 and 0.12 + 0.34 * k or 0.5 * (-k - 0.35) / 0.65
 	end
+	local function polish(m, dark, crease) return paint(m, function(_, n) return (dark or DIM):Lerp(FULL, shine(n)) end, crease) end -- round bars, balls, everything engraved
 
 	------------------------------------------------------------------------------------------------
 	-- ROLLO SUBMARINO: steel diving watch, thick black ring that clicks round, glowing dots, magnifier over the date
@@ -695,7 +697,7 @@ return function(Items)
 		-- opening: golden wall, golden ring with minute lines, steel bars, name
 		s:mesh("acorn.wall", function() return turned(ringZ({ { 5.72, 1.2 }, { 6, 1.2 }, { 6, 2.14 }, { 5.93, 2.14 } }, 72), 128, Color3.new(0.5, 0.42, 0.36)) end, c(206, 126, 68), "Chrome", WARM)
 		local name = s:check("label", "ROYAL ACORN", "ROYAL ACRON")
-		s:mesh(name == "ROYAL ACORN" and "acorn.name" or "acorn.name.fake", function() return roundWord(name, 5.27, 0.37, 0.64, 0.105, 0.07, 0.1, 0.17) end, INK, "Smooth", { at = CF(0, 0, 1.365) })
+		s:mesh(name == "ROYAL ACORN" and "acorn.name" or "acorn.name.fake", function() return roundWord(name, 5.27, 0.37, 0.64, s.rec and 0.15 or 0.105, 0.07, 0.1, 0.17) end, INK, "Smooth", { at = CF(0, 0, 1.365) })
 
 		-- THE WORKS, from the bottom up: dark ground, plate with wheels that stand still, lower wheels, upper wheels, bridges with stones, steel levers
 		s:cylZ(0, 0, -0.9, 11.4, 0.2, DEEP, "Smooth")
@@ -936,7 +938,9 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- PATRICK GRANDMASTER: rose gold, laurel wreath, two faces. The thick round case rocks between its four striped lugs
 	Items.add("patrickgrandmaster", { name = "Patrick Grandmaster", family = "Watches", level = "Mythic", yaw = -26 }, function(base)
-		local GOLD_L, GOLD, DEEP, GOLD_P = c(214, 158, 104), c(185, 131, 81), c(90, 55, 36), c(165, 110, 61)
+		local GOLD_L, GOLD, DEEP, GOLD_P = c(238, 187, 122), c(230, 176, 111), c(88, 54, 34), c(176, 122, 68)
+		local BRONZE = Color3.new(0.61, 0.49, 0.36) -- the dark fields of the gold
+		local STUDS_L, STUDS = c(208, 150, 96), c(192, 134, 82) -- the gold with studs, it is not painted
 		local ENAMEL, PLATE, PRINT, WARM = c(214, 208, 196), c(217, 211, 199), c(26, 27, 38), { reflect = 0.05 }
 		local HAND_L, HAND_D = c(78, 73, 70), c(38, 35, 34)
 		local brown = base:check("color", true, false)
@@ -962,7 +966,7 @@ return function(Items)
 				end
 				table.insert(list, G.loft(t))
 			end end
-			return both(list)
+			return polish(both(list), BRONZE)
 		end, GOLD, "Chrome", WARM)
 		s:mesh("patrick.ground", function()
 			local list = {}
@@ -980,7 +984,7 @@ return function(Items)
 			local t = {}
 			for i = 0, 8 do local x = -3.2 + 0.8 * i; local a, b = low(x), high(x); t[i + 1] = { V(x, a, -1.5), V(x, a, 0.45), V(x, b, 0.45), V(x, b, -1.5) } end
 			return both({ G.loft(t) })
-		end, GOLD, "Paint")
+		end, STUDS, "Paint")
 		s:mesh("patrick.trims", function() -- polished: ends of the rolls, edges of the bar, a row of fine ribs, a frame in the middle, leaves
 			local list, t = {}, {}
 			for _, x in { -1, 1 } do
@@ -1000,24 +1004,24 @@ return function(Items)
 				table.insert(list, G.move(leafZ(0.8, 0.2, 0.2), turn * CF(0, 0.3, 0)))
 			end
 			for _, a in { 0, 48, -48 } do table.insert(list, G.move(leafZ(0.72, 0.17, 0.2), CF(0, 7.34, 0.7) * rz(a))) end
-			return both(list)
+			return polish(both(list), BRONZE)
 		end, GOLD_L, "Chrome", WARM)
 		for _, y in { 6.55, -7.35 } do s:cyl(0, y, 0, 1.1, 0.8, GOLD, "Chrome") end -- the pins the case turns on
 
 		-- THE CASE: all of it rocks from left to right. Studs around the thick edge, two rows of small ones. One mesh for each color, with front and back in it
 		local case = s:limb("Case", CF(), "turn y 18 8")
-		local function turned(m) return G.move(m, ry(180)) end -- the second face looks to the back
+		local function back(m) return G.move(m, ry(180)) end -- the second face looks to the back
 		local function radial(n, p) return (n.X * p.X + n.Y * p.Y) / 6.5 end -- 1 = looks away from the middle, -1 = looks to the middle
 		case:cylZ(0, 0, 0, 12.96, 3.4, DEEP, "Smooth")
-		case:cylZ(0, 0, 0, 13.1, 2, GOLD, "Paint")
-		for _, z in { -1.26, 1.26 } do case:cylZ(0, 0, z, 13.26, 0.5, GOLD_L, "Paint", { bump = 0.5 }) end
+		case:cylZ(0, 0, 0, 13.1, 2, STUDS, "Paint")
+		for _, z in { -1.26, 1.26 } do case:cylZ(0, 0, z, 13.26, 0.5, STUDS_L, "Paint", { bump = 0.5 }) end
 		case:cylZ(0, 0, 0.9, 10.96, 1.76, ENAMEL, "Gloss"); case:cylZ(0, 0, -0.9, 10.96, 1.76, c(240, 230, 208), "Gloss") -- the second face looks into the shade, so its enamel is lighter and warmer
 		case:mesh("patrick.rims", function() -- polished rings, pearls of the wreath, cap of the crown
 			local outer = drop(ringZ({ { 6.44, 1.5 }, { 6.68, 1.5 }, { 6.68, 2.1 }, { 6.62, 2.16 }, { 6.48, 2.1 } }, 60), function(n) return n.Z < -0.9 end)
 			local inner = facing(G.join(ringZ({ { 5.36, 1.6 }, { 5.66, 1.6 }, { 5.66, 2 }, { 5.54, 2.12 }, { 5.4, 2.04 } }, 60), G.spin(G.move(plateZ({ { 0.12, 1.66 }, { 0.11, 1.96 }, { 0, 2.03 } }, 6), CF(0, 6.05, 0)), 40, "z")), -0.6)
-			return G.join(outer, inner, turned(outer), turned(inner), G.move(G.extrude(G.circle(0.9, 28), 0.46, { bevel = 0.06 }), CF(8.13, 0, 0) * ry(90)))
+			return polish(G.join(outer, inner, back(outer), back(inner), G.move(G.extrude(G.circle(0.9, 28), 0.46, { bevel = 0.06 }), CF(8.13, 0, 0) * ry(90))), BRONZE)
 		end, GOLD_L, "Chrome", WARM)
-		local wrong = s:check("seams", false, true) -- in the fake three pairs of leaves at 1 o'clock point the wrong way
+		local wrong = s:check("seams", false, true) -- in the fake seven pairs of leaves from 2 to 4 o'clock point the wrong way, on the side the shop shows
 		case:mesh(wrong and "patrick.wreath.fake" or "patrick.wreath", function()
 			local function wreath(bad)
 				return facing(G.spin(nil, 40, "z", function(i)
@@ -1026,15 +1030,15 @@ return function(Items)
 					return G.move(pair, CF(0, 6.05, 1.69) * rz(-90))
 				end), 0.02)
 			end
-			return G.join(wreath(wrong), turned(wreath(false)))
+			return polish(G.join(wreath(wrong), back(wreath(false))), BRONZE)
 		end, GOLD, "Chrome", WARM)
-		-- crown with ribs and 4 slide buttons at 2, 4, 8 and 10 o'clock. In the fake the one at 8 is missing
+		-- crown with ribs and 4 slide buttons at 2, 4, 8 and 10 o'clock. In the fake the one at 4 is missing, on the side the shop shows
 		local buttons = s:check("count", 4, 3)
 		local function each(fn) local t = {}; for i, a in { 28, 143, 217, -28 } do if buttons == 4 or i < 4 then table.insert(t, G.move(fn(), rz(a - 90))) end end; return G.join(table.unpack(t)) end
 		case:mesh(buttons == 4 and "patrick.buttons" or "patrick.buttons.fake", function()
-			return G.join(G.move(ribbed({ { 1.12, -0.6 }, { 1.32, -0.42 }, { 1.32, 0.42 }, { 1.12, 0.6 } }, 24, 0.11), CF(7.4, 0, 0) * ry(90)), each(function()
+			return polish(G.join(G.move(ribbed({ { 1.12, -0.6 }, { 1.32, -0.42 }, { 1.32, 0.42 }, { 1.12, 0.6 } }, 24, 0.11), CF(7.4, 0, 0) * ry(90)), each(function()
 				return G.move(G.extrude({ { -0.96, 0 }, { 0.96, 0 }, { 0.95, 0.66 }, { 0.86, 0.86 }, { 0.62, 0.97 }, { 0, 1 }, { -0.62, 0.97 }, { -0.86, 0.86 }, { -0.95, 0.66 } }, 1.1, { bevel = 0.16 }), CF(0, 6.55, 0))
-			end))
+			end)), BRONZE)
 		end, GOLD, "Chrome", WARM)
 		local function arrow() return G.extrude({ { -0.5, 0 }, { 0, 0.44 }, { 0, 0.17 }, { 0.5, 0.17 }, { 0.5, -0.17 }, { 0, -0.17 }, { 0, -0.44 } }, 0.14) end
 		case:mesh(buttons == 4 and "patrick.seats" or "patrick.seats.fake", function() -- dark plates under the buttons, neck of the crown, arrow to the left on its cap
@@ -1052,7 +1056,7 @@ return function(Items)
 				table.insert(list, G.move(G.extrude(G.arc(0, 0, 0.42, 0, 180, 12), 0.1), CF(x * 0.73, DN, 1.98))) -- the moon goes down behind these two
 			end
 			for _, q in four do table.insert(second, G.move(plateZ({ { q[3], 1.74 }, { q[3], 1.85 }, { q[3] - 0.06, 1.9 }, { 0, 1.9 } }, 44), CF(q[1], q[2], 0))) end
-			return G.join(facing(G.join(table.unpack(list)), 0.3), turned(facing(G.join(table.unpack(second)), 0.3)))
+			return G.join(facing(G.join(table.unpack(list)), 0.3), back(facing(G.join(table.unpack(second)), 0.3)))
 		end, PLATE, "Smooth")
 		case:mesh("patrick.waves", function() -- fine waves in the middle of the first dial, thin lines around the plates
 			local list = { lineZ(3.86, 0.05, 1.82, 72), lineZ(5.24, 0.03, 1.82, 72), speck(0, 0, 1.7) }
@@ -1094,7 +1098,10 @@ return function(Items)
 				table.insert(other, G.move(sign, CF(q[1], q[2], 1.93)))
 				table.insert(other, G.move(lineZ(q[3] + 0.05, 0.07, 1.86, 44), CF(q[1], q[2], 0)))
 			end
-			return G.join(edge, turned(edge), facing(G.join(table.unpack(list)), -0.5), turned(facing(G.join(table.unpack(other)), -0.5)))
+			return paint(G.join(edge, back(edge), facing(G.join(table.unpack(list)), -0.5), back(facing(G.join(table.unpack(other)), -0.5))), function(p, n)
+				if p.X * p.X + p.Y * p.Y > 40 then return BRONZE:Lerp(FULL, shine(n)) end
+				return abs(n.Z) > 0.9 and FULL or BRONZE -- numbers and signs: bright in front, dark walls
+			end)
 		end, GOLD_P, "Chrome", WARM)
 		case:mesh("patrick.print", function() -- everything black and flat: 24 hours, 31 days, lines on the gauges and on the small dials, the year
 			local list = { G.move(numberRing(HOURS24, 1.7, 0.33, 0.065, 1.96), CF(0, UP, 0)), G.move(numberRing(DAYS, 1.58, 0.46, 0.09, 1.96), CF(0, DN, 0)) }
@@ -1109,10 +1116,12 @@ return function(Items)
 				else t = { ticks(i == 2 and 7 or 12, 1.1, 1.46, 0.13, 1.95), lineZ(0.98, 0.045, 1.95, 36), lineZ(1.54, 0.03, 1.95, 40) } end
 				for _, m in t do table.insert(other, G.move(m, CF(q[1], q[2], 0))) end
 			end
-			return G.join(facing(G.join(table.unpack(list)), 0.3), turned(facing(G.join(table.unpack(other)), 0.3)))
+			return G.join(facing(G.join(table.unpack(list)), 0.3), back(facing(G.join(table.unpack(other)), 0.3)))
 		end, PRINT, "Smooth")
 		local name = s:check("label", "PATRICK", "PATRIK") -- the hands sit in the middle of the name
-		case:mesh(name == "PATRICK" and "patrick.name" or "patrick.name.fake", function() return facing(G.join(word("PAT", -2.33, 0.47, 0.6, 0.11, 0.1, 0.11), word(string.sub(name, 4), 0.62, 0.47, 0.6, 0.11, 0.1, 0.11)), -0.5) end, c(138, 82, 46), "Chrome", { at = CF(0, 0, 1.92), reflect = 0.03 })
+		if s.rec then -- the light copy for the shelf: thin raised letters would melt away there, printed ones stay readable
+			for _, q in { { "PAT", -1.52 }, { string.sub(name, 4), name == "PATRICK" and 1.55 or 1.26 } } do case:text(CF(q[2], 0, 1.94), 2, 1, q[1], { color = c(126, 70, 36), stroke = false, pad = 0, font = face("Montserrat", Enum.FontWeight.ExtraBold) }) end
+		else case:mesh(name == "PATRICK" and "patrick.name" or "patrick.name.fake", function() return facing(G.join(word("PAT", -2.33, 0.47, 0.6, 0.11, 0.1, 0.11), word(string.sub(name, 4), 0.62, 0.47, 0.6, 0.11, 0.1, 0.11)), -0.5) end, c(138, 82, 46), "Chrome", { at = CF(0, 0, 1.92), reflect = 0.03 }) end
 		case:ball(2.92, 2.86, 1.78, 0.56, c(150, 10, 34), "Gloss")
 		-- moon window: night sky, twinkling stars, the moon glides through
 		case:mesh("patrick.sky", function() return G.extrude(G.arc(0, 0, 1.16, 0, 180, 24), 0.08) end, c(14, 20, 66), "Gloss", { at = CF(0, DN, 1.9) })
@@ -1127,7 +1136,7 @@ return function(Items)
 			local function hand(x, y, z, a, k) return G.move(G.scale(G.join(G.extrude({ { -0.06, -0.28 }, { 0.06, -0.28 }, { 0.055, 0.4 }, { 0.16, 0.74 }, { 0, 1.25 }, { -0.16, 0.74 }, { -0.055, 0.4 } }, 0.07), G.extrude(G.circle(0.17, 14), 0.12)), k or 1, k or 1, 1), CF(x, y, z) * rz(a)) end
 			local list = { hand(0, 2.86, 2.1, 28, 0.76) } -- the time of a second city
 			for i, q in four do table.insert(list, hand(q[1], q[2], 2.04, ({ -52, 4, 88, -158 })[i])) end
-			return G.join(hand(0, DN, 2.06, -157), G.move(G.extrude(G.circle(0.37, 24), 0.62, { bevel = 0.05 }), CF(0, 0, 2.08)), turned(G.join(table.unpack(list))))
+			return G.join(hand(0, DN, 2.06, -157), G.move(G.extrude(G.circle(0.37, 24), 0.62, { bevel = 0.05 }), CF(0, 0, 2.08)), back(G.join(table.unpack(list))))
 		end, HAND_D, "Smooth")
 		-- the big hands: dark leaves. The golden second hand has a ring near its tip
 		local hour = case:limb("HourHand", CF(0, 0, 2.12) * rz(-304), "spin z -1440")
@@ -1167,7 +1176,7 @@ return function(Items)
 		end
 		for i, p in { UPPER - 0.52, LOWER + 0.52, 1.18, len - 1.18 } do narrow(p, i < 3 and 0.47 or 0.74) end -- shorter ones at the ends
 		local buckle = along(17.98) * CF(0, 0, -0.36) * rx(1)
-		s:mesh("patrick.buckle", function() return G.frame(G.roundRect(8.6, 9.8, 1.7, 6), G.roundRect(7.4, 8.5, 1.2, 6), 0.7, { bevel = 0.12 }) end, GOLD_L, "Chrome", { at = buckle, reflect = 0.05 })
+		s:mesh("patrick.buckle", function() return polish(G.frame(G.roundRect(8.6, 9.8, 1.7, 6), G.roundRect(7.4, 8.5, 1.2, 6), 0.7, { bevel = 0.12 }), BRONZE) end, GOLD_L, "Chrome", { at = buckle, reflect = 0.05 })
 		s:mesh("patrick.arrow", arrow, DEEP, "Smooth", { at = buckle * CF(0, 4.58, 0.36) * rz(180), size = V(1.2, 0.56, 1) })
 	end)
 end

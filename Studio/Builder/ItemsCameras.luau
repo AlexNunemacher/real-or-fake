@@ -33,7 +33,8 @@ return function(Items)
 		end
 		return out
 	end
-	-- a flat line with thickness, for curved letters and marks: w = width, d = depth, z = 0 is its middle plane
+	local function quad(a, b, c, d) return { v = { V(a[1], a[2], 0), V(b[1], b[2], 0), V(c[1], c[2], 0), V(d[1], d[2], 0) }, f = { { 1, 2, 3 }, { 1, 3, 4 } } } end -- flat print: four corners, only seen from the front. Put it at a z above 0
+	-- a flat line with thickness, for curved letters and marks: w = width, d = depth, z = 0 is its middle plane. d = 0: flat print
 	local function line(pts, w, d, closed)
 		local n, A, B = #pts, {}, {}
 		local function dir(u, v) local x, y = v[1] - u[1], v[2] - u[2]; local l = sqrt(x * x + y * y); return x / l, y / l end
@@ -49,6 +50,7 @@ return function(Items)
 			local k = w / 2 / max(0.45, ny * x1 - nx * y1)
 			A[i], B[i] = { p[1] + nx * k, p[2] + ny * k }, { p[1] - nx * k, p[2] - ny * k }
 		end
+		if d == 0 then local list = {}; for i = 1, closed and n or n - 1 do local j = i % n + 1; list[i] = quad(B[i], B[j], A[j], A[i]) end; return join(list) end
 		if closed then return G.frame(A, B, d) end
 		for i = n, 1, -1 do table.insert(A, B[i]) end
 		return G.extrude(A, d)
@@ -87,7 +89,7 @@ return function(Items)
 		["6"] = function(W, H, t, q, bar, slant, curve) curve({ { 0.32, 0 }, { 0.68, 0 }, { 0.92, 0.09 }, { 1, 0.3 }, { 0.92, 0.51 }, { 0.68, 0.6 }, { 0.32, 0.6 }, { 0.08, 0.51 }, { 0, 0.3 }, { 0.08, 0.09 } }, true); curve({ { 0, 0.3 }, { 0, 0.68 }, { 0.1, 0.9 }, { 0.34, 1 }, { 0.7, 1 }, { 0.95, 0.87 } }) end,
 		["8"] = function(W, H, t, q, bar, slant, curve) curve({ { 0.28, 0.54 }, { 0.72, 0.54 }, { 0.94, 0.66 }, { 0.94, 0.88 }, { 0.72, 1 }, { 0.28, 1 }, { 0.06, 0.88 }, { 0.06, 0.66 } }, true); curve({ { 0.28, 0.54 }, { 0, 0.4 }, { 0, 0.14 }, { 0.28, 0 }, { 0.72, 0 }, { 1, 0.14 }, { 1, 0.4 }, { 0.72, 0.54 } }, true) end,
 	}
-	-- h = height. o: w = width of a letter, t = width of a line, gap = space between letters (all as a share of h), d = depth, fit = squeeze to this total width. Middle = 0, 0
+	-- h = height. o: w = width of a letter, t = width of a line, gap = space between letters (all as a share of h), d = depth (0 = flat print, a tenth of the triangles), fit = squeeze to this total width. Middle = 0, 0
 	local function word(str, h, o)
 		o = o or {}
 		local w0, t, gap, d, list, x = (o.w or 0.7) * h, (o.t or 0.2) * h, (o.gap or 0.2) * h, o.d or 0.14, {}, 0
@@ -96,8 +98,9 @@ return function(Items)
 			if ch == " " then x += w0 * 0.55 else
 				local W = max(t, w0 * (WIDE[ch] or 1))
 				local function add(m) table.insert(list, G.move(m, CF(x, 0, 0))) end
-				GLYPH[ch](W, h, t, q, function(x0, y0, x1, y1) add(G.extrude({ { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, d)) end,
-					function(xb, xt, y0, y1) add(G.extrude({ { xb, y0 }, { xb + q, y0 }, { xt + q, y1 }, { xt, y1 } }, d)) end,
+				local function four(...) add(d == 0 and quad(...) or G.extrude({ ... }, d)) end
+				GLYPH[ch](W, h, t, q, function(x0, y0, x1, y1) four({ x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 }) end,
+					function(xb, xt, y0, y1) four({ xb, y0 }, { xb + q, y0 }, { xt + q, y1 }, { xt, y1 }) end,
 					function(pts, closed) local p = {}; for i, k in pts do p[i] = { t / 2 + k[1] * (W - t), min(t / 2 + k[2] * (h - t), h) } end; add(line(p, t, d, closed)) end)
 				x += W + gap
 			end
@@ -520,9 +523,9 @@ return function(Items)
 	-- ROLLIFLIP: the camera with two eyes of the forties. Tall narrow leather box, silver figure of eight around both lenses, folding hood
 	Items.add("rolliflip", { name = "Rolliflip", family = "Cameras", level = "Epic", yaw = 24 }, function(s)
 		local COAL, HOLE, HIDE = c(42, 38, 35), c(20, 19, 21), c(66, 62, 60)
-		local SILVER, BRIGHT, PRINT = c(146, 137, 119), c(168, 160, 143), c(214, 212, 204)
-		local BLUE = { c(24, 26, 42), c(34, 39, 74), c(49, 58, 114), c(104, 112, 156) } -- glass, two colors deep inside, window in it
-		local glassB = s:check("color", BLUE, { c(19, 35, 23), c(27, 70, 36), c(48, 112, 56), c(118, 160, 120) })
+		local SILVER, BRIGHT, PRINT, STEEL = c(138, 130, 111), c(168, 160, 143), c(214, 212, 204), c(119, 109, 92) -- warm plates, darker turned rings
+		local BLUE = { c(22, 23, 36), c(28, 32, 54), c(40, 47, 84), c(96, 104, 146) } -- glass, two colors deep inside, window in it
+		local glassB = s:check("color", BLUE, { c(18, 34, 22), c(25, 62, 33), c(42, 100, 50), c(112, 154, 114) })
 		local grain = s:check("seams", "Stud", "Smooth") -- real leather has a fine grain, a fake is plain
 		local function leather(b, name, draw, at) b:mesh(name, draw, HIDE, grain, { bump = 0.5, at = at }) end
 		-- outline with round top and bottom edges. hw = half width, bt, bb = how much they bulge, r = corners
@@ -545,7 +548,7 @@ return function(Items)
 			local function add(m) table.insert(list, m) end
 			add(at(housing(12.2, 0.8, 10.6, 0.2, 0.15, 2), 0, 20.6, -1.9)); add(at(G.cube(11.2, 1.4, 9.2), 0, 23, -1.8)) -- folded walls, to be seen when the lid is up
 			-- base of the name plate, steps for the ridges
-			add(at(slab(8.9, 3.2, 0.7, 0.35, 0.08), 0, 22.25, 3.95)); add(at(G.cube(12.6, 3.4, 0.6), 0, 22.1, 3.4))
+			add(at(slab(9.7, 3.2, 0.7, 0.35, 0.08), 0, 22.25, 3.95)); add(at(G.cube(12.6, 3.4, 0.6), 0, 22.1, 3.4))
 			-- crank disc at the left side, table at the back, tab of the hood
 			add(side(at(plateZ({ { 4.55, 0 }, { 4.55, 0.3 }, { 4.35, 0.46 }, { 0, 0.46 } }, 48), -1.55, 10.6), -1))
 			add(at(slab(8.9, 7.5, 0.3, 0.15, 0.05), 0, 13.7, -8.1))
@@ -565,7 +568,7 @@ return function(Items)
 
 		-- silver parts that do not move
 		s:mesh("rolliflip.silver", function()
-			local list = { at(housing(12.2, 17, 1.5, 0.6, 0.1, 3), 0, 10.9, 4.65) } -- rail of the lens board
+			local list = { at(housing(12.2, 15.8, 1.5, 0.6, 0.1, 3), 0, 10.8, 4.65) } -- rail of the lens board
 			local function add(m) table.insert(list, m) end
 			local function disc(r, w) return plateZ({ { r, 0 }, { r, w - 0.05 }, { r - 0.06, w }, { 0, w } }, 18) end
 			for _, q in { 1, -1 } do
@@ -594,27 +597,29 @@ return function(Items)
 			add(side(at(plateZ({ { 0.72, 0 }, { 0.72, 0.2 }, { 0.56, 0.26 }, { 0.5, 0.14 }, { 0, 0.14 } }, 22), 1.5, 15.5), -1))
 			-- feet, latch at the bottom, small balls at the hood, screws at the front and back
 			for _, x in { -5.2, 5.2 } do for _, z in { -5.6, 2.6 } do add(turned({ { 0.26, 0 }, { 0.3, 0.1 }, { 0.3, 0.5 } }, x, z, 12)) end end
+			add(G.move(G.lathe({ { 0.45, 0.42 }, { 0.45, 0.18 }, { 1.4, 0.18 }, { 1.5, 0.26 }, { 1.5, 0.42 } }, { n = 18, closed = true }), CF(0, 0, -1.5))) -- thread for the tripod
 			add(at(housing(2.6, 0.5, 0.9, 0.1, 0.06, 2), 0, 0.42, 4)); add(at(G.extrude(G.circle(0.3, 12), 0.2), 0, 0.5, 4.5))
 			add(at(slab(W * 2 - 0.1, 0.4, 0.3, 0.05, 0.05), 0, 19.9, -8.08))
-			for _, x in { -4, 4 } do add(at(G.extrude(G.circle(0.3, 12), 0.12, { bevel = 0.03 }), x, 1.3, 4.04)); add(at(G.extrude(G.circle(0.26, 12), 0.1, { bevel = 0.03 }), x * 1.25, 8, -8.12)) end
+			for _, x in { -4, 4 } do add(at(G.extrude(G.circle(0.3, 12), 0.12, { bevel = 0.03 }), x, 1.3, 4.04)); add(at(G.extrude(G.circle(0.34, 14), 0.12, { bevel = 0.03 }), x * 1.25, 8, -8.26)) end
 			return join(list)
-		end, SILVER, "Chrome", { reflect = 0.05 })
+		end, SILVER, "Chrome", { reflect = 0.08 })
 
 		-- hood: name plate between two little stairs, lid that lifts a bit
 		local steps = s:check("count", 4, 3) -- ridges at the right side
-		s:mesh(steps == 4 and "rolliflip.ridges" or "rolliflip.ridges.fake", function()
+		local function ridges(draw) -- draw(height, x, y, z) for all of them, from the plate to the edge every step is lower and further back
 			local list = {}
 			for _, q in { { -1, 4 }, { 1, steps } } do for i = 1, q[2] do
 				local k = (i - 1) / 3
-				local x = 4.78 + (i - 1) * 1.56 / (q[2] - 1)
-				table.insert(list, at(slab(0.28, 3.3 - 0.35 * k, 0.8, 0.08, 0.07), q[1] * x, 22.2 - 0.18 * k, 4.12 - 0.46 * k))
+				table.insert(list, draw(3.3 - 0.35 * k, q[1] * (5.02 + (i - 1) * 1.2 / (q[2] - 1)), 22.2 - 0.18 * k, 4.12 - 0.46 * k))
 			end end
 			return join(list)
-		end, c(96, 92, 87), "Smooth")
+		end
+		s:mesh(steps == 4 and "rolliflip.ridges" or "rolliflip.ridges.fake", function() return ridges(function(h, x, y, z) return at(slab(0.22, h, 0.8, 0.06, 0.05), x, y, z) end) end, c(66, 62, 58), "Smooth")
+		s:mesh(steps == 4 and "rolliflip.edges" or "rolliflip.edges.fake", function() return ridges(function(h, x, y, z) return at(G.cube(0.08, h - 0.3, 0.06), x, y, z + 0.41) end) end, c(128, 124, 116), "Smooth") -- worn front edge of each step
 		local label = s:check("label", "ROLLIFLIP", "ROLLYFLIP")
 		s:mesh(label == "ROLLIFLIP" and "rolliflip.name" or "rolliflip.name.fake", function()
-			return G.join(at(word(label, 1.24, { w = 0.72, t = 0.17, gap = 0.2, d = 0.16, fit = 7.5 }), 0, 22.4, 4.34), at(G.frame(soften({ { -4.28, 20.84 }, { 0, 20.72 }, { 4.28, 20.84 }, { 4.28, 23.66 }, { -4.28, 23.66 } }, { 0.3, 1, 0.3, 0.3, 0.3 }, 4), soften({ { -4.14, 20.98 }, { 0, 20.86 }, { 4.14, 20.98 }, { 4.14, 23.52 }, { -4.14, 23.52 } }, { 0.2, 1, 0.2, 0.2, 0.2 }, 4), 0.12), 0, 0, 4.32),
-				at(word("12465", 0.36, { d = 0.1 }), 0, 21.36, 4.33), at(G.cube(1, 0.1, 0.1), -2.9, 21.36, 4.33), at(G.cube(1, 0.1, 0.1), 2.9, 21.36, 4.33))
+			return G.join(at(word(label, 1.24, { w = 0.78, t = 0.18, gap = 0.21, d = 0.16, fit = 8.2 }), 0, 22.4, 4.34), at(G.frame(soften({ { -4.7, 20.84 }, { 0, 20.72 }, { 4.7, 20.84 }, { 4.7, 23.66 }, { -4.7, 23.66 } }, { 0.3, 1, 0.3, 0.3, 0.3 }, 4), soften({ { -4.56, 20.98 }, { 0, 20.86 }, { 4.56, 20.98 }, { 4.56, 23.52 }, { -4.56, 23.52 } }, { 0.2, 1, 0.2, 0.2, 0.2 }, 4), 0.12), 0, 0, 4.32),
+				at(word("12465", 0.36, { d = 0.1 }), 0, 21.36, 4.33), at(G.cube(1, 0.1, 0.1), -3.2, 21.36, 4.33), at(G.cube(1, 0.1, 0.1), 3.2, 21.36, 4.33))
 		end, BRIGHT, "Chrome", { reflect = 0.04 })
 		local lid = s:limb("Lid", CF(0, 22.4, -7), "turn x -5 7 up 0.35")
 		lid:mesh("rolliflip.lid", function() return G.join(G.move(housing(12.7, 10.8, 1.95, 0.4, 0.3, 4), CF(0, 1.03, 5.2) * rx(-90)), G.move(G.extrude(soften({ { -1.1, -0.9 }, { 1.1, -0.9 }, { 0.55, 1.5 }, { -0.55, 1.5 } }, { 0.15, 0.15, 0.5, 0.5 }, 4), 0.34, { bevel = 0.07 }), CF(0, 0.3, -0.32))) end, COAL, "Smooth")
@@ -650,40 +655,46 @@ return function(Items)
 		board:mesh("rolliflip.eight", function() -- silver line, figure of eight, wheels with teeth, small levers
 			local list = { at(G.frame(barrel(6.29, 2.11, 19.69, 0.92, 0.72, 0.52), barrel(6.04, 2.36, 19.44, 0.88, 0.68, 0.38), 0.16, { bevel = 0.03 }), 0, 0, 6.35) }
 			local function add(m, x, y) table.insert(list, at(m, x, y)) end
-			add(ringZ({ { 2.8, 6.8 }, { 3.56, 6.8 }, { 3.56, 7.06 }, { 3.49, 7.14 }, { 2.9, 7.14 }, { 2.8, 7.24 } }, 44), 0, T)
-			add(ringZ({ { 2.6, 6.8 }, { 4.56, 6.8 }, { 4.56, 7.06 }, { 4.49, 7.14 }, { 3.12, 7.14 }, { 3.08, 7.56 }, { 2.72, 7.6 }, { 2.6, 7.5 } }, 48), 0, B)
-			for i = 0, 2 do local a = CFrame.Angles(0, 0, rad(120 * i)); add(G.move(slab(2.1, 0.44, 0.5, 0.1, 0.06), a * CF(0, 3.12, 7.36)), 0, B) end
+			add(ringZ({ { 2.9, 6.8 }, { 3.56, 6.8 }, { 3.56, 7.06 }, { 3.49, 7.14 }, { 2.9, 7.14 } }, 44), 0, T)
+			add(ringZ({ { 3, 6.8 }, { 4.56, 6.8 }, { 4.56, 7.06 }, { 4.49, 7.14 }, { 3, 7.14 } }, 48), 0, B)
 			table.insert(list, at(G.extrude({ { -2.2, 10.6 }, { 2.2, 10.6 }, { 1.9, 11.8 }, { 2.3, 13.1 }, { 1.2, 12.55 }, { 0, 12.35 }, { -1.2, 12.55 }, { -2.3, 13.1 }, { -1.9, 11.8 } }, 0.34), 0, 0, 6.97))
-			for _, x in { -3.4, 3.4 } do
-				add(at(G.extrude(G.gear(26, 1.4, 1.27), 0.6), 0, 0, 7.2), x, 11.65)
-				add(plateZ({ { 1.22, 7.4 }, { 1.16, 7.6 }, { 0, 7.6 } }, 20), x, 11.65)
-			end
+			for _, x in { -3.4, 3.4 } do add(plateZ({ { 0.8, 7.5 }, { 0.8, 7.62 }, { 0.75, 7.66 }, { 0, 7.66 } }, 20), x, 11.65) end
 			local function knob(r, h) return plateZ({ { r, 6.3 }, { r, 6.3 + h }, { r * 0.86, 6.42 + h }, { 0, 6.42 + h } }, 18) end
 			add(knob(0.7, 0.7), 4.75, 17.3); table.insert(list, G.move(G.extrude({ { -0.95, 0.1 }, { 0.4, 0.1 }, { 0.4, 0.26 }, { 0.85, 0 }, { 0.4, -0.26 }, { 0.4, -0.1 }, { -0.95, -0.1 } }, 0.24), CF(4.4, 18.38, 6.5) * rz(-10)))
 			add(at(G.extrude(G.gear(20, 0.8, 0.72), 0.9), 0, 0, 6.8), -4.8, 3.85); add(knob(0.68, 0.9), -4.8, 3.85); add(knob(0.44, 0.6), -3.3, 3.3); table.insert(list, G.move(slab(1.7, 0.4, 0.3, 0.1, 0.05), CF(-4.05, 3.56, 6.52) * rz(-20)))
 			add(ringZ({ { 0.4, 6.3 }, { 0.78, 6.3 }, { 0.78, 6.62 }, { 0.66, 6.74 }, { 0.4, 6.7 } }, 20), 4.55, 3.7)
 			return join(list)
-		end, SILVER, "Chrome", { reflect = 0.05 })
+		end, SILVER, "Chrome", { reflect = 0.08 })
+		board:mesh("rolliflip.rings", function() -- turned steel: ring around the upper glass, ring with three wings around the lower one, rims of the two wheels
+			local list = { at(ringZ({ { 2.78, 6.8 }, { 3.02, 6.8 }, { 3.02, 7.2 }, { 2.96, 7.28 }, { 2.84, 7.3 }, { 2.78, 7.24 } }, 44), 0, T), at(ringZ({ { 2.6, 6.8 }, { 3.14, 6.8 }, { 3.14, 7.46 }, { 3.06, 7.56 }, { 2.72, 7.6 }, { 2.6, 7.5 } }, 48), 0, B) }
+			for _, a in { 90, 210, 330 } do
+				local t = G.arc(0, 0, 3.42, a - 17, a + 17, 6)
+				for _, p in G.arc(0, 0, 3.06, a + 25, a - 25, 6) do t[#t + 1] = p end
+				table.insert(list, at(G.extrude(t, 0.4, { bevel = 0.05 }), 0, B, 7.28))
+			end
+			for _, x in { -3.4, 3.4 } do table.insert(list, at(G.extrude(G.gear(32, 1.42, 1.3), 0.6), x, 11.65, 7.2)); table.insert(list, at(ringZ({ { 0.7, 7.4 }, { 1.24, 7.4 }, { 1.16, 7.6 }, { 0.92, 7.62 }, { 0.84, 7.55 }, { 0.7, 7.55 } }, 24), x, 11.65)) end
+			return join(list)
+		end, STEEL, "Chrome", { reflect = 0.05 })
 		board:mesh("rolliflip.marks", function() -- black print on the silver
 			local list = {}
-			local function dashes(y, r, from, to, n, skip) for i = 0, n - 1 do if not (skip and i % skip == skip - 1) then table.insert(list, at(G.move(G.cube(0.11, i % 3 == 1 and 0.3 or 0.38, 0.06), rz(lerp(from, to, i / (n - 1)) - 90) * CF(0, r, 7.15)), 0, y)) end end end
+			local function dashes(y, r, from, to, n, skip) for i = 0, n - 1 do if not (skip and i % skip == skip - 1) then table.insert(list, at(G.move(line({ { 0, -0.17 }, { 0, i % 3 == 1 and 0.12 or 0.2 } }, 0.11, 0), rz(lerp(from, to, i / (n - 1)) - 90) * CF(0, r, 7.18)), 0, y)) end end end
 			dashes(T, 3.2, 168, 12, 36, 7); dashes(B, 3.86, 226, 314, 26, 6)
-			for _, q in { 0, 180 } do for _, r in { 3.5, 3.8, 4.1 } do table.insert(list, at(line(G.arc(0, 0, r, q - 24, q + 24, 10), 0.1, 0.06), 0, B, 7.15)) end end
+			for _, q in { 0, 180 } do for _, r in { 3.5, 3.8, 4.1 } do table.insert(list, at(line(G.arc(0, 0, r, q - 24, q + 24, 10), 0.1, 0), 0, B, 7.18)) end end
 			local function groove(x, y, z, r, w, n) table.insert(list, at(ringZ({ { r, z - 0.1 }, { r + w, z - 0.1 }, { r + w, z + 0.02 }, { r, z + 0.02 } }, n), x, y)) end
-			groove(0, B, 7.14, 3.12, 0.07, 40); groove(4.75, 17.3, 7.12, 0.36, 0.08, 16); groove(-4.8, 3.85, 7.32, 0.4, 0.07, 16)
-			for _, x in { -3.4, 3.4 } do groove(x, 11.65, 7.6, 0.76, 0.07, 20); groove(x, 11.65, 7.6, 0.34, 0.07, 14) end
+			groove(4.75, 17.3, 7.12, 0.36, 0.08, 16); groove(-4.8, 3.85, 7.32, 0.4, 0.07, 16)
+			for _, x in { -3.4, 3.4 } do groove(x, 11.65, 7.57, 0.79, 0.07, 20); groove(x, 11.65, 7.66, 0.34, 0.07, 14) end
 			for i, w in { 0.9, 1.5, 0.6 } do table.insert(list, at(G.cube(w, 0.12, 0.06), ({ -1.1, 0.35, 1.6 })[i] - 0.1, 11.98, 7.16)) end
 			table.insert(list, at(G.cube(2.1, 0.1, 0.06), 0, 11.6, 7.16))
 			table.insert(list, at(G.extrude(G.circle(0.42, 16), 0.3), 4.55, 3.7, 6.42))
 			return join(list)
 		end, HOLE, "Smooth")
-		board:mesh("rolliflip.white", function() local list = {}; for i = 0, 43 do if i % 11 < 9 then table.insert(list, at(G.move(G.cube(0.07, i % 3 == 0 and 0.24 or 0.17, 0.06), rz(i * 360 / 44) * CF(0, 2.38, 7.46) * rx(18)), 0, B)) end end; return join(list) end, PRINT, "Smooth")
+		board:mesh("rolliflip.white", function() local list = {}; for i = 0, 43 do if i % 11 < 9 then table.insert(list, at(G.move(line({ { 0, -0.09 }, { 0, i % 3 == 0 and 0.15 or 0.08 } }, 0.07, 0), rz(i * 360 / 44) * CF(0, 2.38, 7.49) * rx(18)), 0, B)) end end; return join(list) end, PRINT, "Smooth")
 		for i, q in { { T, 2.5, BLUE }, { B, 2.06, glassB } } do -- dark glass, color deep inside, the light of a window in it
 			local R, col = q[2], q[3]
 			local g = board:turn(CF(0, q[1], 6.7))
 			local function z(x, y) return max(0.9 * sqrt(max(0, 1 - (x * x + y * y) / (R * R))), 0.63 + 0.31 * sqrt(max(0, 1 - ((x - 0.05 * R) ^ 2 + (y + 0.06 * R) ^ 2) / (0.68 * R) ^ 2))) end
 			local function dome(cf, w, h, d, color) g:mesh("cameras.dome", glassdome, color, "Gloss", { at = cf * rx(90), size = V(w, h, d) / 5, reflect = 0.02 }) end
-			dome(CF(), R * 2, 0.9, R * 2, col[1]); dome(CF(0.05 * R, -0.06 * R, 0.63), R * 1.36, 0.31, R * 1.36, col[2]); dome(CF(0.09 * R, -0.09 * R, 0.85), R * 0.72, 0.13, R * 0.72, col[3])
+			dome(CF(), R * 2, 0.9, R * 2, col[1]); dome(CF(0.05 * R, -0.06 * R, 0.63), R * 1.36, 0.31, R * 1.36, col[2]); dome(CF(0.09 * R, -0.09 * R, 0.85), R * 0.5, 0.11, R * 0.5, col[3])
 			g:mesh("rolliflip.window" .. i, function()
 				local list = {}
 				for a = 0, 1 do for b = 0, 1 do table.insert(list, G.skin(function(k, t) local x, y = R * (0.36 + 0.17 * (a + k * 0.86) - 0.05 * (b + t)), R * (-0.34 - 0.15 * (b + t * 0.86) + 0.05 * (a + k)); return V(x, y, z(x, y)) end, { nu = 3, nv = 3, out = 0.03, deep = 0.05 })) end end
@@ -698,12 +709,13 @@ return function(Items)
 		leather(focus, "rolliflip.focuscap", function() return G.join(at(G.extrude(G.circle(1.74, 28), 1), 0, 0, 0.88), speck(1.75, 1.75, 0.9), speck(-1.75, -1.75, 0.9)) end)
 		s:mesh("rolliflip.scale", function()
 			local list = {}
-			for i = -4, 4 do table.insert(list, side(at(G.move(G.cube(0.1, i % 2 == 0 and 0.4 or 0.26, 0.05), rz(i * 11) * CF(0, 2.55, 0.37)), -0.6, 12), 1)) end
-			for i, w in { "8", "4", "2", "4", "8" } do table.insert(list, side(at(word(w, 0.52, { d = 0.05 }), -0.6 + (i - 3) * 0.74, 15.36 - abs(i - 3) * 0.09, 0.19), 1)) end
-			table.insert(list, side(at(word("0", 0.62, { w = 0.62, d = 0.06 }), 1.5, 15.5, 0.16), -1))
+			for i = -4, 4 do table.insert(list, side(at(G.move(line({ { 0, i % 2 == 0 and -0.2 or -0.13 }, { 0, i % 2 == 0 and 0.2 or 0.13 } }, 0.1, 0), rz(i * 11) * CF(0, 2.55, 0.39)), -0.6, 12), 1)) end
+			for i, w in { "8", "4", "2", "4", "8" } do table.insert(list, side(at(word(w, 0.52, { d = 0 }), -0.6 + (i - 3) * 0.74, 15.36 - abs(i - 3) * 0.09, 0.2), 1)) end
+			table.insert(list, side(at(word("0", 0.62, { w = 0.62, d = 0 }), 1.5, 15.5, 0.18), -1))
 			table.insert(list, side(at(ringZ({ { 2.24, 0.3 }, { 2.36, 0.3 }, { 2.36, 0.38 }, { 2.24, 0.38 } }, 32), -0.6, 12), 1))
 			for _, p in { { 5.3, 15.6 }, { -0.7, 4 } } do table.insert(list, side(at(plateZ({ { 0.76, 1 }, { 0.76, 1.12 }, { 0.66, 1.16 }, { 0, 1.16 } }, 20), p[1], p[2]), 1)) end
 			for _, q in { 1, -1 } do -- slots of the screws, rings on the buttons
+				table.insert(list, G.move(G.cube(0.5, 0.09, 0.04), CF(q * 5, 8, -8.32) * rz(q * 40))) -- screws on the back
 				for i, u in { -2.6, 5.9 } do table.insert(list, side(at(G.move(G.cube(0.66, 0.12, 0.05), rz(q * (35 + i * 30))), u * q, 19.35, 0.38), q)) end
 				for _, p in { { 4.7, 19.35, 0.46, 0.24 }, { 0.7, 17.6, 0.64, 0.36 }, { -2.9, 1.3, 0.2, 0.18 } } do table.insert(list, side(at(ringZ({ { p[4], -0.1 }, { p[4] + 0.07, -0.1 }, { p[4] + 0.07, 0.02 }, { p[4], 0.02 } }, 14), p[1] * q, p[2], p[3]), q)) end
 			end
@@ -726,11 +738,11 @@ return function(Items)
 			sun(-3.1, 1.77, 0.22); sun(-3.55, 0.7, 0.2); cloud(-2.75, 0.62); cloud(-3.1, -0.52)
 			table.insert(list, at(G.extrude({ { -0.45, -0.28 }, { 0.45, -0.28 }, { 0.45, 0.05 }, { 0, 0.42 }, { -0.45, 0.05 } }, 0.05), -3.1, -1.72)) -- house
 			table.insert(list, at(G.extrude({ { -0.05, 0.36 }, { -0.28, 0.2 }, { -0.36, -0.06 }, { -0.24, -0.3 }, { 0, -0.4 }, { 0.26, -0.32 }, { 0.02, -0.18 }, { -0.08, 0.04 } }, 0.05), -3, -2.88)) -- moon
+			for i, row in { "3 5 8 11 16", "500 250 100 50 25", "250 100 50 25 10", "100 50 25 10 5", "50 25 10 5 2", "25 10 5 2 1" } do
+				for k, n in string.split(row, " ") do table.insert(list, at(word(n, 0.62, { w = 0.45, t = 0.15, gap = 0.14, d = 0 }), 1.08 + (k - 3) * 1.24, 2.93 - (i - 1) * 1.16, 0.03)) end
+			end
 			return join(list)
 		end, PRINT, "Smooth")
-		for i, row in { "  3   5   8  11  16", "500 250 100  50  25", "250 100  50  25  10", "100  50  25  10   5", " 50  25  10   5   2", " 25  10   5   2   1" } do
-			back:text(CF(1.2, 2.93 - (i - 1) * 1.16, 0.06), 5.7, 0.9, row, { color = PRINT, stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Inconsolata.json", Enum.FontWeight.Bold) })
-		end
 	end)
 
 	------------------------------------------------------------------------------------------------

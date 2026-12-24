@@ -512,7 +512,7 @@ return function(Items)
 			inside = { { 0, -0.2 * d }, { 0.87, 0 }, { 0.88, 0.2 * d }, { 0.74, 0.34 * d }, { 0.4, 0.43 * d }, { 0, 0.45 * d } }
 		end
 		B.head:mesh(id .. ".ears", function() return paint(B.even("head", twin(B.dish(bowl))), function(q) return clamp(0.72 + B.Head.near(q) * 0.5, 0.6, 1) end) end, fur("ears"), "Stud")
-		B.head:mesh(id .. ".earsin", function() return paint(B.even("head", twin(B.dish(inside, 22))), function(q) return e.pad and clamp(0.85 + B.Head.near(q) * 0.3, 0.8, 1) or clamp(0.45 + B.Head.near(q) * 0.55, 0.4, 1) end) end, e.inner, e.mat or "Smooth", { bump = 0.5 })
+		B.head:mesh(id .. ".earsin", function() return paint(B.even("head", twin(B.dish(inside, 22))), function(q) return e.pad and clamp(0.85 + B.Head.near(q) * 0.3, 0.8, 1) or clamp(0.45 + B.Head.near(q) * 0.55, 0.4, 1) end) end, e.inner, e.mat or "Smooth", { bump = e.pad and 0.75 or 0.5 })
 		return B
 	end
 	local function pea(d, n) local t = {}; for i = 0, 4 do local a = rad(-90 + 45 * i); t[i + 1] = { cos(a) * d / 2, sin(a) * d / 2 } end; return G.lathe(t, { n = n or 8 }) end -- a very small ball
@@ -855,7 +855,7 @@ return function(Items)
 			ear = { x = 3.15, y = 6.45, z = -0.1, w = 3.2, h = 3.5, d = 1.6, out = 10, roll = 55, lean = 0, cup = 0.05, inner = INSIDE, mat = "Stud", pad = true },
 			arm = { at = V(1.6, 9.75, 0), along = true, L = ry(14) * rz(-45), R = ry(-14) * rz(49), idleL = "turn z -8 4 up; turn y 9 4 up", idleR = "turn z 8 4 up; turn y -9 4 up", rows = {
 				{ -9.4, 0 }, { -8.95, 1.05 }, { -7.8, 1.62 }, { -5.7, 1.78, 1.6, 1.6, 0.35 }, { -3.4, 1.64, 1.48, 1.48, 0.5 }, { -1.3, 1.35, 1.3, 1.3, 0.25 }, { 0.2, 1.05 }, { 0.95, 0 } } },
-			leg = { at = V(2.5, 2.1, 0.5), along = true, L = ry(-10), R = ry(25), roll = { L = -48, R = 30 }, rows = {
+			leg = { at = V(2.5, 2.1, 0.5), along = true, L = CF(-0.7, 0, 0) * ry(-14), R = ry(25), roll = { L = -48, R = 30 }, rows = {
 				{ -1.1, 0 }, { -0.5, 1.3 }, { 1.2, 1.65, 1.65, 1.6 }, { 3.3, 1.65, 1.7, 1.62 }, { 4.8, 1.85, 2.35, 1.72 }, { 6, 2.15, 3.2, 1.88 }, { 6.8, 2.2, 3.45, 1.95 }, { 7.1, 2.1, 3.3, 1.85 } } },
 		})
 		local body, BS, H, HS = B.body, B.Body, B.head, B.Head
@@ -1055,10 +1055,10 @@ return function(Items)
 	-- BEANY PRINCESS: slumped purple bean bag bear, arms and legs like flat bags, silk ribbon, white rose on the chest, paper tag with a gold edge at the ear
 	Items.add("beanyprincess", { name = "Beany Princess", family = "Teddies", level = "Legendary", yaw = -6 }, function(base)
 		local s = base:turn(CF(0, 0, -2.1))
-		local FUR = s:check("color", c(98, 50, 128), c(44, 76, 164))
-		local SEAM, SATIN, LEAF, VEIN = Items.shade(FUR, 0.55), c(146, 78, 188), c(128, 158, 124), c(84, 112, 84)
+		local FUR = s:check("color", c(112, 50, 128), c(44, 76, 164))
+		local SEAM, SATIN, LEAF, VEIN = Items.shade(FUR, 0.55), c(104, 46, 128), c(128, 158, 124), c(84, 112, 84)
 		local GOLD, PAPER, INK = c(222, 154, 28), c(238, 236, 230), c(92, 40, 140)
-		local COOL, WHITE = Color3.new(0.5, 0.4, 0.58), Color3.new(1, 1, 1)
+		local COOL, WHITE = Color3.new(0.6, 0.4, 0.58), Color3.new(1, 1, 1)
 		local function bell(x) return math.exp(-x * x) end
 		local function crease(x) return 5.05 + 0.1 * x end -- the fold across the belly
 		local function velvet(k, n) return COOL:Lerp(WHITE, clamp(k, 0, 1) * (0.78 + 0.22 * (1 - n.Z * n.Z))) end -- darker where it looks at you, lighter at the edges
@@ -1071,13 +1071,13 @@ return function(Items)
 				elseif key == "body" and n.Z > 0.2 then k *= 1 - 0.5 * bell((q.Y - crease(q.X)) / 0.45) end
 				return velvet(k, n)
 			end,
-			push = function(x, y) return (1 - (x / 5.5) ^ 2) * (0.35 * bell(y - 6.4) - 0.5 * bell((y - crease(x)) / 0.55) + 0.4 * bell((y - 3.3) / 1.2)) end,
+			push = function(x, y) return (1 - (x / 5.5) ^ 2) * (0.35 * bell(y - 6.4) - 0.32 * bell((y - crease(x)) / 0.85) + 0.4 * bell((y - 3.3) / 1.2)) end,
 			body = { { 0, 0 }, { 0.4, 3.6, 2.8, 2.5 }, { 1.6, 4.55, 3.6, 3.1 }, { 3.3, 4.65, 3.7, 3.15 }, { 5.2, 4.25, 3.1, 2.8 }, { 7.2, 3.85, 2.65, 2.45 }, { 9.1, 3.4, 2.25, 2.2 }, { 10.5, 2.7, 1.85, 1.9 }, { 11.4, 1.7, 1.4, 1.4 }, { 11.9, 0 } },
 			head = { at = CF(0.1, 10.75, 0.3) * rx(-5) * rz(5), idle = "turn z 5 5; turn x 3 5 sine 0.25; slide y 0.12 5 sine 0.5", rows = {
 				{ -0.1, 0, 0, 0, 0, 0, 2.2 }, { 0.4, 2.65, 2.1, 2.1, 0, 0, 2.2 }, { 1.45, 3.8, 2.9, 2.8, 0, 0, 2.2 }, { 2.9, 4.25, 3.3, 3.2, 0, 0, 2.2 }, { 4.35, 4.1, 3.3, 3.25, 0, 0, 2.2 }, { 5.7, 3.45, 2.85, 2.9, 0, 0, 2.2 }, { 6.7, 2.25, 1.95, 2.05, 0, 0, 2.1 }, { 7.15, 0 } } },
-			ear = { x = 3.4, y = 6.25, z = -0.2, w = 3.9, h = 3.9, d = 1.25, out = 14, roll = 40, lean = -4, cup = 0.1, inner = Items.shade(FUR, 0.72), mat = "Stud" },
-			arm = { at = V(3.05, 10.1, 0.1), L = rx(-12) * rz(-26), R = rx(-9) * rz(23), idleL = "turn z -4 6 up", idleR = "turn z 4 5.2 up 0.4", rows = {
-				{ -9.1, 0, 0, 0, 0.05, 0, 1.8 }, { -8.7, 1.05, 0.55, 0.55, 0.05, 0, 1.8 }, { -7.5, 1.52, 0.85, 0.8, 0.1, 0, 1.8 }, { -5.2, 1.48, 0.95, 0.9, 0.4, 0, 1.8 }, { -2.6, 1.3, 1, 0.95, 0.35, 0, 1.85 }, { -0.8, 1.15, 1, 0.95, 0.1, 0, 1.9 }, { 0.4, 0.8, 0.8, 0.8, 0, 0, 2 }, { 1, 0 } } },
+			ear = { x = 3.4, y = 6.25, z = -0.2, w = 3.9, h = 3.9, d = 0.95, out = 14, roll = 40, lean = -4, cup = 0.1, inner = Items.shade(FUR, 0.9), mat = "Stud" },
+			arm = { at = V(3.05, 10.1, 0.1), L = rx(-12) * rz(-22), R = rx(-9) * rz(22), idleL = "turn z -4 6 up", idleR = "turn z 4 5.2 up 0.4", rows = {
+				{ -10.8, 0, 0, 0, 0.05, 0, 1.8 }, { -10.35, 1.05, 0.55, 0.55, 0.05, 0, 1.8 }, { -8.9, 1.52, 0.85, 0.8, 0.1, 0, 1.8 }, { -6.1, 1.48, 0.95, 0.9, 0.4, 0, 1.8 }, { -3, 1.3, 1, 0.95, 0.35, 0, 1.85 }, { -0.8, 1.15, 1, 0.95, 0.1, 0, 1.9 }, { 0.4, 0.8, 0.8, 0.8, 0, 0, 2 }, { 1, 0 } } },
 			leg = { at = V(1.75, 1.46, 0.6), L = ry(-5), R = ry(4), roll = { L = 66, R = -74 }, rows = {
 				{ -1.3, 0, 0, 0, 0, 0, 2 }, { -0.7, 1.25, 1.4, 1.3, 0, 0, 2 }, { 0.9, 1.45, 1.75, 1.6, 0, 0, 2 }, { 2.7, 1.4, 1.6, 1.5, 0, 0.1, 2 }, { 4.1, 1.38, 1.7, 1.6, 0, 0.3, 2 }, { 5.3, 1.38, 2.2, 2.05, 0, 0.75, 2.1 }, { 6.4, 1.3, 2.45, 2.3, 0, 1.02, 2.2 }, { 7.2, 0.95, 2.1, 2, 0, 1.02, 2.2 }, { 7.65, 0, 0, 0, 0, 1.02 } } },
 		})
@@ -1085,9 +1085,9 @@ return function(Items)
 
 		-- face: snout, a shiny nose, small eyes close to it, a stitched smile
 		H:mesh("beany.snout", function() local dim = B.shadow("head"); return paint(B.even("head", SN.mesh({ n = 28 })), function(q, n) return velvet(dim(q, n) * clamp(0.65 + HS.near(q) * 0.6, 0.55, 1), n) end) end, FUR, "Stud")
-		eyes(H, HS, "beany", 1.08, 3.88, 0.88, EYE)
-		local nose = place(SN, SN.front, 0, 2.24, 0.08)
-		H:mesh("beany.nose", function() return G.move(G.scale(G.super(2.3, 2.3, { n = 12 }), 1.5, 1.02, 0.9), nose) end, EYE, "Gloss", { reflect = 0.02 })
+		eyes(H, HS, "beany", 0.95, 3.95, 0.76, EYE)
+		local nose = place(SN, SN.front, 0, 1.78, 0.08)
+		H:mesh("beany.nose", function() return G.move(G.scale(G.super(2.3, 2.3, { n = 12 }), 1.44, 1.02, 0.9), nose) end, EYE, "Gloss", { reflect = 0.02 })
 		H:mesh("beany.noseglint", function() return G.move(G.scale(pea(1, 10), 0.42, 0.2, 0.14), nose * CF(-0.26, 0.26, 0.33) * rz(18)) end, c(244, 244, 240), "Smooth")
 		H:mesh("beany.headseam", function()
 			local fold = {}
@@ -1097,7 +1097,7 @@ return function(Items)
 				fold[i + 9] = HS.front(x, lo) + V(0, 0.02, 0.05)
 			end
 			return G.join(cord(fold, 0.075, { n = 5 }), run(HS, HS.n - 0.1, 1.6, 180, 180, 0.07, 16, { n = 5 }),
-				sewn(SN, SN.front, { { 0, 1.8 }, { 0, 1.38 } }, 0.085, { step = 3 }), twin(sewn(SN, SN.front, { { 0, 1.38 }, { 0.55, 1.1 }, { 1.2, 1.4 } }, 0.085)))
+				sewn(SN, SN.front, { { 0, 1.35 }, { 0, 1.02 } }, 0.07, { step = 3 }), twin(sewn(SN, SN.front, { { 0, 1.02 }, { 0.36, 0.86 }, { 0.76, 1.02 } }, 0.07)))
 		end, SEAM, "Smooth", SOFT)
 
 		-- seams: the flat bags are sewn together along their edges
@@ -1121,13 +1121,13 @@ return function(Items)
 		-- silk ribbon: around the neck, a small bow a little to the left, two long ends
 		body:mesh("beany.ribbon", function()
 			local ring = belt(BS, function(_, z) return 10.5 - 0.17 * z end, 180, 540, 32, 0.06)
-			local a, up1 = lying(BS, BS.front, { { -1, 10 }, { -1.6, 9.5 }, { -2.15, 8.85 }, { -2.6, 8.1 }, { -2.85, 7.35 } }, 4, function(q) return 0.2 + 0.2 * q + 0.1 * sin(q * 9) end)
-			local b, up2 = lying(BS, BS.front, { { -0.9, 10 }, { -0.66, 9.1 }, { -0.62, 8.1 }, { -0.42, 7 }, { -0.36, 5.9 } }, 5, function(q) return 0.18 + 0.1 * sin(q * 9 + 1) end)
+			local a, up1 = lying(BS, BS.front, { { -1, 10 }, { -1.6, 9.5 }, { -2.15, 8.85 }, { -2.6, 8.1 }, { -2.85, 7.35 } }, 8, function(q) return 0.2 + 0.2 * q + 0.1 * sin(q * 9) end)
+			local b, up2 = lying(BS, BS.front, { { -0.9, 10 }, { -0.66, 9.1 }, { -0.62, 8.1 }, { -0.42, 7 }, { -0.36, 5.9 } }, 10, function(q) return 0.18 + 0.1 * sin(q * 9 + 1) end)
 			local knot = place(BS, BS.front, -0.95, 10.02, 0.28)
 			local function wide(q) return 0.5 + 0.16 * q end
 			return G.join(ribbon(ring, 0.55, function(p) return away(BS, p) end, { mid = V(0, 9.8, 0) }), ribbon(a, wide, up1), ribbon(b, wide, up2),
 				G.move(G.scale(bowloops(), 0.46, 0.5, 0.55), knot * rz(8)), G.move(G.scale(G.super(3, 2.6, { n = 8 }), 0.62, 0.68, 0.62), knot * CF(0, 0, 0.16)))
-		end, SATIN, "Gloss", { crease = 60 })
+		end, SATIN, "Gloss", { crease = 80 })
 
 		-- the rose: a white bud of three stepped plates on a stem with four leaves. A soft shine runs over it
 		local TURN, RX, RY = 16, 1.12, 8.45
@@ -1139,7 +1139,7 @@ return function(Items)
 			{ c(246, 245, 242), { { -0.08, -0.9 }, { 0.28, -0.58 }, { 0.34, -0.18 }, { 0.02, 0.12 }, { -0.36, 0.38 }, { -0.82, 0.64 }, { -0.94, 0.14 }, { -0.84, -0.35 }, { -0.5, -0.78 } } },
 		}
 		for i, p in plates do
-			body:limb("Petal" .. i, CF(), "glow 0.9 8 hold " .. (0.05 * i)):mesh("beany.petal" .. i, function()
+			body:limb("Petal" .. i, CF(), "glow 0.78 8 hold " .. (0.08 * i)):mesh("beany.petal" .. i, function()
 				local m = G.move(G.extrude(blob(p[2], 3), 0.18, { bevel = 0.05 }), CF(0, 0, 0.1 + 0.11 * (i - 1)))
 				return lay(m, 0.05)
 			end, p[1], "Smooth")
@@ -1164,14 +1164,16 @@ return function(Items)
 		end, VEIN, "Smooth", SOFT)
 
 		-- paper tag at the right ear: white oval with a gold edge and a small crown. The fake one has a flat yellow edge
-		H:mesh("beany.string", function() return cord(through({ V(4.4, 5.3, 0.3), V(4.6, 5.35, 1.3), V(4.52, 4.9, 2.2), V(4.45, 4.55, 2.4), V(4.36, 4.5, 2), V(4.4, 4.9, 1.2), V(4.35, 5.15, 0.2) }, 3), 0.085, { n = 5 }) end, c(232, 228, 236), "Smooth", SOFT)
+		H:mesh("beany.string", function() return cord(through({ V(4.4, 5.3, 0.3), V(4.6, 5.35, 1.3), V(4.52, 4.9, 2.2), V(4.45, 4.55, 2.4), V(4.36, 4.5, 2), V(4.4, 4.9, 1.2), V(4.35, 5.15, 0.2) }, 3), 0.06, { n = 5 }) end, c(150, 138, 170), "Smooth", SOFT)
 		local tag = H:limb("Tag", CF(4.42, 4.55, 2.1) * ry(16) * rz(-9), "turn z 10 3; turn y 5 4.2")
-		local mid = CF(1.75, -1.35, 0)
+		local mid = CF(1.68, -1.2, 0) -- the hole for the string is the zero point
 		local function oval(a, b, n) local t = {}; for i, p in G.circle(1, n or 36) do t[i] = { p[1] * a, p[2] * b } end; return t end
 		tag:mesh("beany.tag", function() return G.move(G.extrude(oval(2.74, 2.04), 0.26, { bevel = 0.04 }), mid) end, PAPER, "Smooth")
 		local plain = s:check("seams", false, true)
 		if plain then tag:mesh("beany.tagedge.fake", function() return G.move(G.extrude(oval(3, 2.3), 0.16), mid) end, c(236, 206, 60), "Smooth")
 		else tag:mesh("beany.tagedge", function() return G.move(G.join(ringOf(oval(2.8, 2.1), 0, 0.19, 8), ringOf(oval(2.42, 1.72), 0.13, 0.035, 4)), mid) end, GOLD, "Gloss", SOFT) end
+		tag:mesh("beany.hole", function() return G.move(G.extrude(G.circle(0.14, 10), 0.05), CF(0, 0, 0.13)) end, c(70, 52, 84), "Smooth")
+		tag:mesh("beany.holering", function() return ringOf(G.circle(0.19, 12), 0.13, 0.05, 5) end, GOLD, "Gloss", SOFT)
 		tag:mesh("beany.crown", function()
 			local list = { G.extrude({ { -0.85, 0 }, { 0.85, 0 }, { 1.08, 1 }, { 0.5, 0.5 }, { 0, 1.18 }, { -0.5, 0.5 }, { -1.08, 1 } }, 0.3, { bevel = 0.05 }), G.move(G.cube(1.8, 0.24, 0.42), CF(0, 0.1, 0)) }
 			for _, p in { { -1.08, 1.05 }, { 0, 1.25 }, { 1.08, 1.05 } } do table.insert(list, G.move(pea(0.34, 10), CF(p[1], p[2], 0))) end
@@ -1180,7 +1182,7 @@ return function(Items)
 		local name = s:check("label", "BEANY PRINCESS", "BEANY PRINCES")
 		local lines = string.split(name, " ")
 		tag:mesh(#name == 14 and "beany.name" or "beany.name.fake", function()
-			return G.move(G.join(G.move(word(lines[1], 3, 0.92, 0.085), CF(0, 0.6, 0)), G.move(word(lines[2], #lines[2] == 8 and 4.2 or 3.75, 0.92, 0.085), CF(0, -0.58, 0))), mid * CF(0, 0, 0.17))
+			return G.move(tied(G.join(G.move(word(lines[1], 2.8, 0.92, 0.07), CF(0.18, 0.67, 0.17)), G.move(word(lines[2], #lines[2] == 8 and 4.05 or 3.55, 0.92, 0.07), CF(0, -0.46, 0.17))), V(-2.86, 0, 0), V(2.86, 0, 0)), mid)
 		end, INK, "Smooth")
 
 		-- white cloth tag in the seam at the bottom

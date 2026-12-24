@@ -1004,9 +1004,11 @@ return function(Items)
 			return soft(offset({ { -p[6], p[5] }, { p[6], p[5] }, { p[1], p[7] }, { p[1], p[4] }, { p[2], p[3] }, { WX, p[3], 0 }, { -WX, p[3], 0 }, { -p[2], p[3] }, { -p[1], p[4] }, { -p[1], p[7] } }, d or 0), 0.28, 3)
 		end
 		local function rows(list) local t = {}; for i, q in list do t[i] = {}; for k, p in cut(q[2], q[3], q[4], q[5]) do t[i][k] = V(p[1], q[1], p[2]) end end; return t end
+		local function mirrored(h) local t = table.clone(h); for i = #h, 1, -1 do table.insert(t, { -h[i][1], h[i][2] }) end; return t end
+		local ROOF = mirrored({ { 2.8, -3.56 }, { 3, -3.39 }, { 3, -2.57 }, { 3.98, -2.57 }, { 3.98, 1.42 }, { 3, 1.42 }, { 3, 2.25 }, { 2.8, 2.4 } }) -- the field of studs on the shoulders (x, z). Its edge runs along the gaps, so every stud is whole
 		s:mesh("machino.chest", function()
 			return G.join(holed(rows({ { 11, WAIST, YOKE, 0 }, { W0, WAIST, YOKE, 0 }, { 16, WAIST, YOKE, 0 }, { 16.35, WAIST, YOKE, 0.16 }, { 16.7, WAIST, YOKE, 0.5 }, { W1, WAIST, YOKE, 0.74 }, { 17.15, WAIST, YOKE, 0.9 }, { 17.45, WAIST, YOKE, 1 }, { 19.5, WAIST, YOKE, 1 } }), { WX, W0, W1, WZ }),
-				G.loft(rows({ { 19.8, WAIST, YOKE, 1, -0.74 }, { 20.05, WAIST, YOKE, 1, -0.74 } })))
+				G.move(G.extrude(offset(ROOF, 0.05), 0.4, { up = true }), CF(0, 19.61, 0)))
 		end, RED, "Paint")
 		s:mesh("machino.skirt", function() return pin(G.loft(rows({ { 0.35, HEM, HIP, 0 }, { 11.35, HEM, HIP, 1 } })), V(0, 12.35, 0)) end, RED, "Paint")
 
@@ -1045,7 +1047,7 @@ return function(Items)
 		local front, neck, BAND = CF(0, 0, 3.2), CF(0, 0, -0.85), CF(0, 9.98, 0) -- BAND = middle of the circle on which the name is bent
 
 		s:mesh("machino.plates", function() -- everything red and smooth: the pressed folds of the coat, plates, ribs
-			local t = { G.loft(rows({ { 19.5, WAIST, YOKE, 1 }, { 19.7, WAIST, YOKE, 1, -0.05 }, { 19.86, WAIST, YOKE, 1, -0.17 }, { 19.97, WAIST, YOKE, 1, -0.36 }, { 20.02, WAIST, YOKE, 1, -0.6 }, { 20.02, WAIST, YOKE, 1, -0.8 } })), G.loft(rows({ { 11.35, HEM, HIP, 1 }, { 11.62, HIP, WAIST, 0.07 }, { 11.85, HIP, WAIST, 0.25 }, { 12.05, HIP, WAIST, 0.5 }, { 12.2, HIP, WAIST, 0.76 }, { 12.34, HIP, WAIST, 1, 0.03 } })), G.move(G.extrude(rect(7.9, 6.1, 0.6, 3), 0.36, { bevel = 0.08 }), F * CF(0, 8.25, 0)), G.move(G.lathe({ { 2.15, 19.95 }, { 2.15, 20.15 }, { 2.05, 20.24 }, { 1.62, 20.28 }, { 1.55, 20.36 }, { 1.55, 20.95 } }, { n = 32 }), neck) }
+			local t = { G.move(G.frame(mirrored({ { 2.79, -3.63 }, { 3.06, -3.41 }, { 3.67, -2.9 }, { 4.55, -2.16 }, { 4.55, 1.06 }, { 3.67, 1.77 }, { 3.06, 2.27 }, { 2.79, 2.48 } }), ROOF, 0.2, { up = true }), CF(0, 19.83, 0)), G.loft(rows({ { 19.5, WAIST, YOKE, 1 }, { 19.7, WAIST, YOKE, 1, -0.05 }, { 19.86, WAIST, YOKE, 1, -0.17 }, { 19.97, WAIST, YOKE, 1, -0.36 }, { 20.02, WAIST, YOKE, 1, -0.6 }, { 20.02, WAIST, YOKE, 1, -0.76 }, { 19.8, WAIST, YOKE, 1, -0.78 } })), G.loft(rows({ { 11.35, HEM, HIP, 1 }, { 11.62, HIP, WAIST, 0.07 }, { 11.85, HIP, WAIST, 0.25 }, { 12.05, HIP, WAIST, 0.5 }, { 12.2, HIP, WAIST, 0.76 }, { 12.34, HIP, WAIST, 1, 0.03 } })), G.move(G.extrude(rect(7.9, 6.1, 0.6, 3), 0.36, { bevel = 0.08 }), F * CF(0, 8.25, 0)), G.move(G.lathe({ { 2.15, 19.95 }, { 2.15, 20.15 }, { 2.05, 20.24 }, { 1.62, 20.28 }, { 1.55, 20.36 }, { 1.55, 20.95 } }, { n = 32 }), neck) }
 			-- back: a plate with four ribs, a vent, the lid of the battery box
 			for _, x in { -1.95, -1.2, 1.2, 1.95 } do table.insert(t, G.tube({ V(x, 13, -4.5), V(x, 13.25, -4.5), V(x, 16.55, -4.5), V(x, 16.8, -4.5) }, { 0.04, 0.2, 0.2, 0.04 }, { n = 8 })) end
 			table.insert(t, G.move(G.extrude(rect(5.7, 4.9, 0.5, 3), 0.4, { bevel = 0.07 }), CF(0, 14.9, -4.3)))
@@ -1054,12 +1056,12 @@ return function(Items)
 			table.insert(t, G.move(G.frame(rect(4.7, 3.6, 0.3, 2), rect(4.4, 3.3, 0.2, 2), 0.48), B * CF(0, 4.6, 0)))
 			local both = { rim(PATCH, -0.13, -0.41, 0.12, 0.58, P), plate(PIPES, -0.18, 0.1, 0.12, R), plate(VENTS, -0.18, 0.1, 0.12, R) }
 			for i = -1, 1 do table.insert(both, G.move(G.extrude(rect(0.38, 2.9, 0.19, 4), 0.5, { bevel = 0.1 }), F * CF(2.525 + i * 0.61, 2.8, 0))) end
-			for _, k in { { HEM, HIP, 0.45, 11.3 }, { WAIST, WAIST, 12.4, 16.32 } } do -- the cut corners of the coat are smooth, they catch the light
+			for _, k in { { HEM, HIP, 0.45, 11.3, 0.9 }, { WAIST, WAIST, 12.4, 16.32, 1.3 } } do -- the cut corners of the coat are smooth, they catch the light. On the chest up to the frame of the window
 				table.insert(both, G.skin(function(p, y)
-					local a, b = k[1], k[2]
+					local a, b, q = k[1], k[2], lerp(0.1, k[5], p)
 					local side0, front0 = V(lerp(a[1], b[1], y), 0, lerp(a[4], b[4], y)), V(lerp(a[2], b[2], y), 0, lerp(a[3], b[3], y))
-					return side0:Lerp(front0, lerp(0.1, 0.9, p)) + V(0, lerp(k[3], k[4], y), 0)
-				end, { nu = 3, nv = 5, out = 0.06, deep = 0.12, mid = V(0, 8, 0) }))
+					return side0:Lerp(front0, min(q, 1)) + V(-0.6 * max(0, q - 1), lerp(k[3], k[4], y), 0)
+				end, { nu = 4, nv = 5, out = 0.06, deep = 0.12, mid = V(0, 8, 0) }))
 			end
 			table.insert(t, twin(G.join(unpack(both))))
 			return G.join(unpack(t))
@@ -1111,7 +1113,7 @@ return function(Items)
 			return G.join(twin(G.join(unpack(both))), G.move(G.extrude(face, 0.2), F * CF(0, 9.1, 0.18)), G.move(G.extrude(fan(5.86, 6.77, 21.5), 0.1), BAND * CF(0, 0, 3.08)), G.move(G.extrude(fan(5.12, 5.9, 10.6), 0.1), BAND * CF(0, 0, 3)))
 		end, YELLOW, "Smooth")
 		s:mesh("machino.ink", function() -- base, the gap between the two halves of the coat, on / off marks
-			local t = { press(cut(HEM, HEM, 0, 0.06), 0, 0.4), twin(G.tube({ V(5.31, 0.4, 0), V(5.26, 11.35, 0), V(5.19, 11.7, 0), V(4.99, 12.05, 0), V(4.75, 12.34, 0), V(4.73, 16, 0), V(5.01, 16.7, 0), V(5.28, 17.45, 0), V(5.28, 19.5, 0), V(5.23, 19.7, 0), V(5.11, 19.86, 0), V(4.92, 19.97, 0), V(4.6, 20.04, 0), V(1.9, 20.05, 0) }, 0.055, { n = 6 })) }
+			local t = { press(cut(HEM, HEM, 0, 0.06), 0, 0.4), twin(G.tube({ V(5.31, 0.4, 0), V(5.26, 11.35, 0), V(5.19, 11.7, 0), V(4.99, 12.05, 0.2), V(4.75, 12.34, 0.42), V(4.73, 16, 0.42), V(5.01, 16.7, 0.42), V(5.28, 17.45, 0.42), V(5.28, 19.5, 0.42), V(5.23, 19.7, 0.42), V(5.11, 19.86, 0.42), V(4.92, 19.97, 0.42), V(4.6, 20.03, 0.42), V(1.7, 20.03, 0.42) }, 0.055, { n = 6 })) }
 			for _, q in { { G.frame(G.circle(0.16, 14), G.circle(0.09, 14), 0.06), -0.5, 0 }, { G.cube(0.09, 0.32, 0.06), 0.5, 0 }, { G.cube(0.17, 0.17, 0.06), 0, 45 } } do table.insert(t, G.move(q[1], F * CF(q[2], 10.98, 0.18) * rz(q[3]))) end
 			table.insert(t, twin(G.move(coin(0.62, 0.05, 20), F * CF(2.66, 10, 0.18))))
 			-- shadow lines around the smooth plates, slots of the vent
@@ -1197,7 +1199,7 @@ return function(Items)
 		end, METAL, "Chrome", { crease = 30 })
 		h:mesh("machino.lines", function() return G.join(press(offset(HEX, 0.08), 4.34, 4.52), press(offset(HEX, 0.07), 0.45, 0.52), twin(bar(1.6, 1.3, 0.08, cheek * CF(0.92, 1.18, 0.04)))) end, NAVY, "Smooth")
 		h:mesh("machino.eyes", function() return twin(G.move(out(G.lathe({ { 0.52, 0 }, { 0.5, 0.1 }, { 0.41, 0.13 }, { 0.4, 0.18 }, { 0.31, 0.2 }, { 0.3, 0.25 }, { 0.2, 0.27 }, { 0.19, 0.31 }, { 0.09, 0.32 }, { 0, 0.35 } }, { n = 20 })), cheek * CF(1.38, 3.02, 0))) end, GLASS, "Smooth", { crease = 50 })
-		h:mesh("machino.glint", function() return twin(G.move(G.scale(G.super(2, 2, { n = 7 }), 0.27, 0.18, 0.1), cheek * CF(1.22, 3.19, 0.25) * rz(35))) end, c(232, 244, 232), "Smooth")
+		h:mesh("machino.glint", function() return twin(G.move(G.scale(G.super(2, 2, { n = 9 }), 0.4, 0.25, 0.16), cheek * CF(1.21, 3.2, 0.25) * rz(35))) end, c(232, 244, 232), "Smooth")
 		h:mesh("machino.dots", function()
 			local p = {}
 			for i = 0, 4 do table.insert(p, cheek * CF(0.28 + i * 0.5, 0.26, 0.05)); table.insert(p, CF(0, 0, -2.35) * ry(90 + 60.8) * CF(-0.28 - i * 0.44, 0.26, 0)) end

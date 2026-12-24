@@ -96,22 +96,45 @@ return function(Items)
 		end
 		return G.tube(Q, w, { n = turn and 5 or 4 })
 	end
-	-- a paint splash on a surface: a soft drop with a thin crooked tail. p = place, n = looks away from the surface, r = size, a = direction of the tail in degrees
-	local function splash(p, n, r, a)
+	-- a splash of paint on a surface: a flat uneven blot, big ones with two small drops beside them. No tails. p = place, n = looks away from the surface, r = size, i = its number, so every one looks different
+	local function splash(p, n, r, i)
 		local x = (abs(n.Y) > 0.98 and Vector3.xAxis or yAxis:Cross(n)).Unit
 		local y = n:Cross(x).Unit
-		local d, e = x * cos(rad(a)) + y * sin(rad(a)), y * cos(rad(a)) - x * sin(rad(a))
-		local m = { v = { p + n * 0.07 }, f = {} }
-		local k = 6
-		for i = 1, k do local q = 2 * pi * i / k; local w = d * (cos(q) * r * (cos(q) > 0 and 1.4 or 1)) + e * (sin(q) * r); m.v[1 + i] = p + w * 0.86 + n * 0.055; m.v[1 + k + i] = p + w - n * 0.05 end
-		for i = 1, k do local j = i % k + 1; table.insert(m.f, { 1, 1 + i, 1 + j }); table.insert(m.f, { 1 + i, 1 + k + i, 1 + k + j }); table.insert(m.f, { 1 + i, 1 + k + j, 1 + j }) end
-		if many(100) == 100 then
+		local m = { v = {}, f = {} }
+		local function blot(q, size, k, skirt)
 			local b = #m.v
-			for i, q in { { 1, 0, 0.034 }, { 0.32, 0.16, 0.026 }, { 0.62, -0.02, 0.02 }, { 0.86, 0.2, 0.008 } } do -- steps along the tail: way, sideways, half width
-				local w = d * (i == 1 and r or r + q[1] * (0.35 + r * 1.6)) + e * (q[2] * (0.35 + r))
-				table.insert(m.v, p + w + e * q[3] + n * 0.045); table.insert(m.v, p + w - e * q[3] + n * 0.045)
+			m.v[b + 1] = q + n * 0.045
+			for j = 1, k do
+				local a, d = 2 * pi * (j + i * 0.37) / k, size * lerp(0.6, 1.4, (sin(j * 12.9 + i * 4.7) * 43.7) % 1)
+				local w = x * (cos(a) * d) + y * (sin(a) * d)
+				m.v[b + 1 + j] = q + w + n * 0.03
+				if skirt then m.v[b + 1 + k + j] = q + w - n * 0.06 end
 			end
-			for i = 0, 2 do local o = b + i * 2; table.insert(m.f, { o + 2, o + 4, o + 3 }); table.insert(m.f, { o + 2, o + 3, o + 1 }) end
+			for j = 1, k do
+				local o = b + 1
+				local e = j % k + 1
+				table.insert(m.f, { o, o + j, o + e })
+				if skirt then table.insert(m.f, { o + j, o + k + j, o + k + e }); table.insert(m.f, { o + j, o + k + e, o + e }) end
+			end
+		end
+		local full = many(100) == 100
+		blot(p, r, r > 0.07 and 7 or 5, r > 0.1 and full)
+		if full and r > 0.11 then for q = 1, 2 do local a = i * 2.4 + q * 2.1; blot(p + (x * cos(a) + y * sin(a)) * r * (1.75 + 0.3 * q), r * 0.32, 4) end end
+		return m
+	end
+	-- a fine curved thread of paint, l long. It never touches a blot, otherwise it looks like a tail
+	local function thread(p, n, l, i)
+		local x = (abs(n.Y) > 0.98 and Vector3.xAxis or yAxis:Cross(n)).Unit
+		local y = n:Cross(x).Unit
+		local a = i * 2.39996
+		local d, e = x * cos(a) + y * sin(a), y * cos(a) - x * sin(a)
+		local m, bend = { v = {}, f = {} }, l * lerp(-0.3, 0.3, (i * 0.618) % 1)
+		for k = 0, 3 do
+			local s = k / 3
+			local q = p + d * ((s - 0.5) * l) + e * (bend * sin(pi * s) + l * 0.05 * sin(7 * s + i)) + n * 0.03
+			local w = e * lerp(0.02, 0.008, s)
+			table.insert(m.v, q + w); table.insert(m.v, q - w)
+			if k > 0 then local o = k * 2; table.insert(m.f, { o, o + 2, o - 1 }); table.insert(m.f, { o - 1, o + 2, o + 1 }) end
 		end
 		return m
 	end
@@ -143,7 +166,7 @@ return function(Items)
 		["1"] = { 0.24, { { 0, 0.78 }, { 0.24, 1 }, { 0.24, 0 } } },
 		["3"] = { 0.56, chain(bow(0.27, 0.76, 0.26, 0.24, 140, -80, 7), { { 0.22, 0.52 } }), chain({ { 0.22, 0.52 } }, bow(0.27, 0.26, 0.29, 0.26, 80, -145, 7)) },
 		["5"] = { 0.56, chain({ { 0.52, 1 }, { 0.06, 1 }, { 0.02, 0.56 } }, bow(0.26, 0.31, 0.3, 0.31, 120, -140, 9)) },
-		["#"] = { 0.4, bow(0.2, 0.5, 0.2, 0.5, 90, -270, 14), { { 0.02, 0.2 }, { 0.38, 0.8 } }, closed = true }, -- a narrow zero with a slash
+		["#"] = { 0.46, bow(0.23, 0.5, 0.23, 0.5, 90, -270, 14), { { 0.05, 0.2 }, { 0.41, 0.8 } }, closed = true, slim = 0.6 }, -- a narrow zero with a slash. slim = its other lines are thinner
 	}
 	local function bar(pts, w, z0, z1, closed) -- one line with thickness: width w, from z0 to z1
 		local n, L, R = #pts, {}, {}
@@ -175,7 +198,7 @@ return function(Items)
 					z = (z + 1) % 3
 					local pts = {}
 					for j, p in g[k] do pts[j] = { x + w / 2 + p[1] * stretch, lerp(w / 2, 1 - w / 2, p[2]) } end
-					table.insert(list, bar(pts, w, 0, depth / h * (1 + z * 0.02), g.closed and k == 2))
+					table.insert(list, bar(pts, w * (k > 2 and g.slim or 1), 0, depth / h * (1 + z * 0.02), g.closed and k == 2))
 				end
 				x += g[1] * stretch + w + gap
 			end
@@ -183,54 +206,66 @@ return function(Items)
 		x -= gap
 		return G.move(G.scale(glue(list), h, h, h), CF(-x * h / 2, -h / 2, 0)), x * h
 	end
-	---- finished shapes: own colors for every piece, and studs that stay in form on round bodies
+	---- finished shapes: several colors in one shape, and studs that stay in form on round bodies
 	local prepare = require(script.Parent.Shapes).prepare
-	local ALL = c(255, 255, 255) -- for shapes that bring their own colors
-	local function tint(list, crease) -- several pieces with their own colors in one shape: { { mesh, color, crease }, ... }
+	local ALL = c(255, 255, 255) -- the part color of shapes that bring their own colors
+	local function tint(list, crease) -- several pieces with their own colors in one shape: { { mesh, color or function(point) -> color, crease }, ... }
 		local out = { v = {}, f = {}, n = {}, c = {}, raw = true }
 		for _, q in list do
 			local v, f, corner = prepare(q[1], q[3] or crease or 38)
 			local first = #out.v
 			for _, p in v do table.insert(out.v, p) end
-			for i, t in f do table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, corner[i]); table.insert(out.c, q[2]) end
+			for i, t in f do table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, corner[i]); table.insert(out.c, type(q[2]) == "function" and q[2]((v[t[1]] + v[t[2]] + v[t[3]]) / 3) or q[2]) end
 		end
 		return out
 	end
-	--[[ The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long low box of a shoe every round place gets smeared studs.
-		So a studded body is cut into pieces that all sit in boxes of the same size, nearly cubes, a whole number of studs apart: every slope gets its studs from the right side,
-		and the pattern runs on from piece to piece, so nobody sees the cuts. Two tiny specks (0.004) at the corners hold each box open.
-		m = mesh, bump = size of the studs, room = { lowest, highest corner of the whole shoe }: no box is bigger than that. tone = function(point, normal) -> brightness or Color3 ]]
-	local AXES = { "X", "Y", "Z" }
-	local function cells(m, bump, room, crease, tone)
+	-- the place where a line from outside hits a finished drawing: p = a point near it, d = the way outwards. For small things that lie on something domed
+	local function onto(m, p, d)
+		local best, at = -1e9, p
+		for _, t in m.f do
+			local a, e1, e2 = m.v[t[1]], m.v[t[2]] - m.v[t[1]], m.v[t[3]] - m.v[t[1]]
+			local h = d:Cross(e2)
+			local det = e1:Dot(h)
+			if abs(det) > 1e-9 then
+				local r = p - a
+				local u = r:Dot(h) / det
+				local q = r:Cross(e1)
+				local v = d:Dot(q) / det
+				if u >= 0 and v >= 0 and u + v <= 1 then local k = e2:Dot(q) / det; if k > best then best, at = k, p + d * k end end
+			end
+		end
+		return at
+	end
+	--[[ STUDS ON ROUND BODIES. The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a shoe every round place gets smeared studs.
+		So a studded body is cut into cells that all have the same box, nearly a cube, and sit a whole number of studs apart. Every slope now gets its studs from the right side,
+		and the pattern runs on from cell to cell, so nobody sees the cuts (the normals are made before the cut). Two tiny specks (0.004) in the corners hold each box open.
+		m = mesh, bump = size of the studs, room = { lowest, highest corner }: no box goes beyond that ]]
+	local function cells(m, bump, room, crease)
 		local v, f, corner = prepare(m, crease or 38)
 		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
 		for _, p in v do lo = lo:Min(p); hi = hi:Max(p) end
-		local function snap(x) return floor(x / bump + 0.5) * bump end
-		local n, step, c0, T, half = {}, {}, {}, 0, {}
-		local function need(a) return max(c0[a] - lo[a], hi[a] - c0[a] - (n[a] - 1) * step[a], step[a] / 2) end
+		local AXES, n, step, c0, half, big = { "X", "Y", "Z" }, {}, {}, {}, {}, 0
 		for _, a in AXES do
 			local l = hi[a] - lo[a]
-			n[a] = max(1, math.ceil((l - 1) / 9))
-			step[a] = n[a] > 1 and math.ceil(l / n[a] / bump - 1e-6) * bump or 0
-			c0[a] = snap((lo[a] + hi[a] - (n[a] - 1) * step[a]) / 2)
-			T = max(T, need(a))
+			n[a] = max(1, math.ceil(l / 10.5))
+			step[a] = n[a] > 1 and floor(l / n[a] / bump + 1e-6) * bump or 0
+			half[a] = (l - (n[a] - 1) * step[a]) / 2
+			c0[a] = lo[a] + half[a]
+			big = max(big, half[a])
 		end
-		for _, a in AXES do
-			if n[a] == 1 then -- a small piece may sit anywhere in its box, as long as the box stays inside the shoe
-				local x0, x1 = max(hi[a] - T, room[1][a] + T), min(lo[a] + T, room[2][a] - T)
-				x0, x1 = math.ceil(x0 / bump - 1e-6) * bump, floor(x1 / bump + 1e-6) * bump
-				if x0 <= x1 then c0[a] = clamp(c0[a], x0, x1) end
+		for _, a in AXES do -- every box as big as the biggest side, if there is room
+			local r0, r1 = room[1][a], room[2][a]
+			if n[a] == 1 then
+				if r1 - r0 > 2 * big then c0[a] = clamp(c0[a], r0 + big, r1 - big) else c0[a] = (r0 + r1) / 2 end
+				c0[a] = clamp(c0[a], hi[a] - big, lo[a] + big)
 			end
-			half[a] = max(need(a), min(T, c0[a] - room[1][a], room[2][a] - c0[a] - (n[a] - 1) * step[a]))
+			local last = c0[a] + (n[a] - 1) * step[a]
+			half[a] = max(c0[a] - lo[a], hi[a] - last, min(big, c0[a] - r0, r1 - last))
 		end
 		local list, at = {}, {}
-		local function piece(i, j, k)
+		local function cell(i, j, k)
 			local id = i * 100 + j * 10 + k
-			if not at[id] then
-				local mid = V(c0.X + i * step.X, c0.Y + j * step.Y, c0.Z + k * step.Z)
-				at[id] = { mid = mid, key = {}, v = {}, f = {}, n = {}, c = tone and {} or nil, raw = true }
-				table.insert(list, at[id])
-			end
+			if not at[id] then at[id] = { mid = V(c0.X + i * step.X, c0.Y + j * step.Y, c0.Z + k * step.Z), key = {}, v = {}, f = {}, n = {}, raw = true }; table.insert(list, at[id]) end
 			return at[id]
 		end
 		local function cut(poly, a, x, side) -- keeps the part of a polygon with side * p[a] <= side * x
@@ -246,8 +281,6 @@ return function(Items)
 		for i, t in f do
 			local tri, a0, a1 = {}, V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
 			for k = 1, 3 do tri[k] = { v[t[k]], corner[i][k] }; a0, a1 = a0:Min(v[t[k]]), a1:Max(v[t[k]]) end
-			local color = tone and tone((v[t[1]] + v[t[2]] + v[t[3]]) / 3, (v[t[2]] - v[t[1]]):Cross(v[t[3]] - v[t[1]]).Unit)
-			if type(color) == "number" then color = Color3.new(min(color, 1), min(color, 1), min(color, 1)) end
 			local function range(a) if n[a] == 1 then return 0, 0 end return clamp(floor((a0[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1), clamp(floor((a1[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1) end
 			local x0, x1 = range("X"); local y0, y1 = range("Y"); local z0, z1 = range("Z")
 			for x = x0, x1 do for y = y0, y1 do for z = z0, z1 do
@@ -258,7 +291,7 @@ return function(Items)
 					if q[2] < q[4] then poly = cut(poly, a, c0[a] + (q[2] + 0.5) * step[a], 1) end
 				end
 				if #poly >= 3 then
-					local p, ids = piece(x, y, z), {}
+					local p, ids = cell(x, y, z), {}
 					for k, q in poly do
 						local w = q[1]
 						local key = floor(w.X * 5000 + 0.5) .. "," .. floor(w.Y * 5000 + 0.5) .. "," .. floor(w.Z * 5000 + 0.5)
@@ -266,10 +299,8 @@ return function(Items)
 						ids[k] = p.key[key]
 					end
 					for k = 2, #poly - 1 do
-						if ids[1] ~= ids[k] and ids[k] ~= ids[k + 1] and ids[1] ~= ids[k + 1] and (p.v[ids[k]] - p.v[ids[1]]):Cross(p.v[ids[k + 1]] - p.v[ids[1]]).Magnitude > 1e-7 then
-							table.insert(p.f, { ids[1], ids[k], ids[k + 1] }); table.insert(p.n, { poly[1][2].Unit, poly[k][2].Unit, poly[k + 1][2].Unit })
-							if p.c then table.insert(p.c, color) end
-						end
+						local d, e, g = ids[1], ids[k], ids[k + 1]
+						if d ~= e and e ~= g and d ~= g and (p.v[e] - p.v[d]):Cross(p.v[g] - p.v[d]).Magnitude > 1e-7 then table.insert(p.f, { d, e, g }); table.insert(p.n, { poly[1][2].Unit, poly[k][2].Unit, poly[k + 1][2].Unit }) end
 					end
 				end
 			end end end
@@ -279,20 +310,18 @@ return function(Items)
 				local w, k = p.mid + V(half.X, half.Y, half.Z) * q, #p.v
 				for _, d in { V(0, 0, 0), V(0.004, 0, 0), V(0, 0.004, 0) } do table.insert(p.v, w - d * q) end
 				table.insert(p.f, { k + 1, k + 2, k + 3 }); table.insert(p.n, { V(0, 0, 1), V(0, 0, 1), V(0, 0, 1) })
-				if p.c then table.insert(p.c, p.c[1]) end
 			end
 			p.key, p.mid = nil, nil
 		end
 		return list
 	end
-	local drawn = {} -- the pieces of every body, by name
-	-- a studded body: like s:mesh, but cut into cells. o.room is needed, o.tone = own brightness for every triangle
+	local drawn = {} -- the cells of every body, by name
+	-- a studded body: like s:mesh, but cut into cells. o.room is needed
 	local function studded(s, name, draw, col, mat, o)
 		if many(100) < 100 then return s:mesh(name, draw, col, mat, o) end -- the shelf copy melts everything into one piece anyway
-		if not drawn[name] then drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease, o.tone) end
+		if not drawn[name] then drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease) end
 		for i, m in drawn[name] do s:mesh(name .. i, function() return m end, col, mat, o) end
 	end
-
 
 	------------------------------------------------------------------------------------------------ the shoe
 	--[[ px     function(px, py) -> x, y   pixels of the side photo to design units, toe at -X
@@ -422,7 +451,7 @@ return function(Items)
 			return fix((lo + hi) / 2)
 		end
 		local EDGE = { heel = function(k) return 1, k end, toe = function(k) return 0, k end, rim = function(k) return k, 1 end, foot = function(k) return k, 0 end }
-		--[[ a line on the surface through photo pixels: { { px, py }, { px, py, "heel" }, ... }. "heel", "toe", "rim" (upper edge), "foot" (at the sole) nail a point to that edge.
+		--[[ a line on the surface through photo pixels: { { px, py }, { px, py, "heel" }, ... }. "heel", "toe", "rim" (upper edge), "foot" (at the sole) nail a point to that edge. A number instead is the place u, only the height is read from the photo then.
 			o.straight = straight pieces with sharp corners. Gives back a function(s) -> u, v with s from 0 to 1 ]]
 		function S.line(pts, opt)
 			local U, T, len, last = {}, {}, 0, nil
@@ -434,7 +463,7 @@ return function(Items)
 			end
 			for i, q in list do
 				local u, v
-				if q[3] then u, v = along(EDGE[q[3]], q[1], q[2]) else u, v = S.uv(q[1], q[2]) end
+				if type(q[3]) == "number" then u, v = q[3], S.vAt(q[3], Y(q[2])) elseif q[3] then u, v = along(EDGE[q[3]], q[1], q[2]) else u, v = S.uv(q[1], q[2]) end
 				local p = V(q[1], q[2], 0)
 				if last then len += max((p - last).Magnitude, 1e-3) end
 				last = p
@@ -530,23 +559,32 @@ return function(Items)
 			return r
 		end
 
-		--[[ a flat island on the surface: outline in photo pixels, its corners get cut once so it looks soft. out = height of its top. Follows the curve of the shoe also when it is big ]]
+		--[[ a flat island on the surface: outline in photo pixels, its corners get cut once so it looks soft. out = height of its top. Follows the curve of the shoe also when it is big.
+			o.rings = { { share of the size, height }, ... } from the outline to the middle, for a dome. o.place = function(px, py) -> u, v for things that lie on something thick ]]
 		function S.blob(pts, out, o_)
 			local list, cx, cy = {}, 0, 0
 			for i, p in pts do local a, b = pts[(i - 2) % #pts + 1], pts[i % #pts + 1]; local k = o_ and o_.cut or 0.25; table.insert(list, { lerp(p[1], a[1], k), lerp(p[2], a[2], k) }); if k > 0 then table.insert(list, { lerp(p[1], b[1], k), lerp(p[2], b[2], k) }) end; cx += p[1] / #pts; cy += p[2] / #pts end
 			if many(100) < 100 then local t = {}; for i = 1, #list, 2 do local a, b = list[i], list[i % #list + 1]; table.insert(t, { (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 }) end; list = t end
-			local mu, mv = S.uv(cx, cy)
+			local where = o_ and o_.place
+			local mu, mv
+			if where then mu, mv = where(cx, cy) else mu, mv = S.uv(cx, cy) end
 			local uv, n = {}, #list
-			for i, p in list do local x, y = o.px(p[1], p[2]); local u, v = S.uvAt(x, y, { mu, mv }); uv[i] = { u, v } end
+			for i, p in list do
+				local u, v
+				if where then u, v = where(p[1], p[2]) else local x, y = o.px(p[1], p[2]); u, v = S.uvAt(x, y, { mu, mv }) end
+				uv[i] = { u, v }
+			end
 			local function lift(u, v) if type(out) == "function" then return out(u, v) end return out end
 			local m = { v = {}, f = {} }
 			local function put(k, h) local r = {}; for i, q in uv do local u, v = lerp(mu, q[1], k), lerp(mv, q[2], k); table.insert(m.v, S.at(u, v, lift(u, v) + h)); r[i] = #m.v end return r end
-			local rings = { put(1, -0.2), put(1, -0.03), put(0.9, 0), put(0.45, 0) }
-			table.insert(m.v, S.at(mu, mv, lift(mu, mv)))
+			local prof, rings = o_ and o_.rings or { { 1, -0.2 }, { 1, -0.03 }, { 0.9, 0 }, { 0.45, 0 } }, {}
+			for r, q in prof do rings[r] = put(q[1], q[2]) end
+			table.insert(m.v, S.at(mu, mv, lift(mu, mv) + prof[#prof][2]))
 			local mid = #m.v
-			for r = 1, 3 do for i = 1, n do local j = i % n + 1; local a, b = rings[r], rings[r + 1]; table.insert(m.f, { a[i], a[j], b[j] }); table.insert(m.f, { a[i], b[j], b[i] }) end end
-			for i = 1, n do table.insert(m.f, { mid, rings[4][i], rings[4][i % n + 1] }) end
-			local a, b, d = m.v[rings[3][1]], m.v[rings[3][floor(n / 3) + 1]], m.v[rings[3][floor(2 * n / 3) + 1]]
+			for r = 1, #rings - 1 do for i = 1, n do local j = i % n + 1; local a, b = rings[r], rings[r + 1]; table.insert(m.f, { a[i], a[j], b[j] }); table.insert(m.f, { a[i], b[j], b[i] }) end end
+			for i = 1, n do table.insert(m.f, { mid, rings[#rings][i], rings[#rings][i % n + 1] }) end
+			local last = rings[#rings]
+			local a, b, d = m.v[last[1]], m.v[last[floor(n / 3) + 1]], m.v[last[floor(2 * n / 3) + 1]]
 			if (b - a):Cross(d - a):Dot(S.normal(mu, mv)) < 0 then for _, t in m.f do t[2], t[3] = t[3], t[2] end end
 			return m
 		end
@@ -1790,9 +1828,10 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- NITE MAG: the glowing shoe of the future. Gray sock with a tall white padded shaft, strap with a light sign, speckled sole with aqua windows, three lights at the heel
 	Items.add("nitemag", { name = "Nite Mag", family = "Sneakers", level = "Mythic", yaw = 28 }, function(s)
-		local FABRIC, WHITE, FOAM, TEAL, CLEAR, DARK = c(158, 153, 145), c(222, 222, 226), c(166, 167, 165), c(20, 88, 104), c(86, 122, 132), c(16, 40, 48)
+		local FABRIC, WHITE, FOAM, TEAL, MIST, CLEAR, BLOCK, DARK = c(158, 153, 145), c(222, 222, 226), c(166, 167, 165), c(20, 88, 104), c(92, 134, 142), c(88, 104, 112), c(106, 124, 132), c(16, 40, 48)
 		local aqua = s:check("color", true, false)
-		local GLOW, DIM = aqua and c(20, 158, 160) or c(104, 74, 168), aqua and c(28, 88, 98) or c(40, 28, 66)
+		local GLOW, HALO, GRID = aqua and c(88, 170, 170) or c(136, 104, 190), aqua and c(58, 112, 118) or c(84, 66, 122), aqua and c(60, 178, 184) or c(122, 92, 190)
+		local ROOM = { V(-13, 0, -4.6), V(13, 20.6, 4.6) } -- no box may be bigger than the shoe
 		local K = 26 / 1196
 		local S = shoe({
 			px = function(x, y) return (x - 600) * K, (943 - y) * K end, pc = 0.26, sink = 0.2,
@@ -1814,17 +1853,18 @@ return function(Items)
 		local W, X, Y = S.W, S.X, S.Y
 		local function toe(u) return abs((u + 1) % 2 - 1) end
 		local function lx(px) return S.lenAt((S.uv(px, 856))) end -- way along the outline at a photo pixel (outer side)
+		local function soft01(k) k = clamp(k, 0, 1); return k * k * (3 - 2 * k) end
 
 		---- the sole: speckled foam that arches up over a clear part with two light windows
 		local foot = S.over({ { 2, 846 }, { 15, 872 }, { 40, 890 }, { 100, 904 }, { 200, 919 }, { 300, 928 }, { 370, 933 }, { 400, 927 }, { 450, 895 }, { 500, 851 }, { 540, 834 }, { 580, 828 }, { 620, 834 }, { 655, 847 }, { 690, 852 }, { 725, 845 }, { 760, 826 }, { 800, 808 }, { 850, 801 }, { 900, 808 }, { 950, 825 }, { 1000, 849 }, { 1050, 875 }, { 1100, 903 }, { 1120, 904 }, { 1145, 890 } })
 		local roof = S.over({ { 2, 774 }, { 30, 780 }, { 80, 800 }, { 150, 818 }, { 225, 832 }, { 300, 840 }, { 340, 832 }, { 400, 805 }, { 430, 788 }, { 460, 777 }, { 500, 782 }, { 540, 777 }, { 575, 765 }, { 620, 752 }, { 690, 745 }, { 750, 749 }, { 800, 762 }, { 880, 780 }, { 950, 805 }, { 1010, 825 }, { 1050, 838 }, { 1100, 848 }, { 1145, 850 } })
-		local wide = G.curve({ { 0, 0.62 }, { 0.05, 0.58 }, { 0.12, 0.47 }, { 0.3, 0.42 }, { 0.6, 0.38 }, { 0.85, 0.33 }, { 0.95, 0.24 }, { 1, 0.2 } })
+		local wide = G.curve({ { 0, 0.62 }, { 0.05, 0.58 }, { 0.12, 0.47 }, { 0.3, 0.42 }, { 0.55, 0.42 }, { 0.72, 0.62 }, { 0.85, 0.85 }, { 0.94, 0.62 }, { 1, 0.24 } }) -- broad at the heel
 		local function side(u, y, o) -- a point beside the shoe at height y, o in front of the upper
 			if y > S.raw(u, 0).Y + 0.02 then local p = S.at(u, S.vAt(u, y), o); return V(p.X, y, p.Z), S.normal(u, S.vAt(u, y)) end
 			local p, n = S.rim(u, o)
 			return V(p.X, y, p.Z), n
 		end
-		s:mesh("mag.foam", function()
+		studded(s, "mag.foam", function()
 			local rows = {}
 			local us = S.us(many(100, 40))
 			for j, q in { { 0, -1.2 }, { 0, -0.3 }, { 0, -0.2, true }, { 0.12, -0.05, true }, { 0.35, 0, true }, { 0.62, 0, true }, { 0.84, -0.06, true }, { 0.96, -0.17, true }, { 1, 0.05 }, { 0.985, -0.3 } } do
@@ -1837,8 +1877,8 @@ return function(Items)
 				end
 			end
 			return W(G.join(G.loft(rows)))
-		end, FOAM, "Stud", { crease = 60 })
-		local low = S.over({ { 400, 926 }, { 430, 937 }, { 500, 943 }, { 1000, 943 }, { 1060, 934 }, { 1108, 910 } })
+		end, FOAM, "Stud", { crease = 60, room = ROOM })
+		local low = S.over({ { 400, 926 }, { 430, 937 }, { 500, 943 }, { 1000, 943 }, { 1060, 934 }, { 1108, 910 } }, 0.07) -- the clear part stands on its ribs
 		local xa, xb = X(402), X(1108)
 		local function cd(u) return wide(toe(u)) - 0.05 end
 		s:mesh("mag.clear", function()
@@ -1854,81 +1894,81 @@ return function(Items)
 			end
 			return W(G.join(G.loft(rows)))
 		end, CLEAR, "Gloss", { crease = 50 })
-		s:mesh("mag.bricks", function() -- rows of small rubber blocks
-			local list, a, b = {}, lx(425), lx(1085)
-			for _, y in { 912, 924.5, 936 } do
-				local P, N = S.belt(function(x) return 0.36 end, function(x) return max(Y(y), low(x) + 0.12) end, 60, S.uAt(a), S.uAt(b))
-				for i, p in P do local u = S.uAt(lerp(a, b, (i - 1) / 60)); local q = S.rim(u, cd(u) + (y > 930 and -0.02 or 0)); P[i] = V(q.X, p.Y, q.Z) end
-				table.insert(list, dashes(P, N, { len = 0.44, gap = 0.1, w = 0.2, h = 0.08 }))
-			end
-			local m = glue(list)
-			local more = {} -- around the windows too
-			for r = 1, 7 do
-				local py = 912 - r * 12.5
-				local run = {}
-				local function flush()
-					if #run > 2 then local P, N = {}, {}; for i, l in run do local u = S.uAt(l); local q, n = S.rim(u, cd(u) - 0.01); P[i], N[i] = V(q.X, Y(py), q.Z), n end; table.insert(more, dashes(P, N, { len = 0.44, gap = 0.1, w = 0.2, h = 0.07 })) end
-					run = {}
-				end
-				for px = 425, 1085, 8 do
-					local free = Y(py) < foot(X(px)) - 0.12
-					for _, q in { { 483, 678, 580, 852 }, { 738, 984, 858, 831 } } do if px > q[1] - 6 and px < q[2] + 6 and py > 905 - (905 - q[4] + 9) * sqrt(max(0, 1 - ((px - q[3]) / (px < q[3] and q[3] - q[1] + 8 or q[2] - q[3] + 8)) ^ 2)) then free = false end end
-					if free then table.insert(run, lx(px)) else flush() end
-				end
-				flush()
-			end
-			m = glue({ m, table.unpack(more) })
-			return W(glue({ m, G.mirrorZ(m) }))
-		end, c(112, 148, 158), "Smooth")
 
-		---- the windows, the light is only on the outer side and built from small blocks
-		local WIN = { { 483, 678, 580, 852, 905, 905 }, { 738, 984, 858, 831, 906, 898 } }
-		local function arch(q, px) return lerp(q[5], q[6], clamp((px - q[1]) / (q[2] - q[1]), 0, 1)) - (q[5] - q[4]) * sqrt(max(0, 1 - ((px - q[3]) / (px < q[3] and q[3] - q[1] or q[2] - q[3])) ^ 2)) end
-		s:mesh("mag.windows", function()
+		---- the windows. The whole clear part is one regular grid of small blocks, in front of the light it is only fine lines
+		local WIN = { { 483, 678, 580, 852, 905, 905 }, { 738, 984, 858, 831, 906, 898 } } -- left, right, top, height of the top, bottom left, bottom right
+		local function sill(q, px) return lerp(q[5], q[6], clamp((px - q[1]) / (q[2] - q[1]), 0, 1)) end
+		local function arch(q, px) return sill(q, px) - (q[5] - q[4]) * sqrt(max(0, 1 - ((px - q[3]) / (px < q[3] and q[3] - q[1] or q[2] - q[3])) ^ 2)) end
+		local function pxAt(l) return S.raw(S.uAt(l), 0).X / K + 600 end
+		local LA, LB, STEP, ROW = lx(425), lx(1085), 0.46, 12.5 -- the grid: from, to, way from block to block, rows in photo pixels
+		local function strip(q, d0, d1, lo, hi, n) return S.piece(S.uAt(lx(q[1])), S.uAt(lx(q[2])), { { function(_, u) return cd(u) + d0 end, lo }, { function(_, u) return cd(u) + d1 end, lo }, { function(_, u) return cd(u) + d1 end, hi }, { function(_, u) return cd(u) + d0 end, hi } }, n) end
+		s:mesh("mag.windows", function() -- a soft shine around the light. On the inner side the windows stay dark
+			local list = {}
+			for _, q in WIN do table.insert(list, strip(q, -0.1, 0.02, function() return Y(907) end, function(x) return Y(arch(q, clamp(x / K + 600, q[1] + 1, q[2] - 1))) + 0.1 end, 16)) end
+			local m = G.join(table.unpack(list))
+			return W(glue({ m, G.mirrorZ(m) }))
+		end, HALO, "Smooth")
+		local light = s:limb("Windows", nil, "glow 0.7 3 up")
+		light:mesh("mag.light", function() -- one bright field with a ragged upper edge
 			local list = {}
 			for _, q in WIN do
-				local function hi(x) return Y(arch(q, clamp(x / K + 600, q[1] + 1, q[2] - 1))) + 0.04 end
-				local function lo(x) return Y(907) end
-				table.insert(list, S.piece(S.uAt(lx(q[1])), S.uAt(lx(q[2])), { { function(_, u) return cd(u) - 0.1 end, lo }, { function(_, u) return cd(u) + 0.03 end, lo }, { function(_, u) return cd(u) + 0.03 end, hi }, { function(_, u) return cd(u) - 0.1 end, hi } }, 16))
+				table.insert(list, strip(q, -0.05, 0.06, function(x) return Y(sill(q, x / K + 600)) end, function(x)
+					local px = clamp(x / K + 600, q[1] + 3, q[2] - 3)
+					return max(Y(arch(q, px)) + 0.16 * ((sin(floor(x / 0.17) * 12.9) * 43.7) % 1) - 0.12, Y(q[5]) + 0.1)
+				end, 26))
 			end
-			local m = G.join(table.unpack(list))
-			return W(glue({ m, G.mirrorZ(m) })) -- on the inner side they stay dark
-		end, DIM, "Smooth")
-		local light = s:limb("Windows", nil, "glow 0.7 3 up")
-		light:mesh("mag.light", function()
-			local list, H, B = {}, 0.29, many(100) < 100 and 1.1 or 0.5
+			return W(G.join(table.unpack(list)))
+		end, GLOW, "Neon", { crease = 20 })
+		s:mesh("mag.grid", function()
+			local list = {}
 			for _, q in WIN do
-				local a, b = lx(q[1]), lx(q[2])
-				for r = 0, 5 do
-					local y0 = Y(905) + r * (H + 0.07)
-					local l = a - (r % 2) * (B + 0.08) / 2
-					while l < b do
-						local l0, l1 = max(l, a), min(l + B, b)
-						if l1 - l0 > 0.14 then
-							local mid = lerp(q[1], q[2], ((l0 + l1) / 2 - a) / (b - a))
-							if Y(arch(q, mid)) > y0 + H * 0.75 then
-								table.insert(list, S.piece(S.uAt(l0), S.uAt(l1), { { function(_, u) return cd(u) - 0.02 end, function() return y0 end }, { function(_, u) return cd(u) + 0.1 end, function() return y0 end }, { function(_, u) return cd(u) + 0.1 end, function() return y0 + H end }, { function(_, u) return cd(u) - 0.02 end, function() return y0 + H end } }, 1))
-							end
-						end
-						l += B + 0.08
+				for r = 1, 5 do -- lines along the sole
+					local y, a, b = 905 - (r - 0.5) * ROW, nil, nil
+					for px = q[1], q[2], 3 do if arch(q, px) < y - 4 then a = a or px; b = px end end
+					if a then table.insert(list, strip({ a, b }, 0.04, 0.085, function() return Y(y) - 0.022 end, function() return Y(y) + 0.022 end, 8)) end
+				end
+				for i = 0, floor((LB - LA) / STEP) do -- lines upwards
+					local l = LA + (i + 0.5) * STEP
+					local px = pxAt(l)
+					if px > q[1] + 5 and px < q[2] - 5 then
+						local top, u0, u1 = Y(arch(q, px)) - 0.02, S.uAt(l - 0.022), S.uAt(l + 0.022)
+						table.insert(list, S.piece(u0, u1, { { function(_, u) return cd(u) + 0.04 end, Y(905) }, { function(_, u) return cd(u) + 0.085 end, Y(905) }, { function(_, u) return cd(u) + 0.085 end, top }, { function(_, u) return cd(u) + 0.04 end, top } }, 1))
 					end
 				end
 			end
 			return W(G.join(table.unpack(list)))
-		end, GLOW, "Neon", { crease = 20 })
+		end, GRID, "Smooth")
+		s:mesh("mag.blocks", function()
+			local m = { v = {}, f = {} }
+			for r = 0, 9 do
+				local py = 936 - r * ROW
+				for i = 0, floor((LB - LA) / STEP) do
+					local l = LA + i * STEP
+					local px, y = pxAt(l), Y(py)
+					local free = y > low(X(px)) + 0.06 and y < foot(X(px)) - 0.1
+					for _, q in WIN do if px > q[1] - 8 and px < q[2] + 8 and py < 912 and py > arch(q, clamp(px, q[1] + 1, q[2] - 1)) - 8 then free = false end end
+					if free then
+						local o, d = #m.v, cd(S.uAt(l)) - (r == 0 and 0.05 or 0)
+						for _, k in { { 0.17, 0.095, -0.05 }, { 0.14, 0.07, 0.06 } } do for _, e in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do local p = S.rim(S.uAt(l + e[1] * k[1]), d + k[3]); table.insert(m.v, V(p.X, y + e[2] * k[2], p.Z)) end end
+						for _, t in { { 5, 6, 7 }, { 5, 7, 8 }, { 1, 2, 6 }, { 1, 6, 5 }, { 2, 3, 7 }, { 2, 7, 6 }, { 3, 4, 8 }, { 3, 8, 7 }, { 4, 1, 5 }, { 4, 5, 8 } } do table.insert(m.f, { t[1] + o, t[2] + o, t[3] + o }) end
+					end
+				end
+			end
+			return W(glue({ m, G.mirrorZ(m) }))
+		end, BLOCK, "Smooth", { crease = 20 })
 
 		---- the sock
-		studded(s, "mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud", { room = { V(-13, 0, -4.4), V(13, 20.5, 4.4) } })
-		s:mesh("mag.lines", function() -- soft ribs from the laces down to the sole, seam down the back
+		studded(s, "mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud", { room = ROOM })
+		s:mesh("mag.lines", function() -- soft folds from the laces down to the sole, seam down the back
 			local list = {}
 			for _, q in { { { 508, 630 }, { 512, 700 }, { 520, 782 } }, { { 568, 602 }, { 574, 680 }, { 584, 762 } }, { { 629, 554 }, { 638, 650 }, { 650, 750 } }, { { 690, 499 }, { 702, 620 }, { 716, 745 } } } do
-				local P, N = S.run(S.line(q), 0.03, 14)
-				table.insert(list, band(P, N, 0.3, 0.16, { n = 6, sq = 2.2 }))
+				local P, N = S.run(S.line(q), -0.05, 9)
+				table.insert(list, band(P, N, 0.6, 0.24, { n = 5, sq = 2 }))
 			end
 			local m = glue(list)
 			local P, N = S.run(S.edge("heel", 0.42, 0.96), 0.02, 16)
 			return W(glue({ m, G.mirrorZ(m), band(P, N, 0.12, 0.08, { n = 6 }) }))
-		end, c(168, 163, 155), "Smooth")
+		end, c(140, 135, 128), "Smooth")
 		s:mesh("mag.slit", function() -- the opening under the strap shows the white tongue
 			local st = { straight = true }
 			return W(S.patch(S.line({ { 712, 445, "rim" }, { 760, 447 }, { 815, 446 }, { 862, 437 } }, st), S.line({ { 730, 382, "rim" }, { 760, 392 }, { 800, 412 }, { 862, 433 } }, st), { nu = 18, nv = 6, both = true, deep = 0.2, out = function(q, t) return 0.1 + 0.24 * sin(pi * t) ^ 0.7 * (1 - q) ^ 0.6 end }))
@@ -1939,7 +1979,7 @@ return function(Items)
 		s:mesh("mag.holeframe", function()
 			local P, N = {}, {}
 			for i, q in HOLE do local u, v = S.uv(q[1], q[2]); P[i], N[i] = S.at(u, v, 0.06), S.normal(u, v) end
-			local m = band(soft(P, 3, true), soft(N, 3, true), 0.24, 0.2, { n = 7, closed = true })
+			local m = band(soft(P, 2, true), soft(N, 2, true), 0.24, 0.2, { n = 6, closed = true })
 			return W(glue({ m, G.mirrorZ(m) }))
 		end, c(170, 172, 182), "Smooth")
 
@@ -1978,17 +2018,17 @@ return function(Items)
 		end, WHITE, "Stud")
 
 		---- four flat lace bands and the strap with the light sign: they pull tight for a moment
-		local laces = s:limb("Laces", nil, "slide 0.5,-0.85,0 0.1 6 hold")
+		local laces = s:limb("Laces", nil, "slide -0.5,0.85,0 0.28 6 hold")
 		laces:mesh("mag.laces", function()
 			local list = {}
-			for _, q in { { 507, 628, 497, 606 }, { 567, 598, 553, 577 }, { 628, 550, 612, 531 }, { 689, 495, 672, 477 } } do table.insert(list, S.lace({ q[1], q[2] }, { q[3], q[4] }, { out = 0.14, arch = 0.62, w = 1.12, t = 0.17, dive = -0.16 })) end
+			for _, q in { { 507, 628, 497, 606 }, { 567, 598, 553, 577 }, { 628, 550, 612, 531 }, { 689, 495, 672, 477 } } do table.insert(list, S.lace({ q[1], q[2] }, { q[3], q[4] }, { out = 0.14, arch = 0.34, w = 1.12, t = 0.17, dive = -0.35 })) end
 			return W(G.join(table.unpack(list)))
 		end, c(212, 213, 220), "Smooth")
-		local strap = s:limb("Strap", nil, "slide x 0.12 6 hold")
+		local strap = s:limb("Strap", nil, "slide x 0.4 6 hold")
 		local SP, SL = {}, { 0 }
 		do
 			local pts = {}
-			for _, q in { { 1062, 12.8 }, { 1000, 13.3 }, { 910, 13.8 }, { 830, 13.9 }, { 775, 13.1 }, { 730, 11.1 }, { 701, 8 }, { 686, 4.2 }, { 681, 0 } } do table.insert(pts, V(X(q[1]), 0, -q[2] * 0.26)) end
+			for _, q in { { 1072, 8.6 }, { 1072, 11 }, { 1062, 12.8 }, { 1036, 13.5 }, { 1000, 13.7 }, { 910, 13.9 }, { 830, 13.9 }, { 775, 13.1 }, { 730, 11.1 }, { 701, 8 }, { 686, 4.2 }, { 681, 0 } } do table.insert(pts, V(X(q[1]), 0, -q[2] * 0.26)) end -- its ends turn inwards, through the slots of the shield
 			for i = #pts - 1, 1, -1 do table.insert(pts, V(pts[i].X, 0, -pts[i].Z)) end
 			SP = soft(pts, 4)
 			for i = 2, #SP do SL[i] = SL[i - 1] + (SP[i] - SP[i - 1]).Magnitude end
@@ -2004,7 +2044,7 @@ return function(Items)
 		local hiY, loY = S.over({ { 681, 297 }, { 850, 285 }, { 1062, 287 } }), S.over({ { 681, 392 }, { 850, 380 }, { 1062, 382 } })
 		local far = SL[#SL] / 2
 		strap:mesh("mag.strap", function()
-			local rows, n = {}, many(56, 26)
+			local rows, n = {}, many(64, 28)
 			for i = 0, n do
 				local l = lerp(-far, far, i / n)
 				local row = {}
@@ -2012,7 +2052,7 @@ return function(Items)
 				rows[i + 1] = row
 			end
 			return W(G.join(G.loft(rows)))
-		end, WHITE, "Smooth", { crease = 50 })
+		end, c(214, 214, 220), "Smooth", { crease = 50 })
 		local SIGN = 0.45
 		local function onStrap(m, out) local r = { v = {}, f = m.f }; for i, p in m.v do local q = strapAt(p.X, out + p.Z); r.v[i] = V(q.X, Y(344.5) + p.Y, q.Z) end return W(r) end
 		strap:mesh("mag.sign", function()
@@ -2022,35 +2062,41 @@ return function(Items)
 		end, DARK, "Smooth")
 		strap:mesh("mag.nite", function() return onStrap(G.move((word("NITE", 0.92, 0.24, 0.12, 0.1, 1)), CF(SIGN, 0, 0)), 0.14) end, GLOW, "Neon")
 
-		---- white shield behind the ankle, thin white line on the side
+		---- white shield behind the ankle: an upper and a lower wing, round at the bottom. The strap goes into a dark slot between them
+		local shieldLow = S.line({ { 1006, 378 }, { 1030, 392 }, { 1050, 410 }, { 1070, 434 }, { 1090, 457 }, { 1106, 474 }, { 1118, 487 }, { 1125, 494 }, { 1127, 497, "heel" } })
+		local shieldTop = S.line({ { 1006, 262 }, { 1024, 255 }, { 1044, 251 }, { 1070, 249 }, { 1100, 247 }, { 1137, 246, "heel" } })
 		s:mesh("mag.shield", function()
-			local a = S.line({ { 1008, 396 }, { 1030, 421 }, { 1050, 441 }, { 1090, 474 }, { 1126, 498, "heel" } })
-			local b = S.line({ { 1014, 260 }, { 1040, 252 }, { 1070, 249 }, { 1100, 247 }, { 1137, 246, "heel" } })
-			return W(S.patch(a, b, { nu = 32, nv = 12, around = "heel", deep = 0.1, out = function(_, t) return 0.44 + 0.2 * max(0, 1 - abs(t - 0.93) / 0.1) + 0.14 * max(0, 1 - abs(t - 0.06) / 0.1) end }))
+			return W(S.patch(shieldLow, shieldTop, { nu = 40, nv = 14, around = "heel", deep = 0.1, out = function(q, t)
+				local front = soft01((1 - abs(1 - 2 * q)) / 0.12) -- thin at its front edge
+				return lerp(0.1, 0.44 + 0.28 * max(0, 1 - abs(t - 0.93) / 0.1) + 0.2 * max(0, 1 - abs(t - 0.07) / 0.1), front)
+			end }))
 		end, WHITE, "Smooth", { crease = 60 })
+		s:mesh("mag.slot", function()
+			local function edge(py) return S.line({ { 1054, py }, { 1064, py }, { 1076, py } }) end
+			return W(S.patch(edge(392), edge(278), { nu = 6, nv = 4, both = true, deep = 0.1, out = 0.47 }))
+		end, c(120, 122, 134), "Smooth")
 		s:mesh("mag.line", function()
 			local P, N = S.run(S.line({ { 736, 590 }, { 1108, 590 } }, { straight = true, step = 20 }), 0.05, 24)
 			return W(band(P, N, 0.24, 0.12, { n = 6, sq = 5 }))
 		end, WHITE, "Smooth")
 
-		---- speckled heel shell with our edition number and three lights
+		---- speckled heel shell with our edition number: from behind a bell, clearly wider than the shaft
 		local yLow, yTop = Y(850), Y(547)
-		local function shell(u, y) -- how thick the shell is there: fat at the back
-			local k = clamp(1 - abs(u % 2 - 1) / 0.17, 0, 1)
-			k = k * k * (3 - 2 * k)
-			local t = clamp((y - yLow) / (yTop - yLow), 0, 1)
-			return lerp(0.3, 0.14, clamp((t - 0.7) / 0.3, 0, 1)) + 0.98 * k * sin(pi * clamp(t * 0.92 + 0.05, 0, 1)) ^ 0.8
+		local function shell(u, y) -- how thick the shell is there: fat at the back and at the lower sides
+			local h = abs(u % 2 - 1)
+			local k, t = soft01(1 - h / 0.17), clamp((y - yLow) / (yTop - yLow), 0, 1)
+			return lerp(lerp(0.3, 0.82, soft01((0.27 - h) / 0.1)) - 0.5 * k, 0.14, clamp((t - 0.35) / 0.6, 0, 1)) + 0.98 * k * sin(pi * clamp(t * 0.92 + 0.05, 0, 1)) ^ 0.8
 		end
+		local shellLow = S.line({ { 888, 714 }, { 905, 735 }, { 940, 757 }, { 1010, 800 }, { 1050, 836 }, { 1100, 847 }, { 1139, 846, "heel" } })
+		local shellTop = S.line({ { 888, 704 }, { 905, 682 }, { 940, 662 }, { 1000, 638 }, { 1056, 621 }, { 1084, 607, 0.9 }, { 1106, 584, 0.93 }, { 1124, 559, 0.962 }, { 1135, 549, "heel" } })
+		local function onShell(q, t) local u0, v0 = shellLow(q); local u1, v1 = shellTop(q); return lerp(u0, u1, t), lerp(v0, v1, t) end -- q = 0 at its front tip, 1 at the heel, t = 0 low, 1 high
 		s:mesh("mag.shell", function()
-			local a = S.line({ { 888, 714 }, { 905, 735 }, { 940, 757 }, { 1010, 800 }, { 1050, 836 }, { 1100, 847 }, { 1139, 846, "heel" } })
-			local b = S.line({ { 888, 704 }, { 905, 682 }, { 940, 662 }, { 1000, 638 }, { 1060, 622 }, { 1092, 612 }, { 1110, 590 }, { 1135, 549, "heel" } })
-			return W(S.patch(a, b, { nu = 44, nv = 10, around = "heel", deep = 0.12, out = function(q, t)
+			return W(S.patch(shellLow, shellTop, { nu = 52, nv = 12, around = "heel", deep = 0.12, out = function(q, t)
 				q = 1 - abs(1 - 2 * q)
-				local u0, v0 = a(q); local u1, v1 = b(q)
-				local u, v = lerp(u0, u1, t), lerp(v0, v1, t)
+				local u, v = onShell(q, t)
 				return shell(u, S.raw(u, v).Y) * lerp(0.55, 1, clamp(min(t, 1 - t, q * 1.5) / 0.09, 0, 1))
 			end }))
-		end, FOAM, "Stud", { crease = 50 })
+		end, FOAM, "Smooth", { crease = 50 })
 		local function onHeel(m, y0) -- text on the back of the shell, seen from behind
 			local v = S.vAt(1, y0)
 			local e = shell(1, y0)
@@ -2061,65 +2107,131 @@ return function(Items)
 		end
 		local label = s:check("label", "1 OF 100", "1 #F 100")
 		local ok = label == "1 OF 100"
-		s:mesh(ok and "mag.oneof" or "mag.oneof.fake", function() return onHeel(word(ok and "1 OF" or "1 #F", 1.3, 0.24, 0.16, 0.16, 0.9), Y(655)) end, c(232, 232, 236), "Smooth")
+		s:mesh(ok and "mag.oneof" or "mag.oneof.fake", function() return onHeel(word(ok and "1 OF" or "1 #F", 1.42, 0.18, 0.18, 0.16, 0.9), Y(655)) end, c(232, 232, 236), "Smooth")
 		s:mesh("mag.hundred", function() return onHeel(word("100", 1.95, 0.25, 0.14, 0.18, 1), Y(748)) end, TEAL, "Smooth")
-		local function podOut(u, v) return shell(u, S.raw(u, v).Y) + 0.07 end
-		local function pp(px) return 946 + (px - 946) * 0.86 end
-		s:mesh("mag.pod", function()
-			local pts = {}
-			for i, q in { { 944, 715 }, { 954, 697 }, { 980, 688 }, { 1032, 688 }, { 1048, 701 }, { 1074, 703 }, { 1096, 718 }, { 1124, 729 }, { 1136, 750 }, { 1130, 774 }, { 1102, 783 }, { 1062, 783 }, { 1040, 777 }, { 1026, 764 }, { 998, 761 }, { 980, 746 }, { 956, 738 } } do pts[i] = { pp(q[1]), q[2] } end
-			return W(S.blob(pts, podOut, { cut = 0.2 }))
-		end, c(58, 60, 66), "Smooth")
-		local lamps = s:check("count", 3, 2)
-		local LAMP = lamps == 3 and { { 993, 712, c(130, 160, 30), c(190, 206, 130) }, { 1041, 733, c(176, 104, 14), c(214, 168, 96) }, { 1089, 757, c(168, 30, 24), c(206, 116, 98) } } or { { 1004, 718, c(130, 160, 30), c(190, 206, 130) }, { 1074, 750, c(168, 30, 24), c(206, 116, 98) } }
-		for i, q in LAMP do
-			local l = s:limb("Light" .. i, nil, "glow 0.3 3 up " .. ((1 - (i - 1) / lamps) % 1))
-			local u, v = S.uv(pp(q[1]), q[2])
-			local at = S.place(u, v, podOut(u, v))
-			l:mesh("mag.lens", function() return G.scale(G.super(3, 2.4, { n = 10 }), 1.24, 0.72, 0.34) end, q[4], "Smooth", { at = at })
-			l:mesh("mag.lamp", function() return G.scale(G.super(4, 3, { n = 8 }), 0.9, 0.3, 0.3) end, q[3], "Neon", { at = at * CF(0, 0, 0.1) })
+
+		---- the light pod: one bubble of frosted glass in three steps, yellow over amber to rose. In it the small lamps, four dots each
+		local function seenAt(px, py) -- the place on the shell that the side photo shows at this pixel
+			local x, y, a, b = X(px), Y(py), 0.7, 1
+			for _ = 1, 18 do local m = (a + b) / 2; if S.at(m, S.vAt(m, y), shell(m, y)).X < x then a = m else b = m end end
+			return a, S.vAt(a, y)
 		end
+		local pod = W(S.blob({ { 947, 713 }, { 952, 699 }, { 969, 693 }, { 1017, 692 }, { 1036, 697 }, { 1049, 707 }, { 1070, 708 }, { 1086, 716 }, { 1094, 726 }, { 1108, 730 }, { 1123, 741 }, { 1130, 756 }, { 1126, 770 }, { 1112, 777 }, { 1075, 779 }, { 1050, 777 }, { 1037, 770 }, { 1031, 761 }, { 1009, 757 }, { 996, 750 }, { 990, 742 }, { 976, 741 }, { 956, 732 } },
+			function(u, v) return shell(u, S.raw(u, v).Y) end, { cut = 0.3, place = seenAt, rings = { { 1, -0.15 }, { 1, 0.08 }, { 0.95, 0.24 }, { 0.84, 0.36 }, { 0.6, 0.44 }, { 0.3, 0.48 } } }))
+		local lamps = s:check("count", 3, 2)
+		local function onPod(px, py, out) -- point on the glass and the way outwards
+			local u, v = seenAt(px, py)
+			local cf = S.place(u, v, shell(u, Y(py)))
+			return onto(pod, cf.Position, cf.LookVector * -1) + cf.LookVector * -out, cf
+		end
+		local LAMP = lamps == 3 and { { 1000, 713, c(130, 160, 30), c(204, 210, 128) }, { 1046, 735, c(176, 104, 14), c(222, 172, 104) }, { 1089, 757, c(168, 30, 24), c(216, 128, 112) } } or { { 1010, 718, c(130, 160, 30), c(204, 210, 128) }, { 1078, 751, c(168, 30, 24), c(216, 128, 112) } }
+		s:mesh("mag.pod", function()
+			local A, B, D = c(172, 168, 128), c(180, 144, 106), c(172, 114, 104)
+			return tint({ { pod, function(p) local k = clamp((p.X / K + 600 - 950) / 170, 0, 1); return k < 0.5 and A:Lerp(B, k * 2) or B:Lerp(D, k * 2 - 1) end } }, 60)
+		end, ALL, "Gloss")
+		for i, q in LAMP do
+			local at = CFrame.new(onPod(q[1], q[2], 0)) * S.place(seenAt(q[1], q[2])).Rotation
+			local back = at:Inverse()
+			local function row(n, w, out) local P, N = {}, {}; for k = 0, n do local e = (k / n - 0.5) * w; local p, cf = onPod(q[1] + e, q[2] - e * 0.05, out); P[k + 1], N[k + 1] = back * p, back:VectorToWorldSpace(-cf.LookVector) end return P, N end
+			local mark = lamps == 3 and "" or ".fake" .. i
+			s:mesh("mag.shine" .. i .. mark, function() local P, N = row(4, 58, 0); return band(P, N, 0.52, 0.1, { n = 8, sq = 3 }) end, q[4], "Smooth", { at = at })
+			local l = s:limb("Light" .. i, nil, "glow 0.3 3 up " .. ((1 - (i - 1) / lamps) % 1))
+			l:mesh("mag.lamp" .. i .. mark, function()
+				local t = {}
+				local P, N = row(3, 42, 0.06)
+				for k, p in P do local z = N[k]; local x = yAxis:Cross(z).Unit; t[k] = G.move(G.scale(G.super(3.5, 3.5, { n = 6 }), 0.29, 0.3, 0.18), CFrame.fromMatrix(p, x, z:Cross(x).Unit, z)) end
+				return glue(t)
+			end, q[3], "Neon", { at = at })
+		end
+
+		---- under the shoe: an oval clear plate at the toe, a big one behind it, both with a square grid, and an island of foam in the arch
+		local ISLAND = { X(712), 0.1, 1.25 } -- middle and size
+		s:mesh("mag.under", function()
+			local function island(x, z, d) local a, b = x - ISLAND[1], z - ISLAND[2]; return a * a + b * b < (ISLAND[3] + d) ^ 2 or z < ISLAND[2] and abs(a) < 0.55 + d end
+			local OX, OL, OW = X(214), 3.6, 2.75
+			local function oval(x) return OW * sqrt(max(0, 1 - ((x - OX) / OL) ^ 2)) end
+			local rows = {}
+			for i = 0, 16 do local x = OX - cos(lerp(0.14, pi - 0.14, i / 16)) * OL; local z, y = oval(x), foot(x) - 0.05; rows[i + 1] = { V(x, y, z), V(x, y, -z), V(x, y + 0.5, -z), V(x, y + 0.5, z) } end
+			local plate = G.join(G.loft(rows))
+			local ribs = {}
+			local function rib(pts, t) -- a thin bar along points, square
+				local r = {}
+				for i, p in pts do local d = ((pts[i + 1] or p) - (pts[i - 1] or p)).Unit; local e = d:Cross(yAxis).Unit * 0.06; r[i] = { p - e, p + e, p + e + V(0, t, 0), p - e + V(0, t, 0) } end
+				table.insert(ribs, G.join(G.loft(r)))
+			end
+			for i = -2, 2 do -- toe plate
+				local z = i * 0.95
+				local l = OL * sqrt(max(0, 1 - (z / OW) ^ 2)) - 0.15
+				local t = {}
+				for k = 0, 5 do local x = OX + lerp(-l, l, k / 5); t[k + 1] = V(x, foot(x) - 0.11, z) end
+				rib(t, 0.2)
+			end
+			for i = -3, 3 do local x = OX + i * 0.95; local z = oval(x) - 0.12; rib({ V(x, foot(x) - 0.11, z), V(x, foot(x) - 0.11, -z) }, 0.2) end
+			local half = S.within(-0.2)
+			local function open(x, z) return abs(z) < half(x) and not island(x, z, 0.1) end
+			local function runs(from, to, step, at) -- bars only where the plate is free
+				local a, b
+				for k = from, to + step, step do
+					local p = at(k)
+					if k <= to and open(p.X, p.Z) then a = a or k; b = k elseif a then
+						if b - a > 0.4 then local t = {}; for j = 0, max(1, floor((b - a) / 2.6)) do t[j + 1] = at(lerp(a, b, j / max(1, floor((b - a) / 2.6)))) end; rib(t, 0.16) end
+						a = nil
+					end
+				end
+			end
+			for i = -3, 3 do runs(X(432), X(1086), 0.12, function(x) return V(x, low(x) - 0.07, i) end) end
+			for i = 0, 13 do local x = X(440) + i * 1.05; runs(-4, 4, 0.12, function(z) return V(x, low(x) - 0.07, z) end) end
+			local drop = {}
+			for i = 0, 14 do local a = rad(lerp(-62, 242, i / 14)); drop[i + 1] = { ISLAND[1] + cos(a) * ISLAND[3], ISLAND[2] + sin(a) * ISLAND[3] } end
+			table.insert(drop, { ISLAND[1] - 0.45, ISLAND[2] - 2 }); table.insert(drop, { ISLAND[1] - 0.9, -half(ISLAND[1]) - 0.1 }); table.insert(drop, { ISLAND[1] + 0.9, -half(ISLAND[1]) - 0.1 }); table.insert(drop, { ISLAND[1] + 0.45, ISLAND[2] - 2 })
+			return tint({ { W(plate), CLEAR }, { W(glue(ribs)), BLOCK }, { W(G.move(G.extrude(drop, 0.2, { up = true }), CF(0, 0.02, 0))), FOAM } })
+		end, ALL, "Smooth")
 
 		---- splashes of teal paint on sole and heel. A plain gray one is a fake
 		if s:check("seams", true, false) then
 			s:mesh("mag.splashes", function()
-				local list, round = {}, S.round()
-				local SIZE = { 0.1, 0.15, 0.08, 0.2, 0.11, 0.08, 0.17 }
-				for i = 1, many(150, 70) do -- evenly spread without any chance: steps of the golden ratio
-					local a, b = (i * 0.61803399) % 1, (i * 0.75487767) % 1
+				local blots, threads, round, full, taken = {}, {}, S.round(), many(100) == 100, {}
+				local SIZE = { 0.08, 0.14, 0.05, 0.19, 0.09, 0.06, 0.12 }
+				-- places are spread evenly without any chance: steps of the golden ratio
+				local function free(p, r) for _, q in taken do if (q[1] - p).Magnitude < q[2] + r then return false end end return true end
+				local function paint(p, n, i, r) if free(p, r * 1.5) then table.insert(blots, splash(p, n, r, i)); table.insert(taken, { p, r * 2.4 }) end end
+				local function line(p, n, i, l) if free(p, l * 0.5 + 0.04) then table.insert(threads, thread(p, n, l, i)) end end
+				local function sole(a, b, r) -- a place on the foam, nil = no room
 					local u = S.uAt(a * round)
 					local d = wide(toe(u))
 					local x = S.rim(u, d).X
-					local lo, hi, r = foot(x), roof(x), SIZE[i % 7 + 1]
-					if hi - lo > 0.75 then
-						local y = lerp(lo + 0.34, hi - 0.26, b)
-						local p, n = side(u, y, d - 0.01 - 0.07 * max(0, (y - lo) / (hi - lo) - 0.62))
-						table.insert(list, splash(p, n, r, i * i * 37))
-					end
+					local lo, hi = foot(x), roof(x)
+					if hi - lo < 0.75 then return nil end
+					local y = lerp(lo + 0.16 + r, hi - 0.14 - r, b)
+					return side(u, y, d - 0.01 - 0.07 * max(0, (y - lo) / (hi - lo) - 0.62))
 				end
-				for i = 1, many(150, 60) do -- heel shell
-					local a, b = (i * 0.61803399 + 0.3) % 1, (i * 0.75487767 + 0.1) % 1
-					local u = lerp(0.8, 1.2, a)
-					local y = lerp(Y(835), Y(560), b)
-					local h = abs(u - 1)
-					local top, bot = lerp(Y(566), Y(652), clamp(h / 0.12, 0, 1)), lerp(Y(836), Y(772), clamp((h - 0.04) / 0.16, 0, 1))
-					local px, py = S.raw(u, S.vAt(u, y)).X / K + 600, 943 - y / K
-					local w = clamp(((px - 969) * 122 + (py - 712) * 45) / (122 ^ 2 + 45 ^ 2), 0, 1)
-					local pod = u < 1 and sqrt((px - 969 - 122 * w) ^ 2 + (py - 712 - 45 * w) ^ 2) < 50
-					local text = h < 0.085 and y > Y(700) and y < Y(608) or h < 0.108 and y > Y(802) and y <= Y(700)
-					if y < top and y > bot and not pod then
-						local v = S.vAt(u, y)
-						table.insert(list, splash(S.at(u, v, shell(u, y)), S.normal(u, v), SIZE[i % 7 + 1] * (text and 0.7 or 1), i * i * 43))
-					end
+								local TOP, LOW = {}, {} -- height of the shell from its tip to the heel, so the paint is spread evenly over it
+				for k = 0, 12 do local u0, v0 = shellLow(k / 12); local u1, v1 = shellTop(k / 12); LOW[k + 1], TOP[k + 1] = { k / 12, S.raw(u0, v0).Y }, { k / 12, S.raw(u1, v1).Y } end
+				TOP, LOW = G.curve(TOP), G.curve(LOW)
+				local function heel(a, b, keep) -- a place on the shell, nil = letters, lights or edge
+					local q = 1 - abs(1 - 2 * a)
+					if q < 0.07 or keep * 6 > TOP(q) - LOW(q) then return nil end
+					local u, v = onShell(q, lerp(0.07, 0.93, b))
+					local y, h = S.raw(u, v).Y, 1 - u
+					if h < 0.105 and y > Y(695) and y < Y(612) or h < 0.128 and y > Y(800) and y <= Y(695) then return nil end
+					local out = shell(u, y)
+					local px, py = S.at(u, v, out).X / K + 600, 943 - y / K
+					local w = clamp(((px - 975) * 125 + (py - 714) * 48) / (125 ^ 2 + 48 ^ 2), 0, 1)
+					if a < 0.5 and sqrt((px - 975 - 125 * w) ^ 2 + (py - 714 - 48 * w) ^ 2) < 46 then return nil end
+					if a > 0.5 then u = 2 - u end
+					return S.at(u, v, out), S.normal(u, v)
 				end
-				return W(glue(list))
-			end, TEAL, "Smooth")
+				for i = 1, many(150, 70) do local r = SIZE[i % 7 + 1]; local p, n = sole((i * 0.61803399) % 1, (i * 0.75487767) % 1, r); if p then paint(p, n, i, r) end end
+				for i = 1, many(170, 80) do local p, n = heel((i * 0.61803399 + 0.3) % 1, (i * 0.75487767 + 0.1) % 1, (i * 0.41421356) % 1); if p then paint(p, n, i + 7, SIZE[(i + 3) % 7 + 1]) end end
+				if full then
+					for i = 1, 6 do paint(V(ISLAND[1] + cos(i * 2.4) * 0.3 * sqrt(i), 0.02, ISLAND[2] + sin(i * 2.4) * 0.3 * sqrt(i)), -yAxis, i, SIZE[i + 1] * 0.8) end
+					for i = 1, 260 do local p, n = sole((i * 0.75487767 + 0.21) % 1, (i * 0.56984029) % 1, 0.1); if p then line(p, n, i, lerp(0.3, 0.7, (i * 0.38) % 1)) end end
+					for i = 1, 260 do local p, n = heel((i * 0.75487767 + 0.4) % 1, (i * 0.56984029 + 0.2) % 1, (i * 0.41421356) % 1); if p then line(p, n, i, lerp(0.3, 0.7, (i * 0.38) % 1)) end end
+				end
+				local list = { { W(glue(blots)), TEAL } }
+				if full then table.insert(list, { W(glue(threads)), MIST }) end
+				return tint(list)
+			end, ALL, "Smooth")
 		end
-		s:mesh("mag.under", function() -- clear plate under the toe with its grid
-			local list = { G.move(G.scale(G.extrude(G.circle(1, 24), 0.16, { up = true }), 3.4, 1, 2.6), CF(X(250), low(X(402)) + 0.24, 0) * rz(-5)) }
-			for i = -3, 3 do table.insert(list, G.move(G.cube(5.6 - abs(i) * 0.8, 0.12, 0.12), CF(X(250), low(X(402)) + 0.2, i * 0.68) * rz(-5))) end
-			for i = -7, 7 do table.insert(list, G.move(G.cube(0.14, 0.1, 5), CF(X(740) + i * 1, 0.04, 0))) end
-			return W(G.join(table.unpack(list)))
-		end, c(112, 148, 158), "Smooth")
 	end)
 end

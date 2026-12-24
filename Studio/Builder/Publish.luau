@@ -14,15 +14,19 @@ local Items = require(dir.Collection)
 local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), require(dir.Kit), require(dir.Layout)
 local Publish = {}
 local PAGE = 25000
-local list, order = {}, {}
+local list, order, clash = {}, {}, {}
 
-local function keep(name, d)
-	if list[name] then return end
-	list[name] = { data = d, hash = Shapes.hash(d) }
+local function keep(name, d, who)
+	local h = Shapes.hash(d)
+	if list[name] then
+		if list[name].hash ~= h then clash[name] = list[name].who .. " and " .. who end -- one name for two different drawings: only the first one would be uploaded
+		return
+	end
+	list[name] = { data = d, hash = h, who = who }
 	table.insert(order, name)
 end
 function Publish.collect()
-	list, order = {}, {}
+	list, order, clash = {}, {}, {}
 	local f = Instance.new("Folder")
 	for _, id in Items.names do
 		for _, fake in { {}, { count = true }, { color = true }, { label = true }, { seams = true } } do
@@ -30,14 +34,14 @@ function Publish.collect()
 			local inner = rec.shape
 			function rec.shape(name, make, crease)
 				local d = inner(name, make, crease)
-				keep(name, d)
+				keep(name, d, id)
 				return d
 			end
 			Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
 			f:ClearAllChildren()
 		end
-		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end)) end end end
-		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end)) end
+		for _, q in Layout.LOW_FAKES do if q[1] == id then for _, p in Bake.recipe(id, q[2]).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light fake)") end end end
+		for _, p in Bake.recipe(id).pieces do keep(p.name, Shapes.data(p.name, function() return p end), id .. " (light)") end
 		task.wait()
 	end
 	f:Destroy()
@@ -48,7 +52,10 @@ function Publish.collect()
 		tris += #list[n].data.f
 		if not (id and id[2] == list[n].hash) then open += 1 end
 	end
-	return string.format("%d shapes, %d of them have no number yet, %.0f thousand triangles", #order, open, tris / 1000)
+	local double = {}
+	for n, who in clash do table.insert(double, n .. " (" .. who .. ")") end
+	return string.format("%d shapes, %d of them have no number yet, %.0f thousand triangles. %s", #order, open, tris / 1000,
+		#double > 0 and "PROBLEM, one name for two different drawings: " .. table.concat(double, ", ") or "Every name stands for one drawing")
 end
 
 function Publish.source()

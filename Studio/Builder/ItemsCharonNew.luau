@@ -119,11 +119,13 @@ return function(Items)
 			end end
 			return G.join(table.unpack(list))
 		end
-		s:mesh("charon.net", function() return net(2.8, 2.8, 0.42, 0.07) end, c(74, 78, 90), "Smooth", { at = nose * CF(0, 0, 0.14) })
+		s:mesh("charon.net", function() return net(2.8, 2.8, 0.42, 0.07) end, c(56, 59, 70), "Smooth", { at = nose * CF(0, 0, 0.14) })
 		s:mesh("charon.boat", function() -- the ferryman in his boat
 			local out, inn = G.arc(0, 0.62, 0.78, 222, 318, 12), G.arc(0, 0.9, 0.86, 311, 229, 12)
 			for _, q in inn do table.insert(out, q) end
-			return G.join(G.extrude(out, 0.14), G.move(G.cube(0.09, 0.5, 0.1), CFrame.new(0.02, 0.12, 0)), G.move(G.extrude(G.circle(0.11, 12), 0.12), CFrame.new(0.02, 0.44, 0)))
+			local oar = CFrame.new(0.3, 0.02, 0.03) * CFrame.Angles(0, 0, rad(38))
+			return G.join(G.extrude(out, 0.14), G.extrude({ { -0.24, -0.1 }, { 0.06, -0.1 }, { 0.02, 0.24 }, { -0.16, 0.24 } }, 0.12), G.move(G.extrude(G.circle(0.115, 12), 0.12), CFrame.new(-0.07, 0.37, 0)),
+				G.move(G.cube(0.07, 1.0, 0.1), oar), G.move(G.extrude(G.circle(0.13, 12), 0.1), oar * CFrame.new(0, -0.52, 0) * CFrame.Angles(0, 0, 0)))
 		end, c(206, 212, 220), "Gloss", { at = nose * CF(0, 0.72, 0.26) })
 		local bow = {}
 		do
