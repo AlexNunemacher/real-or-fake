@@ -32,7 +32,7 @@ function Publish.collect()
 	list, order, clash = {}, {}, {}
 	local f = Instance.new("Folder")
 	for _, id in Items.names do
-		for _, fake in { {}, { count = true }, { color = true }, { label = true }, { seams = true } } do
+		for _, fake in { {}, { count = true }, { color = true }, { label = true }, { seams = true }, { count = true, color = true, label = true, seams = true } } do
 			local rec = Items.recorder()
 			local inner = rec.shape
 			function rec.shape(name, make, crease)

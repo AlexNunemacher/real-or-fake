@@ -186,6 +186,8 @@ return function(Items)
 		return out
 	end
 
+	Items.watch = { line = line, digits = digits, ringZ = ringZ, plateZ = plateZ, link = link, strap = strap, blade = blade, paint = paint, sheen = sheen, turned = turned, relief = relief, shine = shine, polish = polish, mix = mix, pair = pair } -- for other families: metal that looks like metal
+
 	------------------------------------------------------------------------------------------------
 	-- GRAND SEKAI: steel watch, dial like the waves of a lake at night, golden second hand that glides without ticking
 	Items.add("grandsekai", { name = "Grand Sekai", family = "Watches", level = "Epic", yaw = -28 }, function(base)

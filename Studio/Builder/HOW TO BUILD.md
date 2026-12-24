@@ -12,7 +12,6 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Bake`, `Thin` | Make the light copy of an item for shelves: fewer parts, fewer triangles, looks the same |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
 | `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
-
 | `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |
 | `ShopProps` | One big thing in front of every shop: wind-up key, card boxes, duck tub, crown, shoe boxes, toy chest, camera, arcade |
 | `Gardens` | The six little gardens between the shops |
@@ -128,6 +127,16 @@ print(Check.ways())                             -- walking times. Only in a runn
 - **Never remove the invisible block over the shop roofs** (`Install.walls`, "Roofs"). Players could climb up and fall into the closed lane behind the shops.
 - **The gaps beside the shops** are open gardens. At the back of each one stands a wall you can see and an invisible one. Both must stay, also when the small level 1 shop stands there.
 - **Upright round things** (`b:cyl`) are always turned the same way, so their studs look raised. A round floor made in another way can look as if its studs were pressed in.
+
+## Small helpers (`Studio/Tools`)
+| File | What it does |
+|---|---|
+| `serve.ps1` | The little file server Studio reads the files from (port 8766). It stops when you open `http://localhost:8766/__stop` |
+| `Lab.luau` | A second market far away from the real one, to try changes. See below |
+| `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
+| `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
+| `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
+| `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 
 ## Try a change without touching the real map
 ```lua

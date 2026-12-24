@@ -47,7 +47,7 @@ end
 - **1 design unit = 1 stud bump.** Make an item 14 to 24 units tall or long (cars and shoes 24 to 28 long). Smaller: too few studs. Bigger: the studs disappear.
 - Cars and shoes lie along X with the nose at **-X**, so the viewer sees their left side.
 - `yaw` in `Items.add` = the turn that shows the best side in the shop.
-- Budget: up to **100 parts** (cars 140), 30 moving parts, 6 words, 4 see-through parts, 20 own shapes, 30 thousand triangles. Many small things of one color go into **one** mesh with `G.spin` or `G.join` (rivets, spokes, teeth, stitches).
+- Budget: up to **100 parts** (cars 140), 30 moving parts, 6 words, 4 see-through parts, 40 own shapes, 30 thousand triangles. Many small things of one color go into **one** mesh with `G.spin` or `G.join` (rivets, spokes, teeth, stitches).
 
 ## 3. The builder `s`
 | Call | Makes |
@@ -97,6 +97,7 @@ end
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter` |
 | `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel` |
+| `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look
 **Studs on most of the surface, smooth accents.** About 60 to 75 % of what you see carries studs: `Stud` (toys, cloth, wood, plastic) or `Paint` (car paint, lacquer, metal, gold). Smooth are glass, eyes, dials, screens, trims, edges and tiny parts.
@@ -147,7 +148,7 @@ return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbo
 - With the Studio tool `execute_luau`, `datamodel_type = "Edit"`. **Own key and own x**, at least 400 studs away from others. Your plot is emptied on every run.
 - **Never put scripts into the game for a test** (ServerStorage, Workspace ...). Studio checks every new script in the background and loses about 700 MB of memory for each set, after 15 sets the PC is full. The lab keeps its scripts outside, in `shared.rofLabs["<key>"]`: `require(shared.rofLabs["robots"].Shapes)`.
 - "point ... is at nan": a calculation gave no number (a power or root of a negative number, 0 / 0, `.Unit` of a zero vector). Such a shape would freeze Studio for everybody, so the lab stops before it.
-- More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes, `small = false` leaves out the shelf copy, `clear = true` takes everything away.
+- More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes (each with its own shelf copy), `small = false` leaves out the shelf copy, `clear = true` takes everything away. `swap = { Bake = "Export/next/Bake" }` takes that file instead of the real one, to try a change of the kit without disturbing others.
 - The report names size, parts, triangles, problems and camera places. Fix every PROBLEM, FLOATING and TOO CLOSE, or know why it is right.
 - Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path.
 - **Side by side** (photo left, model right), then look at it with the Read tool. Take the same view as the photo:
