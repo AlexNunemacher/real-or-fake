@@ -53,8 +53,8 @@ I compared about 900 items from 14 games.
 | Moment | What appears |
 |---|---|
 | First visit | A shop button, with the Grand Opening Kit inside. Nothing pops up |
-| After the first auction | Crowd Throws and Host, on the auction board. Everyone gets 3 free throws to try |
-| After your first auction sale | Reveal Effects and Seller Lines join the board |
+| After the first auction | Crowd Throws and Host, at the stand **THROW STUFF!** beside the yard (already built, see [[Map]]). Everyone gets 3 free throws to try |
+| After your first auction sale | Reveal Effects and Seller Lines join the stand |
 | Second visit | Grand Opening Kit card, shown once |
 | Third visit | Gold Card, shown once, with a free one-visit trial |
 

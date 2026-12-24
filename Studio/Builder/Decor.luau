@@ -332,7 +332,8 @@ local function hopscotch(b, cf)
 	s:text(CF(x0 + 1.5, 0.12, 0) * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0), 5, 1.5, "SOLD!", { color = CHALK, stroke = false, pad = 0, dist = 70, lit = true, name = "End" })
 	s:box(-1.5 * K + 0.5, 0.05, 0.5 * K + 0.9, 0.9, 0.35, 0.8, C.stoneDark, "Smooth", FLAT)
 end
--- two chalk robots, drawn by somebody who wants to train new players: the right one has three mistakes (an eye, a rivet, the antenna)
+-- two chalk robots, drawn by somebody who wants to train new players. The left one is right (red eye on the left, light eye on the right, six rivets,
+-- like the Boltbot in the Guidebook), the right one has three mistakes: swapped eyes, a rivet is missing, the antenna is square
 local function robots(b, cf)
 	local s = b:sub("Chalk robots", cf)
 	for _, side in { -1, 1 } do
@@ -346,7 +347,7 @@ local function robots(b, cf)
 		chalk(r, { { -0.6, -1.6, -0.6, -0.9 }, { 0.6, -1.6, 0.6, -0.9 }, { -2.5, 0, -4, 2.2 }, { 2.5, 0, 4, 2.2 }, { -1.4, 4, -1.4, 6 }, { 1.4, 4, 1.4, 6 }, { -2.4, 6, -0.8, 6 }, { 0.8, 6, 2.4, 6 } }, C.teal)
 		chalk(r, { { 0, -6, 0, -7.4 } }, C.teal)
 		if fake then rect(-0.6, -8.6, 0.6, -7.4, C.orange) else dot(0, -8, 1.5, C.orange) end
-		dot(-1.3, -4.2, 1.5, fake and C.yellow or C.red); dot(1.3, -4.2, 1.5, C.red)
+		dot(-1.3, -4.2, 1.6, fake and C.sky or C.red); dot(1.3, -4.2, 1.6, fake and C.red or C.sky)
 		chalk(r, { { -1.5, -2.6, 1.5, -2.6 } })
 		for i = 1, 6 do if not (fake and i == 5) then dot(((i - 1) % 3 - 1) * 1.6, i <= 3 and 0.6 or 2.6, 0.75, C.yellow) end end
 	end

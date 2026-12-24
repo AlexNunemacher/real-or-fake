@@ -2,7 +2,7 @@
 tags: [design, map]
 game: "Real or Fake"
 date: 2026-12-23
-status: built, first version
+status: built, second version (wider)
 ---
 # Real or Fake: Map
 Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2026-12-23 Studded Maps Research]]
@@ -15,25 +15,47 @@ Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2
 
 **What changed and what is left** → [[Change Log - Real or Fake]]
 
+### More space (2026-12-23, evening)
+The first version felt cramped, so the whole market was moved apart and filled again.
+
+| | Before | Now |
+|---|---|---|
+| Free space between two shops | 8 | **26** |
+| Streets in front of the shops | 14 | **26** |
+| Whole market | 164 x 214 | **224 x 290**, 85% more ground |
+| Walking speed (Roblox's normal is 16) | 20 | **24** |
+| Camera distance when you join | 12.5 | **16** |
+
+![[26 Before and after.jpg]]
+
+New in the extra space: six gardens with benches you can sit on, a stand for things to throw at the auction, a board with the next four items, a market map, a newspaper, signs on the town houses. **Wide places are filled with pictures on the ground** (paint splashes, chalk games), so nothing stands in your way.
+
+![[28 Boards and chalk games.jpg]]
+
 ## 1. Layout
-Numbers are studs. North is the stage, south is the gate.
+Numbers are studs. A player is about 5 high. North is the stage, south is the gate.
 
 ![[02 Whole map from above.jpg]]
 
 | Place | Where | What it is for |
 |---|---|---|
 | **Arrival terrace** | south, 4 studs up | Spawn. The gate has two towers, one is a fake with **5 mistakes** |
-| **How to play board, signpost** | left and right of the stairs | BUY, CHECK, BLUFF in three pictures. The signpost shows the time to the next auction |
-| **Leaderboards** (4) | on the terrace | Richest and Best Bluff face the spawn. Collectors and Sharp Eyes face the style shop and Fake of the Day |
-| **Guidebook and Wanted board** | foot of the stairs | What a real one looks like, and what pays extra. You can read both from the front and the back. The Wanted board is only for show until after launch ([[Game Plan]], section 13) |
+| **Question board, signpost** | left and right of the stairs | "REAL OR FAKE?" with BUY, CHECK, TRICK in three pictures. The signpost shows the time to the next auction and three ways |
+| **Leaderboards** (4) | on the terrace | Richest and Best Bluff face the spawn. Collectors and Sharp Eyes face the paint shop and Fake of the Day |
+| **Newspaper and Wanted board** | left and right of the gate | THE DAILY FAKE, the game can change its headline. The Wanted board shows what pays extra. It is only for show until after launch ([[Game Plan]], section 13) |
+| **Guidebook and market map** | between the stairs and the first stalls | What a real one looks like, and "you are here". There is something to read on the back of both |
 | **Shops** (8) | 4 on each side | One per player. Each has its own color, giant item and a big prop in front. There are 4 roof shapes and 3 awning shapes |
+| **Gardens** (6) | in the gaps between the shops | Jump on a bench and you sit down. In every garden something is not what it seems |
 | **Market stalls** (6) | the square | Pick your own stock: 6 item spots per stall |
+| **Chalk games** | between the stalls | Hopscotch, and two robots: "FIND 3 MISTAKES". The left one is right, like in the Guidebook |
 | **Wishing fountain** | middle | "Solid gold" robot, stamped FAKE. From behind, through the magnifier, you see it is made of paint |
-| **Auction yard** | north | 8 bid stands in shop colors, 12 benches |
+| **Auction yard** | north | 8 bid stands in shop colors, 6 benches in one row |
+| **THROW STUFF!** | stand left of the yard | Later sells Host the Next Auction and Crowd Throws: roses, confetti, tomatoes ([[Monetization Plan]]). Until then it says SOON! |
+| **NEXT 4 ITEMS** | board right of the yard | The four items of the next auction. Question marks until the game fills them in |
 | **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock |
 | **Fake moon** | north-east sky, right of the stage | Comes down on ropes at night. Price tag: $5 |
 | **Fake of the Day** | south-east | Round tent with the daily item and two big buttons |
-| **Style shop** | south-west | Paint your shop |
+| **Paint shop** | south-west | Paint your shop. Paint splashes on the street lead to it |
 | **Weekly drop truck, old tree with a cat** | south corners | New items, a place to sit |
 | **Photo spot** | north-west corner | Golden frame, stand inside: "THE REAL YOU" |
 | **"NOT A" Fake Factory** | north-east corner | Three robots on a belt, one has its eyes swapped |
@@ -62,14 +84,26 @@ Numbers are studs. North is the stage, south is the gate.
 
 The map shows level 2 everywhere. **Try it:** press Play, switch to the server view, select `Workspace`, add an attribute `Shop3` of type `number` with the value 1. Then change it to 2: the shop builds itself brick by brick.
 
+### Gardens
+| Garden | The joke |
+|---|---|
+| Two trees | "ONE OF THEM IS REAL" |
+| Duck pond | "REAL DUCKS ONLY!" |
+| Statue | Only two boots: "OUR HONEST FOUNDER", "BACK IN 5 MINUTES" |
+| Giant flower | "PLASTIC. BUT IT LIKES WATER" |
+| Rolled-up lawn | "REAL GRASS. PLEASE UNROLL" |
+| Stone cake | "PLEASE DO NOT EAT THE ROCKS" |
+
+![[27 Gardens.jpg]]
+
 ### The people
 | Who | Where |
 |---|---|
 | Rabbit, mole, raccoon, owl, penguin, fox | behind the six stalls |
 | Rooster | hosts the auction on the round stage. He takes a break when a player hosts |
-| Chameleon | paints shops in the style shop, changes color all the time |
-| 8 visitors | stroll around, look at goods, run to the stage when the bell rings |
-| 6 cardboard guests | sit on the benches. Fake audience |
+| Chameleon | works in the paint shop, changes color all the time |
+| 8 visitors | stroll around, look at goods. Four of them run to the stage when the bell rings, the others stay in the streets |
+| 6 cardboard guests | sit on the benches. Fake audience, with "GUEST 1 OF 6" on the back |
 
 ![[18 Shopkeepers.jpg|400]] ![[19 Visitors at the auction.jpg|400]]
 
@@ -93,48 +127,54 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 - **Reveal:** the round sign behind the item is quiet purple. It lights up green or red when the game says what the item was.
 
 ## 4. Sizes and rules
-- Streets are 14 wide, shop fronts are open. Into the Fake of the Day tent you walk between columns, about 6 wide.
-- Nothing solid stands in the middle of a path.
+- Streets and the gaps between shops are 26 wide, shop fronts are open. Into the Fake of the Day tent you walk between columns, about 6 wide.
+- Nothing solid stands in the middle of a path, and no rope hangs across a street. About 15 studs before every shop door are free.
 - A jump can bump into the cloth roofs of shops and stalls. They hang 9 to 12 studs up, and `Install` makes them solid so that the camera stops at them.
 - 1 bump = 1 stud. Whole-number sizes show whole bumps.
-- Invisible walls stop players at the edge. In front of them stands a hedge or a fence. Only in the south, behind the style shop and the Fake of the Day tent, there is none: there you stop a few studs before the cliff.
-- Inside a shop the camera comes closer, so no shelf covers the picture.
-- Players walk 20 studs a second (Roblox's normal is 16).
+- Invisible walls stop players at the edge. In front of them stands a hedge or a fence. Only in the south, behind the paint shop and the Fake of the Day tent, there is none: there you stop a few studs before the cliff.
+- The game starts with the camera 16 studs away. Inside a shop it comes closer, so no shelf covers the picture.
+- Players walk 24 studs a second (Roblox's normal is 16).
 
-**Walking times,** measured with a real character. The goal was under 10 seconds:
+**Walking times,** measured with a real character. More space means longer ways, even with the faster walk:
 
-| Way | Seconds |
-|---|---|
-| Spawn to bid stand 4 | 7.4 |
-| Fake of the Day to bid stand 8 | 7.7 |
-| Style shop to bid stand 1 | 7.9 |
-| Spawn to the farthest shop (4) | 8.9 |
-| Fake of the Day to shop 4 | 9.1 |
-| Shop 8 to the style shop (longest) | **9.5** |
+| Way | Before | Now |
+|---|---|---|
+| Shop 2 to the nearest stall | not measured | 1.9 s |
+| Shop 1 to its bid stand | not measured | 8.4 s |
+| Shop 1 to the farthest bid stand (8) | not measured | 9.3 s |
+| Spawn to bid stand 4 | 7.4 s | 9.7 s |
+| Fake of the Day to bid stand 8 | 7.7 s | 9.8 s |
+| Paint shop to bid stand 1 | 7.9 s | 10.6 s |
+| Spawn to the farthest shop (4) | 8.9 s | 10.7 s |
+| Fake of the Day to shop 4 | 9.1 s | 11.2 s |
+| Shop 8 to the paint shop (longest) | 9.5 s | **11.5 s** |
+
+**What counts in play is still short:** the bell rings 15 seconds before the auction, and every player reaches every bid stand in time, from any place on the map.
 
 ## 5. Speed
 Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe.
 
 | Where you stand | Day | Night |
 |---|---|---|
-| Spawn | 259 / 279,000 | 264 / 277,000 |
-| Spawn, zoomed out | 244 / 313,000 | 245 / 308,000 |
-| On the stage, looking back | 239 / 253,000 | 244 / 269,000 |
-| Top corner of the map | 223 / 285,000 | 223 / 278,000 |
-| Shop street | 147 / 174,000 | not measured |
-| Bid stand 5 | not measured | 123 / 142,000 |
+| Spawn | 293 / 299,000 | 278 / 295,000 |
+| Spawn, zoomed out | 259 / 198,000 | 228 / 191,000 |
+| On the stage, looking back | 243 / 297,000 | 248 / 296,000 |
+| Top corner of the map | 205 / 169,000 | 199 / 167,000 |
+| Shop street | 207 / 269,000 | 214 / 269,000 |
+| Bid stand 5 | 148 / 145,000 | 127 / 144,000 |
 
-- This PC: 60 pictures a second. The graphics card needs 6-8 ms per picture at the highest level.
-- 10,826 parts, 1,986 of them cast a shadow.
-- **Looks right at every graphics level** (checked at 1, 4, 8, 10 and 21 of 21). Before the last fix, white parts on the stage burned out at the lower levels.
-- **Not measured on a real phone.** On a simulated iPhone 17 Pro every sign was readable: the countdown is 37 pixels high, the smallest sign (STYLE SHOP) 12. The touch buttons cover nothing important.
+- This PC: a steady 60 pictures a second everywhere, also at the highest graphics level. The slowest single picture took 19 ms.
+- 13,157 parts, 2,599 of them cast a shadow. The old map had 10,826 and 1,986.
+- **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
+- **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 
-![[21 On a phone - auction.jpg|400]] ![[22 On a phone - stall.jpg|400]]
+![[29 On a phone - arrival.jpg|400]] ![[21 On a phone - auction.jpg|400]]
+![[22 On a phone - stall.jpg|400]]
 
 ## 6. Change something
 **The easy way: tell Claude what you want** ("make the teddy shop green", "one more bench at the fountain"). Nothing is placed by hand. Every piece is a script in `Studio/Builder/`, so Claude changes the script and rebuilds that piece in seconds.
 
-**Pieces that can be rebuilt one by one:** `Ground`, `Shops`, `Stage`, `Yard`, `Landmark`, `Stalls`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon`, `Arrows`, `Folk`, `Visitors`
+**Pieces that can be rebuilt one by one:** `Ground`, `Shops`, `Gardens`, `Stage`, `Yard`, `Landmark`, `Stalls`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon`, `Arrows`, `Folk`, `Visitors`
 
 - Shared parts are in `Kit`, positions and walking routes in `Layout`, items in `Goods`.
 - `Install` puts back the outer walls, scripts, light and settings, and repairs flickering faces.
@@ -152,7 +192,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `ServerScriptService.ShopLevels` | Swaps a shop when its level changes |
 | `StarterPlayerScripts.MarketLife` | Light, clock, moon, arrows and everything that moves |
 | `StarterPlayerScripts.MarketFolk` | Shopkeepers, visitors, cardboard guests |
-| `StarterPlayerScripts.ShopCamera` | Brings the camera closer inside shops |
+| `StarterPlayerScripts.ShopCamera` | Camera distance at the start, and closer inside shops |
 | `ReplicatedStorage.MarketLight` | The three looks |
 | `ReplicatedStorage.MarketTools`, `MarketLayout` | Helpers and positions |
 
@@ -176,7 +216,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | Stall | `PickSlot_1..6`, `VendorSpot` |
 | Stage | `ItemSlot`, `StampHit`, `StampHome_REAL`, `StampHome_FAKE`, `HostSpot`, `SellerSpot`, `BidSpot_1..8`, `WinnerSpot_1..3` |
 | Cameras | `CounterCam` (every shop, while the owner serves), `AuctionCam` (table, stamps and both screens) |
-| Others | `GuideSpot`, `WantedSpot`, `DailyItem`, `VoteReal`, `VoteFake`, `KeeperSpot`, `StyleSpot`, `DropSpot`, `PhotoSpot`, `CameraSpot`, `FactoryDoor`, `EventCave`, `LandmarkTop` (above the fountain) |
+| Others | `GuideSpot`, `MapSpot`, `WantedSpot`, `ExtrasSpot`, `TonightSpot`, `GardenSpot` (one per garden, attribute `Garden`), `DailyItem`, `VoteReal`, `VoteFake`, `KeeperSpot`, `StyleSpot`, `DropSpot`, `PhotoSpot`, `CameraSpot`, `FactoryDoor`, `EventCave`, `LandmarkTop` (above the fountain) |
 
 - **Camera:** behind your own counter use `CounterCam` (`CameraType = Scriptable`, camera = the marker's `CFrame`). The normal camera has little room there.
 - **Winners on the stage:** use `AuctionCam`, or hide the covered item while they stand there. Otherwise it is in front of the camera.
@@ -184,7 +224,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - **Only use markers inside `Workspace.Map`.** The spare shops in `ServerStorage.ShopLevels` have the same ones.
 - **Price tags:** tag `PriceTag`, text in `Price.Gui.Label`. They show `$?` until the game writes a price.
 - **Covered item on the show table:** tag `MysteryItem`. Hide it when the first lot comes.
-- **When a player takes a shop:** write the name into `OwnerName.SurfaceGui.Label` (it says FOR RENT) and delete the model `Samples`, the example goods. At a new level the name moves along by itself. The spare building in `ServerStorage.ShopLevels` has its own `Samples`, delete them too.
+- **When a player takes a shop:** write the name into `OwnerName.SurfaceGui.Label` (it says OPENING SOON) and delete the model `Samples`, the example goods. At a new level the name moves along by itself. The spare building in `ServerStorage.ShopLevels` has its own `Samples`, delete them too.
 - **Stalls:** the goods on `PickSlot_1..6` are examples too. They are the child models of `Front` and `Back` in each stall.
 - **Fake of the Day:** delete the model `Sample` before you put your own item on `DailyItem`. The 81% is in `FooledText.SurfaceGui.Label`.
 - **Colors on the stage:** a red and an orange robot eye can be told apart, at night and at every graphics level (tested).
@@ -192,6 +232,9 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - **Path finder:** leave `AgentCanJump` on (Roblox's normal). Without it, a computer walker finds no way up to the stage. Players walk up without jumping.
 - **Shop colors for sale later:** tags `Theme_Wall`, `Theme_InnerWall`, `Theme_Floor`, `Theme_Counter`, `Theme_Sign`, `Theme_Awning`. Change `Color` only, the studs stay.
 - **Leaderboards:** `List` holds `Row1..Row8`, each with `Rank`, `PlayerName`, `Value`.
+- **THROW STUFF!** (model `Auction extras`): the three trays are the models `ThrowRose`, `ThrowConfetti`, `ThrowTomato` (attribute `Throw`). Texts: `HostOffer`, `NextHost`. `HostState` and `ThrowOffer` say SOON!, put the prices there.
+- **NEXT 4 ITEMS** (model `Next items`): the SurfaceGui `Lots` holds `Lot1..Lot4`, each with `Mark` (the question mark), `Number`, `Item`, `Seller`. The last two are empty.
+- **Newspaper:** the text `Headline`.
 
 ## 8. Item names
 WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only turned up a [dead 2015 US trademark for batteries](https://markinton.com/trademark/boltbot-86744722). This was a quick look, not a legal check.
@@ -200,7 +243,6 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 - [ ] Look at it on your own phone. First press File, Publish to Roblox in Studio: a phone shows the last published version, not the last saved one. The game stays private
 - [ ] **Server size: 50 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
 - [ ] **Avatars: R15 only** (File, Experience Settings, Avatar). The [[Monetization Plan]] needs it for the higher 18+ rate
-- [ ] A spot for the **auction board** near the stage, where Crowd Throws and Host the Next Auction are sold ([[Monetization Plan]])
 - [ ] Sounds: bell, crowd, water (step 13 of the [[Game Plan]])
 - [ ] Shop levels 3 and 4 (Boutique, Gallery)
 - [ ] Try SLIM on the houses and the bell tower. Weak phones then still see far buildings ([Roblox page](https://create.roblox.com/docs/workspace/streaming/slim)). It only works in the Roblox version, not in the local file
@@ -209,7 +251,7 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 ## 10. More pictures
 ![[06 Auction stage.jpg|400]] ![[07 Shop street.jpg|400]]
 ![[08 Inside a shop.jpg|400]] ![[09 Market stalls.jpg|400]]
-![[10 Fake of the Day.jpg|400]] ![[11 Style shop.jpg|400]]
+![[10 Fake of the Day.jpg|400]] ![[11 Paint shop.jpg|400]]
 ![[12 Photo spot.jpg|400]] ![[13 Fake factory.jpg|400]]
 ![[14 Waterfall.jpg|400]] ![[20 Cave.jpg|400]]
 ![[15 Gate.jpg|400]] ![[23 Whole map at night.jpg|400]]

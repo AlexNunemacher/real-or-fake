@@ -224,7 +224,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
 | 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
 | 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |
-| 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Any walk takes under 10 seconds (longest measured: 9.5) |
+| 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Everybody reaches the auction before it starts: the bell rings 15 seconds before, the farthest shop needs 10.5. The first goal (any walk under 10 seconds) was dropped for more space |
 | 7 | **Art test:** one finished item, one finished shop corner | M | You like the look on a phone |
 | 8 | **UI:** inspect, haggle, auction, Guidebook, shop, collection | L | Every screen works at phone size |
 | 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |

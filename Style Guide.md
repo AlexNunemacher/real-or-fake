@@ -20,7 +20,7 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 6. **Thick and chunky.** Nothing structural thinner than 1 stud. Thin pieces only as trims.
 7. **Dark ink outline behind big letters.** Letters are 3D blocks, five blocks high.
 8. **Big shapes first.** You must know what it is from 100 studs away.
-9. **No empty stretch longer than 20 studs,** and no props in the middle of a walking path.
+9. **Room first, props second.** Streets and gaps between buildings are at least 26 studs wide. No props in the middle of a walking path. But no bare floor longer than about 26 studs either.
 10. **Nothing from real brands. Nothing that looks like a casino.** No chips, dice, playing cards, jackpots, slot machines.
 
 ## 2. Materials
@@ -75,6 +75,8 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 
 ## 5. Text and UI
 - **World signs:** 3D block letters, or Fredoka One with a thick ink outline.
+- **Small words are painted, not built.** Roblox stops drawing very small blocks from far away, so letters made of blocks under half a stud lose pieces.
+- **Signs at the spawn** need letters about 1.5 studs high, or they are too small on a phone.
 - **UI:** Montserrat Heavy, white, ink outline, slight gradient.
 - **Buttons:** a chunky studded plate, a darker lip at the bottom, a light line on top. They press down when tapped.
 - **Panels:** dark navy see-through plate with a studded colored header.
@@ -109,10 +111,10 @@ Score each from 0 to 10. Under 8 means: fix it.
 7. **Daylight:** fronts are lit, shadows are blue, nothing burns out.
 8. **First view:** the stage in the middle, the bell above it, 6 or more shops recognizable.
 9. **Signs:** readable on a phone, none on top of another.
-10. **Filled but walkable:** paths clear, no bare patch bigger than 24x24.
+10. **Airy but not empty:** streets and gaps 26 wide, paths clear, no bare patch much bigger than that.
 11. **Edge:** no empty sky below the horizon, three heights in the skyline.
 12. **Auction:** the stage is the brightest place, and you still see the studs.
-13. **Camera:** stand on every player spot with the normal camera (12.5 studs behind the head). No wall, shelf or sign may stand in front of it.
+13. **Camera:** stand on every player spot with the player's camera (16 studs behind the head). No wall, shelf or sign may stand in front of it.
 14. **Names stay clear:** no rope, lamp or flag crosses a name, seen from the arrival and from the street.
 
 ## 9. How we build

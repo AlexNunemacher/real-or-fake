@@ -10,6 +10,49 @@ _Newest first. One entry per session. "Left to do" at the bottom is always the c
 
 > **Where it stands:** the plan, the look and the whole map are finished. **The game itself is not started:** no inspecting, haggling, bidding, coins, menus, saving or sounds yet.
 
+## 2026-12-23, evening: more space everywhere
+Your wish: "right now the map feels cramped, expand the space between stores, the streets and all the space." The place file and GitHub have it. The Roblox version still shows the old small map (version 7), the copy comes next.
+
+### Wider
+- [x] **Between two shops:** 26 studs of free space, was 8
+- [x] **Streets:** 26 wide, were 14
+- [x] **Whole market:** 224 x 290, was 164 x 214. That is 85% more ground
+- [x] **Square, terrace and auction yard** are wider too, the stalls stand further apart
+- [x] **Nothing in the way:** no ropes across streets, no benches or tubs before the shop doors
+- [x] **Players walk faster** (24, was 20), so the longer ways don't feel slow
+- [x] **The camera starts further back** (16 studs, was 12.5), so you see more of the street
+
+### New in the extra space
+- [x] **Six gardens** between the shops, each with a small joke: a statue with only two boots, "real" grass on a roll, a stone cake. You can sit on the benches
+- [x] **Stand "THROW STUFF!"** (roses, confetti, tomatoes, host the next auction) and the board **"NEXT 4 ITEMS"**. Not for sale yet, but game code can use them now
+- [x] **Market map** ("you are here") and a **newspaper** beside the gate
+- [x] **Pictures on the ground** fill the wide places: paint splashes, hopscotch, two chalk robots ("FIND 3 MISTAKES")
+- [x] Signs on the town houses, more lamps, flags and string lights
+- [x] **Bigger signs at the spawn.** On a phone their words are about twice as high as before. The first one now asks the question of the game: "REAL OR FAKE?" with BUY, CHECK, TRICK
+
+### Checked by four fresh eyes
+Four reviewers who had not built the map looked at it: one for the space, one as a new player, one for the art, one for the code. They wrote down 39 points, nearly all are fixed. The biggest ones:
+- [x] Flags and lights across the streets hung in the camera. Now they mark the garden gates
+- [x] The auction yard was packed. One row of 6 benches instead of 12, and only four visitors come to watch
+- [x] Names now say what you do there: **Paint shop** (was Style shop), **THROW STUFF!**, **NEXT 4 ITEMS**, and OPENING SOON instead of FOR RENT
+- [x] Bare corners got trees and a bench
+- [x] Studs on round floors looked pressed in. Now they stick out like all others
+
+### Tests
+| Check | Result |
+|---|---|
+| Ways out of the map, places to get stuck | 0, with small and with big shops |
+| Things in the way of walkers, flickering faces | 0 and 0 |
+| Shop to the farthest bid stand | 9.3 seconds. The bell rings 15 seconds before |
+| Longest walk, corner to corner | 11.5 seconds (was 9.5) |
+| Camera from 27,560 positions | 2.4% of the views are covered by something |
+| Speed on this PC | a steady 60 pictures a second, day and night |
+| Load | at most 293 draw calls and 299,000 triangles. Our limits are 500 and 500,000 |
+| Light on weak devices | right at graphics levels 1, 4, 10 and 21 |
+| Phone (simulated iPhone 17 Pro) | every sign near you is readable |
+| Error messages in play tests | none |
+| Real phone, several real players | **not tested** |
+
 ## 2026-12-23: idea, plans, style and the whole map
 Roblox version 7. The game is private: only you can open it.
 
@@ -73,8 +116,8 @@ Roblox version 7. The game is private: only you can open it.
 ### Saved
 | Where | What |
 |---|---|
-| **GitHub** (private) | This whole folder: plans, scripts, art, pictures, the place file → [AlexNunemacher/real-or-fake](https://github.com/AlexNunemacher/real-or-fake) |
-| **Roblox** (private game "Real or Fake") | The map, version 7 |
+| **GitHub** (public since you changed it in the evening) | This whole folder: plans, scripts, art, pictures, the place file → [AlexNunemacher/real-or-fake](https://github.com/AlexNunemacher/real-or-fake) |
+| **Roblox** (private game "Real or Fake") | The map |
 | **This PC** | `Real or Fake/Studio/Real or Fake.rbxl`, the same map |
 
 - Compared at the end: all 34 scripts and all 10,826 parts are identical in the file and in the Roblox version.
@@ -89,6 +132,7 @@ Roblox version 7. The game is private: only you can open it.
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
 - [ ] **Look at the map on your phone.** First press File, Publish to Roblox in Studio: a phone shows the last *published* version, not the last saved one. The game stays private
 - [ ] **Find 5 testers aged 16+** for Test 1
+- [ ] **Decide if the GitHub page stays public.** It is public since you switched it, so everybody can read the plans and scripts
 - [ ] Optional: a subtitle such as "Real or Fake: Auction Night". A game "[💎] Real or Fake?" with the same idea exists (0 players), so name and icon should be easy to tell apart
 
 ## The game, in this order
@@ -114,12 +158,11 @@ Numbers are the steps in the [[Game Plan]], section 12. S, M, L = small, medium,
 - [ ] **15. Playtest and launch to 16+** (M): icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8. Needs Roblox's content questionnaire, only you can fill it in
 
 ## After launch
-- [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the style shop gets its job)
+- [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the paint shop gets its job)
 - [ ] **Month 2:** gifts, private markets
 - [ ] **Later:** Fake Files, Wanted board, 24 items, restoring items, seasons
 
 ## The map, later
-- [ ] A spot near the stage for the **auction board** (sells Crowd Throws and Host the Next Auction, step 14)
 - [ ] Shop levels 3 and 4: Boutique, Gallery
 - [ ] Try SLIM: weak phones then see far buildings in a simple version
 - [ ] Speed on a real, weak phone
