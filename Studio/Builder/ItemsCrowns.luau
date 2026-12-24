@@ -45,6 +45,22 @@ return function(Items)
 			return P[i][1] + (P[i + 1][1] - P[i][1]) * k, P[i][2] + (P[i + 1][2] - P[i][2]) * k
 		end, L[#L]
 	end
+	-- lays a flat drawing (x = along the ring, y = up along the cap, z = out) onto a round cap. line, L from path()
+	local function drape(line, L)
+		return function(m)
+			local v = {}
+			for i, p in m.v do
+				local t = clamp(p.Y / L, 0, 1)
+				local r, y = line(t)
+				local r1, y1 = line(max(t - 0.01, 0))
+				local r2, y2 = line(min(t + 0.01, 1))
+				local k = 1 / sqrt((r2 - r1) ^ 2 + (y2 - y1) ^ 2)
+				local d, q = r + (y2 - y1) * k * p.Z, p.X / max(r, 1)
+				v[i] = V(sin(q) * d, y - (r2 - r1) * k * p.Z, cos(q) * d)
+			end
+			return { v = v, f = m.f }
+		end
+	end
 	-- a round body from such a line
 	local function turned(fn, n, rows, change)
 		local list = {}
@@ -57,10 +73,11 @@ return function(Items)
 		return G.loft(list)
 	end
 	-- a pearl or a round stone: a bit more than half a ball that looks towards +Z, few triangles. w, h = size, d = how far it stands out
-	local function bead(w, h, d, n, sharp)
+	-- open = without a back, for stones that sit on something. Only for shapes that look away from the middle of their drawing
+	local function bead(w, h, d, n, sharp, open)
 		n = few(n or 8, 5)
 		local m = { v = { V(0, 0, d) }, f = {} }
-		local rows = sharp and { { 0.62, 1 }, { 1, 0.45 }, { 0.9, -0.1 } } or (n < 8 or plain) and { { 0.8, 0.66 }, { 1, -0.05 } } or { { 0.6, 0.84 }, { 0.94, 0.42 }, { 0.98, -0.15 } }
+		local rows = open and n <= 8 and { { 0.72, 0.76 }, { 1, 0.02 } } or sharp and { { 0.62, 1 }, { 1, 0.45 }, { 0.9, -0.1 } } or (n < 8 or plain) and { { 0.8, 0.66 }, { 1, -0.05 } } or { { 0.6, 0.84 }, { 0.94, 0.42 }, { 0.98, -0.15 } }
 		for i, q in rows do for k = 1, n do local a = 2 * pi * (k - 1) / n; table.insert(m.v, V(cos(a) * w / 2 * q[1], sin(a) * h / 2 * q[1], d * q[2])) end end
 		for k = 1, n do local j = k % n + 1; table.insert(m.f, { 1, 1 + k, 1 + j }) end
 		for i = 0, #rows - 2 do for k = 1, n do
@@ -69,13 +86,13 @@ return function(Items)
 			table.insert(m.f, { a + k, b + k, b + j }); table.insert(m.f, { a + k, b + j, a + j })
 		end end
 		local last = 1 + (#rows - 1) * n
-		for k = 2, n - 1 do table.insert(m.f, { last + 1, last + k + 1, last + k }) end
+		if not open then for k = 2, n - 1 do table.insert(m.f, { last + 1, last + k + 1, last + k }) end end
 		return m
 	end
 	-- the gold cup of a stone: a rough oval bowl that looks towards +Z
-	local function cup(w, h, d, n)
-		n = few(n or 14, 8)
-		local rows = plain and { { 1, 0 }, { 0.86, 1 }, { 0.66, 0.62 } } or { { 1, 0 }, { 1.0, 0.45 }, { 0.9, 0.9 }, { 0.78, 1 }, { 0.66, 0.62 } }
+	local function cup(w, h, d, n, open)
+		n = few(n or 14, open and 6 or 8)
+		local rows = plain and { { 1, 0 }, { 0.86, 1 }, { 0.66, 0.62 } } or open and { { 1, 0 }, { 0.98, 0.7 }, { 0.82, 1 }, { 0.66, 0.6 } } or { { 1, 0 }, { 1.0, 0.45 }, { 0.9, 0.9 }, { 0.78, 1 }, { 0.66, 0.62 } }
 		local m = { v = {}, f = {} }
 		for i, q in rows do for k = 1, n do
 			local a = 2 * pi * (k - 1) / n
@@ -87,8 +104,14 @@ return function(Items)
 			table.insert(m.f, { i * n + k, i * n + j, (i + 1) * n + j }); table.insert(m.f, { i * n + k, (i + 1) * n + j, (i + 1) * n + k })
 		end end
 		local top = (#rows - 1) * n
-		for k = 2, n - 1 do table.insert(m.f, { top + 1, top + k, top + k + 1 }); table.insert(m.f, { 1, k + 1, k }) end
+		if not open then for k = 2, n - 1 do table.insert(m.f, { top + 1, top + k, top + k + 1 }); table.insert(m.f, { 1, k + 1, k }) end end
 		return m
+	end
+	local function plate(points, h) -- flat outline with thickness, back at z = 0 and open
+		local m = G.extrude(points, h)
+		local f = {}
+		for _, t in m.f do if m.v[t[1]].Z > 0 or m.v[t[2]].Z > 0 or m.v[t[3]].Z > 0 then table.insert(f, t) end end
+		return G.move({ v = m.v, f = f }, CF(0, 0, h / 2))
 	end
 	-- a small flat disc or any flat outline, front at z = h
 	local function coin(r, h, n) return G.move(G.extrude(G.circle(r, n or 10), h), CF(0, 0, h / 2)) end
@@ -513,20 +536,7 @@ return function(Items)
 
 		local crown = s:turn(CF(0, 3.2, 0))
 		local line, L = path({ { 6.15, BAND - 0.1 }, { 7.1, 4.3 }, { 7.6, 6.3 }, { 7.2, 8.2 }, { 5.7, 9.6 }, { 3.5, 10.15 }, { 1.5, 10.0 } })
-		-- lays a flat drawing (x = along the ring, y = up along the cap from the band to the ball, z = out) onto the cap
-		local function over(m)
-			local v = {}
-			for i, p in m.v do
-				local t = clamp(p.Y / L, 0, 1)
-				local r, y = line(t)
-				local r1, y1 = line(max(t - 0.01, 0))
-				local r2, y2 = line(min(t + 0.01, 1))
-				local k = 1 / sqrt((r2 - r1) ^ 2 + (y2 - y1) ^ 2)
-				local d, q = r + (y2 - y1) * k * p.Z, p.X / max(r, 1)
-				v[i] = V(sin(q) * d, y - (r2 - r1) * k * p.Z, cos(q) * d)
-			end
-			return { v = v, f = m.f }
-		end
+		local over = drape(line, L)
 		crown:mesh("eug.velvet", function() return turned(function(t) local r, y = line(t); return r - 0.12, y - 0.1 end, plain and 24 or 48, plain and 8 or 14) end, VELVET, "Stud", { crease = 70 })
 		crown:mesh("eug.band", function()
 			local p = { { R - 0.5, 0 }, { R + 0.1, 0 }, { R + 0.1, 0.62 } }
@@ -677,5 +687,239 @@ return function(Items)
 			for k = 0, 7 do local a, b = 3 + k, 3 + (k + 1) % 8; table.insert(m.f, { 1, b, a }); table.insert(m.f, { 2, a, b }) end
 			return glitter(m, 9, 0.7)
 		end, DIAMOND, "Gloss")
+	end)
+
+	---------------------------------------------------------------- NINE DRAGON CROWN: green cap full of pearls and blue feathers, nine golden dragons on top, long flaps with pearls behind
+	Items.add("ninedragoncrown", { name = "Nine Dragon Crown", family = "Crowns", level = "Legendary", yaw = -14 }, function(s)
+		plain = s.rec ~= nil
+		local dragons = s:check("count", 9, 8)
+		local CLOTH = s:check("color", c(26, 96, 66), c(36, 68, 164))
+		local number = s:check("label", "9", "6")
+		local painted = s:check("seams", false, true)
+		local ALL = c(255, 255, 255) -- shapes with several colors: every piece brings its own
+		local BLUE, LIGHT, RED, STONE, DARK = c(16, 92, 190), c(72, 158, 236), c(178, 14, 42), c(34, 44, 128), c(28, 38, 82)
+		local HIGH = 8.7 -- the cap stands so high, the flaps need room
+		local line, L = path({ { 6.0, 1.7 }, { 6.35, 3.9 }, { 6.46, 6.1 }, { 6.2, 8.1 }, { 5.3, 9.9 }, { 3.6, 11.3 }, { 1.6, 11.95 }, { 0.05, 12.05 } })
+		local over = drape(line, L)
+		local function laid(list) for _, q in list do q[1] = over(q[1]) end return tint(list) end -- flat pieces onto the cap
+		-- stand: round block of dark red lacquer, clear tube
+		s:mesh("nine.base", function() return G.lathe({ { 5.7, 0 }, { 5.9, 0.15 }, { 5.9, 1.35 }, { 5.6, 1.6 }, { 0, 1.6 } }, { n = 40 }) end, c(92, 16, 24), "Stud")
+		s:mesh("nine.baserings", function() return G.join(G.lathe({ { 5.8, 0 }, { 6.2, 0 }, { 6.2, 0.32 }, { 5.8, 0.42 } }, { n = 40, closed = true }), G.tube(circle(5.72, 1.52, 40), 0.13, { n = 4, closed = true }), G.lathe({ { 1.7, 1.5 }, { 2.3, 1.5 }, { 2.3, 1.8 }, { 1.95, 2.05 }, { 1.7, 2.05 } }, { n = 20, closed = true })) end, GOLD, "Gloss")
+		s:cyl(0, 1.6, 0, 3.3, HIGH - 1.4, c(206, 232, 244), "Glass", { t = 0.62 })
+
+		local cap = s:turn(CF(0, HIGH, 0))
+		cap:mesh("nine.cap", function() return turned(line, plain and 24 or 48, plain and 8 or 14) end, CLOTH, "Stud", { crease = 70 })
+		cap:mesh("nine.under", function() return G.lathe({ { 0, 0.12 }, { 6.0, 0.12 }, { 6.0, 0.3 }, { 0, 0.3 } }, { n = 32 }) end, c(30, 20, 24), "Smooth")
+		cap:mesh("nine.band", function() return G.lathe({ { 5.6, 0 }, { 6.06, 0 }, { 6.06, 1.72 }, { 5.6, 1.72 } }, { n = plain and 28 or 56, closed = true }) end, c(150, 20, 26), "Stud")
+		cap:mesh("nine.edges", function() return G.join(G.tube(circle(6.1, 0.08, plain and 28 or 48), 0.2, { n = 4, closed = true }), G.tube(circle(6.1, 1.74, plain and 28 or 48), 0.12, { n = 3, closed = true })) end, GOLD, "Gloss")
+		cap:mesh("nine.pearlline", function() return beads(circle(6.2, 2.0, 88), 0.22, 0.12, { n = 4, closed = true }) end, PEARL, "Gloss", { crease = 80 })
+
+		-- red band: gold plate with the number in front, stones in gold and little flowers of pearls
+		cap:mesh("nine.plate", function() return G.move(G.join(G.lathe({ { 1.2, 0 }, { 1.2, 0.22 }, { 1.08, 0.34 }, { 0.94, 0.26 }, { 0, 0.26 } }, { n = 24 }), G.spin(G.move(bead(0.24, 0.24, 0.16, 6), CF(0, 0.24, 1.07) * rx(-90)), 16, "y")), at(6.0, 0, 0.9) * rx(90)) end, GOLD, "Gloss")
+		cap:text(at(6.31, 0, 1.02), 1.5, 1.3, number, { color = c(120, 12, 20), stroke = false, pad = 0 })
+		cap:part(at(6.27, 0, 0.32), 0.7, 0.12, 0.1, c(120, 12, 20), "Smooth")
+		cap:mesh("nine.bandstones", function()
+			local list = {}
+			for k = 1, 9 do
+				local p = at(6.03, k * 36, 0.88)
+				table.insert(list, { G.move(cup(1.6, 1.24, 0.44, 12, true), p), GOLD })
+				table.insert(list, { G.move(bead(1.1, 0.82, 0.62, 10, false, true), p * CF(0, 0, 0.12)), k % 2 == 1 and STONE or RED, 88 })
+			end
+			if not plain then for k = 0, 9 do
+				local p = at(6.05, k * 36 + 18, 0.9)
+				for i = 0, 5 do local a = rad(i * 72 + 90); table.insert(list, { G.move(bead(0.36, 0.36, 0.25, 7, true, true), p * (i == 5 and CF(0, 0, 0.05) or CF(cos(a) * 0.36, sin(a) * 0.36, 0))), PEARL, 88 }) end
+			end end
+			return tint(list)
+		end, ALL, "Gloss")
+
+		-- two rows of gem flowers: a stone in gold with a ring of pearls. Between them blue feather eyes
+		local function flowers(first, second)
+			local list = {}
+			for r, tone in { first, second } do
+				local y = r == 1 and 3.55 or 1.35
+				table.insert(list, { G.move(cup(1.5, 1.28, 0.42, 11, true), CF(0, y, 0)), GOLD })
+				table.insert(list, { G.move(bead(1.06, 0.88, 0.6, 10, false, true), CF(0, y, 0.1)), tone, 88 })
+				local n = plain and 5 or 8
+				for i = 0, n - 1 do local a = rad(i * 360 / n + 22.5); table.insert(list, { G.move(bead(0.58, 0.58, 0.4, 8, true, true), CF(cos(a) * 1.08, y + sin(a) * 0.98, 0.04)), PEARL, 88 }) end
+			end
+			return laid(list)
+		end
+		for i = 0, 9 do if i ~= 5 then
+			local odd = i % 2 == 1
+			cap:turn(ry(i * 36)):mesh(odd and "nine.flowersb" or "nine.flowersa", function() return odd and flowers(STONE, RED) or flowers(RED, STONE) end, ALL, "Gloss")
+		end end
+		local flame = { { 0, -0.92 }, { 0.36, -0.8 }, { 0.56, -0.45 }, { 0.5, -0.08 }, { 0.68, 0.34 }, { 0.43, 0.28 }, { 0.44, 0.7 }, { 0.23, 0.54 }, { 0, 1.12 }, { -0.23, 0.54 }, { -0.44, 0.7 }, { -0.43, 0.28 }, { -0.68, 0.34 }, { -0.5, -0.08 }, { -0.56, -0.45 }, { -0.36, -0.8 } }
+		for i = 0, 9 do
+			cap:turn(ry(i * 36 + 18)):mesh("nine.eyes", function()
+				local list = {}
+				for _, y in { 1.35, 3.5 } do
+					table.insert(list, { G.move(G.scale(plate(flame, 0.12), 1.14, 1.1, 1), CF(0, y, 0.04)), GOLD })
+					table.insert(list, { G.move(plate(flame, 0.12), CF(0, y, 0.15)), BLUE })
+					if not plain then table.insert(list, { G.move(plate(leafLine(0.52, -0.42, 0.42, 4), 0.1), CF(0, y - 0.22, 0.24)), LIGHT }) end
+				end
+				return laid(list)
+			end, ALL, "Gloss")
+		end
+
+		-- feather clouds in three layers, every piece with a gold edge
+		local function lobes(circles, n)
+			local t = {}
+			for k = 0, n - 1 do
+				local a = 2 * pi * k / n
+				local x, y, best = cos(a), sin(a), 0.1
+				for _, q in circles do
+					local b = q[1] * x + q[2] * y
+					local d = b * b - (q[1] * q[1] + q[2] * q[2] - q[3] * q[3])
+					if d >= 0 then best = max(best, b + sqrt(d)) end
+				end
+				t[k + 1] = { x * best, y * best }
+			end
+			return t
+		end
+		local puff = lobes({ { -0.95, -0.05, 0.55 }, { 0, 0.62, 0.72 }, { 0.95, -0.05, 0.55 }, { 0, -0.1, 0.62 }, { 0.42, -0.62, 0.42 } }, plain and 10 or 18)
+		cap:mesh(painted and "nine.cloudspainted" or "nine.clouds", function()
+			local list = {}
+			for r, q in { { 8.75, 8, 0.12, 1.04 }, { 9.95, 7, 0.4, 0.98 }, { 11.2, 5, 0.68, 0.98 } } do
+				if not (painted and r == 2) then for k = 0, q[2] - 1 do
+					local turn = ry((k + (r % 2 == 0 and 0.5 or 0)) * 360 / q[2])
+
+					local function add(size, z, d, tone) table.insert(list, { G.move(over(G.move(G.scale(plate(puff, d), size, size, 1), CF(0, q[1], z))), turn), tone }) end
+					if painted then add(q[4], 0.02, 0.06, BLUE) else
+						add(q[4] * 1.13, q[3], 0.14, GOLD); add(q[4], q[3] + 0.13, 0.14, r == 2 and LIGHT or k % 2 == 0 and BLUE or c(34, 122, 220))
+					end
+				end end
+			end
+			return tint(list)
+		end, ALL, "Gloss")
+
+		-- six blue birds with fan wings and long tails, they look down
+		local function bird()
+			local Y = 5.95
+			local list = { { G.move(bead(1.2, 1.8, 0.98, 11, false, true), CF(0, Y + 0.2, 0.1)), LIGHT, 88 } }
+			local function put(m, tone, z) table.insert(list, { G.move(m, CF(0, Y, z)), tone }) end
+			for _, q in { 1, -1 } do
+				put(plate({ { 0.3 * q, 0.9 }, { 0.66 * q, 1.1 }, { 2.06 * q, -0.1 }, { 1.86 * q, -0.86 }, { 1.2 * q, -1.32 }, { 0.6 * q, -1.1 } }, 0.12), GOLD, 0.12)
+				for k, e in { { 1.86, -0.42 }, { 1.46, -0.94 }, { 0.88, -1.12 } } do
+					local a = V(0.5, 0.78, 0)
+					local d = V(e[1], e[2], 0) - a
+					local w = V(-d.Y, d.X, 0).Unit
+					local b = a + d * 0.94
+					local p = {}
+					for _, x in { a - w * 0.1, b - w * 0.26, a + d + w * 0.0, b + w * 0.26, a + w * 0.1 } do table.insert(p, { x.X * q, x.Y }) end
+					put(plate(p, 0.14), k == 2 and LIGHT or BLUE, 0.23)
+				end
+			end
+			for k = -1, 1 do -- tail feathers with teeth
+				local p, back = {}, {}
+				local len = k == 0 and 3.0 or 2.6
+				for i = 0, 6 do
+					local t = i / 6
+					local w = i == 6 and 0 or (i % 2 == 0 and 0.17 or 0.4) * (1.1 - 0.5 * t)
+					table.insert(p, { w, len * t }); if i < 6 then table.insert(back, 1, { -w, len * (t + 0.0) }) end
+				end
+				for _, q in back do table.insert(p, q) end
+				table.insert(list, { G.move(plate(p, 0.12), CF(k * 0.34, Y + 0.85, 0.14 + (k == 0 and 0.1 or 0)) * rz(-24 * k)), k == 0 and BLUE or c(20, 74, 160) })
+				if not plain then table.insert(list, { G.tube({ V(k * 0.34, Y + 0.85, 0.36), V(k * (0.34 + 0.41 * len * 0.92), Y + 0.85 + len * 0.86, 0.36) }, 0.06, { n = 4 }), LIGHT }) end
+			end
+			table.insert(list, { G.tube({ V(0, Y - 0.5, 0.5), V(0, Y - 0.86, 1.0), V(0, Y - 1.04, 1.36), V(0, Y - 1.16, 1.7), V(0, Y - 1.2, 1.86) }, { 0.36, 0.28, 0.4, 0.34, 0.1 }, { n = plain and 5 or 8 }), LIGHT, 70 })
+			table.insert(list, { G.tube({ V(0, Y - 1.2, 1.74), V(0, Y - 1.4, 1.92), V(0, Y - 1.66, 1.92) }, { 0.18, 0.14, 0.03 }, { n = 5 }), GOLD, 60 })
+			if not plain then
+				for k = -1, 1 do table.insert(list, { G.tube({ V(k * 0.12, Y - 0.8, 1.42), V(k * 0.3, Y - 0.42, 1.56), V(k * 0.44, Y - 0.24, 1.8) }, { 0.13, 0.12, 0.03 }, { n = 4 }), BLUE, 50 }) end
+				for _, q in { 1, -1 } do table.insert(list, { G.move(bead(0.2, 0.2, 0.12, 6), CF(0.31 * q, Y - 1.04, 1.52) * ry(68 * q)), c(240, 96, 24), 88 }) end
+			end
+			return laid(list)
+		end
+		-- a string: pearl, blue stone, pearl, red drop. It hangs from 0, 0, 0
+		local function cord()
+			local function round(y, w, h, n, tone) return { G.move(G.lathe({ { 0, h / 2 }, { w * 0.36, h * 0.34 }, { w / 2, 0 }, { w * 0.36, -h * 0.34 }, { 0, -h / 2 } }, { n = n }), CF(0, y, 0)), tone, 88 } end
+			if plain then return tint({ round(-0.4, 0.62, 0.8, 5, STONE), round(-1.5, 0.6, 1.4, 5, RED) }) end
+			return tint({
+				{ G.tube({ V(0, 0.1, 0), V(0, -1.6, 0) }, 0.04, { n = 3 }), GOLD }, round(-0.24, 0.36, 0.36, 6, PEARL), round(-0.72, 0.68, 0.58, 7, STONE), round(-1.16, 0.34, 0.34, 6, PEARL),
+				{ G.move(G.lathe({ { 0, 0 }, { 0.2, -0.12 }, { 0.32, -0.62 }, { 0.24, -0.98 }, { 0, -1.12 } }, { n = 7 }), CF(0, -1.34, 0)), RED, 88 },
+			})
+		end
+		local count = 0
+		local function hang(where, a, tilt) -- where = place on the cap, seen from its middle
+			count += 1
+			local place = CF(where) * ry(a)
+			local b = plain and cap:turn(place) or cap:limb("Drop" .. count, place, "turn z 5 3 sine " .. (count * 0.13) % 1 .. "; turn x 3 4.4 sine " .. (count * 0.29) % 1)
+			b:mesh("nine.drop", cord, ALL, "Gloss")
+		end
+		local beak = over({ v = { V(0, 5.95 - 1.62, 1.92) }, f = {} }).v[1]
+		for _, a in { 18, -18, 54, -54, 90, -90 } do
+			cap:turn(ry(a)):mesh("nine.bird", bird, ALL, "Gloss")
+			hang(ry(a) * beak, a)
+		end
+
+		-- the dragons: long body like a wave, two horns, whiskers, four legs, the tail stands up
+		local function dragon()
+			local back, r = {}, {}
+			for i, q in { { -1.7, 3.0, 0.07 }, { -1.95, 2.5, 0.16 }, { -1.5, 1.95, 0.22 }, { -1.72, 1.35, 0.27 }, { -1.2, 0.85, 0.35 }, { -0.4, 0.95, 0.42 }, { 0.35, 1.05, 0.44 }, { 0.95, 0.85, 0.4 }, { 1.4, 1.05, 0.34 }, { 1.72, 1.5, 0.32 }, { 2.0, 1.8, 0.34 } } do back[i] = V(0, q[2], q[1]); r[i] = q[3] end
+			local dark = 0.72
+			local list = {
+				{ G.tube(back, r, { n = plain and 5 or 8 }), function(i) return floor((i - 1) / (plain and 10 or 16)) % 2 == 0 and 1 or 0.8 end, 60 },
+				{ G.tube({ V(0, 1.86, 1.75), V(0, 1.94, 2.15), V(0, 1.78, 2.6), V(0, 1.64, 3.0), V(0, 1.66, 3.2) }, { 0.3, 0.46, 0.34, 0.3, 0.12 }, { n = plain and 5 or 8, flat = 0.85 }), 1, 50 },
+				{ G.tube({ V(0, 1.5, 2.2), V(0, 1.3, 2.62), V(0, 1.22, 2.96) }, { 0.2, 0.22, 0.1 }, { n = 5 }), 0.86, 50 },
+			}
+			for _, q in { 1, -1 } do
+				table.insert(list, { G.tube({ V(q * 0.2, 2.2, 2.1), V(q * 0.36, 2.72, 1.72), V(q * 0.42, 2.86, 1.2) }, { 0.13, 0.1, 0.03 }, { n = 4 }), dark, 50 }) -- horn
+				local legs = { { V(q * 0.3, 0.9, 0.85), V(q * 0.56, 0.42, 1.0), V(q * 0.56, 0.1, 1.45) }, { V(q * 0.28, 0.85, -1.05), V(q * 0.54, 0.4, -1.3), V(q * 0.54, 0.05, -0.95) } }
+				for _, leg in legs do if plain then leg = { leg[1], leg[3] } end table.insert(list, { G.tube(leg, plain and 0.2 or { 0.25, 0.18, 0.14 }, { n = plain and 3 or 5 }), 0.94, 50 }) end
+				if not plain then
+					table.insert(list, { G.tube({ V(q * 0.24, 1.7, 3.0), V(q * 0.7, 1.95, 2.8), V(q * 0.86, 2.5, 2.3), V(q * 0.7, 2.75, 1.7) }, { 0.06, 0.06, 0.05, 0.02 }, { n = 3 }), 1.0, 60 }) -- whisker
+					table.insert(list, { G.move(bead(0.26, 0.28, 0.16, 7), CF(q * 0.38, 2.06, 2.3) * ry(66 * q)), Color3.new(0.2, 0.05, 0.05), 88 })
+
+				end
+			end
+			for i = 2, #back - 1 do -- a row of points along the back
+				local along = (back[i + 1] - back[i - 1]).Unit
+				local up = V(0, along.Z, -along.Y)
+				local p = back[i] + up * r[i] * 0.8
+				local m = G.extrude({ { -0.24, 0 }, { 0.24, 0 }, { -0.1, 0.48 } }, 0.1)
+				if not plain then table.insert(list, { G.move(m, CFrame.fromMatrix(p, along, up)), dark }) end
+			end
+			return tint(list)
+		end
+		local spots = { { 0, 4.5, 11.0, -4 }, { 36, 4.6, 10.9, 6 }, { -36, 4.6, 10.9, 6 }, { 72, 4.9, 10.6, 12 }, { -72, 4.9, 10.6, 12 }, { -108, 5.7, 9.6, 14 }, { 150, 4.6, 10.9, 8 }, { -150, 4.6, 10.9, 8 }, { 108, 5.7, 9.6, 14 } }
+		for i = 1, dragons do
+			local q = spots[i]
+			local place = ry(q[1]) * CF(0, q[3], q[2]) * rx(q[4])
+			local b = i == 1 and not plain and cap:limb("Dragon", place, "turn x -6 6 up") or cap:turn(place)
+			b:mesh("nine.dragon", dragon, GOLD, "Gloss")
+			if i > 1 then hang(place * V(0, 1.28, 3.02), q[1]) end
+		end
+		hang(ry(0) * CF(0, 11.0, 4.5) * rx(-4) * V(0, 1.28, 3.02), 0)
+
+		-- long flaps behind: blue cloth, a border of pearls, stones, a fringe
+		local rim = { { -0.25, 0.3 }, { -0.5, -1.6 }, { -0.55, -3.4 }, { -0.2, -5.0 }, { 0.7, -6.4 }, { 2.0, -7.1 }, { 2.95, -6.85 }, { 3.2, -6.15 }, { 2.5, -5.4 }, { 1.7, -4.5 }, { 1.25, -3.2 }, { 0.95, -1.4 }, { 0.35, 0.3 } }
+		local function flap(rich)
+			local list = { { G.extrude(rim, 0.24), DARK } }
+			local border = {}
+			for i, p in rim do local q = rim[i % #rim + 1]; for k = 0, 3 do table.insert(border, V(p[1] + (q[1] - p[1]) * k / 4, p[2] + (q[2] - p[2]) * k / 4, 0)) end end
+			table.insert(list, { beads(border, 0.24, 0.14, { n = rich and 4 or 3, closed = true }), PEARL, 60 })
+			if rich then for _, z in { 1, -1 } do for k, p in plain and {} or { { 0.24, -1.7 }, { 0.6, -4.0 }, { 2.1, -6.2 } } do
+				local where = CF(p[1], p[2], z * 0.11) * ry(z == 1 and 0 or 180)
+				table.insert(list, { G.move(cup(0.96, 0.96, 0.22, 9, true), where), GOLD })
+				table.insert(list, { G.move(bead(0.66, 0.66, 0.36, 8, false, true), where * CF(0, 0, 0.06)), k % 2 == 1 and RED or LIGHT, 88 })
+			end end end
+			for k, p in { { -0.55, -2.6 }, { -0.5, -3.7 }, { -0.25, -4.8 }, { 0.3, -5.8 }, { 1.0, -6.6 }, { 1.8, -7.0 }, { 2.6, -7.0 } } do
+				local t = {}
+				for i = 0, 5 do table.insert(t, V(p[1] - (k < 4 and 0.24 or 0), p[2] - 0.1 - i * 0.24, 0)) end
+				if rich and not plain then table.insert(list, { beads(t, 0.06, 0.14, { n = 4 }), PEARL, 60 }) end
+			end
+			local m = tint(list)
+			local side = ry(-90)
+			for i, p in m.v do m.v[i] = side * p end
+			for i, q in m.n do m.n[i] = { side * q[1], side * q[2], side * q[3] } end
+			return m
+		end
+		for _, q in { 1, -1 } do
+			for k = 0, 1 do
+				local place = ry(q * (166 - k * 20)) * CF(0, 0.2, 6.05)
+				local b = plain and cap:turn(place) or cap:limb("Flap" .. q .. k, place, "turn x -2.4 5 up " .. (k * 0.15 + (q > 0 and 0 or 0.1)))
+				b:mesh(k == 1 and "nine.flap" or "nine.flapinside", function() return flap(k == 1) end, ALL, "Gloss")
+			end
+		end
+		cap:mesh("nine.clasps", function() return row(4, function(i) return G.move(bead(0.9, 1.0, 0.5, 8), at(6.05, 180 + (i - 2.5) * 20 + (i > 2 and 4 or -4), 0.5)) end) end, GOLD, "Gloss")
 	end)
 end
