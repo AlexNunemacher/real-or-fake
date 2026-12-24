@@ -60,28 +60,27 @@ return function(Items)
 		end
 		return m
 	end
-	-- the same prism with a real opening in its front (+Z): hole = { half width, y0, y1, z of the back wall }. The outline needs points at x = -w and x = w
-	local function pressHole(pts, y0, y1, r1, r0, hole)
+	-- upright body from rows of points, with a real opening in the front (+Z): hole = { half width, y0, y1, z of the back wall }. Every row needs points at x = -w and x = w, two of the rows lie at y0 and y1
+	local function holed(rows, hole)
 		local w, h0, h1, zb = hole[1], hole[2], hole[3], hole[4]
-		local rows, m = pressRows(pts, y0, y1, r1, r0, { h0, h1 }), faces()
-		local n, mid = #pts, V(0, 0, 0)
-		local function open(a, b) return a.Z > zb and b.Z > zb and abs(a.X) < w + 1e-3 and abs(b.X) < w + 1e-3 end
+		local m, n, tiny = faces(), #rows[1], 1e-3
 		for i = 1, #rows - 1 do
 			for k = 1, n do
 				local a, b, d, e = rows[i][k], rows[i][k % n + 1], rows[i + 1][k % n + 1], rows[i + 1][k]
-				local cut = open(a, b)
-				if cut and abs(a.Y - h0) < 1e-3 and abs(e.Y - h1) < 1e-3 then -- the hole: ceiling, floor, back wall
-					m.face(V(0, -1, 0), e, d, V(d.X, h1, zb), V(e.X, h1, zb))
-					m.face(V(0, 1, 0), a, b, V(b.X, h0, zb), V(a.X, h0, zb))
-					m.face(V(0, 0, 1), V(a.X, h0, zb), V(b.X, h0, zb), V(b.X, h1, zb), V(a.X, h1, zb))
-					for _, p in { a, b } do if abs(abs(p.X) - w) < 1e-3 then m.face(V(-math.sign(p.X), 0, 0), p, V(p.X, h1, p.Z), V(p.X, h1, zb), V(p.X, h0, zb)) end end
+				if a.Y > h0 - tiny and e.Y < h1 + tiny and a.Z > zb and b.Z > zb and abs(a.X) < w + tiny and abs(b.X) < w + tiny then
+					if a.Y < h0 + tiny then -- floor and back wall
+						m.face(V(0, 1, 0), a, b, V(b.X, h0, zb), V(a.X, h0, zb))
+						m.face(V(0, 0, 1), V(a.X, h0, zb), V(b.X, h0, zb), V(b.X, h1, zb), V(a.X, h1, zb))
+					end
+					if e.Y > h1 - tiny then m.face(V(0, -1, 0), e, d, V(d.X, h1, zb), V(e.X, h1, zb)) end -- ceiling
+					for _, p in { { a, e }, { b, d } } do if abs(p[1].X) > w - tiny then m.face(V(-p[1].X, 0, 0), p[1], p[2], V(p[2].X, p[2].Y, zb), V(p[1].X, p[1].Y, zb)) end end
 				else
-					local c4 = (a + b + d + e) / 4
-					m.face((b - a):Cross(e - a):Dot(V(c4.X, 0, c4.Z)) < 0 and -(b - a):Cross(e - a) or (b - a):Cross(e - a), a, b, d, e)
+					local mid, way = (a + b + d + e) / 4, (b - a):Cross(e - a)
+					m.face(way:Dot(V(mid.X, 0, mid.Z)) < 0 and -way or way, a, b, d, e)
 				end
 			end
 		end
-		for q, row in { [-1] = rows[1], [1] = rows[#rows] } do for k = 1, n do m.face(V(0, q, 0), V(mid.X, row[1].Y, mid.Z), row[k], row[k % n + 1]) end end
+		for q, row in { [-1] = rows[1], [1] = rows[#rows] } do for k = 1, n do m.face(V(0, q, 0), V(0, row[1].Y, 0), row[k], row[k % n + 1]) end end
 		return m
 	end
 	-- the studs lie on a grid that starts in the middle of a shape. A tiny hidden tooth at p moves this middle, so whole studs show at the edges
@@ -321,7 +320,7 @@ return function(Items)
 			headIdle = "turn y 7 7", armIdle = { "turn x 4 5", "turn x 4 5 sine 0.5" },
 			chest = function()
 				local zw = ZR - WX * FALL
-				s:mesh("golden.chest", function() return pin(pressHole(soft({ { -W, ZB }, { W, ZB }, { W, ZS }, { WX, zw, 0 }, { 0, ZR, 0.12 }, { -WX, zw, 0 }, { -W, ZS } }, 0.28, 3), Y0, Y1, 0.14, 0.14, { WX, H0, H1, ZW }), V(0, 18.5, 0)) end, GOLD, "Paint")
+				s:mesh("golden.chest", function() return pin(holed(pressRows(soft({ { -W, ZB }, { W, ZB }, { W, ZS }, { WX, zw, 0 }, { 0, ZR, 0.12 }, { -WX, zw, 0 }, { -W, ZS } }, 0.28, 3), Y0, Y1, 0.14, 0.14, { H0, H1 }), { WX, H0, H1, ZW }), V(0, 18.5, 0)) end, GOLD, "Paint")
 			end,
 		})
 		-- polished edges: frame of the window, folds of the chest, rim of the roof, soles, trim of the stand
@@ -903,5 +902,283 @@ return function(Items)
 		end, RED, "Smooth")
 		local word = s:check("label", "GRIMJAW", "GRIMJAV")
 		for _, q in { -1, 1 } do s:text(PLATE[q] * CF(0, 0, 0.13), 4.25, 1.15, word, { color = INK, stroke = false, pad = 0, font = HEAVY }) end
+	end)
+	------------------------------------------------------------------------------------------------
+	-- MACHINO MAN: the biggest tin robot of the 1960s. A red tin coat without legs, a real window in the chest with wheels that turn each other, six-sided head, ribbed amber lamps as ears, bent arms with stripes and hooks
+	Items.add("machinoman", { name = "Machino Man", family = "Robots", level = "Mythic", yaw = 26 }, function(s)
+		local RED, LACQUER, BLUE, SKY, NAVY = c(206, 56, 36), c(172, 46, 32), c(28, 76, 150), c(84, 156, 190), c(16, 24, 46) -- LACQUER = the same red without studs
+		local YELLOW, SILVER, METAL, WHITE, BLACK = c(226, 158, 28), c(130, 125, 116), c(134, 126, 114), c(232, 230, 222), c(20, 21, 26)
+		local AMBER, GLASS, MATT = c(236, 122, 8), c(14, 80, 42), { reflect = 0 }
+
+		-- the coat. Every outline = { half width, half width of the front plate, z of the front, z where the side starts, z of the back, half width of the back plate, z where the side ends }
+		local WAIST, YOKE = { 4.72, 3.35, 3.2, 1.85, -4.3, 3.35, -2.95 }, { 5.27, 3.05, 3.2, 1.4, -4.35, 3.05, -2.5 }
+		local HEM, HIP = { 5.3, 4.35, 5.4, 4.55, -5.4, 4.35, -4.55 }, { 5.25, 4.15, 4.05, 2.95, -4.75, 4.15, -3.65 }
+		local WX, W0, W1, WZ = 2.75, 12.75, 16.95, 1.45 -- the window: half width, bottom, top, back wall
+		local function cut(a, b, k, d) -- an outline between two others, d = bigger or smaller
+			local p = {}
+			for i, v in a do p[i] = lerp(v, b[i], k) end
+			return soft(offset({ { -p[6], p[5] }, { p[6], p[5] }, { p[1], p[7] }, { p[1], p[4] }, { p[2], p[3] }, { WX, p[3], 0 }, { -WX, p[3], 0 }, { -p[2], p[3] }, { -p[1], p[4] }, { -p[1], p[7] } }, d or 0), 0.28, 3)
+		end
+		local function rows(list) local t = {}; for i, q in list do t[i] = {}; for k, p in cut(q[2], q[3], q[4], q[5]) do t[i][k] = V(p[1], q[1], p[2]) end end; return t end
+		s:mesh("machino.chest", function()
+			return G.join(holed(rows({ { 11, WAIST, YOKE, 0 }, { W0, WAIST, YOKE, 0 }, { 16, WAIST, YOKE, 0 }, { 16.35, WAIST, YOKE, 0.16 }, { 16.7, WAIST, YOKE, 0.5 }, { W1, WAIST, YOKE, 0.74 }, { 17.15, WAIST, YOKE, 0.9 }, { 17.45, WAIST, YOKE, 1 }, { 19.5, WAIST, YOKE, 1 } }), { WX, W0, W1, WZ }),
+				G.loft(rows({ { 19.8, WAIST, YOKE, 1, -0.74 }, { 20.05, WAIST, YOKE, 1, -0.74 } })))
+		end, RED, "Paint")
+		s:mesh("machino.skirt", function() return pin(G.loft(rows({ { 0.35, HEM, HIP, 0 }, { 11.35, HEM, HIP, 1 } })), V(0, 12.35, 0)) end, RED, "Paint")
+
+
+		-- drawing on the coat: x, y = height, z = 0 is the surface. F = front of the skirt, B = its back, R = its right side (x runs to the back), P = the cut corner of the right shoulder
+		local F, B = CF(0, 0.35, 5.4) * rx(-7) * CF(0, -0.35, 0), CF(0, 0.35, -5.4) * ry(180) * rx(-3.4) * CF(0, -0.35, 0)
+		local R, P = CF(5.28, 0, 0) * ry(90), CF(4.16, 18.38, 2.3) * ry(39)
+		local function plate(pts, d, r, t, cf) return G.move(G.extrude(soft(offset(pts, d), r, 2), t), cf) end -- flat plate, d = how much smaller (below 0) than the outline
+		local function rim(pts, d0, d1, r, t, cf, n) return G.move(G.frame(soft(offset(pts, d0), r, n or 2), soft(offset(pts, d1), max(0.05, r + d1 - d0), n or 2), t), cf) end
+		local function dot(r, h, n) -- painted dot or rivet, open at the bottom where nobody looks
+			local m = { v = {}, f = {} }
+			n = n or 6
+			for k = 1, n do
+				local a, j = 2 * pi * (k - 1) / n, k % n + 1
+				m.v[k], m.v[n + k] = V(cos(a) * r, sin(a) * r, 0), V(cos(a) * r * 0.72, sin(a) * r * 0.72, h)
+				table.insert(m.f, { k, j, n + j }); table.insert(m.f, { k, n + j, n + k })
+				if k > 1 and k < n then table.insert(m.f, { n + 1, n + k, n + k + 1 }) end
+			end
+			return m
+		end
+		local function beads(pts, d, step, cf) -- places along an outline, one in every corner
+			local t, p = {}, offset(pts, d)
+			for i, a in p do
+				local b = p[i % #p + 1]
+				local n = max(1, math.round((V2(b[1], b[2]) - V2(a[1], a[2])).Magnitude / step))
+				for k = 0, n - 1 do table.insert(t, cf * CF(lerp(a[1], b[1], k / n), lerp(a[2], b[2], k / n), 0)) end
+			end
+			return t
+		end
+		local function box4(x0, y0, x1, y1) return { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } } end
+		local WINDOW, PATCH = box4(-3.22, 12.33, 3.22, 17.37), { { -1.28, -0.2 }, { -0.25, -1.08 }, { 1.28, -1 }, { 1.28, 1.06 }, { -1.2, 1.06 } }
+		local SLANT, GRILLE = { { 0.74, 5.62 }, { 3.5, 5.62 }, { 3.5, 8.8 }, { 2.5, 8.8 } }, box4(1.1, 0.7, 3.95, 4.9)
+		local PIPES, VENTS = { { -3.95, 1 }, { -0.75, 1 }, { -0.35, 10.6 }, { -2.35, 10.6 } }, { { 0.6, 1 }, { 3.75, 1 }, { 2.95, 10.6 }, { 0.6, 10.6 } }
+		local HIGH, LOW = { { -2.32, 8 }, { -0.98, 8 }, { -0.9, 9.95 }, { -1.98, 9.95 } }, { { -3.3, 1.7 }, { -1.5, 2.2 }, { -1.08, 7.4 }, { -2.42, 7.4 } }
+		local HIGH2, LOW2 = { { 1.2, 8 }, { 2.62, 8 }, { 2.4, 9.95 }, { 1.2, 9.95 } }, { { 1.2, 1.9 }, { 3.15, 1.9 }, { 2.7, 7.4 }, { 1.2, 7.4 } }
+		local front, neck, BAND = CF(0, 0, 3.2), CF(0, 0, -0.85), CF(0, 9.98, 0) -- BAND = middle of the circle on which the name is bent
+
+		s:mesh("machino.plates", function() -- everything red and smooth: the pressed folds of the coat, plates, ribs
+			local t = { G.loft(rows({ { 19.5, WAIST, YOKE, 1 }, { 19.7, WAIST, YOKE, 1, -0.05 }, { 19.86, WAIST, YOKE, 1, -0.17 }, { 19.97, WAIST, YOKE, 1, -0.36 }, { 20.02, WAIST, YOKE, 1, -0.6 }, { 20.02, WAIST, YOKE, 1, -0.8 } })), G.loft(rows({ { 11.35, HEM, HIP, 1 }, { 11.62, HIP, WAIST, 0.07 }, { 11.85, HIP, WAIST, 0.25 }, { 12.05, HIP, WAIST, 0.5 }, { 12.2, HIP, WAIST, 0.76 }, { 12.34, HIP, WAIST, 1, 0.03 } })), G.move(G.extrude(rect(7.9, 6.1, 0.6, 3), 0.36, { bevel = 0.08 }), F * CF(0, 8.25, 0)), G.move(G.lathe({ { 2.15, 19.95 }, { 2.15, 20.15 }, { 2.05, 20.24 }, { 1.62, 20.28 }, { 1.55, 20.36 }, { 1.55, 20.95 } }, { n = 32 }), neck) }
+			-- back: a plate with four ribs, a vent, the lid of the battery box
+			for _, x in { -1.95, -1.2, 1.2, 1.95 } do table.insert(t, G.tube({ V(x, 13, -4.5), V(x, 13.25, -4.5), V(x, 16.55, -4.5), V(x, 16.8, -4.5) }, { 0.04, 0.2, 0.2, 0.04 }, { n = 8 })) end
+			table.insert(t, G.move(G.extrude(rect(5.7, 4.9, 0.5, 3), 0.4, { bevel = 0.07 }), CF(0, 14.9, -4.3)))
+			for i = 0, 3 do table.insert(t, G.move(G.tube({ V(-2.5, 0, 0), V(-2.35, 0, 0), V(2.35, 0, 0), V(2.5, 0, 0) }, { 0.04, 0.16, 0.16, 0.04 }, { n = 8 }), B * CF(0, 9.2 + i * 0.47, 0.13))) end
+			table.insert(t, G.move(G.extrude(rect(5.7, 4.6, 0.4, 3), 0.36, { bevel = 0.07 }), B * CF(0, 4.6, 0)))
+			table.insert(t, G.move(G.frame(rect(4.7, 3.6, 0.3, 2), rect(4.4, 3.3, 0.2, 2), 0.48), B * CF(0, 4.6, 0)))
+			local both = { rim(PATCH, -0.13, -0.41, 0.12, 0.58, P), plate(PIPES, -0.18, 0.1, 0.12, R), plate(VENTS, -0.18, 0.1, 0.12, R) }
+			for i = -1, 1 do table.insert(both, G.move(G.extrude(rect(0.38, 2.9, 0.19, 4), 0.5, { bevel = 0.1 }), F * CF(2.525 + i * 0.61, 2.8, 0))) end
+			table.insert(t, twin(G.join(unpack(both))))
+			return G.join(unpack(t))
+		end, LACQUER, "Gloss", MATT)
+		s:mesh("machino.blue", function()
+			return G.join(G.move(coin(1.3, 0.06, 32), F * CF(0, 9.1, 0.18)), twin(G.join(rim(PATCH, 0, -0.42, 0.16, 0.5, P), rim(PIPES, 0, -0.2, 0.12, 0.24, R), rim(VENTS, 0, -0.2, 0.12, 0.24, R), rim(SLANT, 0, -0.38, 0.15, 0.32, F * CF(0, 0, 0.18)), rim(GRILLE, 0, -0.42, 0.5, 0.44, F, 4))),
+				G.tube({ V(-2.3, W0, 1.75), V(-2.3, 15.3, 1.75), V(-1.7, 16, 1.75), V(-0.6, 16.1, 1.75) }, 0.24, { n = 10 }), G.tube({ V(2.35, W1, 1.75), V(2.35, 15.6, 1.75), V(1.75, 15.05, 1.75), V(1.75, W0, 1.75) }, 0.24, { n = 10 }), G.tube({ V(-0.25, W0, 1.7), V(-0.25, W1, 1.7) }, 0.3, { n = 10 })) -- pipes behind the wheels
+		end, BLUE, "Gloss")
+		s:mesh("machino.white", function()
+			local t = copies(dot(0.1, 0.05), beads(WINDOW, -0.25, 0.7, front * CF(0, 0, 0.24)))
+			local p = beads(SLANT, -0.19, 0.55, F * CF(0, 0, 0.34))
+			for _, q in beads(GRILLE, -0.21, 0.6, F * CF(0, 0, 0.22)) do table.insert(p, q) end
+			return G.join(t, twin(copies(dot(0.085, 0.05), p)))
+		end, WHITE, "Smooth")
+		s:mesh("machino.navy", function()
+			local mid = CF(0, (W0 + W1) / 2, WZ + 0.02)
+			local t = { bar(WX * 2, W1 - W0, 0.1, mid), G.move(G.frame(rect(WX * 2 + 0.04, W1 - W0 + 0.04, 0), rect(WX * 2 - 0.12, W1 - W0 - 0.12, 0), 1.7), mid * CF(0, 0, 0.87)) }
+			table.insert(t, twin(G.join(plate(PATCH, -0.4, 0.1, 0.1, P), plate(GRILLE, -0.4, 0.2, 0.1, F), plate(HIGH, 0, 0.12, 0.2, R), plate(LOW, 0, 0.12, 0.2, R), plate(HIGH2, 0, 0.12, 0.2, R), plate(LOW2, 0, 0.12, 0.2, R))))
+			return G.join(unpack(t))
+		end, NAVY, "Smooth")
+		s:mesh("machino.silver", function()
+			local t = { rim(WINDOW, 0, -0.5, 0.8, 0.48, front, 5), G.move(out(G.lathe({ { 1.24, 0 }, { 1.7, 0 }, { 1.7, 0.2 }, { 1.6, 0.3 }, { 1.36, 0.3 }, { 1.24, 0.2 } }, { n = 40, closed = true })), F * CF(0, 9.1, 0.18)) }
+			local both = { rim(PATCH, -0.39, -0.47, 0.1, 0.62, P), G.move(coin(0.54, 0.08, 24), F * CF(2.66, 10, 0.18)) }
+			-- pipes on the front plate of the side, slats on the back plate
+			table.insert(both, G.move(G.tube({ V(-1.6, 7.3, 0.1), V(-1.95, 3.2, 0.1), V(-2.3, 2.4, 0.1), V(-2.9, 2.15, 0.1) }, 0.17, { n = 8 }), R))
+			table.insert(both, G.move(G.tube({ V(-1.35, 9.85, 0.1), V(-1.45, 8.1, 0.1) }, 0.2, { n = 8 }), R))
+			for i = 0, 5 do table.insert(both, bar(1.3 + 0.05 * (5 - i), 0.34, 0.16, R * CF(2 + 0.02 * (5 - i), 2.6 + i * 0.86, 0.12) * rx(20))) end
+			for _, y in { 12.95, 16.85 } do table.insert(both, G.move(coin(0.19, 0.08, 10), CF(2.38, y, -4.5) * ry(180))) end -- screws
+			table.insert(both, G.move(coin(0.27, 0.1, 12), B * CF(1.85, 4.6, 0.18)))
+			table.insert(t, twin(G.join(unpack(both))))
+			return G.join(unpack(t))
+		end, SILVER, "Gloss")
+		s:mesh("machino.sky", function()
+			local t = { rim(SLANT, -0.36, -0.44, 0.1, 0.1, F * CF(0, 0, 0.18)), plate(SLANT, -0.4, 0.08, 0.08, F * CF(0, 0, 0.18)), G.move(G.tube({ V(-1.98, 7.3, 0.1), V(-2.42, 3.6, 0.1), V(-2.75, 2.9, 0.1) }, 0.13, { n = 8 }), R), G.move(G.tube({ V(-1.78, 9.85, 0.1), V(-1.95, 8.1, 0.1) }, 0.13, { n = 8 }), R), bar(1.05, 0.22, 0.2, R * CF(1.85, 9.4, 0.08)), bar(1.05, 0.22, 0.2, R * CF(1.85, 8.95, 0.08)), bar(1.05, 0.22, 0.2, R * CF(1.85, 8.5, 0.08)) }
+			return twin(G.join(unpack(t)))
+		end, SKY, "Gloss")
+		s:mesh("machino.yellow", function()
+			local p = {}
+			for _, q in beads(PATCH, -0.265, 0.46, P * CF(0, 0, 0.29)) do table.insert(p, q) end
+			for _, q in beads(PIPES, -0.4, 1.15, R * CF(0, 0, 0.06)) do table.insert(p, q) end
+			for _, q in beads(VENTS, -0.4, 1.2, R * CF(0, 0, 0.06)) do table.insert(p, q) end
+			local both = { copies(dot(0.09, 0.05), p), rim(HIGH, 0.09, 0, 0.12, 0.18, R), rim(LOW, 0.09, 0, 0.12, 0.18, R), rim(HIGH2, 0.09, 0, 0.12, 0.18, R), rim(LOW2, 0.09, 0, 0.12, 0.18, R) }
+			for i = -1, 1 do table.insert(both, G.move(G.extrude(rect(0.52, 3.04, 0.26, 4), 0.24), F * CF(2.525 + i * 0.61, 2.8, 0))) end
+			local rod = { { 0.12, -0.62 } } -- ribbed rods in the shoulders
+			for i = 0, 5 do table.insert(rod, { 0.17, -0.58 + i * 0.2 }); table.insert(rod, { 0.17, -0.46 + i * 0.2 }); table.insert(rod, { 0.12, -0.42 + i * 0.2 }) end
+			table.insert(both, G.move(G.lathe(rod, { n = 8 }), P * CF(-0.55, 0.02, 0.1)))
+			local face = G.arc(0, 0, 1.25, 160, 380, 22) -- the yellow hill in the dial
+			for _, q in G.arc(0, -1.35, 2.13, 56.7, 123.3, 8) do table.insert(face, q) end
+			return G.join(twin(G.join(unpack(both))), G.move(G.extrude(face, 0.2), F * CF(0, 9.1, 0.18)), G.move(G.extrude(fan(5.86, 6.77, 21.5), 0.1), BAND * CF(0, 0, 3.08)), G.move(G.extrude(fan(5.12, 5.9, 10.6), 0.1), BAND * CF(0, 0, 3)))
+		end, YELLOW, "Smooth")
+		s:mesh("machino.ink", function() -- base, the gap between the two halves of the coat, on / off marks
+			local t = { press(cut(HEM, HEM, 0, 0.06), 0, 0.4), twin(G.tube({ V(5.31, 0.4, 0), V(5.26, 11.35, 0), V(5.19, 11.7, 0), V(4.99, 12.05, 0), V(4.75, 12.34, 0), V(4.73, 16, 0), V(5.01, 16.7, 0), V(5.28, 17.45, 0), V(5.28, 19.5, 0), V(5.23, 19.7, 0), V(5.11, 19.86, 0), V(4.92, 19.97, 0), V(4.6, 20.04, 0), V(1.9, 20.05, 0) }, 0.055, { n = 6 })) }
+			for _, q in { { G.frame(G.circle(0.16, 14), G.circle(0.09, 14), 0.06), -0.5, 0 }, { G.cube(0.09, 0.32, 0.06), 0.5, 0 }, { G.cube(0.17, 0.17, 0.06), 0, 45 } } do table.insert(t, G.move(q[1], F * CF(q[2], 10.98, 0.18) * rz(q[3]))) end
+			table.insert(t, twin(G.move(coin(0.62, 0.05, 20), F * CF(2.66, 10, 0.18))))
+			-- shadow lines around the smooth plates, slots of the vent
+			table.insert(t, G.move(G.extrude(rect(8.04, 6.24, 0.62, 3), 0.1), F * CF(0, 8.25, 0)))
+			table.insert(t, G.move(G.extrude(rect(5.84, 5.04, 0.52, 3), 0.1), CF(0, 14.9, -4.3)))
+			for _, x in { -1.95, -1.2, 1.2, 1.95 } do table.insert(t, bar(0.5, 3.5, 0.06, CF(x, 14.9, -4.5))) end
+			table.insert(t, G.move(G.extrude(rect(5.84, 4.74, 0.42, 3), 0.1), B * CF(0, 4.6, 0)))
+			table.insert(t, G.move(G.extrude(rect(5.5, 2.06, 0.3, 3), 0.2), B * CF(0, 9.9, 0)))
+			table.insert(t, G.move(G.extrude(half(0.5, 0), 0.08), B * CF(0, 6.42, 0.18) * rz(180)))
+			table.insert(t, twin(bar(0.36, 0.07, 0.04, B * CF(1.85, 4.6, 0.29) * rz(35))))
+
+			return G.join(unpack(t))
+		end, c(30, 14, 18), "Smooth")
+		s:mesh("machino.print", function() -- our own signs: an atom of three rings in the dial, lightning bolts in the small discs. The red edge of the name band
+			local function oval(a, b) local t = G.circle(1, 18); for i, p in t do t[i] = { p[1] * a, p[2] * b } end; return t end
+			local t = { G.move(G.extrude(fan(5.76, 6.77, 21.9), 0.1), BAND * CF(0, 0, 3.02)), G.move(G.extrude(fan(5.02, 5.9, 11.1), 0.1), BAND * CF(0, 0, 2.94)), twin(bar(0.2, 0.2, 1.5, CF(1.9, 15.95, 2.25))), twin(G.move(zig(0.5, 0.78, 0.08), F * CF(2.66, 10, 0.26))), G.move(coin(0.15, 0.07, 10), F * CF(0, 8.98, 0.28)) }
+			for i = 0, 2 do table.insert(t, G.move(G.frame(oval(0.84, 0.34), oval(0.74, 0.24), 0.06), F * CF(0, 8.98, 0.29) * rz(i * 60 + 90))) end
+			return G.join(unpack(t))
+		end, c(196, 26, 22), "Smooth")
+
+		-- behind the window: five wheels. Every tooth lies in a gap of the next wheel, big ones turn slower, neighbours turn against each other
+		local n, geared = s:check("count", 7, 6), s:check("seams", true, false)
+		local M, Z = 0.07, 2.5
+		local wheel = { { x = -1.92, y = 14.28, n = 12, a = 0 } }
+		for i, q in { { -42, 8 }, { 38, 14 }, { -42, 8 }, { 44, 12 } } do -- direction to the next wheel, its teeth
+			local p = wheel[i]
+			local d, u = M * (p.n + q[2]), (p.a + 360 * 0.34 / p.n - q[1]) * p.n / 360 -- u = how many teeth the last wheel stands beside the line
+			wheel[i + 1] = { x = p.x + cos(rad(q[1])) * d, y = p.y + sin(rad(q[1])) * d, n = q[2], a = q[1] + 180 + (0.16 - u) * 360 / q[2] }
+		end
+		local function cog(k, t) return function() return G.extrude(G.gear(k, M * k + 0.1, M * k - 0.115), t or 0.36, { bevel = 0.03 }) end end
+		local function holes(k) return function() local r = M * k; return G.join(coin(0.27, 0.22, 12), G.spin(nil, k > 10 and 5 or 4, "z", function() return G.move(coin(r * 0.2, 0.2, 8), CF(0, r * 0.57, 0)) end)) end end
+		local COGS = { SKY, SILVER, SKY, SILVER, SKY }
+		for i, w in wheel do
+			if i <= n - 2 then
+				if i == 2 and not geared then
+					s:mesh("machino.printed", cog(w.n, 0.06), SILVER, "Smooth", { at = CF(w.x, w.y, WZ + 0.12) * rz(w.a) }) -- the fake: only painted on the back wall
+				else
+					local g = s:limb("Wheel" .. i, CF(w.x, w.y, Z), "spin z " .. (i % 2 == 1 and -1 or 1) * w.n / 2)
+					g:mesh("machino.cog" .. w.n, cog(w.n), COGS[i], "Gloss", { at = rz(w.a) })
+					g:mesh("machino.holes" .. w.n, holes(w.n), NAVY, "Smooth", { at = rz(w.a) })
+				end
+			end
+		end
+		s:mesh("machino.axles", function()
+			local t = {}
+			for i, w in wheel do t[i] = G.move(G.lathe({ { 0.15, WZ }, { 0.15, Z + 0.24 }, { 0.09, Z + 0.32 } }, { n = 12 }), CF(w.x, w.y, 0) * rx(90)) end
+			-- switch under the window
+			local sw = on(V(0, 11.93, 3.72), V(0, 0.72, 0.7))
+			table.insert(t, G.move(G.lathe({ { 0.4, -0.2 }, { 0.4, 0.14 }, { 0.32, 0.22 }, { 0.2, 0.24 }, { 0.18, 0.36 } }, { n = 6 }), sw * rx(90)))
+			table.insert(t, G.move(G.lathe({ { 0.09, 0 }, { 0.12, 0.62 }, { 0.08, 0.72 } }, { n = 10 }), sw * CF(0, 0, 0.1) * rx(62)))
+			return G.join(unpack(t))
+		end, METAL, "Chrome", { crease = 30 })
+		for q, name in { [-1] = "Left", [1] = "Right" } do -- one small wheel in each shoulder
+			local at = q > 0 and P * CF(0.34, -0.3, 0.15) or CF(-P.X, P.Y, P.Z) * ry(-39) * CF(-0.34, -0.3, 0.15)
+			s:limb("Shoulder" .. name, at, "spin z " .. q * 6):mesh("machino.shoulderwheel", function() return G.join(G.extrude(G.gear(10, 0.72, 0.55), 0.14, { bevel = 0.02 }), G.move(out(G.lathe({ { 0.24, 0 }, { 0.36, 0 }, { 0.36, 0.05 }, { 0.24, 0.05 } }, { n = 14, closed = true })), CF(0, 0, 0.07))) end, c(150, 146, 139), "Gloss")
+		end
+
+		-- the name on the bent yellow band
+		for _, q in { { "MA", 12.8 }, { "CHI", -0.3 }, { "NO", -13.2 } } do s:text(BAND * rz(q[2]) * CF(0, 6.3, 3.16), 2.2, 0.95, q[1], { color = BLACK, stroke = false, pad = 0, font = HEAVY }) end
+		s:text(BAND * CF(0, 5.47, 3.08), 2, 0.78, s:check("label", "MAN", "MEN"), { color = BLACK, stroke = false, pad = 0, font = HEAVY })
+
+		-- head: six sides, the edge in the middle looks at the viewer
+		local h = s:limb("Head", CF(0, 20.6, -0.85), "turn y 5 8")
+		local HEX = { { 0, -2.35 }, { 2.06, -1.2 }, { 2.06, 0.85 }, { 0, 2.35 }, { -2.06, 0.85 }, { -2.06, -1.2 } }
+		local A = deg(math.atan2(1.5, 2.06))
+		local cheek = CF(0, 0, 2.35) * ry(A) -- drawing on the right half of the face, x away from the middle edge
+		local function hexagon(d, y) local t = {}; for i, p in offset(HEX, d) do t[i] = V(p[1], y, p[2]) end; return t end
+		h:mesh("machino.head", function()
+			local top = {}
+			for i in HEX do top[i] = V(0, 5.42, 0) end
+			return G.join(press(soft(HEX, 0.1, 2), 0.1, 4.6), G.loft({ hexagon(-0.1, 4.9), hexagon(-0.1, 4.99), top }))
+		end, RED, "Paint", { crease = 20 })
+		h:mesh("machino.face", function() return twin(G.move(G.extrude({ { 0, 0.12 }, { 2.5, 0.12 }, { 2.5, 4.5 }, { 0, 4.5 } }, 0.1), cheek)) end, LACQUER, "Gloss", MATT)
+		h:mesh("machino.metal", function() -- edge of the roof, mouth, rings of the eyes, frames of the ears
+			local teeth = { rim(box4(0.02, 0.42, 1.84, 1.95), 0, -0.2, 0.24, 0.26, cheek) }
+			for i = 1, 3 do table.insert(teeth, bar(1.5, 0.15, 0.16, cheek * CF(0.93, 0.62 + 1.13 * i / 4, 0.03))) end
+			table.insert(teeth, G.move(out(G.lathe({ { 0.5, -0.1 }, { 0.68, -0.1 }, { 0.68, 0.16 }, { 0.62, 0.24 }, { 0.54, 0.24 }, { 0.5, 0.16 } }, { n = 28, closed = true })), cheek * CF(1.38, 3.02, 0)))
+			table.insert(teeth, G.move(G.extrude(rect(2.05, 2.15, 0.2, 2), 0.3, { bevel = 0.05 }), CF(2.06, 2.75, -0.17) * ry(90)))
+			return G.join(press(offset(HEX, 0.1), 4.5, 4.98, 0.05, 0.05), twin(G.join(unpack(teeth))))
+		end, METAL, "Chrome", { crease = 30 })
+		h:mesh("machino.lines", function() return G.join(press(offset(HEX, 0.08), 4.34, 4.52), press(offset(HEX, 0.07), 0.45, 0.52), twin(bar(1.6, 1.3, 0.08, cheek * CF(0.92, 1.18, 0.04)))) end, NAVY, "Smooth")
+		h:mesh("machino.eyes", function() return twin(G.move(out(G.lathe({ { 0.52, 0 }, { 0.5, 0.1 }, { 0.41, 0.13 }, { 0.4, 0.18 }, { 0.31, 0.2 }, { 0.3, 0.25 }, { 0.2, 0.27 }, { 0.19, 0.31 }, { 0.09, 0.32 }, { 0, 0.35 } }, { n = 20 })), cheek * CF(1.38, 3.02, 0))) end, GLASS, "Gloss", { crease = 50 })
+		h:mesh("machino.dots", function()
+			local p = {}
+			for i = 0, 4 do table.insert(p, cheek * CF(0.28 + i * 0.5, 0.26, 0.05)); table.insert(p, CF(0, 0, -2.35) * ry(90 + 60.8) * CF(-0.28 - i * 0.44, 0.26, 0)) end
+			for i = 0, 3 do table.insert(p, CF(2.06, 0.26, 0.6 - i * 0.52) * ry(90)) end
+			for _, y in { 0.75, 1.2, 4.05 } do for _, z in { 0.62, -0.97 } do table.insert(p, CF(2.06, y, z) * ry(90)) end end
+			return twin(copies(dot(0.09, 0.05), p))
+		end, YELLOW, "Smooth")
+		local white = s:check("color", AMBER, c(226, 224, 216))
+		for q, name in { [-1] = "Left", [1] = "Right" } do
+			local lamp = q > 0 and white or AMBER
+			local at = CF(q * 2.12, 1.91, -0.17) * ry(q > 0 and 0 or 180)
+			h:mesh("machino.ear", function()
+				local t = { { 0, 0 } }
+				for i = 0, 7 do for _, p in { { 0.92, 0 }, { 1, 0.05 }, { 1, 0.16 } } do table.insert(t, { p[1], i * 0.21 + p[2] }) end end
+				table.insert(t, { 0.92, 1.68 }); table.insert(t, { 0, 1.68 })
+				return G.scale(G.lathe(t, { n = 14, arc = 180 }), 1.15, 1, 0.82)
+			end, lamp, "Gloss", { at = at, t = 0.25, name = "Ear" .. name })
+			h:limb("Lamp" .. name, nil, "glow 0.3 5 up " .. (q > 0 and 0.5 or 0)):mesh("machino.lamp", function() return G.scale(G.lathe({ { 0, 0.03 }, { 0.89, 0.03 }, { 0.89, 1.65 }, { 0, 1.65 } }, { n = 14, arc = 180 }), 1.15, 1, 0.82) end, q > 0 and s.fake.color and c(190, 188, 180) or c(214, 96, 6), "Neon", { at = at })
+		end
+
+		-- arms: flat bent tin with a fold in the middle, painted stripes, yellow rivets, hooks
+		local ARM = { { 0.58, -9.78 }, { 2.47, -8.48 }, { 1.17, -5.28 }, { 1.78, 0.15 }, { 1.12, 1.5 }, { -0.73, 1.62 }, { -1.84, 0.15 }, { -2.08, -4.15 }, { -1.96, -6.15 } } -- { forward, up } from the shoulder
+		local function strip(pts, f, u, turn, high) -- the piece of the arm that lies under a painted stripe
+			local w = V2(-sin(rad(turn)), cos(rad(turn)))
+			for _, q in { 1, -1 } do
+				local t = {}
+				local function far(p) return q * ((p[1] - f) * w.X + (p[2] - u) * w.Y) - high / 2 end
+				for i, a in pts do
+					local b = pts[i % #pts + 1]
+					local da, db = far(a), far(b)
+					if da <= 0 then table.insert(t, a) end
+					if da * db < 0 then local k = da / (da - db); table.insert(t, { lerp(a[1], b[1], k), lerp(a[2], b[2], k) }) end
+				end
+				pts = t
+			end
+			return pts
+		end
+		local STRIPES = { { -0.1, -0.95, -7, 0.24 }, { -0.1, -1.62, -7, 0.24 }, { -0.1, -2.32, -7, 0.24 }, { -0.45, -4.3, -6, 0.24 }, { -0.5, -5.75, 28, 0.24 }, { 0.67, -7.45, 29, 0.24 }, { 0.98, -8.02, 29, 0.24 }, { 1.4, -8.9, 34, 0.2 } }
+		local function stripes(list, up, high)
+			local t = {}
+			for _, q in list do
+				local a = rad(q[3])
+				for _, k in { { offset(ARM, 0.025), 1.49 }, { offset(ARM, 0.12), 0.15 } } do table.insert(t, G.extrude(strip(k[1], q[1] + sin(a) * up, q[2] - cos(a) * up, q[3], high or q[4]), k[2])) end
+			end
+			return side(G.join(unpack(t)))
+		end
+		local function rivets(q) -- along the edges of the outer side, not at the wrist
+			local t, p = {}, offset(ARM, -0.33)
+			local path, long, step = { p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[1] }, 0, 0
+			for i = 2, #path do long += (V2(path[i][1], path[i][2]) - V2(path[i - 1][1], path[i - 1][2])).Magnitude end
+			local n = 29
+			local want, gone = long / n * 0.5, 0
+			for i = 2, #path do
+				local a, b = V2(path[i - 1][1], path[i - 1][2]), V2(path[i][1], path[i][2])
+				local l = (b - a).Magnitude
+				while want <= gone + l and #t < n do local k = a:Lerp(b, (want - gone) / l); table.insert(t, CF(q * 0.67, k.Y, k.X) * ry(q * 90)); want += long / n end
+				gone += l
+			end
+			return t
+		end
+		for q, name in { [-1] = "Left", [1] = "Right" } do
+			local a = s:limb("Arm" .. name, CF(q * 5.3, 18.65, -0.6), "turn x 3 4" .. (q > 0 and " sine 0.5" or ""))
+			local mid = CF(q * 1.36, 0, 0)
+			a:mesh("machino.sleeve", function() return side(G.join(G.extrude(soft(ARM, 0.16, 2), 1.36, { bevel = 0.1 }), G.extrude(offset(ARM, 0.1), 0.12))) end, LACQUER, "Gloss", { at = mid, reflect = 0 })
+			a:mesh("machino.armstuds", function() return side(G.extrude(soft(offset(ARM, -0.6), 0.2, 2), 1.45)) end, RED, "Paint", { at = mid })
+			a:mesh("machino.black" .. name, function() return G.join(G.move(G.lathe({ { 0.38, 0 }, { 0.38, 1.1 } }, { n = 14 }), CF(-q * 1.5, 0, 0) * rz(-90 * q)), stripes(STRIPES, 0), copies(dot(0.22, 0.05, 8), rivets(q)), G.move(coin(0.46, 0.11, 18), CF(q * 0.67, -4.95, 0.42) * ry(q * 90))) end, BLACK, "Smooth", { at = mid })
+			a:mesh("machino.stripes" .. name, function() local two = { STRIPES[1], STRIPES[2], STRIPES[4], STRIPES[5], STRIPES[6], STRIPES[7] }; return G.join(stripes(two, 0.18, 0.13), copies(dot(0.155, 0.12, 8), rivets(q)), G.move(coin(0.3, 0.16, 16), CF(q * 0.67, -4.95, 0.42) * ry(q * 90))) end, YELLOW, "Smooth", { at = mid })
+			a:mesh("machino.hand" .. name, function()
+				local hook = {}
+				for i, p in G.arc(2.62, -10.4, 1.08, 150, 356, 11) do hook[i] = V(0, p[2], p[1]) end
+				local thick = { 0.42 }
+				for i = 2, #hook - 1 do thick[i] = 0.42 end
+				table.insert(thick, 0.28)
+				local cuff = soft({ { 0.5, -9.86 }, { 2.52, -8.42 }, { 3.6, -9.3 }, { 3.68, -9.85 }, { 3.2, -10.05 }, { 2.4, -9.8 }, { 1.2, -9.95 }, { 0.75, -9.98 } }, 0.25, 3)
+				return G.join(G.tube(hook, thick, { n = 12 }), side(G.extrude(cuff, 1.12, { bevel = 0.14 })), G.move(G.lathe({ { 0.74, -0.1 }, { 0.74, 0.02 }, { 0.68, 0.2 }, { 0.52, 0.38 }, { 0.28, 0.5 }, { 0, 0.54 } }, { n = 24 }), CF(q * 0.7, 0.05, 0) * rz(-90 * q)))
+			end, METAL, "Chrome", { at = mid })
+		end
 	end)
 end

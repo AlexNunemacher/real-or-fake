@@ -4,7 +4,9 @@
 	local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemLab.luau", true)
 	return require(m)({ key = "cars", files = { "ItemsCars" }, items = { "mustank" }, x = 3400 })
 
-	key     your own name: folder ServerStorage.Lab_<key>, plot Workspace.Plot_<key>. The plot is emptied on every run
+	key     your own name: scripts in shared.rofLabs.<key>, plot Workspace.Plot_<key>. The plot is emptied on every run.
+	        The scripts stay OUTSIDE the game on purpose: Studio checks every script that is put into the game in the background, and that costs
+	        700 MB each time, which it never gives back. So never put scripts into the game for a test
 	files   the item files from Studio/Builder to load
 	items   which items to build, nothing = all of these files. They stand in a row, 1 design unit = 1 stud
 	x, z    middle of your plot
@@ -15,6 +17,7 @@
 	require(m)({ key = "cars", clear = true }) takes everything away.
 ]]
 local Http, ServerStorage = game:GetService("HttpService"), game:GetService("ServerStorage")
+shared.rofLabs = shared.rofLabs or {}
 local BASE = "http://localhost:8766/Studio/"
 local V = Vector3.new
 
@@ -61,15 +64,17 @@ end
 
 return function(o)
 	local key = o.key or error("key is missing")
+	while key ~= "lead" and (shared.rofPause or 0) > DateTime.now().UnixTimestamp do task.wait(0.25) end -- the lead is measuring something, goes on in a moment
 	local plot = workspace:FindFirstChild("Plot_" .. key)
 	local lab = ServerStorage:FindFirstChild("Lab_" .. key)
 	if plot then plot:Destroy() end
 	if lab then lab:Destroy() end
+	if shared.rofLabs[key] then shared.rofLabs[key]:Destroy(); shared.rofLabs[key] = nil end
 	shared.rofLab = shared.rofLab or {}
 	for _, em in shared.rofLab[key] or {} do em:Destroy() end -- frees the memory of the last run
 	shared.rofLab[key] = nil
 	if o.clear then return "plot " .. key .. " is gone" end
-	lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; lab.Parent = ServerStorage
+	lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; shared.rofLabs[key] = lab
 	local function load(path, name)
 		local m = Instance.new("ModuleScript")
 		m.Name, m.Source = name, Http:GetAsync(BASE .. path .. ".luau", true)
@@ -169,5 +174,6 @@ return function(o)
 		table.insert(out, "  camera_position -> look_at_position: " .. table.concat({ cam("front", 0, 8, r * 1.0 + size.Z / 2), cam("quarter", 35, 18, r * 1.05 + size.Z / 2), cam("quarter left", -35, 18, r * 1.05 + size.Z / 2), cam("side right", 90, 8, math.max(size.Z, size.Y * 1.5, 6) + size.X / 2), cam("back", 180, 12, r * 1.05 + size.Z / 2), cam("top", 5, 62, r * 1.15), cam("close", 12, 10, r * 0.5 + size.Z / 2), cam("shelf copy", 10, 12, 6, V(X + cx, 1 + size.Y * k / 2, Z + math.max(e.d, e.w) / 2 + 9)) }, " | "))
 		task.wait()
 	end
+	table.insert(out, "(the scripts of this test are in shared.rofLabs[\"" .. key .. "\"], no longer in ServerStorage: for example require(shared.rofLabs[\"" .. key .. "\"].Shapes). Never put scripts into the game yourself, Studio needs 700 MB for each set)")
 	return table.concat(out, "\n")
 end

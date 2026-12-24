@@ -574,16 +574,21 @@ Shapes.prepare = prepare
 local TURN = CFrame.Angles(0, pi, 0) -- like the boxes of the Kit: turned half round, so the painted shadow of the studs falls down and not up
 
 -- returns the raw parts of a shape: points in a 1 x 1 x 1 box, plus its true size and middle
-local function data(mesh, crease)
+-- One point that is no number (0 / 0, root of a negative number, Unit of a zero vector) or endlessly far away makes Studio hang for good, so such a drawing stops here
+local function data(mesh, crease, name)
 	local a, b = V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)
-	for _, p in mesh.v do a = a:Min(p); b = b:Max(p) end
+	for i, p in mesh.v do
+		if p ~= p or p.Magnitude > 1e4 then error(string.format("shape %s: point %d of %d is at %s, that would freeze Studio. Look for 0 / 0, a root or power of a negative number, or .Unit of a zero vector", tostring(name or "?"), i, #mesh.v, tostring(p)), 0) end
+		a = a:Min(p); b = b:Max(p)
+	end
+	if #mesh.f == 0 then error("shape " .. tostring(name or "?") .. " has no triangles", 0) end
 	local size, mid = b - a, (a + b) / 2
 	if mesh.raw then return { v = mesh.v, f = mesh.f, n = mesh.n, c = mesh.c, size = size, mid = mid } end -- finished already, with own normals and a color per triangle (Bake.luau)
 	local v, f, corner = prepare(mesh, crease)
 	return { v = v, f = f, n = corner, size = size, mid = mid }
 end
 function Shapes.data(name, make, crease) -- only the points, nothing is made in Studio
-	return data(make and make(G) or (LIB[name] or error("unknown shape " .. tostring(name)))(), crease)
+	return data(make and make(G) or (LIB[name] or error("unknown shape " .. tostring(name)))(), crease, name)
 end
 local function hash(d) -- a short number that changes when the shape changes
 	local h = #d.v * 31 + #d.f
@@ -638,12 +643,12 @@ Shapes.clash = {}
 function Shapes.get(name, make, crease)
 	local hit = cache[name]
 	if hit then
-		if Shapes.strict and make and not Shapes.clash[name] and hash(data(make(G), crease)) ~= Shapes.used[name].hash then Shapes.clash[name] = true end
+		if Shapes.strict and make and not Shapes.clash[name] and hash(data(make(G), crease, name)) ~= Shapes.used[name].hash then Shapes.clash[name] = true end
 		return hit
 	end
 	local lib = LIB[name]
 	if not make and not lib then error("unknown shape " .. tostring(name)) end
-	local d = data(make and make(G) or lib(), crease)
+	local d = data(make and make(G) or lib(), crease, name)
 	local h = hash(d)
 	local id = IDS[name]
 	local e = { size = d.size, mid = d.mid, tris = #d.f }

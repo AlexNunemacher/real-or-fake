@@ -31,6 +31,8 @@ return function(what)
 	-- by name, one after the other: a table with a gap in it would stop too early
 	local gone = what == "remove" and { ServerStorage:FindFirstChild("Lab_Main") or false, ServerStorage:FindFirstChild("Lab_ShopLevels") or false, workspace:FindFirstChild("Plot_Main") or false } or { ServerStorage:FindFirstChild("Lab_Main") or false }
 	for _, x in gone do if x then x:Destroy() end end
+	shared.rofLabs = shared.rofLabs or {}
+	if shared.rofLabs.Main then shared.rofLabs.Main:Destroy(); shared.rofLabs.Main = nil end
 	if what == "remove" then return "the test copy is gone" end
 	local lab = Instance.new("Folder"); lab.Name = "Lab_Main"
 	for _, n in FILES do
@@ -48,7 +50,7 @@ return function(what)
 		end
 		m.Source = src; m.Parent = lab
 	end
-	lab.Parent = ServerStorage
+	shared.rofLabs.Main = lab -- outside the game: Studio would check every script in the background and lose 700 MB each time
 	if what == nil and workspace:FindFirstChild("Plot_Main") then workspace.Plot_Main:Destroy() end
 	local report = require(lab.Build).run(what)
 	for _, root in { workspace.Plot_Main, ServerStorage:FindFirstChild("Lab_ShopLevels") } do

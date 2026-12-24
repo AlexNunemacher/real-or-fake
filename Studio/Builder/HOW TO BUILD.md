@@ -143,8 +143,11 @@ local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"
 
 ```lua
 local H = game:GetService("HttpService")
-local folder = game:GetService("ServerStorage"):FindFirstChild("Lab_<YourName>") or Instance.new("Folder")
-folder.Name = "Lab_<YourName>"; folder.Parent = game:GetService("ServerStorage"); folder:ClearAllChildren()
+-- never put test scripts into the game (Workspace, ServerStorage ...): Studio checks each new script in the background and
+-- loses about 700 MB of memory for every set. After 15 sets the PC is full. A folder without a parent works just as well
+shared.rofLabs = shared.rofLabs or {}
+local folder = shared.rofLabs["<YourName>"] or Instance.new("Folder")
+folder.Name = "Lab_<YourName>"; shared.rofLabs["<YourName>"] = folder; folder:ClearAllChildren()
 for _, n in { "Kit", "Layout", "Landmark", "ShopProps", "<YourModule>" } do -- everything your module needs
 	local m = Instance.new("ModuleScript"); m.Name = n
 	m.Source = H:GetAsync("http://localhost:8766/Studio/Builder/" .. n .. ".luau", true); m.Parent = folder

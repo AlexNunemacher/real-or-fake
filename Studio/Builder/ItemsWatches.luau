@@ -595,7 +595,7 @@ return function(Items)
 			local t = {}
 			for i = 1, 64 do
 				t[i] = {}
-				local r, a = eight(7.02, 8, i)
+				local r, a = eight(6.985, 8, i)
 				for k, q in { { 5.95, 1.2 }, { r, 1.2 }, { r, 2.3 }, { 6.02, 2.3 }, { 5.95, 2.22 } } do t[i][k] = V(cos(rad(a)) * q[1], sin(rad(a)) * q[1], q[2]) end
 			end
 			return G.loft(t, { closed = true })
@@ -806,13 +806,13 @@ return function(Items)
 	end)
 
 	------------------------------------------------------------------------------------------------
-	-- leaves away all triangles that do not look at the viewer: limit = -0.5 only the underside goes, 0.3 only flat print stays. Draw things in front of z = 0, for one mesh after G.join
-	local function facing(m, limit)
+	-- leaves away the triangles nobody can see: fn(n, p) = true, n = where the triangle looks, p = its first corner
+	local function drop(m, fn)
 		local r, at = { v = {}, f = {} }, {}
 		for _, t in m.f do
 			local a, b, d = m.v[t[1]], m.v[t[2]], m.v[t[3]]
 			local n = (b - a):Cross(d - a)
-			if n.Magnitude > 1e-9 and n.Unit.Z > limit then
+			if n.Magnitude > 1e-9 and not fn(n.Unit, a) then
 				local q = {}
 				for k, i in t do if not at[i] then table.insert(r.v, m.v[i]); at[i] = #r.v end; q[k] = at[i] end
 				table.insert(r.f, q)
@@ -820,6 +820,8 @@ return function(Items)
 		end
 		return r
 	end
+	-- only what looks at the viewer: limit = -0.5 only the underside goes, 0.3 only flat print stays. Draw things in front of z = 0, for one mesh after G.join
+	local function facing(m, limit) return drop(m, function(n) return n.Z <= limit end) end
 	-- a laurel leaf with a ridge: starts at 0, 0 and points up. l = length, w = half width, h = height of the ridge
 	local function leafZ(l, w, h)
 		local t = {}
@@ -857,9 +859,9 @@ return function(Items)
 	Items.add("patrickgrandmaster", { name = "Patrick Grandmaster", family = "Watches", level = "Mythic", yaw = -26 }, function(base)
 		local GOLD_L, GOLD, DEEP, GOLD_P = c(212, 152, 106), c(186, 128, 86), c(100, 64, 46), c(166, 106, 64)
 		local ENAMEL, PLATE, PRINT, WARM = c(214, 208, 196), c(217, 211, 199), c(26, 27, 38), { reflect = 0.05 }
-		local HAND_L, HAND_D = c(74, 73, 80), c(38, 38, 44)
+		local HAND_L, HAND_D = c(78, 73, 70), c(38, 35, 34)
 		local brown = base:check("color", true, false)
-		local LEATHER, SEAM, LINING = brown and c(98, 54, 37) or c(40, 40, 49), brown and c(60, 32, 22) or c(22, 22, 28), brown and c(138, 92, 62) or c(84, 82, 90)
+		local LEATHER, SEAM, LINING = brown and c(88, 53, 39) or c(45, 39, 36), brown and c(52, 31, 23) or c(24, 20, 18), brown and c(138, 92, 62) or c(94, 84, 76)
 		foot(base, 10, 13)
 		base:sh("soft", 0, 1.3, 0.4, 8.4, 1.7, 9, CREAM, "Stud") -- cushion on the foot
 		local s = base:turn(CF(0, 13.8, 0) * rx(-10) * CF(0, 0, 4)) -- middle of the case, leaning back
@@ -891,11 +893,16 @@ return function(Items)
 				table.insert(list, G.loft(t))
 			end
 			local t = {}
-			for i = 0, 8 do local x = -3.2 + 0.8 * i; local a, b = low(x), high(x); t[i + 1] = { V(x, a, -1.5), V(x, a, 0.5), V(x, a + 0.12, 0.72), V(x, b - 0.12, 0.66), V(x, b, 0.45), V(x, b, -1.5) } end
+			for i = 0, 8 do local x = -3.2 + 0.8 * i; local a, b = low(x), high(x); t[i + 1] = { V(x, a + 0.03, 0.3), V(x, a + 0.03, 0.5), V(x, a + 0.14, 0.72), V(x, b - 0.12, 0.66), V(x, b - 0.03, 0.3) } end
 			table.insert(list, G.loft(t))
 			return both(list)
 		end, DEEP, "Smooth")
-		s:mesh("patrick.trims", function() -- polished: ends of the rolls, edges of the bar, a row of fine ribs, a frame in the middle
+		s:mesh("patrick.bars", function()
+			local t = {}
+			for i = 0, 8 do local x = -3.2 + 0.8 * i; local a, b = low(x), high(x); t[i + 1] = { V(x, a, -1.5), V(x, a, 0.45), V(x, b, 0.45), V(x, b, -1.5) } end
+			return both({ G.loft(t) })
+		end, GOLD, "Paint")
+		s:mesh("patrick.trims", function() -- polished: ends of the rolls, edges of the bar, a row of fine ribs, a frame in the middle, leaves
 			local list, t = {}, {}
 			for _, x in { -1, 1 } do
 				local r = {}
@@ -906,10 +913,7 @@ return function(Items)
 			table.insert(list, G.loft(t))
 			for i = -12, 12 do local x = i * 0.25; table.insert(list, G.move(G.cube(0.15, 0.26, 0.3), CF(x, low(x) + 0.16, 0.7))) end
 			table.insert(list, G.move(G.frame({ { -0.7, -0.6 }, { 0.7, -0.6 }, { 0.7, 0.6 }, { -0.7, 0.6 } }, { { -0.54, -0.44 }, { 0.54, -0.44 }, { 0.54, 0.44 }, { -0.54, 0.44 } }, 0.34), CF(0, 7.66, 0.78)))
-			return both(list)
-		end, GOLD_L, "Chrome", WARM)
-		s:mesh("patrick.sprigs", function() -- raised leaves on the bar and on the ends of the rolls
-			local list = {}
+			-- raised leaves on the bar and on the ends of the rolls
 			for _, x in { -1, 1 } do
 				for i = 0, 2 do local p = 0.86 + 0.76 * i; table.insert(list, G.move(sprig(0.92, 0.2, 0.22, 27), CF(x * p, (low(p) + high(p)) / 2 + 0.08, 0.68) * rz(x * -90 - x * (3 + 4 * i)))) end
 				local turn = CFrame.fromMatrix(V(x * 4.58, 7.55, -0.35), V(0, cs, -sn):Cross(V(x, 0, 0)), V(0, cs, -sn), V(x, 0, 0))
@@ -921,98 +925,116 @@ return function(Items)
 		end, GOLD_L, "Chrome", WARM)
 		for _, y in { 6.55, -7.35 } do s:cyl(0, y, 0, 1.1, 0.8, GOLD, "Chrome") end -- the pins the case turns on
 
-		-- THE CASE: all of it rocks from left to right. Studs around the thick edge, two rows of small ones
+		-- THE CASE: all of it rocks from left to right. Studs around the thick edge, two rows of small ones. One mesh for each color, with front and back in it
 		local case = s:limb("Case", CF(), "turn y 18 8")
+		local function turned(m) return G.move(m, ry(180)) end -- the second face looks to the back
+		local function radial(n, p) return (n.X * p.X + n.Y * p.Y) / 6.5 end -- 1 = looks away from the middle, -1 = looks to the middle
 		case:cylZ(0, 0, 0, 12.96, 3.4, DEEP, "Smooth")
 		case:cylZ(0, 0, 0, 13.1, 2, GOLD, "Paint")
 		for _, z in { -1.26, 1.26 } do case:cylZ(0, 0, z, 13.26, 0.5, GOLD_L, "Paint", { bump = 0.5 }) end
 		case:cylZ(0, 0, 0, 10.96, 3.56, ENAMEL, "Gloss") -- both dials
-		local back = case:turn(ry(180)) -- the second face looks to the back
-		local wrong = s:check("seams", false, true) -- in the fake three pairs of leaves at 1 o'clock point the wrong way
-		local function wreath(bad)
-			return facing(G.spin(nil, 40, "z", function(i)
-				local pair = sprig(1.04, 0.215, 0.28, 20)
-				if bad and i >= 3 and i <= 5 then return G.move(pair, rz(-360 / 40 * 1.02) * CF(0, 6.05, 1.69) * rz(90)) end
-				return G.move(pair, CF(0, 6.05, 1.69) * rz(-90))
-			end), 0.02)
-		end
-		for k, side in { case, back } do
-			side:mesh("patrick.rims", function()
-				local outer = ringZ({ { 6.44, 1.5 }, { 6.62, 1.48 }, { 6.8, 1.64 }, { 6.8, 1.92 }, { 6.64, 2.14 }, { 6.48, 2.1 } }, 72) -- seen from both sides
-				local list = {
-					ringZ({ { 5.36, 1.6 }, { 5.66, 1.6 }, { 5.66, 2 }, { 5.54, 2.12 }, { 5.4, 2.04 } }, 72),
-					G.spin(G.move(plateZ({ { 0.12, 1.66 }, { 0.11, 1.96 }, { 0, 2.03 } }, 7), CF(0, 6.05, 0)), 40, "z"),
-				}
-				return G.join(outer, facing(G.join(table.unpack(list)), -0.6))
-			end, GOLD_L, "Chrome", WARM)
-			local bad = wrong and k == 1
-			side:mesh(bad and "patrick.wreath.fake" or "patrick.wreath", function() return wreath(bad) end, GOLD, "Chrome", WARM)
-		end
-		-- 4 slide buttons at 2, 4, 8 and 10 o'clock. In the fake the one at 8 is missing
-		local buttons = s:check("count", 4, 3)
-		case:mesh(buttons == 4 and "patrick.buttons" or "patrick.buttons.fake", function()
-			local list = {}
-			for i, a in { 28, -28, 143, 217 } do if buttons == 4 or i < 4 then
-				local q = rz(a - 90)
-				table.insert(list, G.move(G.extrude({ { -1.18, -0.3 }, { 1.18, -0.3 }, { 1.18, 0.36 }, { -1.18, 0.36 } }, 1.9, { bevel = 0.1 }), q * CF(0, 6.5, 0)))
-				table.insert(list, G.move(G.extrude({ { -1.02, 0 }, { 1.02, 0 }, { 1, 1.12 }, { 0.78, 1.42 }, { -0.78, 1.42 }, { -1, 1.12 } }, 1.7, { bevel = 0.2 }), q * CF(0, 6.55, 0)))
-			end end
-			return G.join(table.unpack(list))
+		case:mesh("patrick.rims", function() -- polished rings, pearls of the wreath, cap of the crown
+			local outer = drop(ringZ({ { 6.44, 1.5 }, { 6.68, 1.5 }, { 6.68, 2.1 }, { 6.62, 2.16 }, { 6.48, 2.1 } }, 60), function(n) return n.Z < -0.9 end)
+			local inner = facing(G.join(ringZ({ { 5.36, 1.6 }, { 5.66, 1.6 }, { 5.66, 2 }, { 5.54, 2.12 }, { 5.4, 2.04 } }, 60), G.spin(G.move(plateZ({ { 0.12, 1.66 }, { 0.11, 1.96 }, { 0, 2.03 } }, 6), CF(0, 6.05, 0)), 40, "z")), -0.6)
+			return G.join(outer, inner, turned(outer), turned(inner), G.move(G.extrude(G.circle(0.9, 28), 0.46, { bevel = 0.06 }), CF(8.55, 0, 0) * ry(90)))
 		end, GOLD_L, "Chrome", WARM)
-		-- crown with ribs, an arrow to the left on its cap
-		case:cylX(6.9, 0, 0, 1.6, 0.7, DEEP, "Smooth")
-		case:mesh("patrick.crown", function() return ribbed({ { 1.12, -0.68 }, { 1.32, -0.5 }, { 1.32, 0.5 }, { 1.12, 0.68 } }, 24, 0.11) end, GOLD, "Chrome", { at = CF(7.7, 0, 0) * ry(90), reflect = 0.05 })
-		case:cylX(8.54, 0, 0, 1.8, 0.44, GOLD_L, "Chrome")
+		local wrong = s:check("seams", false, true) -- in the fake three pairs of leaves at 1 o'clock point the wrong way
+		case:mesh(wrong and "patrick.wreath.fake" or "patrick.wreath", function()
+			local function wreath(bad)
+				return facing(G.spin(nil, 40, "z", function(i)
+					local pair = sprig(1.04, 0.215, 0.28, 20)
+					if bad and i >= 3 and i <= 5 then return G.move(pair, rz(-360 / 40 * 1.02) * CF(0, 6.05, 1.69) * rz(90)) end
+					return G.move(pair, CF(0, 6.05, 1.69) * rz(-90))
+				end), 0.02)
+			end
+			return G.join(wreath(wrong), turned(wreath(false)))
+		end, GOLD, "Chrome", WARM)
+		-- crown with ribs and 4 slide buttons at 2, 4, 8 and 10 o'clock. In the fake the one at 8 is missing
+		local buttons = s:check("count", 4, 3)
+		local function each(fn) local t = {}; for i, a in { 28, -28, 143, 217 } do if buttons == 4 or i < 4 then table.insert(t, G.move(fn(), rz(a - 90))) end end; return G.join(table.unpack(t)) end
+		case:mesh(buttons == 4 and "patrick.buttons" or "patrick.buttons.fake", function()
+			return G.join(G.move(ribbed({ { 1.12, -0.68 }, { 1.32, -0.5 }, { 1.32, 0.5 }, { 1.12, 0.68 } }, 24, 0.11), CF(7.7, 0, 0) * ry(90)), each(function()
+				return G.move(G.extrude({ { -1.16, 0 }, { 1.16, 0 }, { 1.14, 0.9 }, { 1.02, 1.2 }, { 0.72, 1.38 }, { 0, 1.44 }, { -0.72, 1.38 }, { -1.02, 1.2 }, { -1.14, 0.9 } }, 1.2, { bevel = 0.2 }), CF(0, 6.55, 0))
+			end))
+		end, GOLD, "Chrome", WARM)
 		local function arrow() return G.extrude({ { -0.5, 0 }, { 0, 0.44 }, { 0, 0.17 }, { 0.5, 0.17 }, { 0.5, -0.17 }, { 0, -0.17 }, { 0, -0.44 } }, 0.14) end
-		case:mesh("patrick.arrow", arrow, DEEP, "Smooth", { at = CF(8.77, 0, 0) * ry(90) })
+		case:mesh(buttons == 4 and "patrick.seats" or "patrick.seats.fake", function() -- dark plates under the buttons, neck of the crown, arrow to the left on its cap
+			return G.join(each(function() return G.move(G.cube(2.6, 0.6, 1.5), CF(0, 6.62, 0)) end), G.move(G.extrude(G.circle(0.8, 20), 0.7), CF(6.9, 0, 0) * ry(90)), G.move(arrow(), CF(8.78, 0, 0) * ry(90)))
+		end, DEEP, "Smooth")
 
-		-- FIRST FACE. White plates for the two small dials, the name and the two gauges
+		-- THE TWO FACES. First one: two small dials, the name and two gauges. Second one: four small dials like a clover, sun, moon, bell and star instead of words
 		local UP, DN = 2.36, -2.36
+		local four = { { 0, 2.86, 1.9 }, { -3, 0.08, 1.62 }, { 3, 0.08, 1.62 }, { 0, -2.8, 1.9 } }
 		case:mesh("patrick.plates", function()
-			local list = { G.move(G.cube(5.36, 0.76, 0.2), CF(0, 0, 1.78)) }
+			local list, second = { G.move(G.cube(5.36, 0.76, 0.2), CF(0, 0, 1.78)) }, { G.move(G.cube(1.6, 0.7, 0.24), CF(0, 0.08, 1.78)) }
 			for _, y in { UP, DN } do table.insert(list, G.move(plateZ({ { 1.98, 1.74 }, { 1.98, 1.86 }, { 1.92, 1.91 }, { 0, 1.91 } }, 48), CF(0, y, 0))) end
 			for _, x in { -1, 1 } do
 				table.insert(list, G.move(G.extrude(G.arc(0, 0, 1.3, x < 0 and -90 or 90, x < 0 and 90 or 270, 18), 0.2), CF(x * 3.9, 0, 1.75)))
 				table.insert(list, G.move(G.extrude(G.arc(0, 0, 0.42, 0, 180, 12), 0.1), CF(x * 0.73, DN, 1.98))) -- the moon goes down behind these two
 			end
-			return facing(G.join(table.unpack(list)), -0.5)
+			for _, q in four do table.insert(second, G.move(plateZ({ { q[3], 1.74 }, { q[3], 1.85 }, { q[3] - 0.06, 1.9 }, { 0, 1.9 } }, 44), CF(q[1], q[2], 0))) end
+			return G.join(facing(G.join(table.unpack(list)), 0.3), turned(facing(G.join(table.unpack(second)), 0.3)))
 		end, PLATE, "Smooth")
-		case:mesh("patrick.waves", function() -- fine waves in the middle of the dial, thin lines around the plates
+		case:mesh("patrick.waves", function() -- fine waves in the middle of the first dial, thin lines around the plates
 			local list = { lineZ(3.86, 0.05, 1.82, 72), lineZ(5.24, 0.03, 1.82, 72), speck(0, 0, 1.7) }
 			for _, y in { UP, DN } do table.insert(list, G.move(lineZ(2.02, 0.05, 1.9, 48), CF(0, y, 0))) end
 			for i = 0, 11 do for _, side in { -1, 1 } do
 				local y = 0.52 + 0.24 * i
 				local w = sqrt(3.8 ^ 2 - y * y)
-				local n, t = 26, {}
+				local n, t = 24, {}
 				for k = 0, n do local x = -w + 2 * w * k / n; t[k + 1] = { x, side * (y + 0.09 * sin(4.2 * x + i * 0.9)) } end
 				table.insert(list, G.move(line(t, 0.055, 0.04), CF(0, 0, 1.8)))
 			end end
 			return facing(G.join(table.unpack(list)), 0.3)
 		end, c(186, 172, 152), "Smooth")
-		case:mesh("patrick.gold", function() -- raised roman numbers, pearls at the edge, scales of the gauges, bell, rings around the stone and the small window
+		case:mesh("patrick.gold", function()
+			local edge = drop(ringZ({ { 6.6, 1.47 }, { 6.74, 1.47 }, { 6.84, 1.6 }, { 6.84, 1.86 }, { 6.6, 2.06 } }, 60), function(n, p) return radial(n, p) < -0.9 end) -- the outermost ring is darker, like polished metal
+			local bell = { { -0.56, -0.42 }, { 0.56, -0.42 }, { 0.44, -0.2 }, { 0.38, 0.2 }, { 0.22, 0.48 }, { 0, 0.58 }, { -0.22, 0.48 }, { -0.38, 0.2 }, { -0.44, -0.2 } }
+			-- first face: raised roman numbers, pearls at the edge, scales of the gauges, bell, rings around the stone and the golden pearl, small golden hands
 			local list = {}
 			for h = 1, 12 do table.insert(list, G.move(roman(ROMAN[h], 0.82, 0.14, 0.12), rz(-30 * h) * CF(0, 4.74, 1.84))) end
 			for i = 0, 59 do if i % 5 ~= 0 then table.insert(list, G.move(G.extrude(G.poly(4, 0.075, 0), 0.08), rz(-6 * i) * CF(0, 5.08, 1.82))) end end
+			local function hand(l) return G.join(G.extrude({ { -0.05, -0.2 }, { 0.05, -0.2 }, { 0.02, l }, { -0.02, l } }, 0.06), G.extrude(G.circle(0.15, 14), 0.12)) end
 			for _, x in { -1, 1 } do
 				table.insert(list, G.move(line(G.arc(0, 0, 1.08, x < 0 and -82 or 98, x < 0 and 82 or 262, 16), 0.26, 0.06), CF(x * 3.9, 0, 1.92)))
-				table.insert(list, G.move(G.extrude(G.circle(0.16, 12), 0.1), CF(x * 3.9, 0, 1.94)))
+				table.insert(list, G.move(hand(0.94), CF(x * 3.9, 0, 2.02) * rz(x * 172)))
 			end
+			table.insert(list, G.move(hand(1.1), CF(0, UP, 2) * rz(72)))
 			table.insert(list, G.move(line(G.arc(0, 0, 1.17, 0, 180, 20), 0.06, 0.08), CF(0, DN, 1.97)))
 			for _, q in { { 2.92, 2.86, 0.36, 0.26 }, { 2.2, 0.86, 0.34, 0.24 } } do table.insert(list, G.move(ringZ({ { q[4], 1.76 }, { q[3], 1.76 }, { q[3], 1.86 }, { q[4], 1.9 } }, 18), CF(q[1], q[2], 0))) end
-			table.insert(list, G.move(G.extrude({ { -0.3, -0.2 }, { 0.3, -0.2 }, { 0.22, -0.06 }, { 0.18, 0.16 }, { 0, 0.3 }, { -0.18, 0.16 }, { -0.22, -0.06 } }, 0.06), CF(0.66, UP, 1.93)))
-			return facing(G.join(table.unpack(list)), -0.5)
+			table.insert(list, G.move(plateZ({ { 0.25, 1.76 }, { 0.22, 1.88 }, { 0.13, 1.96 }, { 0, 1.99 } }, 14), CF(2.2, 0.86, 0)))
+			local small = {}
+			for i, p in bell do small[i] = { p[1] * 0.53, p[2] * 0.53 } end
+			table.insert(list, G.move(G.extrude(small, 0.06), CF(0.66, UP, 1.93)))
+			-- second face: four signs, rings, frame of the year
+			local other = { G.move(G.frame({ { -0.96, -0.5 }, { 0.96, -0.5 }, { 0.96, 0.5 }, { -0.96, 0.5 } }, { { -0.78, -0.33 }, { 0.78, -0.33 }, { 0.78, 0.33 }, { -0.78, 0.33 } }, 0.3), CF(0, 0.08, 1.84)) }
+			local moon = G.arc(0, 0, 0.62, 54.4, 305.6, 16)
+			for _, p in G.arc(0.29, 0, 0.51, 278.3, 81.7, 12) do table.insert(moon, p) end
+			for i, q in four do
+				local sign = i == 1 and G.extrude(G.star(12, 0.7, 0.46), 0.1) or i == 2 and G.extrude(moon, 0.1) or i == 3 and G.extrude(G.star(5, 0.72, 0.31), 0.1) or G.join(G.extrude(bell, 0.1), G.extrude(G.circle(0.12, 10, 0, -0.5), 0.1))
+				table.insert(other, G.move(sign, CF(q[1], q[2], 1.93)))
+				table.insert(other, G.move(lineZ(q[3] + 0.05, 0.07, 1.86, 44), CF(q[1], q[2], 0)))
+			end
+			return G.join(edge, turned(edge), facing(G.join(table.unpack(list)), -0.5), turned(facing(G.join(table.unpack(other)), -0.5)))
 		end, GOLD_P, "Chrome", WARM)
-		case:mesh("patrick.print", function() -- everything black and flat: 24 hours above, 31 days below, lines on the gauges
-			local list = { G.move(numberRing(HOURS24, 1.7, 0.33, 0.065, 1.96), CF(0, UP, 0)), G.move(numberRing(DAYS, 1.58, 0.46, 0.09, 1.96), CF(0, DN, 0)), speck(0, 0, 1.7) }
-			for _, q in { { lineZ(1.14, 0.045, 1.96, 40) }, { lineZ(1.42, 0.045, 1.96, 40) }, { ticks(48, 1.14, 1.42, 0.04, 1.96) } } do table.insert(list, G.move(q[1], CF(0, UP, 0))) end
+		case:mesh("patrick.print", function() -- everything black and flat: 24 hours, 31 days, lines on the gauges and on the small dials, the year
+			local list = { G.move(numberRing(HOURS24, 1.7, 0.33, 0.065, 1.96), CF(0, UP, 0)), G.move(numberRing(DAYS, 1.58, 0.46, 0.09, 1.96), CF(0, DN, 0)) }
+			for _, m in { lineZ(1.14, 0.045, 1.96, 40), lineZ(1.42, 0.045, 1.96, 40), ticks(48, 1.14, 1.42, 0.04, 1.96) } do table.insert(list, G.move(m, CF(0, UP, 0))) end
 			for i = 0, 15 do table.insert(list, G.move(G.extrude(G.poly(6, 0.05), 0.04), CF(0, DN, 1.94) * rz(-11.25 - 22.5 * i) * CF(0, 1.58, 0))) end
 			for _, x in { -1, 1 } do for i = -3, 3 do table.insert(list, G.move(G.cube(0.045, 0.26, 0.04), CF(x * 3.9, 0, 1.96) * rz((x < 0 and -90 or 90) + 23.4 * i) * CF(0, 1.08, 0))) end end
-			return facing(G.join(table.unpack(list)), 0.3)
+			local other = { G.move(digits("2026", 0.42, 0.075, 0.04, 0.55), CF(0, 0.08, 1.95)) }
+			for i, q in four do
+				local t
+				if i == 1 then t = { numberRing(HOURS24, 1.36, 0.33, 0.065, 1.95), lineZ(1.6, 0.045, 1.95, 40), lineZ(1.82, 0.045, 1.95, 40), ticks(48, 1.6, 1.82, 0.04, 1.95), lineZ(1.1, 0.045, 1.95, 36) }
+				elseif i == 4 then t = { numberRing(DAYS, 1.52, 0.44, 0.09, 1.95), lineZ(1.16, 0.045, 1.95, 36) }
+				else t = { ticks(i == 2 and 7 or 12, 1.1, 1.46, 0.13, 1.95), lineZ(0.98, 0.045, 1.95, 36), lineZ(1.54, 0.03, 1.95, 40) } end
+				for _, m in t do table.insert(other, G.move(m, CF(q[1], q[2], 0))) end
+			end
+			return G.join(facing(G.join(table.unpack(list)), 0.3), turned(facing(G.join(table.unpack(other)), 0.3)))
 		end, PRINT, "Smooth")
 		local name = s:check("label", "PATRICK", "PATRIK") -- the hands sit in the middle of the name
-		case:mesh(name == "PATRICK" and "patrick.name" or "patrick.name.fake", function() return facing(G.join(word("PAT", -2.22, 0.47, 0.6, 0.11, 0.1, 0.11), word(string.sub(name, 4), 0.54, 0.47, 0.6, 0.11, 0.1, 0.11)), -0.5) end, c(138, 82, 46), "Chrome", { at = CF(0, 0, 1.92), reflect = 0.03 })
+		case:mesh(name == "PATRICK" and "patrick.name" or "patrick.name.fake", function() return facing(G.join(word("PAT", -2.33, 0.47, 0.6, 0.11, 0.1, 0.11), word(string.sub(name, 4), 0.62, 0.47, 0.6, 0.11, 0.1, 0.11)), -0.5) end, c(138, 82, 46), "Chrome", { at = CF(0, 0, 1.92), reflect = 0.03 })
 		case:ball(2.92, 2.86, 1.78, 0.56, c(150, 10, 34), "Gloss")
-		case:ball(2.2, 0.86, 1.74, 0.5, GOLD_L, "Chrome")
 		-- moon window: night sky, twinkling stars, the moon glides through
 		case:mesh("patrick.sky", function() return G.extrude(G.arc(0, 0, 1.16, 0, 180, 24), 0.08) end, c(14, 20, 66), "Gloss", { at = CF(0, DN, 1.9) })
 		case:limb("Stars", CF(0, DN, 1.96), "glow 0.4 4 up"):mesh("patrick.stars", function()
@@ -1021,13 +1043,13 @@ return function(Items)
 			return G.join(table.unpack(list))
 		end, c(244, 196, 120), "Smooth")
 		case:limb("Moon", CF(0, DN, 1.985), "turn z 42 8"):cylZ(0, 0.66, 0, 0.8, 0.05, c(204, 146, 96), "Smooth")
-		-- small hands: a dark leaf for the days, golden ones above and in the gauges
-		local function leafHand() return G.join(G.extrude({ { -0.06, -0.28 }, { 0.06, -0.28 }, { 0.055, 0.4 }, { 0.16, 0.74 }, { 0, 1.25 }, { -0.16, 0.74 }, { -0.055, 0.4 } }, 0.07), G.extrude(G.circle(0.17, 14), 0.12)) end
-		case:mesh("patrick.small", leafHand, HAND_D, "Smooth", { at = CF(0, DN, 2.06) * rz(-157) })
-		case:mesh("patrick.goldhands", function()
-			local function hand(l) return G.join(G.extrude({ { -0.05, -0.2 }, { 0.05, -0.2 }, { 0.02, l }, { -0.02, l } }, 0.06), G.extrude(G.circle(0.15, 14), 0.12)) end
-			return G.join(G.move(hand(1.1), CF(0, UP, 2) * rz(72)), G.move(hand(0.94), CF(-3.9, 0, 2.02) * rz(-172)), G.move(hand(0.94), CF(3.9, 0, 2.02) * rz(172)))
-		end, GOLD_P, "Chrome", WARM)
+		-- dark hands that stand still: day of the month, middle of the big hands, five on the second face
+		case:mesh("patrick.small", function()
+			local function hand(x, y, z, a, k) return G.move(G.scale(G.join(G.extrude({ { -0.06, -0.28 }, { 0.06, -0.28 }, { 0.055, 0.4 }, { 0.16, 0.74 }, { 0, 1.25 }, { -0.16, 0.74 }, { -0.055, 0.4 } }, 0.07), G.extrude(G.circle(0.17, 14), 0.12)), k or 1, k or 1, 1), CF(x, y, z) * rz(a)) end
+			local list = { hand(0, 2.86, 2.1, 28, 0.76) } -- the time of a second city
+			for i, q in four do table.insert(list, hand(q[1], q[2], 2.04, ({ -52, 4, 88, -158 })[i])) end
+			return G.join(hand(0, DN, 2.06, -157), G.move(G.extrude(G.circle(0.37, 24), 0.62, { bevel = 0.05 }), CF(0, 0, 2.08)), turned(G.join(table.unpack(list))))
+		end, HAND_D, "Smooth")
 		-- the big hands: dark leaves. The golden second hand has a ring near its tip
 		local hour = case:limb("HourHand", CF(0, 0, 2.12) * rz(-304), "spin z -1440")
 		blade(hour, "patrick.hour", { { 0, 0.1 }, { 1.4, 0.09 }, { 1.62, 0.17 }, { 1.8, 0.31 }, { 2, 0.41 }, { 2.2, 0.44 }, { 2.4, 0.4 }, { 2.62, 0.29 }, { 2.88, 0.15 }, { 3.15, 0.06 }, { 3.45, 0 } }, 0.12, HAND_L, HAND_D, 0, 0)
@@ -1037,64 +1059,36 @@ return function(Items)
 		second:mesh("patrick.second", function()
 			return G.join(G.extrude({ { -0.06, -1.1 }, { 0.06, -1.1 }, { 0.05, 2 }, { -0.05, 2 } }, 0.08), G.frame(G.circle(0.24, 20, 0, 2.2), G.circle(0.15, 20, 0, 2.2), 0.08), G.extrude({ { -0.04, 2.4 }, { 0.04, 2.4 }, { 0.015, 3.9 }, { -0.015, 3.9 } }, 0.08), G.extrude(G.circle(0.2, 16), 0.14))
 		end, GOLD_P, "Chrome", WARM)
-		case:cylZ(0, 0, 2.08, 0.74, 0.62, HAND_D, "Smooth")
-
-		-- SECOND FACE on the back: four small dials like a clover, sun, moon, bell and star instead of words
-		local four = { { 0, 2.86, 1.9 }, { -3, 0.08, 1.62 }, { 3, 0.08, 1.62 }, { 0, -2.8, 1.9 } }
-		back:mesh("patrick.backplates", function()
-			local list = { G.move(G.cube(1.6, 0.7, 0.24), CF(0, 0.08, 1.78)) }
-			for _, q in four do table.insert(list, G.move(plateZ({ { q[3], 1.74 }, { q[3], 1.85 }, { q[3] - 0.06, 1.9 }, { 0, 1.9 } }, 44), CF(q[1], q[2], 0))) end
-			return facing(G.join(table.unpack(list)), -0.5)
-		end, PLATE, "Smooth")
-		back:mesh("patrick.backgold", function()
-			local list = { G.move(G.frame({ { -0.96, -0.5 }, { 0.96, -0.5 }, { 0.96, 0.5 }, { -0.96, 0.5 } }, { { -0.78, -0.33 }, { 0.78, -0.33 }, { 0.78, 0.33 }, { -0.78, 0.33 } }, 0.3), CF(0, 0.08, 1.84)) }
-			local moon = {}
-			for _, p in G.arc(0, 0, 0.62, 54.4, 305.6, 16) do table.insert(moon, p) end
-			for _, p in G.arc(0.29, 0, 0.51, 278.3, 81.7, 12) do table.insert(moon, p) end
-			local bell = { { -0.56, -0.42 }, { 0.56, -0.42 }, { 0.44, -0.2 }, { 0.38, 0.2 }, { 0.22, 0.48 }, { 0, 0.58 }, { -0.22, 0.48 }, { -0.38, 0.2 }, { -0.44, -0.2 } }
-			for i, q in four do
-				local sign = i == 1 and G.extrude(G.star(12, 0.7, 0.46), 0.1) or i == 2 and G.extrude(moon, 0.1) or i == 3 and G.extrude(G.star(5, 0.72, 0.31), 0.1) or G.join(G.extrude(bell, 0.1), G.extrude(G.circle(0.12, 10, 0, -0.5), 0.1))
-				table.insert(list, G.move(sign, CF(q[1], q[2], 1.93)))
-				table.insert(list, G.move(lineZ(q[3] + 0.05, 0.07, 1.86, 44), CF(q[1], q[2], 0)))
-			end
-			return facing(G.join(table.unpack(list)), -0.5)
-		end, GOLD_P, "Chrome", WARM)
-		back:mesh("patrick.backprint", function()
-			local list = { G.move(digits("2026", 0.42, 0.075, 0.04, 0.55), CF(0, 0.08, 1.95)), speck(0, 0, 1.7) }
-			for i, q in four do
-				local r, t = q[3], {}
-				if i == 1 then t = { numberRing(HOURS24, 1.36, 0.33, 0.065, 1.95), lineZ(1.6, 0.045, 1.95, 40), lineZ(1.82, 0.045, 1.95, 40), ticks(48, 1.6, 1.82, 0.04, 1.95), lineZ(1.1, 0.045, 1.95, 36) }
-				elseif i == 4 then t = { numberRing(DAYS, 1.52, 0.44, 0.09, 1.95), lineZ(1.16, 0.045, 1.95, 36) }
-				else t = { ticks(i == 2 and 7 or 12, 1.1, 1.46, 0.13, 1.95), lineZ(0.98, 0.045, 1.95, 36), lineZ(1.54, 0.03, 1.95, 40) } end
-				for _, m in t do table.insert(list, G.move(m, CF(q[1], q[2], 0))) end
-			end
-			return facing(G.join(table.unpack(list)), 0.3)
-		end, PRINT, "Smooth")
-		for i, q in four do back:mesh("patrick.small", leafHand, HAND_D, "Smooth", { at = CF(q[1], q[2], 2.04) * rz(({ -52, 4, 88, -158 })[i]) }) end
 
 		-- STRAP: crocodile leather with big scales, one broad scale and two narrow ones in turn. At the back a big golden buckle, one looks through it at the second face
-		local A, B, ZC, Y0, N = 10.8, 5.6, -5.4, 7.6, 19
-		local at = {}
-		strap(A, B, ZC, Y0, N, function(cf, i) at[i] = cf end)
-		local function open(cf) return cf.Z < ZC and abs(cf.Y) < 4.9 end -- where the buckle is
+		local fine = {}
+		local len = strap(10.8, 5.6, -5.4, 7.6, 400, function(cf, i) fine[i] = cf end)
+		local function along(p) local k = min(max(p / len * 400 + 0.5, 1), 399.99); local i = math.floor(k); return fine[i]:Lerp(fine[i + 1], k - i) end -- p = way along the strap, it starts at the upper bar
+		local UPPER, LOWER, ROW = 13.3, 22.7, 2.066 -- where the leather ends at the buckle, length of a scale
 		s:mesh("patrick.band", function()
-			local halves = { {}, {} }
-			strap(A, B, ZC, Y0, 64, function(cf, i) if not (cf.Z < ZC and abs(cf.Y) < 4.5) then table.insert(halves[i <= 32 and 1 or 2], { cf * V(-3.1, 0, -0.3), cf * V(3.1, 0, -0.3), cf * V(3.2, 0, 0.02), cf * V(3.05, 0, 0.16), cf * V(-3.05, 0, 0.16), cf * V(-3.2, 0, 0.02) }) end end)
-			return G.join(G.loft(halves[1]), G.loft(halves[2]))
+			local function piece(from, to, n)
+				local t = {}
+				for i = 0, n do
+					local cf = along(from + (to - from) * i / n)
+					t[i + 1] = { cf * V(-3.1, 0, -0.3), cf * V(3.1, 0, -0.3), cf * V(3.2, 0, 0.02), cf * V(3.05, 0, 0.16), cf * V(-3.05, 0, 0.16), cf * V(-3.2, 0, 0.02) }
+				end
+				return G.loft(t)
+			end
+			return G.join(piece(0, UPPER + 0.3, 24), piece(LOWER - 0.3, len, 28))
 		end, SEAM, "Smooth")
-		for i = 1, N do
-			if not open(at[i]) then
-				s:part(at[i] * CF(0, 0, -0.34), 6, 1.98, 0.2, LINING, "Stud")
-				s:mesh("patrick.scale", function() return G.extrude(G.roundRect(3.96, 1.94, 0.3, 2), 0.5, { bevel = 0.13 }) end, LEATHER, "Stud", { at = at[i] * CF(0, 0, 0.16) })
-			end
-			local mid = i < N and at[i]:Lerp(at[i + 1], 0.5)
-			if mid and not open(mid) then
-				s:mesh("patrick.scales", function() local m = G.extrude(G.roundRect(1.02, 1.94, 0.24, 2), 0.44, { bevel = 0.12 }); return G.join(G.move(m, CF(-2.6, 0, 0)), G.move(m, CF(2.6, 0, 0))) end, LEATHER, "Stud", { at = mid * CF(0, 0, 0.12) })
-			end
+		local function narrow(p, k) -- the two scales at the edges
+			s:mesh("patrick.scales", function() local m = facing(G.extrude(G.roundRect(1.02, 1.94, 0.22, 1), 0.44, { bevel = 0.12 }), -0.3); return G.join(G.move(m, CF(-2.6, 0, 0)), G.move(m, CF(2.6, 0, 0))) end, LEATHER, "Stud", { at = along(p) * CF(0, 0, 0.12), size = V(1, k or 1, 1) })
 		end
-		strap(A, B, ZC, Y0, 1, function(cf)
-			s:mesh("patrick.buckle", function() return G.frame(G.roundRect(8, 10, 0.36, 3), G.roundRect(6, 8, 0.2, 3), 1.1, { bevel = 0.09 }) end, GOLD, "Paint", { at = cf })
-			s:mesh("patrick.arrow", arrow, DEEP, "Smooth", { at = cf * CF(0, 4.5, 0.6) * rz(180), size = V(1.7, 0.84, 1) })
-		end)
+		for i = 1, 14 do
+			local p = i <= 6 and UPPER - ROW * (i - 0.5) or LOWER + ROW * (i - 6.5)
+			s:part(along(p) * CF(0, 0, -0.34), 6, 1.98, 0.2, LINING, "Stud")
+			local last = i == 6 and 1.68 or i == 14 and len - 1.68 -- the scales at the bars are longer, they come out from under the gold
+			s:mesh("patrick.scale", function() return facing(G.extrude(G.roundRect(3.96, 1.94, 0.3, 2), 0.5, { bevel = 0.13 }), -0.3) end, LEATHER, "Stud", { at = along(last or p) * CF(0, 0, 0.16), size = V(1, last and 1.3 or 1, 1) })
+			if not last then narrow(p + (i <= 6 and -0.5 or 0.5) * ROW) end
+		end
+		for i, p in { UPPER - 0.52, LOWER + 0.52, 1.18, len - 1.18 } do narrow(p, i < 3 and 0.47 or 0.74) end -- shorter ones at the ends
+		local buckle = along(17.98) * CF(0, 0, -0.36) * rx(1)
+		s:mesh("patrick.buckle", function() return G.frame(G.roundRect(8, 10, 0.36, 3), G.roundRect(6, 8, 0.2, 3), 1.1, { bevel = 0.09 }) end, GOLD, "Paint", { at = buckle })
+		s:mesh("patrick.arrow", arrow, DEEP, "Smooth", { at = buckle * CF(0, 4.5, 0.6) * rz(180), size = V(1.7, 0.84, 1) })
 	end)
 end

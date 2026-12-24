@@ -18,11 +18,13 @@ local ALL = { "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsC
 return function(o)
 	local key = "photos"
 	for _, q in { workspace:FindFirstChild("Plot_" .. key), ServerStorage:FindFirstChild("Lab_" .. key) } do q:Destroy() end
+	shared.rofLabs = shared.rofLabs or {}
+	if shared.rofLabs[key] then shared.rofLabs[key]:Destroy(); shared.rofLabs[key] = nil end
 	shared.rofLab = shared.rofLab or {}
 	for _, em in shared.rofLab[key] or {} do pcall(em.Destroy, em) end
 	shared.rofLab[key] = nil
 	if o.clear then workspace.CurrentCamera.FieldOfView = 70; return "photo studio is gone" end
-	local lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; lab.Parent = ServerStorage
+	local lab = Instance.new("Folder"); lab.Name = "Lab_" .. key; shared.rofLabs[key] = lab -- outside the game: Studio would check every script in the background and lose 700 MB each time
 	local function load(path, name)
 		local ok, src = pcall(Http.GetAsync, Http, BASE .. path .. ".luau", true)
 		if not ok then return false end

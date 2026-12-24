@@ -144,4 +144,769 @@ return function(Items)
 		wheel(s, "RearLeft", RX, 5.2, RR, 2.1, rim)
 		wheel(s, "RearRight", RX, -5.2, RR, 2.1, rim)
 	end)
+
+	------------------------------------------------------------------------------------------------ more car tools
+	-- a body from own cross sections, for cars that are not round everywhere (G.shell is round everywhere). Read the lines off the photos.
+	-- rows = half a cross section, from the lower edge outside, up, and in to the middle: { height, half width, steps, bow }.
+	-- height and half width are numbers, lines { {x, value}, ... } or functions of x. steps = how fine up to the next row, bow = how far the surface bulges out in between
+	-- from, to = nose and tail, arches = wheel cut-outs { { x, y, radius }, ... }, at = more places x that need a cross section
+	-- Gives back .mesh(x0, x1), .side(x, y), .top(x, z), .at(x, s) with s = 1 .. number of rows, .panel and .pair like G.shell
+	local function line(v) return type(v) == "table" and G.curve(v) or type(v) == "function" and v or function() return v or 0 end end
+	local function ribs(o)
+		local R, S, lastX, last = {}, {}, nil, nil
+		for i, q in o.rows do R[i] = { line(q[1]), line(q[2]), q[3] or 1, line(q[4]) } end
+		local function between(x, i, q)
+			local a, b = R[i], R[min(i + 1, #R)]
+			local y0, z0, y1, z1 = a[1](x), a[2](x), b[1](x), b[2](x)
+			local l, e = max(sqrt((y1 - y0) ^ 2 + (z1 - z0) ^ 2), 1e-6), a[4](x) * 4 * q * (1 - q)
+			return y0 + (y1 - y0) * q - (z1 - z0) / l * e, z0 + (z1 - z0) * q + (y1 - y0) / l * e
+		end
+		local function rib(x)
+			if x == lastX then return last end
+			local t = {}
+			for i = 1, #R - 1 do for k = 0, R[i][3] - 1 do local y, z = between(x, i, k / R[i][3]); table.insert(t, { y, z }) end end
+			table.insert(t, { R[#R][1](x), R[#R][2](x) })
+			lastX, last = x, t
+			return t
+		end
+		function S.at(x, s, side) local i = math.clamp(math.floor(s), 1, #R - 1); local y, z = between(x, i, s - i); return V(x, y, side == -1 and -z or z) end
+		function S.side(x, y)
+			local t = rib(x)
+			if y <= t[1][1] then return V(x, y, t[1][2]) end
+			local best = t[1][2]
+			for i = 1, #t - 1 do
+				local a, b = t[i], t[i + 1]
+				if y >= a[1] and y <= b[1] then return V(x, y, lerp(a[2], b[2], (y - a[1]) / max(b[1] - a[1], 1e-6))) end
+				if b[1] > a[1] then best = b[2] end
+			end
+			return V(x, y, best)
+		end
+		function S.top(x, z)
+			local t, q = rib(x), abs(z)
+			for i = #t, 2, -1 do local a, b = t[i], t[i - 1]; if q >= a[2] and q <= b[2] then return V(x, lerp(a[1], b[1], (q - a[2]) / max(b[2] - a[2], 1e-6)), z) end end
+			return V(x, t[1][1], z)
+		end
+		local function cut(x) local y = -1e9; for _, a in o.arches or {} do local d = abs(x - a[1]); if d < a[3] then y = max(y, a[2] + sqrt(a[3] ^ 2 - d * d)) end end; return y end
+		function S.mid(p) local x = math.clamp(p.X, o.from + 0.5, o.to - 0.5); local t = rib(x); return V(x, (t[1][1] + t[#t][1]) / 2, 0) end
+		function S.mesh(x0, x1, step)
+			local xs = { x0, x1 }
+			local function put(x) if x > x0 + 0.02 and x < x1 - 0.02 then table.insert(xs, x) end end
+			step = step or 0.7
+			for i = 1, math.floor((x1 - x0) / step) do put(x0 + i * step) end
+			for _, x in o.at or {} do put(x) end
+			for _, a in o.arches or {} do for i = 0, 12 do put(a[1] - cos(rad(180 / 12 * i)) * a[3] * 0.9999) end; put(a[1] - a[3] - 0.03); put(a[1] + a[3] + 0.03) end
+			table.sort(xs)
+			local rows = {}
+			for i, x in xs do if i == 1 or x - xs[i - 1] > 0.025 then
+				local L, half, row = cut(x), {}, {}
+				for k, p in rib(x) do half[k] = p[1] < L and V(x, L, S.side(x, L).Z) or V(x, p[1], p[2]) end
+				for _, p in half do table.insert(row, p) end
+				for k = #half - 1, 1, -1 do table.insert(row, V(half[k].X, half[k].Y, -half[k].Z)) end
+				table.insert(rows, row)
+			end end
+			return G.loft(rows)
+		end
+		function S.panel(fn, p) p = p or {}; p.mid = p.mid or S.mid; return G.skin(fn, p) end
+		function S.pair(fn, p) return G.both(S.panel(fn, p)) end
+		S.from, S.to = o.from, o.to
+		return S
+	end
+	-- a smooth line through these points (any number of values each), n steps between two of them
+	local function path(q, n, closed)
+		local out, N = {}, #q
+		local function at(i) return q[closed and (i - 1) % N + 1 or math.clamp(i, 1, N)] end
+		for i = 1, closed and N or N - 1 do for j = 0, n - 1 do
+			local t, p, a, b, d, e = j / n, {}, at(i - 1), at(i), at(i + 1), at(i + 2)
+			for k = 1, #b do p[k] = 0.5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t) end
+			table.insert(out, p)
+		end end
+		if not closed then table.insert(out, q[N]) end
+		return out
+	end
+	-- a closed outline with round corners. q = { {a, b, radius}, ... }, step = distance of the points on the straight parts
+	local function rounded(q, r, step)
+		local out, n = {}, #q
+		local function to(b, e, k) local x, y = e[1] - b[1], e[2] - b[2]; local l = sqrt(x * x + y * y); k = min(k, l * 0.48) / l; return { b[1] + x * k, b[2] + y * k } end
+		for i, b in q do
+			local a, d = q[(i - 2) % n + 1], q[i % n + 1]
+			local R = b[3] or r
+			local p, e = to(b, a, R), to(b, d, R)
+			if R <= 0 then table.insert(out, { b[1], b[2] }) else for k = 0, 4 do local t = k / 4; local u = 1 - t; table.insert(out, { u * u * p[1] + 2 * u * t * b[1] + t * t * e[1], u * u * p[2] + 2 * u * t * b[2] + t * t * e[2] }) end end
+			local f = to(d, b, d[3] or r)
+			local l = sqrt((f[1] - e[1]) ^ 2 + (f[2] - e[2]) ^ 2)
+			local m = math.floor(l / (step or 0.6))
+			for k = 1, m - 1 do table.insert(out, { lerp(e[1], f[1], k / m), lerp(e[2], f[2], k / m) }) end
+		end
+		return out
+	end
+	-- a plate with a hole that lies on any surface. out, hole = outlines around the same middle (corners that have to stay sharp: corner = true, or o.exact for all points).
+	-- on(a, b, d) = point of the surface, d = how far above it
+	local function holed(out, hole, on, o)
+		o = o or {}
+		local mx, my = 0, 0
+		for _, p in hole do mx += p[1] / #hole; my += p[2] / #hole end
+		if o.mid then mx, my = o.mid[1], o.mid[2] end
+		local as = {}
+		if not o.exact then for i = 0, (o.n or 40) - 1 do table.insert(as, 2 * math.pi * i / (o.n or 40) + 0.013) end end
+		for _, q in { out, hole } do for _, p in q do if #q <= 12 or p.corner or o.exact then table.insert(as, math.atan2(p[2] - my, p[1] - mx) % (2 * math.pi)) end end end
+		table.sort(as)
+		local function cast(q, a) -- how far is the outline from the middle in this direction
+			local x, y, best = cos(a), sin(a), 0
+			for i, p in q do
+				local e = q[i % #q + 1]
+				local ax, ay, bx, by = p[1] - mx, p[2] - my, e[1] - p[1], e[2] - p[2]
+				local d = x * by - y * bx
+				if abs(d) > 1e-9 then local t, u = (ax * by - ay * bx) / d, (ax * y - ay * x) / d; if t > 0 and u >= -1e-4 and u <= 1.0001 then best = max(best, t) end end
+			end
+			return best
+		end
+		local m, A, B, K, N, front, deep = { v = {}, f = {} }, {}, {}, o.rings or 2, 0, o.out or 0, o.deep or 0.2
+		local function vert(p) table.insert(m.v, p) return #m.v end
+		for i = 0, K do A[i], B[i] = {}, {} end
+		for i, a in as do if i == 1 or a - as[i - 1] > (o.exact and 0.008 or 1e-3) then
+			N += 1
+			local r0, r1 = cast(hole, a), cast(out, a)
+			for k = 0, K do local r = lerp(r0, r1, k / K); local x, y = mx + cos(a) * r, my + sin(a) * r; A[k][N], B[k][N] = vert(on(x, y, front)), vert(on(x, y, front - deep)) end
+		end end
+		local function quad(a, b, d, e) table.insert(m.f, { a, b, d }); table.insert(m.f, { a, d, e }) end
+		for i = 1, N do
+			local j = i % N + 1
+			for k = 0, K - 1 do quad(A[k][i], A[k + 1][i], A[k + 1][j], A[k][j]); quad(B[k][i], B[k][j], B[k + 1][j], B[k + 1][i]) end
+			quad(A[K][i], B[K][i], B[K][j], A[K][j]); quad(A[0][i], A[0][j], B[0][j], B[0][i])
+		end
+		return m
+	end
+	-- the same without a hole
+	local function plate(out, on, o)
+		o = o or {}
+		local mx, my, m, front, deep, K = 0, 0, { v = {}, f = {} }, o.out or 0, o.deep or 0.2, o.rings or 3
+		for _, p in out do mx += p[1] / #out; my += p[2] / #out end
+		if o.mid then mx, my = o.mid[1], o.mid[2] end
+		local function vert(p) table.insert(m.v, p) return #m.v end
+		local a0, b0, A, B = vert(on(mx, my, front)), vert(on(mx, my, front - deep)), {}, {}
+		for k = 1, K do A[k], B[k] = {}, {}; for i, p in out do local x, y = lerp(mx, p[1], k / K), lerp(my, p[2], k / K); A[k][i], B[k][i] = vert(on(x, y, front)), vert(on(x, y, front - deep)) end end
+		local function tri(a, b, d) table.insert(m.f, { a, b, d }) end
+		for i = 1, #out do
+			local j = i % #out + 1
+			tri(a0, A[1][i], A[1][j]); tri(b0, B[1][j], B[1][i])
+			for k = 1, K - 1 do tri(A[k][i], A[k + 1][i], A[k + 1][j]); tri(A[k][i], A[k + 1][j], A[k][j]); tri(B[k][i], B[k][j], B[k + 1][j]); tri(B[k][i], B[k + 1][j], B[k + 1][i]) end
+			tri(A[K][i], B[K][i], B[K][j]); tri(A[K][i], B[K][j], A[K][j])
+		end
+		return m
+	end
+	-- a wire along flat points, on(a, b) puts them on the surface. step = a point at least that often, so that it does not sink into curved places
+	local function wire(q, on, r, closed, o)
+		o = o or {}
+		local t = {}
+		for i, p in q do
+			local e = q[i + 1] or closed and q[1]
+			table.insert(t, on(p[1], p[2]))
+			if e then local m = math.ceil(sqrt((e[1] - p[1]) ^ 2 + (e[2] - p[2]) ^ 2) / (o.step or 99)); for k = 1, m - 1 do table.insert(t, on(lerp(p[1], e[1], k / m), lerp(p[2], e[2], k / m))) end end
+		end
+		return G.tube(t, r, { n = o.n or 6, closed = closed, flat = o.flat })
+	end
+	-- a thin curved sheet through points read off the photos, for wavy bodies. q[i][j] = { x, y, z }: i = along, j = across, the same number of points in every line
+	-- sharp = { [j] = true }: the sheet has an edge along these lines. Gives back .at(i, j) = the point there (i, j may lie between two lines)
+	-- and .mesh({ along =, across = steps between two lines, across may be a list, from =, to = first and last i, first =, last = first and last j, deep = thickness, mid = like G.skin })
+	local function net(q, sharp)
+		local N, M, S = #q, #q[1], {}
+		sharp = sharp or {}
+		local function P(i, j) local p = q[i][j]; return V(p[1], p[2], p[3]) end
+		local function slope(a, b, d) local g, h = max((b - a).Magnitude, 1e-4), max((d - b).Magnitude, 1e-4); return ((d - b) / h * g + (b - a) / g * h) / (g + h) end
+		local function smooth(a, b, d, e, t) -- from b to d, a and e = the neighbours (nil at an end)
+			local l = max((d - b).Magnitude, 1e-4)
+			local k, u, v = (d - b) / l, a and slope(a, b, d), e and slope(b, d, e)
+			local m, n = u or (v and 1.5 * k - 0.5 * v) or k, v or (u and 1.5 * k - 0.5 * u) or k
+			local t2, t3 = t * t, t * t * t
+			return b * (2 * t3 - 3 * t2 + 1) + m * l * (t3 - 2 * t2 + t) + d * (3 * t2 - 2 * t3) + n * l * (t3 - t2)
+		end
+		function S.at(i, j)
+			local a, b = math.clamp(math.floor(i), 1, N - 1), math.clamp(math.floor(j), 1, M - 1)
+			local function along(n) return smooth(a > 1 and P(a - 1, n) or nil, P(a, n), P(a + 1, n), a + 2 <= N and P(a + 2, n) or nil, i - a) end
+			return smooth(b > 1 and not sharp[b] and along(b - 1) or nil, along(b), along(b + 1), b + 2 <= M and not sharp[b + 1] and along(b + 2) or nil, j - b)
+		end
+		function S.mesh(o)
+			local js, i0, i1, last = {}, o.from or 1, o.to or N, o.last or M
+			for j = o.first or 1, last - 1 do local n = type(o.across) == "table" and o.across[j] or o.across or 2; for k = 0, n - 1 do table.insert(js, j + k / n) end end
+			table.insert(js, last)
+			return G.skin(function(p, t) local g = t * (#js - 1); local k = min(math.floor(g + 1e-6), #js - 2); return S.at(lerp(i0, i1, p), lerp(js[k + 1], js[k + 2], g - k)) end, { nu = math.floor((i1 - i0) * (o.along or 2) + 0.5), nv = #js - 1, out = o.out or 0, deep = o.deep or 0.2, mid = o.mid })
+		end
+		return S
+	end
+	-- half cross sections, the middle (z = 0) first -> whole ones from the left edge to the right edge
+	local function whole(q)
+		local out = {}
+		for i, h in q do
+			local r = {}
+			for j = #h, 1, -1 do table.insert(r, h[j]) end
+			for j = 2, #h do table.insert(r, { h[j][1], h[j][2], -h[j][3] }) end
+			out[i] = r
+		end
+		return out
+	end
+
+	------------------------------------------------------------------------------------------------
+	-- MUSTANK: red muscle car with two white stripes, straight fastback, wide dark grille, three upright red bars in every tail light
+	Items.add("mustank", { name = "Mustank", family = "Cars", level = "Epic", yaw = 35 }, function(all)
+		local RED, WHITE = c(172, 17, 29), all:check("color", c(236, 233, 226), c(238, 212, 150))
+		local LACK = c(160, 8, 16) -- the same red for smooth parts, which come out lighter
+		local DARK, TRIM, NIGHT, SEAT = Items.shade(RED, 0.3), c(146, 151, 160), c(26, 27, 32), c(46, 47, 55)
+		local FX, RX, R = -9.1, 7.55, 1.97
+		local label, bars, over = all:check("label", "MUSTANK", "MUSTANC"), all:check("count", 3, 2), all:check("seams", true, false)
+		local s = all:limb("Body", CF(), "turn x 0.8 2; slide y 0.03 1") -- the engine runs: everything but the wheels rocks a little
+		local function block(w, h, d, r, b) return G.extrude(G.roundRect(w, h, r, 3), d, { bevel = b }) end -- box with round corners, faces +Z
+		------------------------------ body, lines read off the photos
+		local body = ribs({
+			from = -14.1, to = 13.9, arches = { { FX, 1.95, 2.24 }, { RX, 1.95, 2.24 } }, at = { -4.7, -4.4, -4.1, -3.95, -3.8, -3.6, -3.4, 3.7, 3.9, 4.1, 8.2, 8.4, 8.6, 9, 9.25, 9.5, 13.4, 13.7 },
+			rows = {
+				{ { { -12.5, 1.9 }, { -11.3, 1.72 }, { -6.6, 1.5 }, { 5.2, 1.5 }, { 9.9, 1.85 }, { 11.6, 2.1 }, { 12.8, 2.4 }, { 13.45, 2.75 }, { 13.9, 3.2 } }, { { -12.5, 4.75 }, { -11.4, 4.98 }, { -6.5, 4.88 }, { 5, 4.88 }, { 9.8, 4.95 }, { 12.2, 4.85 }, { 13.9, 4.5 } }, 2, 0.06 },
+				{ { { -12.5, 2.75 }, { -9, 2.7 }, { -4, 2.62 }, { 3, 2.66 }, { 6, 2.85 }, { 11, 3 }, { 13.9, 3.6 } }, { { -12.5, 5 }, { -11.6, 5.14 }, { -9, 5.24 }, { -5.5, 5.2 }, { 0, 5.18 }, { 3.6, 5.22 }, { 7.6, 5.28 }, { 11, 5.18 }, { 13, 4.98 }, { 13.9, 4.82 } } },
+				{ { { -12.5, 2.95 }, { -4, 2.82 }, { 3, 2.86 }, { 11, 3.2 }, { 13.9, 3.8 } }, { { -12.5, 5.03 }, { -11.6, 5.15 }, { -9, 5.25 }, { -6.6, 5.1 }, { -4.2, 4.98 }, { 2.6, 4.98 }, { 4.4, 5.2 }, { 7.6, 5.3 }, { 11, 5.2 }, { 13, 5 }, { 13.9, 4.86 } }, 2, 0.02 },
+				{ { { -12.5, 4.45 }, { -9, 4.6 }, { -4, 4.42 }, { 0, 4.3 }, { 3.4, 4.25 }, { 5.4, 4.35 }, { 8, 4.55 }, { 11, 4.6 }, { 13.9, 4.5 } }, { { -12.5, 5.12 }, { -11.6, 5.22 }, { -9, 5.3 }, { -4, 5.25 }, { 0, 5.22 }, { 3.4, 5.24 }, { 7.6, 5.34 }, { 11, 5.24 }, { 13, 5.06 }, { 13.9, 4.95 } }, 5, 0.13 },
+				{ { { -12.5, 4.9 }, { -11, 5 }, { -8, 5.16 }, { -5, 5.26 }, { 0, 5.25 }, { 3, 5.27 }, { 5, 5.4 }, { 8, 5.54 }, { 10.8, 5.52 }, { 13, 5.42 }, { 13.9, 5.34 } }, { { -12.5, 4.8 }, { -11, 4.86 }, { -8, 4.88 }, { -5, 4.82 }, { 0, 4.76 }, { 3.4, 4.78 }, { 7.6, 4.86 }, { 11, 4.8 }, { 13.9, 4.62 } }, 2 },
+				{ { { -14.1, 4.74 }, { -12.5, 4.86 }, { -11, 4.94 }, { -8, 5.1 }, { -5, 5.27 }, { -4, 5.3 }, { 4, 5.33 }, { 7, 5.52 }, { 10.6, 5.56 }, { 13, 5.47 }, { 13.9, 5.38 } }, { { -12.9, 3.78 }, { -9, 3.9 }, { -5, 4.15 }, { -4, 4.42 }, { 4, 4.42 }, { 7, 4 }, { 9.3, 3.5 }, { 10.7, 3.85 }, { 13.9, 4.1 } }, 2 },
+				{ { { -14.1, 4.77 }, { -12.9, 4.88 }, { -10, 5.07 }, { -7, 5.28 }, { -4.8, 5.45 }, { -4.4, 5.39 }, { -3.7, 5.4 }, { -3.4, 3.4 }, { 3.7, 3.4 }, { 4.1, 5 }, { 8.2, 5 }, { 8.6, 5.6 }, { 9.5, 5.68 }, { 10.8, 5.61 }, { 13, 5.49 }, { 13.9, 5.4 } }, { { -12.9, 2.1 }, { -5.4, 2.1 }, { -4.4, 4.05 }, { -3.7, 4.2 }, { 4, 4.2 }, { 8.2, 3.6 }, { 8.6, 3.4 }, { 9.6, 2.5 }, { 13.9, 2.4 } }, 2 },
+				{ { { -14.1, 4.8 }, { -12.9, 4.94 }, { -10, 5.16 }, { -7, 5.38 }, { -4.7, 5.55 }, { -4.1, 5.56 }, { -3.8, 3.4 }, { 3.7, 3.4 }, { 4.1, 5 }, { 9, 5 }, { 9.5, 5.84 }, { 10.8, 5.64 }, { 13, 5.51 }, { 13.9, 5.42 } }, 0 },
+			},
+		})
+		local NOSE = -12.5
+		s:mesh("mustank.body", function() return body.mesh(NOSE, 13.9) end, RED, "Paint", { crease = 24 })
+		s:mesh("mustank.floor", function() -- dark floor and round wheel wells
+			local t = {}
+			local ring = G.arc(0, 0, 2.32, 14, 166, 14)
+			for _, p in G.arc(0, 0, 2.15, 166, 14, 14) do table.insert(ring, p) end
+			for _, x in { FX, RX } do
+				table.insert(t, G.move(G.extrude(G.arc(0, 0, 2.3, -4, 184, 16), 7.2), CF(x, 1.95, 0)))
+				for _, z in { -4.35, 4.35 } do table.insert(t, G.move(G.extrude(ring, 1.6), CF(x, 1.95, z))) end
+			end
+			return G.join(G.move(G.cube(22, 0.95, 8.4), CF(-0.4, 2.22, 0)), table.unpack(t))
+		end, BLACK, "Smooth")
+		s:mesh("mustank.lips", function() -- raised edges around the wheels
+			local t = {}
+			for i, x in { FX, RX } do table.insert(t, body.pair(function(p, q) local a, r = rad(lerp(i == 1 and -9 or 0, i == 1 and 181 or 189, p)), lerp(2.2, 2.46, q); return body.side(x + cos(a) * r, 1.95 + sin(a) * r) end, { nu = 18, nv = 1, out = 0.08, deep = 0.14 })) end
+			return G.join(t[1], t[2])
+		end, LACK, "Smooth")
+		------------------------------ nose: the hood hangs over the grille, every lamp sits in its own box
+		local tip, brow = G.curve({ { 0, -14.1 }, { 1.7, -14.04 }, { 3, -13.76 }, { 3.78, -13.5 } }), G.curve({ { 3.7, -13.42 }, { 4.4, -13.18 }, { 4.9, -12.95 }, { 5.2, -12.7 } })
+		s:mesh("mustank.hood", function() return one(body, function(p, t) local z = lerp(-3.78, 3.78, t); return body.top(lerp(tip(abs(z)), NOSE, p), z) end, { nu = 4, nv = 16, out = 0, deep = 0.2 }) end, RED, "Paint")
+		local function face(z, y, d) return V(tip(abs(z)) + 0.16 + (4.6 - y) * 0.2 - (d or 0), y, z) end -- d = towards the viewer
+		local function box(z, y, d) return d < -0.5 and V(NOSE + 0.1, y, z) or V(brow(abs(z)) + (4.6 - y) * 0.22, y, z) end
+		local function mouth(w, y0, y1, r) return rounded({ { -w, y1, 0.05 }, { w, y1, 0.05 }, { w - 0.12, y0 + 0.14, r }, { 0, y0, 0.2 }, { 0.12 - w, y0 + 0.14, r } }, r, 0.9) end
+		local MOUTH, AROUND = mouth(3.28, 3.56, 4.68, 0.4), mouth(3.44, 3.42, 4.72, 0.5)
+		s:mesh("mustank.face", function() return holed({ { -3.74, 3.3 }, { 3.74, 3.3 }, { 3.74, 4.74 }, { -3.74, 4.74 } }, AROUND, function(z, y, d) return d < -0.5 and V(NOSE + 0.1, y, z) or face(z, y) end, { mid = { 0, 4.1 }, deep = 1, rings = 1, exact = true }) end, LACK, "Smooth")
+		s:mesh("mustank.lampboxes", function()
+			local t = { { 3.7, 3.28 }, { 4.75, 3.28 }, { 5, 3.38 } }
+			for i = 0, 9 do local p = body.at(NOSE, lerp(3.45, 6, i / 9)); table.insert(t, { p.Z, p.Y }) end
+			t[#t] = { 3.7, t[#t][2] }
+			return G.both(holed(t, G.circle(0.6, 24, 4.43, 4.17), box, { mid = { 4.43, 4.17 }, deep = 1, rings = 1, n = 24 }))
+		end, LACK, "Smooth")
+		s:mesh("mustank.net", function() -- dark funnel behind the frame
+			return G.join(plate(MOUTH, face, { out = -0.5, deep = 0.1, mid = { 0, 4.1 }, rings = 1 }), holed(AROUND, MOUTH, face, { mid = { 0, 4.1 }, out = -0.06, deep = 0.5, rings = 1, exact = true }))
+		end, NIGHT, "Smooth")
+		s:mesh("mustank.grille", function() -- chrome lines and the bright frame around them
+			local t = { holed(AROUND, mouth(3.33, 3.52, 4.7, 0.42), face, { mid = { 0, 4.1 }, out = 0.05, deep = 0.11, rings = 1, exact = true }) }
+			for i, w in { 2.2, 3.05, 3.14, 3.18, 3.2, 3.22, 3.24, 3.26 } do local y, q = 3.56 + i * 0.13, {}; for k = 0, 8 do q[k + 1] = face(lerp(-w, w, k / 8), y, -0.2) end; table.insert(t, G.tube(q, 0.024, { n = 4 })) end
+			return G.join(table.unpack(t))
+		end, TRIM, "Chrome")
+		local function shoe() local t = G.arc(0, 0, 1, 124, 416, 14); for _, p in G.arc(0, 0.08, 0.55, 416, 124, 14) do table.insert(t, p) end; return G.extrude(t, 0.4, { bevel = 0.1 }) end -- our own sign: a lucky horseshoe
+		s:mesh("mustank.shoe", shoe, c(168, 173, 181), "Chrome", { at = CF(face(1.95, 4.15, -0.06)) * ry(-90), size = V(0.4, 0.42, 0.3) })
+		s:mesh("mustank.lamprings", function() return G.both(G.move(G.lathe({ { 0.51, 0 }, { 0.61, 0 }, { 0.6, 0.14 }, { 0.56, 0.18 }, { 0.51, 0.1 } }, { n = 24, closed = true }), CF(-12.9, 4.17, 4.43) * rz(90))) end, TRIM, "Chrome")
+		local light = s:limb("Lamps", CF(), "glow 0.72 4 up")
+		light:mesh("mustank.lamps", function() return G.both(G.move(G.disc(0.53, function(x, z) return 0.12 * (1 - (x * x + z * z) / 0.28) + 0.02 * cos(z * 26) end, { n = 20, rings = 5, thick = 0.1 }), CF(-12.86, 4.17, 4.43) * rz(90))) end, c(160, 170, 184), "Gloss")
+		-- lower front with the round orange lamps, bumper
+		local pan, rear = G.curve({ { 0, -13.4 }, { 3, -13.32 }, { 4.2, -13.1 }, { 4.8, -12.8 }, { 5.08, -12.4 } }), G.curve({ { 0, 13.72 }, { 3, 13.66 }, { 4.2, 13.5 }, { 4.85, 13.1 } })
+		s:mesh("mustank.apron", function()
+			local t = {}
+			for i = 0, 20 do local z = lerp(-5.08, 5.08, i / 20); table.insert(t, { pan(abs(z)), z }) end
+			table.insert(t, { -11.9, 5 }); table.insert(t, { -11.9, -5 })
+			return G.move(G.extrude(t, 1.45, { up = true, bevel = 0.06 }), CF(0, 1.78, 0))
+		end, RED, "Paint")
+		local BLINK = CF(-12.96, 2.36, 4.4) * ry(18) * rz(90)
+		s:mesh("mustank.bumpers", function()
+			local f = path({ { -14.16, 0 }, { -14.1, 1.6 }, { -13.92, 3.1 }, { -13.62, 4.3 }, { -13.2, 5 }, { -12.6, 5.38 }, { -11.75, 5.44 } }, 2)
+			local b = path({ { 14.24, 0 }, { 14.22, 2 }, { 14.12, 3.6 }, { 13.95, 4.6 }, { 13.6, 5.1 }, { 13.1, 5.28 }, { 12.6, 5.32 } }, 2)
+			local t = {}
+			for i, q in { f, b } do
+				local p = {}
+				for k = #q, 2, -1 do table.insert(p, V(q[k][1], i == 1 and 3.04 or 3.66, -q[k][2])) end
+				for _, k in q do table.insert(p, V(k[1], i == 1 and 3.04 or 3.66, k[2])) end
+				table.insert(t, G.tube(p, 0.14, { n = 8, flat = 1.5 }))
+			end
+			for _, z in { -2.9, 2.9 } do table.insert(t, G.move(block(0.2, 1.25, 0.34, 0.08, 0.05), CF(-13.62, 2.3, z) * rz(-14) * ry(90))) end
+			table.insert(t, G.both(G.move(G.lathe({ { 0.26, 0 }, { 0.36, 0 }, { 0.35, 0.09 }, { 0.29, 0.11 } }, { n = 16, closed = true }), BLINK))) -- rings of the orange lamps
+			return G.join(table.unpack(t))
+		end, TRIM, "Chrome")
+		local function dome(r, h) return G.lathe({ { r, 0 }, { r * 0.86, h * 0.55 }, { r * 0.5, h * 0.9 }, { 0, h } }, { n = 14 }) end
+		s:mesh("mustank.orange", function() return G.both(G.move(dome(0.28, 0.17), BLINK)) end, c(238, 128, 34), "Gloss")
+		------------------------------ cabin: a thin roof with real windows
+		local roofY, roofZ = G.curve({ { -4.6, 5.42 }, { -3.85, 5.6 }, { -2.6, 6.55 }, { -1.25, 7.34 }, { -0.4, 7.5 }, { 1, 7.55 }, { 2.6, 7.46 }, { 4.4, 7.14 }, { 6.5, 6.66 }, { 9.3, 5.98 }, { 10.4, 5.66 }, { 11.4, 5.3 } }), G.curve({ { -4.6, 4.2 }, { -3.85, 4.28 }, { -2.6, 3.96 }, { -1.25, 3.66 }, { 1, 3.6 }, { 4.4, 3.5 }, { 6.5, 3.46 }, { 9.3, 3.36 }, { 10.4, 3.2 }, { 11.4, 3 } })
+		local spine = G.curve({ { -4.6, 5.5 }, { -4.4, 5.62 }, { -3, 6.66 }, { -1.6, 7.62 }, { -0.9, 7.8 }, { 0, 7.9 }, { 1.6, 7.97 }, { 2.6, 7.93 }, { 4.3, 7.62 }, { 6.5, 6.97 }, { 9.9, 5.88 }, { 10.6, 5.62 }, { 11.4, 5.3 } })
+		local cab = ribs({ from = -4.6, to = 11.4, rows = {
+			{ { { -4.6, 5.1 }, { 3, 5.1 }, { 8, 5.3 }, { 11.4, 5.29 } }, { { -4.6, 4.3 }, { -3.9, 4.5 }, { 0, 4.56 }, { 4, 4.55 }, { 7, 4.4 }, { 9.5, 4.1 }, { 11.4, 3.7 } }, 4, 0.05 },
+			{ roofY, roofZ, 8, function(x) return (spine(x) - roofY(x)) / 4 end },
+			{ spine, 0 },
+		} })
+		local function mid(p) return V(math.clamp(p.X, -2, 8), 5, 0) end
+		local function out(p, a, b, d) local n = (a - p):Cross(b - p).Unit; if n:Dot(p - mid(p)) < 0 then n = -n end; return p + n * d end
+		local function side(x, y, d) local p = cab.side(x, y); return out(p, cab.side(x + 0.02, y), cab.side(x, y + 0.02), d or 0) end
+		local function top(x, q, d) local z = q * roofZ(x); local p = cab.top(x, z); return out(p, cab.top(x + 0.02, z), cab.top(x, z + (z > 0 and -0.02 or 0.02)), d or 0) end -- q = -1 .. 1 across the roof
+		local function edge(x0, x1, y0) -- outline of a side part: along the roof line and back along the belt line
+			local t = {}
+			for i = 0, 24 do local x = lerp(x0, x1, i / 24); table.insert(t, { x, roofY(x) - 0.002, corner = i == 0 or i == 24 }) end
+			table.insert(t, { x1, y0, corner = true }); table.insert(t, { x0, y0, corner = true })
+			return t
+		end
+		local DOOR = rounded({ { -3.35, 5.42, 0.12 }, { -1.02, 7.12, 0.3 }, { 0.4, 7.3, 0.6 }, { 1.9, 7.26, 0.6 }, { 3.5, 6.96, 0.35 }, { 3.35, 5.42, 0.2 } }, 0.2, 0.7)
+		local QUART = rounded({ { 4.95, 6.72, 0.15 }, { 7.5, 6.1, 0.12 }, { 7.72, 5.78, 0.1 }, { 4.95, 5.74, 0.15 } }, 0.12, 0.7)
+		s:mesh("mustank.roof", function()
+			return G.skin(function(p, t) local q = lerp(-1, 1, t); return top(lerp(lerp(-1.6, -1.25, q * q), lerp(4.25, 4.55, q * q), p), q) end, { nu = 9, nv = 16, out = 0, deep = 0.22, mid = mid })
+		end, RED, "Paint")
+		s:mesh("mustank.sides", function() return G.both(G.join(holed(edge(-3.85, 4.2, 5.12), DOOR, side, { mid = { 0.6, 6.2 }, rings = 2, deep = 0.22, n = 26 }), holed(edge(4.2, 10.7, 5.2), QUART, side, { mid = { 6, 6.02 }, rings = 3, deep = 0.22, n = 26 }))) end, RED, "Paint")
+		local FRONT, REAR = {}, {}
+		for i = 0, 10 do local q = lerp(-0.96, 0.96, i / 10); table.insert(FRONT, { lerp(-4.42, -3.82, q * q), q }); table.insert(REAR, { lerp(4.35, 4.62, q * q), q }) end
+		for i = 10, 0, -1 do local q = lerp(-0.96, 0.96, i / 10); table.insert(FRONT, { lerp(-1.62, -1.3, q * q), q }); table.insert(REAR, { lerp(9.9, 9.15, q ^ 4), q }) end
+		s:mesh("mustank.windshield", function() return G.skin(function(p, t) local q = lerp(-0.98, 0.98, t); return top(lerp(lerp(-4.46, -3.86, q * q), lerp(-1.55, -1.2, q * q), p), q) end, { nu = 5, nv = 12, out = -0.07, deep = 0.1, mid = mid }) end, GLASS, "Gloss", { t = 0.45 })
+		s:mesh("mustank.backglass", function() return G.skin(function(p, t) local q = lerp(-0.98, 0.98, t); return top(lerp(lerp(4.2, 4.5, q * q), lerp(9.95, 9.2, q ^ 4), p), q) end, { nu = 6, nv = 12, out = -0.07, deep = 0.1, mid = mid }) end, GLASS, "Gloss", { t = 0.45 })
+		s:mesh("mustank.sideglass", function() return G.both(G.join(plate(DOOR, side, { out = -0.1, deep = 0.03, mid = { 0.6, 6.2 }, rings = 2 }), plate(QUART, side, { out = -0.1, deep = 0.03, mid = { 6, 6.02 }, rings = 1 }))) end, GLASS, "Gloss", { t = 0.45 })
+		s:mesh("mustank.frames", function()
+			local function up(x, q) return top(x, q, 0.03) end
+			local function flank(x, y) return side(x, y, 0.03) end
+			return G.join(wire(FRONT, up, 0.085, true), wire(REAR, up, 0.085, true), G.both(G.join(wire(DOOR, flank, 0.085, true, { n = 5 }), wire(QUART, flank, 0.075, true, { n = 5 }), wire({ { -1.75, 5.42 }, { -1.7, 6 }, { -1.6, 6.72 } }, flank, 0.06, false, { n = 5 }))))
+		end, TRIM, "Chrome", { crease = 75 })
+		s:mesh("mustank.wipers", function() -- on the glass
+			local t = {}
+			for _, z in { 0.35, -2.5 } do local a, b, e = top(-4.45, z / 4.2, 0.12), top(-3.95, (z + 1) / 4, 0.12), top(-3.75, (z + 2.5) / 4, 0.12); table.insert(t, G.tube({ a, b }, 0.05, { n = 5 })); table.insert(t, G.tube({ top(-4.05, (z - 0.1) / 4, 0.1), b, e }, 0.06, { n = 5 })) end
+			return G.join(table.unpack(t))
+		end, NIGHT, "Smooth")
+		------------------------------ inside
+		s:mesh("mustank.inside", function() return G.skin(function(p, t) local e = abs(2 * t - 1); return body.at(lerp(lerp(-4.35, -3.78, e * e), lerp(9.7, 8.95, e ^ 4), p), lerp(6, 8, 1 - e), t < 0.5 and 1 or -1) end, { nu = 28, nv = 8, out = 0.03, deep = 0.05, mid = function(p) return V(p.X, 1, 0) end }) end, NIGHT, "Smooth")
+		s:mesh("mustank.seats", function() -- two seats with upright folds and the dashboard
+			local t = {}
+			table.insert(t, G.move(block(2.2, 2.7, 0.6, 0.35, 0.16), CF(1.5, 5.05, 2.05) * rz(-12) * ry(-90)))
+			for i = -2, 2 do table.insert(t, G.move(G.extrude({ { -0.16, -0.8 }, { 0.16, -0.8 }, { 0.16, 0.9 }, { -0.16, 0.9 } }, 0.2, { bevel = 0.07 }), CF(1.5, 5.05, 2.05) * rz(-12) * ry(-90) * CF(i * 0.36, 0.2, 0.28))) end
+			table.insert(t, G.move(block(2.2, 2.3, 0.7, 0.35, 0.16), CF(0.2, 4, 2.05) * rz(6) * rx(-90)))
+			return G.both(G.join(table.unpack(t)))
+		end, SEAT, "Smooth")
+		s:mesh("mustank.dash", function() return G.move(block(1.5, 1.1, 8.2, 0.4, 0.05), CF(-3.35, 4.98, 0)) end, NIGHT, "Smooth")
+		local wheelAt = CF(-1.95, 5.5, 2.05) * rz(64)
+		s:mesh("mustank.steering", function() return G.lathe(G.circle(0.075, 6, 0.8, 0), { n = 24, closed = true }) end, c(150, 88, 44), "Gloss", { at = wheelAt })
+		s:mesh("mustank.spokes", function() return G.join(G.spin(G.move(G.cube(0.05, 0.16, 0.78), CF(0, 0, 0.39)), 3, "y"), G.move(G.lathe({ { 0.2, -0.05 }, { 0.2, 0.1 }, { 0, 0.14 } }, { n = 14 }), CF()), G.move(G.lathe({ { 0.09, -1.6 }, { 0.09, 0 } }, { n = 6 }), CF())) end, TRIM, "Chrome", { at = wheelAt })
+		------------------------------ stripes over the whole car, scoop on the hood
+		local function stripes(name, fn, nu, o) s:mesh(name, function() return G.both(G.skin(function(p, t) return fn(p, lerp(0.16, 1.84, t)) end, { nu = nu, nv = 3, out = 0.05, deep = 0.06, mid = o or body.mid })) end, WHITE, "Paint") end
+		stripes("mustank.stripes.hood", function(p, z) return body.top(lerp(tip(z) - 0.02, -4.36 + 0.035 * z * z, p), z) end, 14)
+		stripes("mustank.stripes.trunk", function(p, z) return body.top(lerp(9.6, 13.94, p), z) end, 6)
+		if over then stripes("mustank.stripes.roof", function(p, z) local q = z / 3.6; return top(lerp(-1.5 + 0.3 * q * q, 4.24 + 0.3 * q * q, p), q) end, 9, mid) end
+		s:mesh("mustank.stripes.ends", function() -- on the lip under the grille, on the lower front and on the tail
+			local function up(f, y0, y1, o) return G.both(G.skin(function(p, t) return f(lerp(y0, y1, p), lerp(0.16, 1.84, t)) end, { nu = 1, nv = 3, out = 0.05, deep = 0.06, mid = o })) end
+			return G.join(up(function(y, z) return face(z, y) end, 3.33, 3.45, V(0, 4, 0)), up(function(y, z) return V(pan(z), y, z) end, 1.8, 3.2, V(0, 2.4, 0)), up(function(y, z) return V(13.9, y, z) end, 3.24, 5.42, V(0, 4, 0)), up(function(y, z) return V(rear(z), y, z) end, 2.6, 3.46, V(0, 3, 0)))
+		end, WHITE, "Smooth")
+		local function hump(p, t) local x, q = lerp(-9.6, -5.2, p), lerp(-1, 1, t); return body.top(x, q * 1.3) + V(0, 0.36 * (1 - p) ^ 0.7 * (1 - abs(q) ^ 5) + 0.03, 0) end
+		s:mesh("mustank.scoop", function() return G.skin(hump, { nu = 8, nv = 14, out = 0.02, deep = 0.07, mid = body.mid }) end, WHITE, "Paint")
+		s:mesh("mustank.scoopline", function() return G.skin(function(p, t) return hump(p, lerp(0.439, 0.561, t)) end, { nu = 8, nv = 1, out = 0.05, deep = 0.05, mid = body.mid }) end, LACK, "Smooth")
+		s:mesh("mustank.scoopslot", function() return G.move(block(1.9, 0.2, 0.3, 0.09), CF(-9.36, body.top(-9.4, 0).Y + 0.17, 0) * ry(-90)) end, BLACK, "Smooth")
+		------------------------------ sides: band with the name, scoop in front of the rear wheel, thin gaps, handles, mirrors
+		s:mesh("mustank.band", function()
+			local function strip(x0, x1, y0, y1, cut) return body.pair(function(p, t) local y = lerp(y0, y1, t); return body.side(lerp(x0 + cut * (1 - t), x1 - 0.1 * t, p), y) end, { nu = 6, nv = 1, out = 0.06, deep = 0.06 }) end
+			return G.join(strip(-6.75, 5.3, 2.4, 2.47, 0), strip(-6.75, 5.3, 1.62, 1.69, 0), strip(-3.05, 5.3, 1.79, 2.3, 0.25), strip(-6.75, -6.5, 1.69, 2.4, 0))
+		end, WHITE, "Smooth")
+		for _, k in { 1, -1 } do
+			local p, a = body.side(-4.85, 2.045), math.deg(math.atan2(body.side(-4.85, 2.35).Z - body.side(-4.85, 1.75).Z, 0.6))
+			s:text(CF(-4.85, 2.045, (p.Z + 0.05) * k) * ry(k > 0 and 0 or 180) * rx(a), 3.2, 0.64, label, { color = c(240, 238, 232), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic) })
+		end
+		local function ear(p, t) local y = lerp(2.62, 4.32, t); local x = lerp(3.45 + 0.42 * t, 5.35, p); return body.side(x, y) + V(0, 0, 0.42 * (1 - p) ^ 0.8 * min(1, 4 * t + 0.35)) end
+		s:mesh("mustank.sidescoop", function() return body.pair(ear, { nu = 5, nv = 6, out = 0.03, deep = 0.1 }) end, LACK, "Smooth")
+		s:mesh("mustank.sideslot", function() return body.pair(function(p, t) local y = lerp(2.7, 4.22, t); return body.side(lerp(2.95 + 0.42 * t + 0.35 * t ^ 4, 3.75 + 0.42 * t, p), y) end, { nu = 2, nv = 8, out = 0.07, deep = 0.05 }) end, BLACK, "Smooth")
+		s:mesh("mustank.gaps", function()
+			local function flank(x, y) return body.side(x, y) + V(0, 0, 0.012) end
+			local function deck(x, z) return body.top(x, z) + V(0, 0.02, 0) end
+			local thin, long = { n = 4, step = 0.4 }, { n = 4, step = 1.5 }
+			return G.join(G.both(G.join(
+				wire({ { -4.02, 5.22 }, { -3.72, 4.72 }, { -3.68, 3.9 }, { -3.8, 2.8 }, { -3.88, 2.54 } }, flank, 0.042, false, thin), wire({ { -3.88, 2.54 }, { 2.98, 2.54 } }, flank, 0.042, false, long), wire({ { 3.24, 4.36 }, { 3.3, 4.8 }, { 3.55, 5.24 } }, flank, 0.042, false, thin),
+				wire({ { -13.42, 3.78 }, { -11, 3.83 }, { -8, 3.95 }, { -6, 4.08 }, { -4.6, 4.24 } }, deck, 0.045, false, long), wire({ { 10.8, 1.8 }, { 10.8, 3.75 }, { 11, 3.96 }, { 12.5, 4.02 }, { 13.9, 4.1 } }, deck, 0.042, false, long))),
+				wire({ { 10.8, -1.9 }, { 10.8, 1.9 } }, function(x, z) return deck(x, z) + V(0, 0.05, 0) end, 0.042, false, long),
+				G.tube({ V(13.9, 4.84, -4.1), V(13.9, 4.84, 4.1) }, 0.04, { n = 4 }))
+		end, DARK, "Smooth")
+		s:mesh("mustank.chrome", function() -- handles, mirrors, hood pins, exhaust
+			local t = {}
+			table.insert(t, G.move(block(0.95, 0.15, 0.14, 0.07, 0.03), CF(body.side(3.05, 4.92) + V(-0.45, 0, 0.1))))
+			table.insert(t, G.move(G.scale(G.lathe({ { 0, 0 }, { 0.22, 0.05 }, { 0.36, 0.22 }, { 0.4, 0.42 }, { 0.36, 0.46 }, { 0, 0.42 } }, { n = 14 }), 0.8, 1, 0.98), CF(-3.62, 5.86, 5.06) * rz(-80)))
+			table.insert(t, G.tube({ V(-3.75, 5.28, 4.84), V(-3.68, 5.46, 4.96), V(-3.45, 5.75, 5.05) }, 0.075, { n = 5 }))
+			table.insert(t, G.move(G.lathe({ { 0.25, 0 }, { 0.25, 0.04 }, { 0.08, 0.08 }, { 0.08, 0.14 }, { 0, 0.17 } }, { n = 12 }), CF(body.top(-12.8, 2.75))))
+			table.insert(t, G.move(G.lathe({ { 0.24, 0 }, { 0.24, 1.9 }, { 0.17, 1.9 }, { 0.17, 1.4 }, { 0, 1.4 } }, { n = 12 }), CF(12, 2.22, 2.7) * rz(-88)))
+			table.insert(t, G.move(G.lathe({ { 0.2, 0 }, { 0.34, 0.05 }, { 0.36, 0.3 }, { 0.3, 0.3 }, { 0.28, 0.2 } }, { n = 14, closed = true }), CF(13.5, 2.98, 3.7) * rz(-90)))
+			return G.both(G.join(table.unpack(t)))
+		end, TRIM, "Chrome")
+		------------------------------ tail: lower panel, lights, round cap, name, number plate
+		s:mesh("mustank.valance", function()
+			local t = { { 12.4, -4.8 }, { 12.4, 4.8 } }
+			for i = 0, 12 do local z = lerp(4.85, -4.85, i / 12); table.insert(t, { rear(abs(z)), z }) end
+			return G.move(G.extrude(t, 0.95, { up = true, bevel = 0.06 }), CF(0, 2.56, 0))
+		end, RED, "Paint")
+		s:mesh("mustank.reverse", function() return G.both(G.move(dome(0.29, 0.14), CF(13.66, 2.98, 3.7) * rz(-90))) end, c(196, 201, 208), "Gloss")
+		local LAMP, HOLE = G.roundRect(1.62, 1.3, 0.16, 3), G.roundRect(1.4, 1.08, 0.1, 3)
+		s:mesh(bars == 3 and "mustank.tailframes" or "mustank.tailframes.fake", function()
+			local t = { G.frame(LAMP, HOLE, 0.3, { bevel = 0.05 }) }
+			for i = 1, bars - 1 do table.insert(t, G.move(G.cube(0.09, 1.1, 0.26), CF(-0.7 + 1.4 * i / bars, 0, 0))) end
+			return G.join(G.both(G.move(G.join(table.unpack(t)), CF(14, 4.28, 3.86) * ry(90))), G.move(G.frame(G.roundRect(2.14, 0.94, 0.1, 2), G.roundRect(1.96, 0.76, 0.05, 2), 0.14), CF(14, 2.84, 0) * ry(90)), G.move(G.frame(G.roundRect(2.14, 0.94, 0.1, 2), G.roundRect(1.96, 0.76, 0.05, 2), 0.14), CF(-13.6, 2.28, 0) * ry(-90)))
+		end, TRIM, "Chrome")
+		s:mesh("mustank.tailback", function() return G.both(G.move(G.cube(1.42, 1.1, 0.1), CF(13.92, 4.28, 3.86) * ry(90))) end, BLACK, "Smooth")
+		s:mesh(bars == 3 and "mustank.taillights" or "mustank.taillights.fake", function()
+			local t, w = {}, 1.4 / bars
+			for i = 1, bars do table.insert(t, G.move(G.extrude({ { 0.07 - w / 2, -0.51 }, { w / 2 - 0.07, -0.51 }, { w / 2 - 0.07, 0.51 }, { 0.07 - w / 2, 0.51 } }, 0.24, { bevel = 0.07 }), CF(-0.7 + w * (i - 0.5), 0, 0))) end
+			return G.both(G.move(G.join(table.unpack(t)), CF(14, 4.28, 3.86) * ry(90)))
+		end, c(206, 16, 30), "Gloss")
+		s:mesh("mustank.cap", function() return G.move(G.lathe({ { 0.54, -0.05 }, { 0.54, 0.16 }, { 0.48, 0.24 }, { 0.4, 0.24 }, { 0.38, 0.14 }, { 0, 0.14 } }, { n = 22 }), CF(13.95, 4.3, 0) * rz(-90)) end, TRIM, "Chrome")
+		s:cylX(14.06, 4.3, 0, 0.74, 0.1, c(140, 12, 22), "Smooth")
+		s:mesh("mustank.shoe", shoe, c(168, 173, 181), "Chrome", { at = CF(14.12, 4.3, 0) * ry(90), size = V(0.24, 0.25, 0.25) })
+		s:part(CF(13.93, 4.36, -2.42) * ry(90), 1.02, 0.36, 0.1, c(34, 35, 42), "Smooth")
+		s:text(CF(14.0, 4.36, -2.42) * ry(90), 1, 0.32, label, { color = c(226, 228, 232), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+		for _, at in { CF(13.98, 2.84, 0) * ry(90), CF(-13.58, 2.28, 0) * ry(-90) } do
+			s:part(at, 2, 0.8, 0.1, c(28, 40, 74), "Smooth")
+			s:text(at * CF(0, -0.01, 0.06), 1.84, 0.66, "LUCKY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+		end
+		------------------------------ wheels: deep chrome rims with five wedge spokes
+		local function rim(k, r, w)
+			k:mesh("mustank.barrel", function() -- normal size: tire radius 1. The darker inside of the rim
+				return G.move(G.lathe({ { 0.55, -0.24 }, { 0.57, -0.1 }, { 0.625, -0.02 }, { 0.65, -0.02 }, { 0.65, -0.24 } }, { n = 24, closed = true }), rx(90))
+			end, c(104, 108, 118), "Chrome", { size = V(r, r, r), at = CF(0, 0, w * 0.42) })
+			k:mesh("mustank.rim", function()
+				local lip = G.move(G.lathe({ { 0.62, -0.04 }, { 0.635, 0.02 }, { 0.67, 0.05 }, { 0.71, 0.05 }, { 0.72, 0.01 }, { 0.69, -0.04 } }, { n = 28, closed = true }), rx(90))
+				local step = G.move(G.lathe({ { 0.555, -0.14 }, { 0.565, -0.09 }, { 0.59, -0.075 }, { 0.6, -0.12 } }, { n = 24, closed = true }), rx(90))
+				local t = { lip, step, G.move(G.lathe({ { 0.13, -0.12 }, { 0.13, 0.04 }, { 0.105, 0.08 }, { 0, 0.09 } }, { n = 14 }), rx(90)) }
+				table.insert(t, G.spin(G.loft({ { V(0.05, 0.12, -0.04), V(-0.05, 0.12, -0.04), V(-0.05, 0.12, -0.12), V(0.05, 0.12, -0.12) }, { V(0.18, 0.575, -0.12), V(-0.18, 0.575, -0.12), V(-0.18, 0.575, -0.2), V(0.18, 0.575, -0.2) } }), 5, "z")) -- five wedges with raised edges
+				for _, k in { -1, 1 } do table.insert(t, G.spin(G.tube({ V(k * 0.056, 0.12, -0.02), V(k * 0.18, 0.575, -0.1) }, 0.022, { n = 4 }), 5, "z")) end
+				return G.join(table.unpack(t))
+			end, c(152, 157, 166), "Chrome", { size = V(r, r, r), at = CF(0, 0, w * 0.42), crease = 30 })
+		end
+		for _, q in { { "FrontLeft", FX, 4.42 }, { "FrontRight", FX, -4.42 }, { "RearLeft", RX, 4.42 }, { "RearRight", RX, -4.42 } } do wheel(all, q[1], q[2], q[3], R, 1.3, rim, nil, { disc = false, back = c(24, 25, 30) }) end
+	end)
+
+	------------------------------------------------------------------------------------------------
+	-- MANXTER: orange beach buggy. Fenders like waves, no doors, fat tires outside the body, white soft roof, bare engine with a silver exhaust
+	Items.add("manxter", { name = "Manxter", family = "Cars", level = "Epic", yaw = 35 }, function(all)
+		local GOLD = c(228, 144, 30)
+		local LACK, DARK = c(202, 120, 22), c(96, 54, 10) -- LACK = the same colour for smooth parts, which come out lighter
+		local TRIM, NIGHT, BOX, SEAT, LINE = c(130, 132, 138), c(24, 25, 30), c(38, 39, 46), c(36, 38, 45), c(56, 58, 66)
+		local spokes, top, label, deep = all:check("count", 5, 6), all:check("color", c(240, 132, 30), c(196, 18, 28)), all:check("label", "MANXTER", "MANXTOR"), all:check("seams", true, false)
+		local FX, RX = -9, 6.63
+		local s = all:limb("Body", CF(), "slide y 0.06 2.4; turn z 0.35 2.4 sine 0.25") -- soft springs: up and down, front and rear a little out of step
+		local function block(w, h, d, r, b) return G.extrude(G.roundRect(w, h, r, 3), d, { bevel = b }) end -- box with round corners, faces +Z
+		local function drum(r, h, n) return G.lathe({ { r - 0.05, 0 }, { r, 0.05 }, { r, h - 0.05 }, { r - 0.05, h } }, { n = n or 18 }) end -- stands on Y
+		------------------------------ body: the hood and one long wavy side, points read off four photos
+		local hood = net(whole({ -- middle, half way, shoulder, crease beside the fender
+			{ { -11.55, 2.98, 0 }, { -11.5, 2.98, 1.2 }, { -11.38, 3, 2.05 }, { -11.3, 3.02, 2.46 } },
+			{ { -11.95, 3.32, 0 }, { -11.9, 3.32, 1.25 }, { -11.75, 3.3, 2.1 }, { -11.6, 3.28, 2.52 } },
+			{ { -12.06, 3.75, 0 }, { -12, 3.72, 1.28 }, { -11.86, 3.63, 2.15 }, { -11.7, 3.5, 2.55 } },
+			{ { -11.9, 4.2, 0 }, { -11.84, 4.15, 1.3 }, { -11.7, 4, 2.18 }, { -11.55, 3.78, 2.58 } },
+			{ { -11.6, 4.62, 0 }, { -11.52, 4.56, 1.3 }, { -11.36, 4.36, 2.2 }, { -11.2, 4.06, 2.65 } },
+			{ { -11.1, 4.96, 0 }, { -11, 4.9, 1.32 }, { -10.82, 4.7, 2.24 }, { -10.65, 4.32, 2.78 } },
+			{ { -10.2, 5.4, 0 }, { -10.15, 5.34, 1.38 }, { -10.05, 5.1, 2.34 }, { -10, 4.57, 2.93 } },
+			{ { -9.2, 5.68, 0 }, { -9.2, 5.63, 1.45 }, { -9.2, 5.42, 2.44 }, { -9.2, 4.81, 3.12 } },
+			{ { -8.1, 5.87, 0 }, { -8.1, 5.84, 1.55 }, { -8.1, 5.68, 2.6 }, { -8.1, 5.04, 3.37 } },
+			{ { -6.9, 6.05, 0 }, { -6.9, 6.04, 1.75 }, { -6.9, 5.93, 2.85 }, { -6.9, 5.21, 3.65 } },
+			{ { -5.8, 6.22, 0 }, { -5.8, 6.22, 1.95 }, { -5.8, 6.14, 3.12 }, { -5.8, 5.31, 3.89 } },
+			{ { -4.7, 6.37, 0 }, { -4.7, 6.37, 2.1 }, { -4.74, 6.33, 3.4 }, { -4.9, 5.3, 4.12 } },
+		}))
+		local side = net({ -- upper edge (front: crease beside the hood), half way, ridge, folded lip
+			{ { -11.7, 3.5, 2.55 }, { -11.13, 4.36, 3.75 }, { -10.64, 5.22, 4.9 }, { -10.42, 5.1, 5.3 } },
+			{ { -11.2, 4.06, 2.65 }, { -10.6, 4.84, 3.85 }, { -10.18, 5.6, 5.02 }, { -10, 5.24, 5.42 } },
+			{ { -10.5, 4.38, 2.82 }, { -9.95, 5.02, 3.9 }, { -9.6, 5.62, 5.12 }, { -9.5, 5.16, 5.47 } },
+			{ { -9.6, 4.7, 3.03 }, { -9.1, 5.14, 4 }, { -8.8, 5.54, 5.16 }, { -8.75, 5.07, 5.5 } },
+			{ { -8.5, 4.96, 3.28 }, { -8.15, 5.22, 4.1 }, { -7.95, 5.46, 5.18 }, { -7.9, 5.01, 5.5 } },
+			{ { -7.4, 5.15, 3.54 }, { -7.2, 5.29, 4.22 }, { -7.1, 5.4, 5.17 }, { -7.1, 4.95, 5.48 } },
+			{ { -6.4, 5.26, 3.76 }, { -6.4, 5.32, 4.34 }, { -6.45, 5.34, 5.12 }, { -6.5, 4.83, 5.43 } },
+			{ { -5.6, 5.32, 3.94 }, { -5.75, 5.28, 4.44 }, { -5.9, 5.17, 5.03 }, { -6, 4.57, 5.34 } },
+			{ { -5, 5.27, 4.13 }, { -5.2, 5.1, 4.5 }, { -5.42, 4.84, 4.93 }, { -5.5, 4.22, 5.2 } },
+			{ { -4.4, 5.06, 4.3 }, { -4.65, 4.88, 4.56 }, { -4.8, 4.58, 4.83 }, { -4.9, 4, 5.06 } },
+			{ { -3.6, 5, 4.37 }, { -3.7, 4.82, 4.57 }, { -3.8, 4.5, 4.77 }, { -3.9, 3.97, 4.98 } },
+			{ { -2.2, 5.03, 4.4 }, { -2.3, 4.84, 4.57 }, { -2.4, 4.52, 4.74 }, { -2.4, 4.08, 4.93 } },
+			{ { -0.7, 5.14, 4.4 }, { -0.8, 4.95, 4.58 }, { -0.8, 4.66, 4.75 }, { -0.8, 4.27, 4.93 } },
+			{ { 0.8, 5.36, 4.4 }, { 0.8, 5.17, 4.6 }, { 0.9, 4.95, 4.79 }, { 1, 4.6, 4.98 } },
+			{ { 2, 5.62, 4.4 }, { 2.1, 5.48, 4.64 }, { 2.2, 5.32, 4.9 }, { 2.4, 5, 5.12 } },
+			{ { 2.8, 6.02, 4.4 }, { 2.95, 5.88, 4.7 }, { 3.05, 5.8, 5.02 }, { 3.25, 5.42, 5.28 } },
+			{ { 3.4, 6.6, 4.38 }, { 3.6, 6.42, 4.76 }, { 3.75, 6.28, 5.12 }, { 4, 5.72, 5.4 } },
+			{ { 4.2, 6.9, 4.34 }, { 4.4, 6.72, 4.78 }, { 4.6, 6.5, 5.17 }, { 4.9, 5.94, 5.46 } },
+			{ { 5.4, 7, 4.3 }, { 5.6, 6.8, 4.77 }, { 5.8, 6.58, 5.18 }, { 6, 6.05, 5.49 } },
+			{ { 6.7, 7.08, 4.24 }, { 6.9, 6.87, 4.74 }, { 7.1, 6.63, 5.17 }, { 7.25, 6.1, 5.49 } },
+			{ { 7.7, 7.15, 4.15 }, { 7.95, 6.92, 4.66 }, { 8.15, 6.62, 5.08 }, { 8.4, 6.04, 5.44 } },
+			{ { 8.25, 7.2, 3.95 }, { 8.6, 6.95, 4.42 }, { 8.88, 6.5, 4.78 }, { 9.1, 5.82, 5.05 } },
+			{ { 8.4, 7.24, 3.4 }, { 8.95, 7, 3.85 }, { 9.32, 6.42, 4.15 }, { 9.42, 5.56, 4.3 } },
+			{ { 8.45, 7.28, 2.7 }, { 9.15, 7.06, 3 }, { 9.6, 6.46, 3.2 }, { 9.7, 5.48, 3.35 } },
+			{ { 8.5, 7.3, 2 }, { 9.25, 7.12, 2.2 }, { 9.78, 6.56, 2.35 }, { 9.92, 5.56, 2.45 } },
+			{ { 8.5, 7.32, 1.5 }, { 9.3, 7.16, 1.55 }, { 9.82, 6.68, 1.6 }, { 10, 5.76, 1.66 } },
+			{ { 8.5, 7.33, 1.1 }, { 9.3, 7.2, 1.1 }, { 9.7, 6.98, 1.1 }, { 9.86, 6.74, 1.12 } },
+			{ { 8.5, 7.33, 0 }, { 9.3, 7.22, 0 }, { 9.72, 7.02, 0 }, { 9.88, 6.8, 0 } },
+		})
+		local function mid(p) return V(math.clamp(p.X, -9.5, 7.3), 3.9, p.Z * 0.3) end
+		local function under(p) -- a point below the side: which way is outside changes from the front fender to the corner at the back
+			return p - V(-1.5, 3, 0.5):Lerp(V(0, 1.5, 3), math.clamp((p.X + 6) / 3, 0, 1)):Lerp(V(3, 2, 1), math.clamp(p.X - 7.5, 0, 1))
+		end
+		s:mesh("manxter.hood", function() return hood.mesh({ along = 2, across = { 2, 2, 2, 2, 2, 2 }, mid = mid }) end, GOLD, "Paint")
+		s:mesh("manxter.side", function() return G.both(side.mesh({ along = 2, across = { 2, 2, 3 }, mid = under })) end, GOLD, "Paint")
+		s:mesh("manxter.liner", function() return G.both(side.mesh({ along = 1, across = 1, out = -0.29, deep = 0.33, mid = under })) end, NIGHT, "Smooth") -- the fenders are dark from below
+		s:mesh("manxter.creases", function() -- dark lines between hood and fenders
+			local t = {}
+			for i = 2, 24 do local p = hood.at(i / 2 + 0.5, 7); t[#t + 1] = V(p.X, p.Y + 0.02, -p.Z + 0.02) end
+			return G.both(G.tube(t, 0.045, { n = 5 }))
+		end, DARK, "Smooth")
+		s:mesh("manxter.tub", function() -- inner walls of the open tub
+			local q = {}
+			for i = 9, 22 do
+				local p = side.at(i, 1)
+				local low, z = i < 15 and 2.4 or i == 15 and 2.6 or i == 16 and 3.4 or 4, i < 15 and 4.02 or i == 15 and 3.8 or 3.5
+				q[#q + 1] = { { p.X, p.Y - 0.03, p.Z - 0.04 }, { p.X, lerp(p.Y, low, i < 15 and 0.3 or 0.25), z + 0.04 }, { p.X, low, z } }
+			end
+			return G.both(net(q).mesh({ along = 1, across = 2, deep = 0.12, mid = function(p) return V(p.X, p.Y, p.Z + 5) end }))
+		end, LACK, "Smooth")
+		s:mesh("manxter.deck", function() -- edge behind the back seat
+			return G.move(block(0.9, 0.14, 7.8, 0.06), CF(8.1, 7.2, 0))
+		end, LACK, "Smooth")
+		------------------------------ black parts under the body
+		s:mesh("manxter.box", function()
+			local a = { { -6.95, 4.75 }, { -6.8, 3.1 }, { -6.45, 2.5 }, { -5.2, 2.28 }, { 2.7, 2 }, { 3, 2.6 }, { 3.35, 4.2 }, { 4.2, 5.7 }, { 3, 5.6 }, { 2, 5.15 }, { -0.8, 4.65 }, { -4.6, 4.5 } }
+			return G.both(G.move(G.extrude(a, 0.34, { bevel = 0.08 }), CF(0, 0, 4.34)))
+		end, BOX, "Stud")
+		s:mesh("manxter.under", function() -- dark inside under the hood, floor, wheel wells of the rear
+			local front = G.extrude({ { -11.1, 3.15 }, { -10.6, 2.75 }, { -6.9, 2.3 }, { -4.9, 2.3 }, { -4.9, 5.2 }, { -7.2, 4.75 }, { -9.6, 4.35 }, { -11.1, 3.8 } }, 5)
+			local rear = G.extrude({ { 2.7, 2.5 }, { 7.6, 3.1 }, { 8.6, 4.2 }, { 8.8, 5.6 }, { 8.5, 6.15 }, { 4.3, 6.05 }, { 3.6, 5.8 }, { 3, 4.6 } }, 0.16)
+			return G.join(front, G.move(G.cube(3.2, 2.6, 7.8), CF(-6.4, 3.65, 0)), G.move(G.cube(9.5, 0.4, 8.2), CF(-1.7, 2.3, 0)), G.both(G.move(rear, CF(0, 0, 3.72))), G.both(G.move(G.cube(0.3, 2.4, 0.9), CF(2.9, 3.7, 3.95))), G.move(G.cube(5.6, 0.4, 7.5), CF(5.7, 3.9, 0)), G.move(G.cube(0.3, 3, 7.3), CF(8.3, 5.2, 0)), G.both(G.move(G.cube(0.14, 0.6, 0.16), CF(-11.28, 2.88, 0.8))))
+		end, NIGHT, "Smooth")
+		s:mesh("manxter.sill", function() return G.both(G.move(G.extrude({ { -5.05, 2.3 }, { -5, 1.92 }, { 2.8, 1.66 }, { 2.8, 2.04 } }, 0.4, { bevel = 0.05 }), CF(0, 0, 4.34))) end, c(112, 116, 126), "Chrome")
+		s:mesh("manxter.axles", function() -- front axle with its two tubes, rear axle, gearbox
+			local t = {}
+			for _, y in { 1.72, 2.4 } do table.insert(t, G.tube({ V(-10, y, -3.9), V(-10, y, 3.9) }, 0.2, { n = 8 })) end
+			for _, z in { -3.3, 3.3 } do table.insert(t, G.move(block(0.34, 1.9, 0.4, 0.1, 0.05), CF(-10, 2.35, z))) end
+			for _, z in { -3.95, 3.95 } do table.insert(t, G.tube({ V(-10, 1.75, z), V(-9, 2.35, z) }, 0.18, { n = 6 })); table.insert(t, G.tube({ V(-10, 2.4, z), V(-9, 2.55, z) }, 0.16, { n = 6 })) end
+			table.insert(t, G.tube({ V(RX, 2.55, -4.2), V(RX, 2.55, 4.2) }, 0.3, { n = 8 }))
+			table.insert(t, G.move(block(3.4, 1.5, 1.7, 0.4, 0.15), CF(6.2, 2.6, 0)))
+			return G.join(table.unpack(t))
+		end, NIGHT, "Smooth")
+		------------------------------ nose: lamps on short stalks, fuel cap, shield with our own sun, plate
+		local LAMP = CF(-11.12, 5.8, 3.34) * rz(86) -- looks forward, Y = out of the glass
+		s:mesh("manxter.lamps", function()
+			local bowl = G.lathe({ { 0, -1 }, { 0.2, -0.96 }, { 0.36, -0.8 }, { 0.47, -0.52 }, { 0.52, -0.2 }, { 0.53, -0.05 }, { 0.585, -0.02 }, { 0.58, 0.06 }, { 0.51, 0.1 }, { 0.49, 0 } }, { n = 20 })
+			return G.both(G.join(G.move(bowl, LAMP), G.tube({ V(-10.5, 4.75, 3.45), V(-10.55, 5.35, 3.36) }, { 0.22, 0.13 }, { n = 8 })))
+		end, c(126, 131, 141), "Chrome")
+		local light = s:limb("Lamps", CF(), "glow 0.75 4.8 up")
+		light:mesh("manxter.glass", function() return G.both(G.move(G.disc(0.44, function(x, z) return 0.14 * (1 - (x * x + z * z) / 0.194) + 0.03 * cos(z * 26) end, { n = 18, rings = 4, thick = 0.08 }), LAMP * CF(0, 0.04, 0))) end, c(98, 110, 118), "Gloss")
+		light:mesh("manxter.bulbs", function() return G.both(G.move(G.disc(0.15, function(x, z) return 0.05 * (1 - (x * x + z * z) / 0.0225) end, { n = 12, rings = 2, thick = 0.05 }), LAMP * CF(0, 0.2, 0))) end, c(244, 190, 44), "Gloss")
+		s:mesh("manxter.cap", function()
+			local p = hood.at(8.75, 4)
+			return G.join(G.move(G.lathe({ { 0.36, -0.05 }, { 0.36, 0.07 }, { 0.3, 0.12 }, { 0.28, 0.2 }, { 0, 0.24 } }, { n = 20 }), CF(p) * rz(8)), G.move(G.extrude({ { -0.42, -0.1 }, { -0.2, -0.17 }, { 0.2, -0.17 }, { 0.42, -0.1 }, { 0.42, 0.1 }, { 0.2, 0.17 }, { -0.2, 0.17 }, { -0.42, 0.1 } }, 0.2, { up = true, bevel = 0.05 }), CF(p) * rz(8) * ry(90) * CF(0, 0.2, 0)),
+				G.move(G.lathe({ { 0.08, -0.05 }, { 0.08, 0.06 }, { 0, 0.12 } }, { n = 10 }), CF(hood.at(10.7, 4))),
+				G.move(G.lathe({ { 0.31, 0 }, { 0.38, 0 }, { 0.36, 0.08 } }, { n = 20, closed = true }), CF(-3.72, 6, 2.05) * rz(-90)), G.move(G.lathe({ { 0.18, 0 }, { 0.24, 0 }, { 0.23, 0.07 } }, { n = 16, closed = true }), CF(-3.72, 5.95, 0.95) * rz(-90)), G.move(G.lathe({ { 0.18, 0 }, { 0.24, 0 }, { 0.23, 0.07 } }, { n = 16, closed = true }), CF(-3.72, 5.95, 0.3) * rz(-90))) -- rings of the gauges
+		end, TRIM, "Chrome")
+		local SIGN = CF(-12.06, 4.13, 0) * ry(-90) * rx(-24) -- on the nose, faces the front
+		local function shield(k) k *= 0.86; return G.scale(G.extrude({ { -0.5, 0.62 }, { -0.4, 0.68 }, { 0, 0.62 }, { 0.4, 0.68 }, { 0.5, 0.62 }, { 0.5, 0.05 }, { 0.44, -0.3 }, { 0.28, -0.55 }, { 0, -0.72 }, { -0.28, -0.55 }, { -0.44, -0.3 }, { -0.5, 0.05 } }, 0.16, { bevel = 0.04 }), k, k, 1) end
+		s:mesh("manxter.shieldrim", function() return shield(0.98) end, TRIM, "Chrome", { at = SIGN })
+		s:mesh("manxter.shield", function() return shield(0.86) end, NIGHT, "Smooth", { at = SIGN * CF(0, 0, 0.03) })
+		s:mesh("manxter.sun", function() -- a sun with 8 rays
+			return G.join(G.extrude(G.circle(0.17, 18), 0.1, { bevel = 0.03 }), G.spin(G.extrude({ { -0.065, 0.21 }, { 0.065, 0.21 }, { 0, 0.4 } }, 0.08), 8, "z"))
+		end, c(240, 176, 48), "Gloss", { at = SIGN * CF(0, 0.02, 0.12), size = V(0.88, 0.88, 1) })
+		local PLATE = CF(-11.4, 2.54, 0) * ry(-90) * rx(-14)
+		s:part(PLATE, 2.3, 0.62, 0.1, c(24, 25, 30), "Smooth")
+		s:text(PLATE * CF(0, -0.01, 0.06), 2.16, 0.52, label, { color = c(222, 224, 228), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+		------------------------------ windshield: flat glass in a chrome frame, leans back 26 degrees
+		local function W(z, h, d) d = d or 0; return V(-4.82 + 0.4384 * h - 0.8988 * d, 6.6 + 0.8988 * h + 0.4384 * d, z) end -- h = up along the glass, d = towards the front
+		s:mesh("manxter.frame", function()
+			local t = { V(-5.3, 5.2, 4.04), V(-5.12, 5.9, 4), W(3.95, 0), W(3.94, 1.2), W(3.92, 2.15), W(3.82, 2.45), W(3.52, 2.58), W(2, 2.6) }
+			for i = #t, 1, -1 do local p = t[i]; table.insert(t, V(p.X, p.Y, -p.Z)) end
+			return G.join(G.tube(t, 0.115, { n = 8, flat = 1.25 }), G.move(block(7.8, 0.17, 0.16, 0.05, 0.03), CF(W(0, 0.02, 0.02)) * ry(-90) * rx(-26)))
+		end, TRIM, "Chrome", { crease = 50 })
+		s:mesh("manxter.windshield", function() return G.move(G.cube(7.8, 2.5, 0.05), CF(W(0, 1.3)) * ry(-90) * rx(-26)) end, c(120, 140, 156), "Gloss", { t = 0.74 })
+		s:mesh("manxter.rubber", function() -- black strip under the glass and the two wipers
+			local t = { G.move(block(7.9, 0.2, 0.14, 0.04), CF(W(0, -0.17, 0.02)) * ry(-90) * rx(-26)) }
+			for _, q in { { { -5.62, 6.27, -1.21 }, { -2.7, 0.98 }, { -3.57, 2 }, { -1.87, 0.02 } }, { { -5.72, 6.25, 1.75 }, { 0, 0.27 }, { -1.37, 0.5 }, { 0.75, 0.2 } } } do
+				local a, m = V(q[1][1], q[1][2], q[1][3]), W(q[2][1], q[2][2], 0.16)
+				table.insert(t, G.tube({ a + V(0, 0.08, 0), m }, { 0.085, 0.05 }, { n = 6 }))
+				table.insert(t, G.tube({ W(q[3][1], q[3][2], 0.1), W(q[4][1], q[4][2], 0.1) }, 0.06, { n = 5 }))
+				table.insert(t, G.move(drum(0.17, 0.2, 12), CF(a - V(0, 0.05, 0))))
+			end
+			table.insert(t, G.both(G.move(G.lathe({ { 0.43, 0 }, { 0.52, 0 }, { 0.49, 0.085 }, { 0.43, 0.085 } }, { n = 20, closed = true }), LAMP))) -- dark ring around the lamp glass
+			return G.join(table.unpack(t))
+		end, NIGHT, "Smooth")
+		s:mesh("manxter.dials", function() local t = {}; for _, q in { { 6, 2.05, 0.32 }, { 5.95, 0.95, 0.19 }, { 5.95, 0.3, 0.19 } } do table.insert(t, G.move(G.lathe({ { q[3], 0 }, { q[3], 0.03 } }, { n = 16 }), CF(-3.73, q[1], q[2]) * rz(-90))) end; return G.join(table.unpack(t)) end, c(206, 208, 206), "Smooth")
+		------------------------------ roll bar and white soft roof
+		s:mesh("manxter.bar", function()
+			local t = path({ { 3.78, 5.9, 4 }, { 3.88, 6.8, 3.97 }, { 4, 8, 3.92 }, { 4.08, 8.72, 3.8 }, { 4.12, 9.08, 3.45 }, { 4.14, 9.16, 2.7 }, { 4.14, 9.2, 0 } }, 3)
+			local a = {}
+			for _, p in t do table.insert(a, V(p[1], p[2], p[3])) end
+			for i = #t - 1, 1, -1 do table.insert(a, V(t[i][1], t[i][2], -t[i][3])) end
+			return G.join(G.tube(a, 0.19, { n = 10 }), G.both(G.tube({ V(4.1, 8.75, 3.76), V(5.6, 8, 3.86), V(7.5, 7.05, 3.96) }, 0.13, { n = 7 })))
+		end, TRIM, "Chrome", { crease = 60 })
+		local roof = net(whole({ -- middle, half way, shoulder, upper and lower edge of the hem
+			{ { -4.03, 8.9, 0 }, { -4.03, 8.9, 1.6 }, { -4.02, 8.9, 3 }, { -3.98, 8.88, 3.98 }, { -3.92, 8.86, 4.08 } },
+			{ { -4, 9.18, 0 }, { -4, 9.18, 1.6 }, { -3.98, 9.16, 3 }, { -3.95, 9.1, 4.02 }, { -3.88, 8.88, 4.14 } },
+			{ { -2.85, 9.57, 0 }, { -2.85, 9.54, 1.6 }, { -2.9, 9.42, 2.95 }, { -2.95, 9.16, 4.06 }, { -2.9, 8.92, 4.17 } },
+			{ { -1.4, 9.86, 0 }, { -1.4, 9.8, 1.7 }, { -1.4, 9.62, 3.15 }, { -1.4, 9.25, 4.07 }, { -1.4, 8.98, 4.18 } },
+			{ { 0.6, 9.98, 0 }, { 0.6, 9.92, 1.7 }, { 0.6, 9.74, 3.2 }, { 0.6, 9.32, 4.07 }, { 0.6, 9.03, 4.18 } },
+			{ { 2.6, 9.97, 0 }, { 2.6, 9.92, 1.7 }, { 2.6, 9.76, 3.2 }, { 2.6, 9.35, 4.07 }, { 2.6, 9.05, 4.18 } },
+			{ { 4.2, 9.84, 0 }, { 4.2, 9.8, 1.7 }, { 4.2, 9.68, 3.15 }, { 4.2, 9.35, 4.05 }, { 4.2, 9.06, 4.16 } },
+			{ { 4.88, 9.58, 0 }, { 4.88, 9.56, 1.65 }, { 4.85, 9.5, 3.05 }, { 4.8, 9.3, 3.98 }, { 4.76, 9.06, 4.1 } },
+			{ { 4.95, 9.18, 0 }, { 4.95, 9.17, 1.6 }, { 4.92, 9.14, 3 }, { 4.88, 9.1, 3.88 }, { 4.8, 9.04, 4.02 } },
+		}))
+		s:mesh("manxter.roof", function() return roof.mesh({ from = 2, to = 8, first = 2, last = 8, along = 2, across = 2, deep = 0.12, mid = V(0.5, 8, 0) }) end, c(228, 228, 222), "Stud")
+		s:mesh("manxter.hem", function() -- the smooth edge that hangs down all around
+			local function strip(i0, i1, j0, j1, n, m) return roof.mesh({ from = i0, to = i1, first = j0, last = j1, along = n, across = m, out = 0.015, deep = 0.12, mid = V(0.5, 8, 0) }) end
+			return G.join(strip(1, 9, 1, 2, 2, 1), strip(1, 9, 8, 9, 2, 1), strip(1, 2, 2, 8, 1, 2), strip(8, 9, 2, 8, 1, 2))
+		end, c(214, 214, 208), "Smooth")
+		------------------------------ inside
+		local function quilt(w, h, a, b, r) -- stitched diamonds, a wide and b high
+			local t = {}
+			for _, k in { 1, -1 } do
+				for i = -9, 9 do -- the line x = i * a + k * a / b * y, only inside of the field
+					local x0, l0, l1 = i * a, -h / 2, h / 2
+					local g = k * a / b
+					local y0, y1 = (-w / 2 - x0) / g, (w / 2 - x0) / g
+					l0, l1 = max(l0, min(y0, y1)), min(l1, max(y0, y1))
+					if l1 - l0 > 0.12 then table.insert(t, G.tube({ V(x0 + g * l0, l0, 0), V(x0 + g * l1, l1, 0) }, r or 0.026, { n = 4 })) end
+				end
+			end
+			return G.join(table.unpack(t))
+		end
+		local BACK, SIT = CF(1.5, 4.95, 2.3) * rz(-15) * ry(-90), CF(-0.35, 3.55, 2.3) * rz(7) * rx(-90) -- the front seats
+		local BENCH = CF(7.3, 5.75, 0) * rz(-12) * ry(-90)
+		s:mesh("manxter.seats", function()
+			local t = { G.both(G.join(G.move(block(2.5, 3.5, 0.6, 0.55, 0.2), BACK), G.move(block(2.9, 2.5, 0.75, 0.4, 0.2), SIT))), G.move(block(7.5, 2.7, 0.5, 0.2, 0.12), BENCH), G.move(block(2, 7.4, 0.7, 0.3, 0.15), CF(6.1, 4.55, 0) * rx(-90)) }
+			table.insert(t, G.move(block(0.9, 1.15, 7.9, 0.3, 0.08), CF(-4.15, 5.92, 0))) -- dashboard
+			return G.join(table.unpack(t))
+		end, SEAT, "Smooth")
+		s:mesh("manxter.stitches", function()
+			local t = { G.both(G.join(G.move(quilt(2, 2.2, 0.56, 0.88), BACK * CF(0, -0.25, 0.3)), G.move(quilt(2.3, 2, 0.9, 0.56), SIT * CF(0, 0, 0.38)))) }
+			for _, x in { -1.75, 1.75 } do table.insert(t, G.move(quilt(2.9, 1.5, 0.58, 0.88), BENCH * CF(x, 0.1, 0.25))) end
+			return G.join(table.unpack(t))
+		end, LINE, "Smooth")
+		s:mesh("manxter.piping", function() -- light edge of the seats
+			local t, q = {}, { { -1.24, -0.6 }, { -1.24, 0.6 }, { -1.18, 1.3 }, { -0.95, 1.62 }, { -0.5, 1.75 }, { 0.5, 1.75 }, { 0.95, 1.62 }, { 1.18, 1.3 }, { 1.24, 0.6 }, { 1.24, -0.6 } }
+			for i, p in q do t[i] = BACK * V(p[1], p[2], 0.22) end
+			return G.join(G.both(G.tube(t, 0.045, { n = 5 })), G.tube({ BENCH * V(-3.7, 1.33, 0.2), BENCH * V(3.7, 1.33, 0.2) }, 0.07, { n = 6 }))
+		end, c(118, 121, 128), "Smooth")
+		local HELM = CF(-2.8, 6.45, 2.05) * rz(-65)
+		s:mesh("manxter.helm", function() return G.lathe(G.circle(0.11, 7, 1.2, 0), { n = 28, closed = true }) end, c(150, 88, 42), "Gloss", { at = HELM })
+		s:mesh("manxter.helmspokes", function()
+			return G.join(G.spin(G.move(G.extrude({ { -0.17, 0.1 }, { 0.17, 0.1 }, { 0.11, 1.12 }, { -0.11, 1.12 } }, 0.05, { up = true }), CF(0, -0.02, 0)), 3, "y"), G.lathe({ { 0.26, -0.06 }, { 0.26, 0.1 }, { 0.18, 0.16 }, { 0, 0.18 } }, { n = 16 }), G.lathe({ { 0.1, -1.7 }, { 0.1, 0 } }, { n = 8 }), G.move(G.join(G.tube({ V(-1.7, 2.6, 0), V(-1.6, 3.6, 0), V(-1.25, 4.7, 0) }, 0.07, { n = 6 })), HELM:Inverse()))
+		end, TRIM, "Chrome", { at = HELM })
+		s:mesh("manxter.holes", function() local t = {}; for _, r in { 0.42, 0.65, 0.86 } do table.insert(t, G.spin(G.move(G.lathe({ { 0.075, -0.03 }, { 0.075, 0.06 } }, { n = 10 }), CF(0, 0, r)), 3, "y")) end; table.insert(t, G.move(G.scale(G.super(2, 2, { n = 7 }), 0.34, 0.34, 0.34), HELM:Inverse() * CF(-1.23, 4.78, 0))); return G.join(table.unpack(t)) end, NIGHT, "Smooth", { at = HELM })
+		------------------------------ back: egg shaped lamps in round pods, name, plate
+		local TAIL = CF(9.62, 6.5, 3.76) * ry(76) * rx(-12) -- faces the back
+		s:mesh("manxter.pods", function() -- grow out of the fender like a drop
+			local t = {}
+			for _, q in { { -1.9, 0.1, 1.02 }, { -1.55, 0.5, 0.86 }, { -1.1, 0.86, 0.6 }, { -0.6, 1.12, 0.32 }, { -0.15, 1.24, 0.08 }, { 0.02, 1.2, 0 }, { 0.06, 1.1, 0 } } do
+				local ring = {}
+				for i = 1, 18 do local a = 2 * math.pi * i / 18; ring[i] = TAIL * V(cos(a) * 0.44 * q[2], sin(a) * 0.72 * q[2] + q[3], q[1]) end
+				table.insert(t, ring)
+			end
+			return G.both(G.loft(t))
+		end, LACK, "Smooth")
+		local function lens(y0, y1) -- part of an egg shaped glass
+			return G.skin(function(p, t) local y, a = lerp(y0, y1, p), rad(lerp(-90, 90, t)); local w = sqrt(max(1 - (y / 0.68) ^ 2, 0.0001)); return V(sin(a) * 0.41 * w, y, cos(a) * 0.3 * w ^ 0.7) end, { nu = 5, nv = 8, out = 0, deep = 0.06, mid = V(0, 0, -0.5) })
+		end
+		s:mesh("manxter.lens.top", function() return G.both(G.move(lens(0.02, 0.67), TAIL * CF(0, 0, 0.06))) end, top, "Gloss")
+		s:mesh("manxter.lens.low", function() return G.both(G.move(lens(-0.67, 0), TAIL * CF(0, 0, 0.06))) end, c(196, 18, 28), "Gloss")
+		s:mesh("manxter.lensrims", function() local t = {}; for i = 1, 22 do local a = 2 * math.pi * i / 22; t[i] = V(cos(a) * 0.45, sin(a) * 0.725, 0.07) end; return G.both(G.move(G.tube(t, 0.05, { n = 5, closed = true }), TAIL)) end, c(150, 155, 164), "Chrome")
+		local bold = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+		do -- chrome letters beside the left lamp
+			local p, a, b = side.at(24.9, 3.4), side.at(24.3, 3.4), side.at(24.9, 3)
+			local x, y = (side.at(25.5, 3.4) - a).Unit, (b - p).Unit
+			local z = x:Cross(y).Unit
+			s:text(CFrame.fromMatrix(p + z * 0.05, x, z:Cross(x)), 1.62, 0.42, label, { color = c(236, 238, 242), stroke = false, pad = 0, font = bold })
+		end
+		local TAG = CF(10.02, 6.16, 0) * ry(90) * rx(-14)
+		s:mesh("manxter.tag", function() return G.frame(G.roundRect(2.6, 1.08, 0.12, 2), G.roundRect(2.4, 0.88, 0.06, 2), 0.16) end, TRIM, "Chrome", { at = TAG })
+		s:part(TAG, 2.44, 0.92, 0.1, c(232, 232, 226), "Smooth")
+		s:text(TAG * CF(0, -0.01, 0.06), 2.3, 0.72, label, { color = c(24, 52, 122), stroke = false, pad = 0, font = bold })
+		s:mesh("manxter.snaps", function() -- small buttons along the rear fenders
+			local t = {}
+			for i = 18, 21.2, 0.8 do local p = side.at(i, 1.35); table.insert(t, G.move(G.lathe({ { 0.1, -0.03 }, { 0.08, 0.05 }, { 0, 0.07 } }, { n = 10 }), CF(p) * rx(20))) end
+			return G.both(G.join(table.unpack(t)))
+		end, c(150, 155, 164), "Chrome")
+		------------------------------ the bare engine trembles a little
+		local e = s:limb("Engine", CF(), "slide y 0.02 0.3; slide z 0.015 0.43")
+		e:mesh("manxter.engine", function() -- case, shroud, cylinder heads with cooling fins, stand of the alternator
+			local t = { G.move(block(2.5, 1.7, 2.5, 0.3, 0.15), CF(8.7, 2.7, 0)), G.move(block(1.2, 1.7, 2.9, 0.3, 0.15), CF(8.7, 4.4, 0)), G.move(block(0.8, 1.3, 0.7, 0.15, 0.05), CF(9.5, 3.7, -0.72)) }
+			for i = 0, 5 do table.insert(t, G.both(G.move(G.cube(1.9, 1.24, 0.13), CF(8.95, 2.95, 1.42 + i * 0.28)))) end
+			table.insert(t, G.both(G.move(block(1.7, 1, 1.9, 0.15), CF(8.95, 2.95, 2.1))))
+			return G.join(table.unpack(t))
+		end, c(82, 86, 95), "Smooth")
+		e:mesh("manxter.hoses", function() -- intake pipes, air filter, belt, wires, inside of the exhaust end
+			local t = { G.both(G.tube({ V(9.4, 4.75, 0.3), V(9.5, 4.72, 1), V(9.45, 4.45, 1.7), V(9.3, 3.95, 2.35), V(9.25, 3.4, 2.6) }, 0.25, { n = 8 })), G.move(drum(0.78, 0.36, 18), CF(9.4, 5.42, 0.1)) }
+			local belt = {}
+			for i = 0, 7 do local a = rad(-20 + 220 * i / 7); table.insert(belt, V(10.3, 4.35 + sin(a) * 0.4, -0.72 - cos(a) * 0.4)) end
+			for i = 0, 7 do local a = rad(200 + 140 * i / 7); table.insert(belt, V(10.3, 2.95 + sin(a) * 0.52, -0.45 - cos(a) * 0.52)) end
+			table.insert(t, G.tube(belt, 0.07, { n = 5, closed = true }))
+			for i = 0, 3 do local a = rad(i * 90 + 45); local x, z = 9.98 + cos(a) * 0.17, 0.85 + sin(a) * 0.17; table.insert(t, G.tube({ V(x, 4.34, z), V(x, 4.62, z + 0.05), V(x - 0.1, 4.8, z + 0.3), V(9.7, 4.7 - i * 0.1, z + 0.8), V(9.6, 4.2 - i * 0.12, 2 + i * 0.12) }, 0.05, { n = 5 })) end
+			table.insert(t, G.move(G.lathe({ { 0.215, 2.4 }, { 0.215, 2.5 } }, { n = 12 }), CF(11.42, 3.72, -1.45) * ry(-18) * rx(-93)))
+			return G.join(table.unpack(t))
+		end, NIGHT, "Smooth")
+		e:mesh("manxter.metal", function() -- valve covers with ribs, alternator, pulleys, filter lid
+			local t = {}
+			local cover = { G.move(block(2.2, 0.95, 0.4, 0.2, 0.1), CF()) }
+			for i = -2, 2 do table.insert(cover, G.move(G.cube(1.8, 0.07, 0.12), CF(0, i * 0.15, 0.22))) end
+			table.insert(t, G.both(G.move(G.join(table.unpack(cover)), CF(8.95, 2.72, 3.3) * rx(18))))
+			local ALT = CF(9.05, 4.35, -0.72) * rz(-90)
+			table.insert(t, G.move(G.lathe({ { 0.5, 0 }, { 0.62, 0.1 }, { 0.62, 0.85 }, { 0.5, 1 }, { 0.2, 1.02 } }, { n = 18 }), ALT))
+			for i = 0, 11 do table.insert(t, G.move(G.cube(0.09, 0.8, 0.09), ALT * ry(i * 30) * CF(0.64, 0.48, 0))) end
+			table.insert(t, G.move(G.lathe({ { 0.12, 1 }, { 0.12, 1.12 }, { 0.42, 1.14 }, { 0.36, 1.23 }, { 0.42, 1.32 }, { 0.14, 1.34 }, { 0, 1.42 } }, { n = 16 }), ALT))
+			table.insert(t, G.move(G.lathe({ { 0.55, 0 }, { 0.48, 0.08 }, { 0.55, 0.17 }, { 0.2, 0.19 }, { 0, 0.25 } }, { n = 16 }), CF(10.18, 2.95, -0.45) * rz(-90)))
+			table.insert(t, G.move(G.lathe({ { 0.8, 0 }, { 0.82, 0.05 }, { 0.6, 0.12 }, { 0.12, 0.14 }, { 0.1, 0.24 }, { 0, 0.26 } }, { n = 18 }), CF(9.4, 5.78, 0.1)))
+			return G.join(table.unpack(t))
+		end, c(130, 135, 145), "Chrome")
+		e:mesh("manxter.orange", function() -- distributor cap with four horns, hose rings
+			local t = { G.move(G.lathe({ { 0.3, 0 }, { 0.32, 0.22 }, { 0.24, 0.36 }, { 0, 0.4 } }, { n = 14 }), CF(9.98, 3.9, 0.85)) }
+			for i = 0, 3 do table.insert(t, G.move(G.lathe({ { 0.08, 0 }, { 0.07, 0.2 } }, { n = 8 }), CF(9.98, 4.18, 0.85) * ry(i * 90 + 45) * CF(0.17, 0, 0))) end
+			table.insert(t, G.both(G.move(G.lathe({ { 0.3, -0.08 }, { 0.3, 0.08 } }, { n = 12 }), CF(9.48, 4.58, 1.38) * rx(62))))
+			return G.join(table.unpack(t))
+		end, c(206, 78, 30), "Smooth")
+		e:mesh("manxter.brass", function() return G.move(G.lathe({ { 0.12, 0 }, { 0.12, 0.3 }, { 0.26, 0.32 }, { 0.26, 0.52 }, { 0.18, 0.58 }, { 0, 0.58 } }, { n = 14 }), CF(10, 3.75, 0.1)) end, c(150, 112, 44), "Chrome")
+		e:mesh("manxter.exhaust", function() -- four pipes run into one fat silver end
+			local function pipe(q, r) local t = {}; for _, p in path(q, 2) do table.insert(t, V(p[1], p[2], p[3])) end; return G.tube(t, r or 0.23, { n = 8 }) end
+			return G.join(
+				pipe({ { 8, 3.35, 3.35 }, { 9.8, 3.25, 3.4 }, { 10.65, 3.15, 3.25 }, { 11.15, 3.12, 2.65 }, { 11.3, 3.25, 1.6 }, { 11.36, 3.5, 0.1 }, { 11.42, 3.72, -1.6 } }),
+				pipe({ { 9.6, 2.1, 2.6 }, { 10.5, 2, 2.4 }, { 11.05, 2.1, 1.85 }, { 11.36, 2.45, 1.2 }, { 11.46, 2.95, 0.4 }, { 11.5, 3.35, -0.8 }, { 11.5, 3.5, -1.6 } }),
+				pipe({ { 9.6, 2.1, -2.6 }, { 10.6, 1.95, -2.5 }, { 11.2, 1.95, -1.9 }, { 11.4, 2, -0.6 }, { 11.4, 2.15, 0.6 }, { 11.42, 2.5, 1 }, { 11.44, 2.85, 0.5 }, { 11.55, 3.2, -0.9 }, { 11.6, 3.4, -1.6 } }),
+				pipe({ { 8, 3.1, -3.3 }, { 9.8, 2.9, -3.4 }, { 10.7, 2.62, -3.2 }, { 11.2, 2.45, -2.5 }, { 11.5, 2.5, -1.4 }, { 11.65, 2.85, -0.8 }, { 11.68, 3.3, -1 }, { 11.62, 3.6, -1.6 } }, 0.21),
+				G.move(G.lathe({ { 0.5, 0 }, { 0.54, 0.1 }, { 0.5, 0.35 }, { 0.42, 0.5 }, { 0.46, 0.62 }, { 0.46, 1.85 }, { 0.3, 2.1 }, { 0.27, 2.95 }, { 0.22, 2.95 }, { 0.22, 2.4 } }, { n = 18 }), CF(11.42, 3.72, -1.45) * ry(-18) * rx(-93)))
+		end, c(134, 137, 144), "Chrome", { crease = 50 })
+		s:mesh("manxter.bumper", function() -- low bent tube behind the engine
+			local t = path({ { 8, 1.75, 2.9 }, { 10.4, 1.55, 3 }, { 11.4, 1.5, 2.95 }, { 11.9, 1.5, 2.5 }, { 12, 1.5, 0 } }, 2)
+			local a = {}
+			for _, p in t do table.insert(a, V(p[1], p[2], p[3])) end
+			for i = #t - 1, 1, -1 do table.insert(a, V(t[i][1], t[i][2], -t[i][3])) end
+			return G.tube(a, 0.13, { n = 7 })
+		end, TRIM, "Chrome", { crease = 60 })
+		------------------------------ fat tires with real blocks, white ring, deep rims with five spokes
+		local function brick(a0, a1, y0, y1, skew, r0, r1, low) -- one block of the tread between two angles
+			local function P(a, y, r) a = rad(a + skew * (y - y0)); return V(sin(a) * r, y, cos(a) * r) end
+			local da, dy = (a1 - a0) * 0.09, (y1 - y0) * 0.1
+			local v = { P(a0, y0, r0), P(a1, y0, r0), P(a1, y1, r0), P(a0, y1, r0), P(a0 + da, y0 + dy, r1), P(a1 - da, y0 + dy, r1), P(a1 - da, y1 - dy, r1 - (low or 0)), P(a0 + da, y1 - dy, r1 - (low or 0)) }
+			return { v = v, f = { { 5, 6, 7 }, { 5, 7, 8 }, { 1, 2, 6 }, { 1, 6, 5 }, { 2, 3, 7 }, { 2, 7, 6 }, { 3, 4, 8 }, { 3, 8, 7 }, { 4, 1, 5 }, { 4, 5, 8 } } }
+		end
+		local function tread(r0, r1) -- drawn for the front tire: radius 2.4, 1.7 wide
+			local t, N = {}, 20
+			for i = 0, N - 1 do
+				local a, b = i * 360 / N, 360 / N
+				table.insert(t, brick(a, a + b * 0.74, 0.04, 0.42, 9, r0, r1))
+				table.insert(t, brick(a + b * 0.5, a + b * 1.14, 0.5, 0.86, 4, r0 - 0.06, r1, 0.09))
+			end
+			local half = G.join(table.unpack(t))
+			return G.move(G.join(half, G.move(half, rz(180) * ry(360 / N * 0.25))), rx(90))
+		end
+		local function tire(r) return G.move(G.lathe({ { 1.56, -0.6 }, { 1.62, -0.72 }, { 1.95, -0.86 }, { r - 0.1, -0.82 }, { r, -0.62 }, { r, 0.62 }, { r - 0.1, 0.82 }, { 1.95, 0.86 }, { 1.62, 0.72 }, { 1.56, 0.6 } }, { n = 32, closed = true }), rx(90)) end
+		for _, q in { { "FrontLeft", FX, 5.04, 2.38, 1.7 }, { "FrontRight", FX, -5.04, 2.38, 1.7 }, { "RearLeft", RX, 5.12, 2.55, 2.4 }, { "RearRight", RX, -5.12, 2.55, 2.4 } } do
+			local out, r, w = q[3] > 0 and 1 or -1, q[4], q[5]
+			local k = all:limb(q[1], CF(q[2], r, q[3]) * (out < 0 and ry(180) or CF()), "spin z " .. out * 8)
+			local size = V(r / 2.4, r / 2.4, w / 1.7)
+			k:mesh(deep and "manxter.tire" or "manxter.tire.fake", function() return tire(deep and 2.22 or 2.385) end, c(30, 31, 36), "Smooth", { size = size })
+			k:mesh(deep and "manxter.tread" or "manxter.tread.fake", function() return tread(deep and 2.14 or 2.3, deep and 2.4 or 2.395) end, c(54, 56, 62), "Smooth", { size = size })
+			k:mesh("manxter.whitering", function() return G.move(G.lathe({ { 1.76, 0.75 }, { 1.92, 0.83 }, { 1.84, 0.86 } }, { n = 30, closed = true }), rx(90)) end, c(228, 228, 222), "Smooth", { size = size })
+			k:cylZ(0, 0, -0.1 * w, r * 1.24, w * 0.3, c(24, 25, 30), "Smooth")
+			k:mesh("manxter.barrel", function() return G.move(G.lathe({ { 1.3, -0.1 }, { 1.34, 0.3 }, { 1.44, 0.42 }, { 1.46, 0.6 }, { 1.58, 0.66 }, { 1.6, -0.1 } }, { n = 24, closed = true }), rx(90)) end, c(48, 50, 57), "Gloss", { size = size })
+			k:mesh(spokes == 5 and "manxter.rim" or "manxter.rim.fake", function()
+				local t = { G.move(G.lathe({ { 1.5, 0.62 }, { 1.52, 0.74 }, { 1.6, 0.8 }, { 1.69, 0.79 }, { 1.71, 0.72 }, { 1.62, 0.6 } }, { n = 26, closed = true }), rx(90)), G.move(G.lathe({ { 1.32, 0.3 }, { 1.36, 0.42 }, { 1.43, 0.46 }, { 1.46, 0.38 } }, { n = 24, closed = true }), rx(90)), G.move(G.lathe({ { 0.42, 0 }, { 0.42, 0.44 }, { 0.36, 0.52 }, { 0.3, 0.52 }, { 0.27, 0.62 }, { 0, 0.68 } }, { n = 16 }), rx(90)) }
+				table.insert(t, G.spin(G.loft({ { V(0.17, 0.3, 0.42), V(-0.17, 0.3, 0.42), V(-0.2, 0.3, 0.1), V(0.2, 0.3, 0.1) }, { V(0.24, 1.38, 0.34), V(-0.24, 1.38, 0.34), V(-0.3, 1.38, 0.05), V(0.3, 1.38, 0.05) } }), spokes, "z"))
+				for _, d in { -1, 1 } do table.insert(t, G.spin(G.tube({ V(d * 0.17, 0.36, 0.43), V(d * 0.25, 1.38, 0.36) }, 0.05, { n = 4 }), spokes, "z")) end
+				return G.join(table.unpack(t))
+			end, c(146, 148, 154), "Chrome", { size = size, crease = 30 })
+		end
+	end)
 end

@@ -135,6 +135,8 @@ local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"
 return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbot" }, x = 4000 })
 ```
 - With the Studio tool `execute_luau`, `datamodel_type = "Edit"`. **Own key and own x**, at least 400 studs away from others. Your plot is emptied on every run.
+- **Never put scripts into the game for a test** (ServerStorage, Workspace ...). Studio checks every new script in the background and loses about 700 MB of memory for each set, after 15 sets the PC is full. The lab keeps its scripts outside, in `shared.rofLabs["<key>"]`: `require(shared.rofLabs["robots"].Shapes)`.
+- "point ... is at nan": a calculation gave no number (a power or root of a negative number, 0 / 0, `.Unit` of a zero vector). Such a shape would freeze Studio for everybody, so the lab stops before it.
 - More options: `t = 3` shows the movement at second 3, `fake = "both"` puts the real one next to a fake with all four mistakes, `small = false` leaves out the shelf copy, `clear = true` takes everything away.
 - The report names size, parts, triangles, problems and camera places. Fix every PROBLEM, FLOATING and TOO CLOSE, or know why it is right.
 - Picture: `screen_capture` with `camera_position` and `look_at_position` from the report. It also saves the picture as a file and tells you the path.
