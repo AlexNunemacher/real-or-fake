@@ -1,4 +1,4 @@
---[[ REAL OR FAKE - trial file: the fourth version of the Bugnotti Charon, after the measured check. Moves into ItemsCars.luau when it is better than the old one. ]]
+--[[ REAL OR FAKE - the Bugnotti Charon. The other cars are in ItemsCars.luau and ItemsCarsRare.luau. Built from five photos, see References/Item Photos (only on the owner's PC) and Item List.md. ]]
 return function(Items)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, clamp = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.clamp

@@ -2,7 +2,7 @@
 
 Every item is one Luau function that builds the thing from studded parts, after photos of a real collectible. **The target:** you know at once which real thing it is, it looks half realistic and expensive, and it still belongs in our studded world.
 
-**The quality bar:** `bugnotticharon` in `ItemsCars.luau` and `grandsekai` in `ItemsWatches.luau`. Read both before you start, and build them once in your lab to see them.
+**The quality bar:** `bugnotticharon` in `ItemsCharon.luau` and `grandsekai` in `ItemsWatches.luau`. Read both before you start, and build them once in your lab to see them.
 
 | File | What is in it |
 |---|---|
@@ -98,7 +98,9 @@ end
 **Clean studs on round bodies.** The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a car or a shoe the round places get stretched, smeared studs. `s:studded` cuts such a body into cells with equal, nearly cubic boxes, a whole number of studs apart: every slope gets its studs from the right side and nobody sees the cuts.
 - `room = { lowest corner, highest corner }` of the whole item is needed: no cell may stick out of it, otherwise the item is measured too big.
 - `bump = 0.75` or `0.5` makes smaller studs, `paint = function(point) return color end` colors the body, then the color of the part is white.
-- Example: `charon.body` and `charon.roof` in `ItemsCars.luau`.
+- **Only whole studs at the edges:** one stud with its gap is `bump` units long (0.75 on the cars). Make the box of a piece a whole number of studs long on every side, give it as `room = { lo, hi }`, and put one tiny triangle (`speck`) into both corners of the box so it stays that big. Then the gaps lie exactly on the sides of the box, and you can place a door gap, a trim line or the end of a piece on such a gap. On a rounded shoulder the side studs turn into top studs at height = edge - 0.29 x round and depth = wide - 0.29 x round: put a gap there too.
+- A body in two or three pieces (nose, doors, back) may start its studs somewhere else in each piece. The door gap and the trim hide the joint.
+- Example: `piece(...)` with `charon.nose`, `charon.doors`, `charon.rear` and `charon.roof` in `ItemsCharon.luau`.
 
 **Cutting along a line.** `local inside, outside = G.split(mesh, function(p) return distance end)`: above 0 is inside. The Charon's blue and dark blue paint is one skin cut exactly along its silver C, and the openings over the engine are cut out of the roof the same way.
 

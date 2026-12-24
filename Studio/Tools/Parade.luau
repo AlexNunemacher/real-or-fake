@@ -25,7 +25,7 @@ local function kit(o) -- the building kit: from the place, or fresh from the fil
 	local lab = Instance.new("Folder")
 	shared.rofLabs = shared.rofLabs or {}
 	shared.rofLabs.parade = lab
-	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Collection", "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" } do
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Collection", "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCharon", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" } do
 		local ok, src = pcall(Http.GetAsync, Http, BASE .. "Builder/" .. n .. ".luau", true)
 		if ok then local m = Instance.new("ModuleScript"); m.Name, m.Source, m.Parent = n, src, lab end
 	end

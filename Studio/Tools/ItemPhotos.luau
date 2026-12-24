@@ -13,7 +13,7 @@
 local Http, ServerStorage = game:GetService("HttpService"), game:GetService("ServerStorage")
 local BASE = "http://localhost:8766/Studio/"
 local V, rad = Vector3.new, math.rad
-local ALL = { "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" }
+local ALL = { "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCharon", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" }
 
 return function(o)
 	local key = "photos"

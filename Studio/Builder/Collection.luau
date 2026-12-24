@@ -1,5 +1,5 @@
 --[[
-	REAL OR FAKE - loads all collectibles (one file per family, two for the cars) and puts them on shelves, stalls, stands and roofs.
+	REAL OR FAKE - loads all collectibles (one file per family, three for the cars) and puts them on shelves, stalls, stands and roofs.
 	local Items = require(ServerStorage.MapBuilder.Collection)     everything from ItemKit, plus:
 
 	Items.place(b, "mustank", cf, width, height, depth, o)   -> model or nil when there is no such item yet
@@ -16,7 +16,7 @@
 local dir = script.Parent
 local Items = require(dir.ItemKit)
 local Kit = require(dir.Kit)
-Items.FILES = { "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" }
+Items.FILES = { "ItemsRobots", "ItemsCards", "ItemsSneakers", "ItemsCars", "ItemsCharon", "ItemsCarsRare", "ItemsDucks", "ItemsTeddies", "ItemsCameras", "ItemsHandhelds", "ItemsWatches", "ItemsCrowns" }
 if #Items.names == 0 then
 	Items.installMaterials()
 	for _, n in Items.FILES do
