@@ -731,10 +731,10 @@ return function(Items)
 
 		-- four patches: name strip, propeller on the other chest side and on both sleeves
 		local name = s:check("label", "FARNEL", "FARMEL")
-		local nx, ny, turn = 2.32, 9.55, 3
-		body:mesh("farnel.strip", function() return patch(J, J.front, nx, ny, 1.85, 0.66, { sq = true, turn = turn, nu = 9, nv = 3, out = 0.17 }) end, BLACK, "Smooth")
+		local nx, ny, turn = 2.31, 9.24, 3 -- between the edge of the zipper and the sleeve
+		body:mesh("farnel.strip", function() return patch(J, J.front, nx, ny, 1.64, 0.66, { sq = true, turn = turn, nu = 9, nv = 3, out = 0.17 }) end, BLACK, "Smooth")
 		body:mesh(name == "FARNEL" and "farnel.name" or "farnel.name.fake", function()
-			return tied(G.join(rim(J, J.front, nx, ny, G.roundRect(3.52, 1.14, 0.1, 1), 0.05, { turn = turn, lift = 0.18, n = 4 }), onto(word(name, 3.1, 0.76, 0.075), J, J.front, nx, ny, { turn = turn, lift = 0.2 })), V(1.9, 9, 1.6), V(-2, 6.8, -3))
+			return tied(G.join(rim(J, J.front, nx, ny, G.roundRect(3.08, 1.14, 0.1, 1), 0.05, { turn = turn, lift = 0.18, n = 4 }), onto(word(name, 2.72, 0.74, 0.072), J, J.front, nx, ny, { turn = turn, lift = 0.2 })), V(1.9, 9, 1.6), V(-2, 6.8, -3))
 		end, GOLD, "Smooth")
 		local function badge(b, at)
 			b:mesh("farnel.badge", function() return G.move(G.lathe({ { 0, -0.13 }, { 0.94, -0.13 }, { 1, -0.06 }, { 1, 0.06 }, { 0.86, 0.13 }, { 0.45, 0.19 }, { 0, 0.21 } }, { n = 20 }), rx(90)) end, c(34, 42, 62), "Smooth", { at = at })
@@ -824,12 +824,12 @@ return function(Items)
 			for i = 1, 8 do table.insert(pts, flap(1 - i / 8, 1)) end
 			return twin(cord(pts, 0.15, { n = 6 }))
 		end, DARK, "Smooth", SOFT)
-		-- straps, the right one with a steel buckle
+		-- straps, the right one with a steel buckle. They end above the paws: the head turns and must not drag them through
 		H:mesh("farnel.straps", function()
-			return G.join(strip(through({ V(6.35, 1.15, 2.9), V(7.25, -0.45, 3.85), V(7.95, -2.15, 3.95) }, 4), 0.72, V(0.35, 0.25, -0.9).Unit, { mid = V(0, 0, 0) }),
+			return G.join(strip(through({ V(6.35, 1.15, 2.9), V(7.05, 0.15, 3.75), V(7.45, -0.95, 4.25) }, 4), 0.72, V(0.35, 0.25, -0.9).Unit, { mid = V(0, 0, 0) }),
 				strip(through({ V(-6.35, 1.15, 2.9), V(-7.05, -0.25, 3.8), V(-7.55, -1.3, 3.95) }, 3), 0.72, V(-0.35, 0.25, -0.9).Unit, { mid = V(0, 0, 0) }))
 		end, DARK, "Smooth")
-		H:mesh("farnel.buckle", function() return G.join(G.frame(G.roundRect(1.15, 0.95, 0.2, 3), G.roundRect(0.78, 0.58, 0.1, 3), 0.17, { bevel = 0.04 }), G.move(G.cube(0.1, 0.8, 0.12), CF(0, 0, 0.1))) end, c(122, 120, 126), "Chrome", { at = CF(8, -2.3, 3.95) * ry(52) * rz(-24), crease = 40 })
+		H:mesh("farnel.buckle", function() return G.join(G.frame(G.roundRect(1.15, 0.95, 0.2, 3), G.roundRect(0.78, 0.58, 0.1, 3), 0.17, { bevel = 0.04 }), G.move(G.cube(0.1, 0.8, 0.12), CF(0, 0, 0.1))) end, c(122, 120, 126), "Chrome", { at = CF(7.5, -1.1, 4.27) * ry(46) * rz(-20), crease = 40 })
 
 		-- goggles, pushed up on the forehead, their band runs around the helmet
 		local GLASS = s:check("color", c(244, 150, 30), c(44, 116, 220))
@@ -1019,6 +1019,18 @@ return function(Items)
 			return all(list)
 		end, CREAM, "Smooth", SOFT)
 
+		-- linen pads on the paws, sewn on like the soles
+		for _, k in { "L", "R" } do
+			local A, y = B["Arm" .. k], -8.3
+			local x = A.row(A.find(y))[5]
+			B["arm" .. k]:mesh("buildit.palm" .. k, function() return patch(A, A.front, x, y, 1.02, 0.86, { nu = 10, nv = 10, out = 0.09 }) end, LINEN, "Smooth", SOFT)
+			B["arm" .. k]:mesh("buildit.palmstitch" .. k, function()
+				local list = {}
+				for i = 0, 9 do local a = rad(36 * i + 18); local function p(q) return { x + sin(a) * 1.02 * q, y + cos(a) * 0.86 * q } end; table.insert(list, sewn(A, A.front, { p(0.82), p(1.14) }, 0.055, { step = 1, n = 4, lift = 0.1 })) end
+				return all(list)
+			end, k == "L" and NAVY or RED, "Smooth", SOFT)
+		end
+
 		-- legs and linen soles, the name on a strip across the left sole
 		lo, hi = V(-3.7, -1.97, -1.2), V(3.7, 3.7, 7.4)
 		cloth("legL", "legL", TEAL, lo, hi, function() return { B.LegL.mesh({ n = 24, k = 3 }) } end)
@@ -1049,7 +1061,7 @@ return function(Items)
 
 		-- card tag on a string at the left ear, with a needle and thread
 		H:mesh("buildit.string", function() return cord(through({ V(-4.3, 5.4, 0.35), V(-4.62, 4.9, 0.62), V(-4.72, 4.3, 0.55), V(-4.58, 4.32, 0.35), V(-4.5, 4.9, 0.45), V(-4.2, 5.45, 0.2) }, 3), 0.075, { n = 5 }) end, c(206, 178, 134), "Smooth", SOFT)
-		local tag = H:limb("Tag", CF(-4.65, 4.35, 0.45) * rz(-4), "turn z 9 3.2; turn x 4 2.6")
+		local tag = H:limb("Tag", CF(-4.8, 4.4, 0.55) * rz(-21) * rx(-5), "turn z 5 3.2; turn x 3 2.6")
 		tag:mesh("buildit.tag", function() return G.move(G.extrude({ { -1.5, -4.2 }, { 1.5, -4.2 }, { 1.5, -0.45 }, { 0.85, 0.35 }, { -0.85, 0.35 }, { -1.5, -0.45 } }, 0.2, { bevel = 0.05 }), CF(0, 0, 0)) end, CARD, "Smooth")
 		tag:mesh("buildit.tagdisc", function() return G.join(G.move(G.extrude(G.circle(1.12, 22), 0.08), CF(0, -1.95, 0.12)), G.move(G.extrude(G.circle(0.2, 10), 0.06), CF(0, 0, 0.11)), G.move(G.extrude(G.circle(1.12, 22), 0.08), CF(0, -1.95, -0.12))) end, c(58, 60, 64), "Smooth")
 		tag:mesh("buildit.needle", function()
@@ -1177,7 +1189,7 @@ return function(Items)
 
 		-- paper tag at the right ear: white oval with a gold edge and a small crown. The fake one has a flat yellow edge
 		H:mesh("beany.string", function() return cord(through({ V(4.4, 5.6, 0.3), V(4.6, 5.65, 1.3), V(4.52, 5.2, 2.2), V(4.45, 4.85, 2.4), V(4.36, 4.8, 2), V(4.4, 5.2, 1.2), V(4.35, 5.45, 0.2) }, 3), 0.06, { n = 5 }) end, c(150, 138, 170), "Smooth", SOFT)
-		local tag = H:limb("Tag", CF(4.42, 4.85, 2.1) * ry(16) * rz(-9), "turn z 10 3; turn y 5 4.2")
+		local tag = H:limb("Tag", CF(4.45, 4.85, 2.28) * ry(21) * rz(-7), "turn z 8 3; turn y 3 4.2")
 		local mid = CF(1.68, -1.2, 0) -- the hole for the string is the zero point
 		local function oval(a, b, n) local t = {}; for i, p in G.circle(1, n or 36) do t[i] = { p[1] * a, p[2] * b } end; return t end
 		tag:mesh("beany.tag", function() return G.move(G.extrude(oval(2.74, 2.04), 0.26, { bevel = 0.04 }), mid) end, PAPER, "Smooth")

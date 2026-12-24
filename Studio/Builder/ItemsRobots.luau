@@ -547,8 +547,8 @@ return function(Items)
 				return G.lathe({ { 1.68, -0.75 }, { 1.68, 0 }, { 1.6, 0.48 }, { 1.38, 0.94 }, { 1.04, 1.3 }, { 0.62, 1.53 }, { 0.03, 1.64 }, { 0.03, 1.44 }, { 0.92, 1.12 }, { 1.4, 0.42 }, { 1.48, 0 }, { 1.48, -0.75 } }, { n = 22, arc = 258, from = -129, closed = true })
 			end, CAST, "Gloss", { at = hip * CF(0, 0.02, 0) * rx(10) * ry(q * -50) })
 			s:mesh("aibark.joint", function() -- drum with three ribs, pin down into the leg
-				local t = { G.move(G.lathe({ { 1.12, -1.3 }, { 1.12, 1.3 } }, { n = 14 }), rz(90)), G.lathe({ { 1.3, -1.35 }, { 1.3, -0.2 } }, { n = 14 }) }
-				for i = -1, 1 do table.insert(t, G.move(G.lathe({ { 1.34, -0.24 }, { 1.34, 0.24 } }, { n = 16 }), CF(i * 0.82, 0, 0) * rz(90))) end
+				local t = { G.move(G.lathe({ { 1.12, -1.08 }, { 1.12, 1.08 } }, { n = 14 }), rz(90)), G.lathe({ { 1.3, -1.35 }, { 1.3, -0.2 } }, { n = 14 }) }
+				for i = -1, 1 do table.insert(t, G.move(G.lathe({ { 1.29, -0.19 }, { 1.29, 0.19 } }, { n = 16 }), CF(i * 0.72, 0, 0) * rz(90))) end -- no corner further out than 1.6, or it shows through the cap
 				return G.join(unpack(t))
 			end, RUBBER, "Smooth", { at = hip })
 			s:mesh("aibark.tube", function() -- rounded square: the studs stay whole on its four sides
@@ -764,7 +764,7 @@ return function(Items)
 		end, BONE, "Gloss")
 		h:mesh("grimjaw.mouth", function() return G.join(G.move(G.extrude({ { -1.8, 1 }, { 1.8, 1 }, { 1.15, 4.6 }, { -1.15, 4.6 } }, 0.2, { up = true }), CF(0, -1.06, 0)), bar(3.6, 1.2, 0.3, CF(0, -1.35, 1.6))) end, MOUTH, "Smooth")
 		-- the jaw snaps shut twice and rests open
-		local jaw = s:limb("Jaw", HEAD, "turn x -14 5 pulse; turn x -14 5 pulse 0.7"):turn(rx(21))
+		local jaw = s:limb("Jaw", HEAD, "turn x -11 5 pulse; turn x -11 5 pulse 0.7"):turn(rx(21))
 		jaw:mesh("grimjaw.jaw", function()
 			local plan = soft({ { -2.2, -0.3 }, { 2.2, -0.3 }, { 2.15, 2 }, { 1.85, 5 }, { 1.45, 5.5 }, { -1.45, 5.5 }, { -1.85, 5 }, { -2.15, 2 } }, 0.3, 2)
 			local rows = {}
@@ -774,9 +774,9 @@ return function(Items)
 			end
 			return G.loft(rows)
 		end, SHELL, "Paint")
-		jaw:mesh("grimjaw.fangs", function()
+		jaw:mesh("grimjaw.fangs", function() -- half a tooth further forward than the upper ones, so they fit between them
 			local t = {}
-			for _, q in { -1, 1 } do for i = 0, 5 do table.insert(t, G.move(tooth(0.5, 0.38, i == 5 and 0.9 or 0.62), CF(q * lerp(1.94, 1.64, i / 5), -1.12, lerp(1.95, 4.95, i / 5)) * ry(q * 84))) end end
+			for _, q in { -1, 1 } do for i = 0, 5 do table.insert(t, G.move(tooth(0.5, 0.38, i == 5 and 0.9 or 0.62), CF(q * lerp(1.92, 1.54, i / 5), -1.12, lerp(2.27, 5.17, i / 5)) * ry(q * 84))) end end
 			for _, x in { -0.72, 0, 0.72 } do table.insert(t, G.move(tooth(0.5, 0.36, 0.55), CF(x, -1.12, 5.28))) end
 			return G.join(unpack(t))
 		end, BONE, "Gloss")

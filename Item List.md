@@ -88,7 +88,7 @@ Left the real one, right the fake with its four mistakes (a few are on a side yo
 | Item | Looks like | Count | Color | Label | Print, seams | Weight | UV mark | Serial starts with |
 |---|---|---|---|---|---|---|---|---|
 | **Boltbot** | teal wind-up robot with a red pan as a hat, wrench hands and a key in its side | **6 big rivets in the top row** / 5 | **left eye red** / orange | **BOLTBOT** / BOLTB0T | **straight fold on the chest** / crooked | **120 g** / 80 g | **star, left foot** / none or right foot | **B** / 8 |
-| **Aibark** | silver robot puppy with a glass face and blue eyes, wags its tail | **3 toes on each paw** / 2 | **gold plate around the chest button** / gray | **AIBARK** / AIBRAK | **3 straight grooves in each ear** / the middle one is crooked | **180 g** / 130 g | **bone, belly** / none or on the back | **A** / 4 |
+| **Aibark** | silver robot puppy with a glass face and blue eyes, wags its tail | **3 toes on each paw** / one front paw has 2 | **gold plate around the chest button** / gray | **AIBARK** / AIBRAK | **3 straight grooves in each ear** / the middle one is crooked | **180 g** / 130 g | **bone, belly** / none or on the back | **A** / 4 |
 | **Grimjaw** | gray robot dinosaur, snaps its big jaw | **5 plates on the back** / 4 | **gold toes** / gray | **GRIMJAW** / GRIMJAV | **two even red bars on the leg labels** / smeared | **350 g** / 260 g | **claw, tail** / none or on a leg | **GJ** / CJ |
 | **Golden Boltbot** | the robot from the fountain in deep gold, with a small crown and gears in its chest | **8 rivets in the top row** / 6 | **left eye red** / orange | **BOLTBOT GOLD** / BOLTBOT G0LD | **clean gold** / worn patches, teal shines through | **900 g** / 120 g | **crown, left foot** / star | **G** / 6 |
 | **Machino Man** | big red tin robot in a coat, gears turn behind its chest window | **7 gears** / 6 | **both ear lamps amber** / one white | **MACHINO MAN** / MACHINO MEN | **all gears turn each other** / one is only painted on | **95 g** / 120 g | **ring, inside the chest** / ring on the outside | **00** / OO |
@@ -240,7 +240,7 @@ Slow and small, always fitting the real thing. In a shop only the biggest moveme
 | Mustank | rocks as if the engine is running, smoke puffs from the exhaust |
 | Manxter | the wheels roll, the body bounces, the engine shakes |
 | Velocari 250 | the wire wheels roll, the body leans a little, the headlights breathe |
-| Bugnotti Noir | a wave of light runs through the red band, the front wheels steer, the tail edge comes out |
+| Bugnotti Noir | a wave of light runs through the red band, the front wheels steer, the edge of the tail tips up |
 | Seagull 300 | both doors swing a little, the steering wheel turns, light slides over the paint |
 | Bugnotti Charon | the back wing rises, the front wheels steer, the lamps glow |
 | Rolls-Choice Zero | the wooden deck opens like two wings, the wheels roll, the paint shimmers |
@@ -254,7 +254,7 @@ Slow and small, always fitting the real thing. In a shop only the biggest moveme
 | Beany Princess | breathes, tilts its head, the gold tag swings |
 | Snappo | the flash tower rises, the lever goes down, the flash fires |
 | Nikonaut | the pointer and the knob turn, light wanders through the lens |
-| Rolliflip | the lens board slides out, the focus knob and the crank turn |
+| Rolliflip | the lens board slides out, the focus knob and the crank turn, the lid nods a little |
 | Hasselblast | the lens ring turns, the dial ticks, the strip of cloth swings |
 | Bleepo | the ghost walks across the screen, the buttons press themselves |
 | Tamagotcha | the creature hops and blinks, the chain swings |

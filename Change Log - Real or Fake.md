@@ -32,6 +32,9 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code, 
 - [x] **Words hovered a little** in front of their plates. Now all 165 sit on them
 - [x] **Tiny cracks and spots** on six cars and one watch are closed. A new tool looks for such places by itself
 - [x] **The glass stand of the Nine Dragon Crown** hid the flaps behind it. Now you see them
+- [x] **Some moving pieces dipped into others** at the end of their way: name tags into a head, watch hands into the magnifier, lace ends into their metal rings, the teeth of Grimjaw into each other, the tail of the Bugnotti Noir into the car. All 397 moving pieces are measured at both ends now, and 13 items got a new way. A second new tool does this by itself
+- [x] **Flaws you only see from close up.** Five fresh viewers marked 217 places on all 47 items, I looked at every one. Most are fine from near by, about 20 were real and are fixed. For example: two fins hid the exhaust pipes you have to count on the Bugnotti Noir, the words beside the keys of the Game & Clock were half covered, the day numbers on the Patrick Grandmaster ran into each other, the seat belts of the Manxter ended in the air
+- [x] **The Build-It Bear** got sewn pads on its paws, like the ones on its feet
 
 ### The models
 - [x] **All 47 items are built, each one from photos of the real thing.** 2 to 7 photos per item, measured first, then built
@@ -75,6 +78,8 @@ The curved parts of the models (a car body, a duck, a crown) are drawn by code, 
 | Items built in the running game by real game code | all 47 with every mix of mistakes, big and small: 1,504 built, 0 wrong |
 | Speed on this PC, with the real shapes | a steady 60 pictures a second in the running game, in eight places, day and night |
 | Load | at most 404 draw calls and 418,000 triangles. Our limits are 500 and 500,000 |
+| Moving pieces that sink into something you can see, all 47 items and their fakes | 0 |
+| The 188 mistakes you can see, compared with the [[Item List]] by five fresh viewers | all as written. One line of the list was wrong and is corrected (Aibark) |
 | Error messages in play tests | none |
 | Both copies compared | all 26,074 things are the same |
 | Real phone, several real players | **not tested** |

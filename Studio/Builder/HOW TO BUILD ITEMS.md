@@ -13,6 +13,7 @@ Every item is one Luau function that builds the thing from studded parts, after 
 | `../Scripts/ItemMotion.luau` | The small movements. Read the header |
 | `../Tools/ItemLab.luau` | Your workbench: builds items far away from the map and reports problems |
 | `../Tools/ItemHoles.luau` | Looks for places where one can see right through an item, and for spots of a wrong color. See section 7 |
+| `../Tools/ItemSink.luau` | Finds moving pieces that sink into something at one end of their movement. See section 7 |
 | `Film.luau` | Films finished items while they move and counts which moving pieces really move (running game, lead only) |
 | `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |
 
@@ -187,6 +188,11 @@ return require(m)({ key = "robots", files = { "ItemsRobots" }, items = { "boltbo
 ```lua
 local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemHoles.luau", true)
 return require(m)(game.ServerStorage.MapBuilder)({ "boltbot" })        -- (..., true) looks at the fake with all four mistakes
+```
+- **Moving pieces that sink into something:** a name tag that swings into a head, a buckle that dips into a paw. By eye one sees that only in the right second, so the tool carries every moving piece to every end of its movement and measures. `FREE` = at rest there is air between the two, in the movement one goes into the other: nearly always a mistake. `joint` = stuck into each other at rest as well (an arm in its shoulder), normal. Look at a picture before you change something, a lot of it happens where nobody can see it.
+```lua
+local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/ItemSink.luau", true)
+return require(m)(game.ServerStorage.MapBuilder)({ "beanyprincess" }, false)        -- true looks at the fake with all four mistakes
 ```
 - **Side by side** (photo left, model right), then look at it with the Read tool. Take the same view as the photo:
 ```bash

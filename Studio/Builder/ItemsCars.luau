@@ -691,7 +691,7 @@ return function(Items)
 		for _, at in { CF(13.98, 2.88, 0) * ry(90), CF(-13.58, 2.42, 0) * ry(-90) } do
 			chrome.add(function() return G.move(G.frame(G.roundRect(2.14, 0.9, 0.1, 2), G.roundRect(1.96, 0.74, 0.05, 2), 0.14), at * CF(0, 0, 0.02)) end, TRIM)
 			soft.add(function() return G.move(G.cube(2, 0.78, 0.1), at) end, c(28, 40, 74))
-			s:text(at * CF(0, -0.01, 0.06), 1.84, 0.64, "LUCKY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+			s:text(at * CF(0, -0.01, 0.06), 1.68, 0.6, "LUCKY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
 		end
 		soft.done(); chrome.done(); lenses.done()
 		------------------------------ every four seconds a small puff at the exhaust. The first one still sits in the pipe, so nothing sticks to it at rest
@@ -750,7 +750,7 @@ return function(Items)
 			{ { -4.7, 6.37, 0 }, { -4.7, 6.37, 2.1 }, { -4.74, 6.33, 3.4 }, { -4.9, 5.3, 4.12 } },
 		}))
 		local side = net({ -- upper edge (front: crease beside the hood), half way, ridge, folded lip
-			{ { -11.7, 3.5, 2.55 }, { -11.13, 4.36, 3.75 }, { -10.64, 5.22, 4.9 }, { -10.42, 5.1, 5.3 } },
+			{ { -11.7, 3.5, 2.55 }, { -11.13, 4.36, 3.75 }, { -10.64, 5.22, 4.9 }, { -10.46, 5.21, 5.24 } },
 			{ { -11.2, 4.06, 2.65 }, { -10.6, 4.84, 3.85 }, { -10.18, 5.6, 5.02 }, { -10, 5.24, 5.42 } },
 			{ { -10.5, 4.38, 2.82 }, { -9.95, 5.02, 3.9 }, { -9.6, 5.62, 5.12 }, { -9.5, 5.16, 5.47 } },
 			{ { -9.6, 4.7, 3.03 }, { -9.1, 5.14, 4 }, { -8.8, 5.54, 5.16 }, { -8.75, 5.07, 5.5 } },
@@ -922,7 +922,7 @@ return function(Items)
 		end, NIGHT)
 		------------------------------ roll bar with two black belts, white soft roof
 		chrome.add(function() return G.join(pipe({ { 3.85, 6.5, 3.97 }, { 3.9, 7.1, 3.95 }, { 4, 8, 3.92 }, { 4.08, 8.72, 3.8 }, { 4.12, 9.08, 3.45 }, { 4.14, 9.16, 2.7 }, { 4.14, 9.2, 0 } }, 0.19, 8, true), G.both(G.tube({ V(4.1, 8.75, 3.76), V(5.6, 8, 3.86), V(7.5, 7.05, 3.96) }, 0.13, { n = 7 }))) end, METAL, 60)
-		soft.add(function() return G.both(G.tube({ V(3.8, 8.1, 3.72), V(3.62, 7.2, 3.68), V(3.3, 6.2, 3.6), V(2.6, 5.2, 3.55) }, 0.11, { n = 4, flat = 0.35 })) end, c(30, 31, 37))
+		soft.add(function() return G.both(G.join(G.tube({ V(4.02, 8.36, 3.86), V(3.84, 8.06, 3.75), V(3.62, 7.2, 3.68), V(3.3, 6.2, 3.6), V(2.6, 5.2, 3.55) }, 0.11, { n = 4, flat = 0.35 }), G.tube({ V(4, 8.2, 3.9), V(4.05, 8.5, 3.85) }, 0.23, { n = 8 }))) end, c(30, 31, 37))
 		local roof = net(whole({ -- middle, half way, shoulder, upper and lower edge of the hem. In front it comes down round over the corners of the glass
 			{ { -4.05, 8.92, 0 }, { -4.05, 8.92, 1.6 }, { -4.04, 8.88, 3 }, { -3.98, 8.7, 3.98 }, { -3.92, 8.52, 4.08 } },
 			{ { -4, 9.18, 0 }, { -4, 9.18, 1.6 }, { -3.98, 9.13, 3 }, { -3.95, 8.96, 4.02 }, { -3.88, 8.54, 4.14 } },

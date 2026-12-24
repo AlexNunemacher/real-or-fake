@@ -1006,7 +1006,7 @@ return function(Items)
 		s:mesh("hoop.toebox", function() -- the smooth white top of the toe with its air holes
 			local list, m = {}, S.patch(S.line(FRAME), S.edge("rim", 0, { 334, 473 }), { both = true, nu = 26, nv = 5, out = 0.07, deep = 0.1 })
 			for _, q in { { 113, 519 }, { 146, 525 }, { 182, 527 }, { 219, 526 }, { 260, 525 }, { 302, 526 }, { 134, 516 }, { 168, 516 }, { 200, 516 }, { 231, 513 }, { 262, 512 }, { 296, 514 }, { 164, 511.5 }, { 193, 508 }, { 218, 506.5 }, { 249, 504 }, { 285, 501 } } do local u, v = S.uv(q[1], q[2]); table.insert(list, { u, v }) end
-			return tint({ { W(m), function(_, _, t) return mix(WHITE, 0.3 + 0.22 * t) end }, { W(S.dots(S.both(list), 0.13, 0.03, 0.06, 6)), c(76, 70, 62) } })
+			return tint({ { W(m), function(_, _, t) return mix(WHITE, 0.3 + 0.22 * t) end }, { W(S.dots(S.both(list), 0.13, 0.08, 0.06, 6)), c(76, 70, 62) } })
 		end, ALL, "Smooth")
 		local wild = s:check("seams", 0, 1)
 		s:mesh(wild == 0 and "hoop.band" or "hoop.band.fake", function() -- the white band with two rows of stitches
@@ -1198,7 +1198,7 @@ return function(Items)
 		for i, z in { 1, -1 } do
 			local u, v = S.uv(655, 327)
 			local p = S.bent(S.at(z > 0 and u or -u, v, 0.55))
-			local fn = moving(s, "LaceEnd" .. i, CF(p), "turn z 6 " .. (z > 0 and "3 sine 0" or "3.4 sine 0.3"))
+			local fn = moving(s, "LaceEnd" .. i, CF(p), "turn z -5 " .. (z > 0 and "3 up 0" or "3.4 up 0.3"))
 			fn("hoop.end" .. i, function()
 				local P, N = {}, {}
 				for k, q in { { 655, 327, 0.5 }, { 645, 340, 0.8 }, { 625, 357, 0.72 }, { 597, 378, 0.58 }, { 572, 404, 0.42 }, { 557, 437, 0.36 }, { 552, 466, 0.4 }, { 553, 492, 0.45 } } do local u1, v1 = S.uv(q[1], q[2]); u1 = z > 0 and u1 or -u1; P[k] = S.bent(S.at(u1, v1, q[3])); N[k] = S.normal(u1, v1); N[k] = V(N[k].X, N[k].Y, N[k].Z) end
@@ -1763,8 +1763,8 @@ return function(Items)
 		local LOOP = soft({ V(0, 0, 0.1), V(0, 0.5, 1), V(0, 1.1, 2.1), V(0, 1.3, 3), V(0, 0.95, 3.6), V(0, 0.25, 3.5), V(0, -0.2, 2.6), V(0, -0.2, 1.4), V(0, 0, 0.1) }, 3)
 		local END = soft({ V(0, 0, 0.1), V(0, -0.15, 0.7), V(0, -0.9, 1.3), V(0, -2.2, 1.75), V(0, -3.6, 1.95), V(0, -4.5, 1.9) }, 3)
 		local joint = CF(S.bent(KNOT))
-		for i, q in { { "LoopA", LOOP, -10, "turn x 6 3" }, { "LoopB", LOOP, 190, "turn x 6 3 sine 0.45" }, { "EndA", END, -28, "turn x 7 3 sine 0.2" }, { "EndB", END, 208, "turn x 7 3.4 sine 0.6" } } do
-			local l = s:limb(q[1], joint * ry(q[3]), q[4])
+		for i, q in { { "LoopA", LOOP, -10, "turn x 6 3" }, { "LoopB", LOOP, 190, "turn x 6 3 sine 0.45" }, { "EndA", END, -28, "turn x 4 3 sine 0.2" }, { "EndB", END, 208, "turn x 4 3.4 sine 0.6" } } do
+			local l = s:limb(q[1], joint * ry(q[3]) * rx(i > 2 and -8.5 or 0), q[4]) -- the ends hang a little off the boot, so they do not swing into it
 			l:mesh(i <= 2 and "timber.loop" or "timber.end", function()
 				local list = { { rope(q[2]), woven } }
 				if i > 2 then table.insert(list, { G.tube({ V(0, -4.4, 1.9), V(0, -4.65, 1.88), V(0, -5.05, 1.83) }, { 0.2, 0.2, 0.13 }, { n = 7 }), c(84, 44, 24) }) end
@@ -1943,11 +1943,16 @@ return function(Items)
 			local list = {}
 			for i, q in EYES do local u, v = S.uv(q[1], q[2]); list[i] = { u, v } end
 			local u, v = S.uv(343, 158); table.insert(list, { u, v })
-			return W(S.rings(S.both(list), 0.42, 0.17, 0.1, 0.12, 10))
+			return W(S.rings(S.both(list), 0.42, 0.17, 0.07, 0.1, 10))
 		end, c(24, 22, 28), "Smooth")
 		s:mesh("dasher.laces", function()
 			local list = {}
-			local function lace(from, to, arch) local P, N = S.tie(from, to, arch, 0.24); return band(P, N, 0.76, 0.16, { n = 6, sq = 3.5 }) end
+			local function lace(from, to, arch)
+				local P, N = S.tie(from, to, arch, 0.24)
+				if from then P[1] += V(0, -0.15, 0.35) else P[1] += N[1] * 0.2 end -- the ends lie on the metal eyes, else corners of these poke through
+				P[#P] += N[#N] * 0.2
+				return band(P, N, 0.76, 0.16, { n = 6, sq = 3.5 })
+			end
 			table.insert(list, lace(nil, EYES[1], 0.12))
 			for i = 2, 6 do
 				local a, b = EYES[i - 1], EYES[i]
@@ -2153,7 +2158,7 @@ return function(Items)
 			end, ALL, "Gloss", { at = o.at })
 			wing:mesh("dasher.rootlines" .. side, both(rootlines), LINE, "Smooth", { at = o.at })
 			local j2 = CF(S.bent(V(X(232), Y(130), z * 2.7)))
-			local long = wing:limb("Long" .. side, j1:Inverse() * j2, "turn y " .. -3 * z .. " 2.5 up 0.86; glow 0.84 5 up 0.86")
+			local long = wing:limb("Long" .. side, j1:Inverse() * j2, "turn y " .. 3 * z .. " 2.5 up 0.86; glow 0.84 5 up 0.86") -- the long feathers trail behind. When they ran ahead, they went through the short ones
 			studded(long, "dasher.blades" .. suffix .. side, both(blades), ALL, "Paint", { at = j2:Inverse(), crease = 45, bump = 0.75, room = WINGROOM, most = 16, paint = bladeLight })
 			long:mesh("dasher.lines" .. (feathers == 5 and "" or "4") .. (whole and "" or "gaps") .. side, both(lines), LINE, "Smooth", { at = j2:Inverse() })
 		end
@@ -2351,7 +2356,7 @@ return function(Items)
 		end, WHITE, "Stud")
 
 		---- four flat lace bands and the strap with the light sign: they pull tight for a moment
-		local laces = s:limb("Laces", nil, "slide -0.5,0.85,0 0.28 6 hold")
+		local laces = s:limb("Laces", CF(V(-0.5, 0.85, 0).Unit * 0.28), "slide 0.5,-0.85,0 0.12 6 hold")
 		laces:mesh("mag.laces", function()
 			local list = {}
 			for _, q in { { 507, 628, 497, 606 }, { 567, 598, 553, 577 }, { 628, 550, 612, 531 }, { 689, 495, 672, 477 } } do table.insert(list, S.lace({ q[1], q[2] }, { q[3], q[4] }, { out = 0.14, arch = 0.34, w = 1.12, t = 0.17, dive = -0.35 })) end

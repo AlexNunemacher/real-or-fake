@@ -421,7 +421,7 @@ return function(Items)
 		lens:mesh("nikonaut.scale", function() return G.move(segment(3.1, 3.98, 30, 150, 0.08), CF(0, 0, 6.82)) end, c(140, 144, 136), "Smooth")
 		lens:mesh("nikonaut.inside", function() -- dark steps down to the glass, a dark field for the white numbers, black numbers of the scale
 			local list = { ringZ({ { 2.4, 5 }, { 2.4, 6.84 }, { 2.3, 6.88 }, { 2.2, 6.7 }, { 2.16, 6.2 }, { 1.7, 6.1 }, { 1.62, 5.7 }, { 1.5, 5.6 }, { 1.5, 5 } }, 40), G.move(segment(3.12, 4.05, 212, 322, 0.06), CF(0, 0, 6.8)) }
-			arcwords({ { "2", 142 }, { "3", 126 }, { "5", 111 }, { "10", 97 }, { "8", 82, 0 } }, 0.42, 3.34, 6.88, list)
+			arcwords({ { "2", 142 }, { "3", 126 }, { "5", 111 }, { "10", 97 }, { "8", 82, 0 } }, 0.42, 3.39, 6.88, list)
 			return join(list)
 		end, HOLE, "Smooth")
 		lens:mesh("nikonaut.red", function() local list = {}; arcwords({ { "6", 137 }, { "10", 119 }, { "15", 104 }, { "30", 89 }, { "FT", 58 } }, 0.32, 3.75, 6.88, list); table.insert(list, G.move(word("R", 0.5, { d = 0.1 }), CF(-2, -5.05, SHORT) * CF(-6.27, 14, -2.9) * rx(-90) * CF(0, -1.66, 0.04) * rz(180))); return join(list) end, c(196, 34, 28), "Smooth")
@@ -482,7 +482,7 @@ return function(Items)
 			for _, y in { 4, 5.8, 7.6 } do table.insert(list, G.move(G.extrude(G.circle(0.3, 12), 0.1, { bevel = 0.03 }), CF(-11.98, y, -4.4) * ry(90))) end
 			table.insert(list, G.move(G.extrude(G.circle(1.75, 28), 0.3, { bevel = 0.08 }), CF(12.1, 5, -3.2) * ry(90))); table.insert(list, G.move(slab(1.1, 3.1, 0.3, 0.3, 0.08), CF(12.36, 5, -3.2) * ry(90)))
 			for _, q in { { -12.2, 9.7 }, { 12.2, 10.6 } } do table.insert(list, G.move(G.lathe({ { 0.3, -0.5 }, { 0.3, 0.1 }, { 0.5, 0.2 }, { 0.5, 0.38 }, { 0.34, 0.5 } }, { n = 16 }), CF(q[1], q[2], -1.6) * rz(q[1] < 0 and 90 or -90))) end
-			for _, q in { { -9.5, 1.7, 0.95 }, { 5, -3.4, 1.3 } } do table.insert(list, turned({ { q[3] - 0.05, -0.03 }, { q[3], 0.02 }, { q[3], 0.16 } }, q[1], q[2], 18)) end -- below: two caps, thread for a tripod
+			for _, q in { { -9.5, 0.9, 0.95 }, { 5, -3.4, 1.3 } } do table.insert(list, turned({ { q[3] - 0.05, -0.03 }, { q[3], 0.02 }, { q[3], 0.16 } }, q[1], q[2], 18)) end -- below: two caps, thread for a tripod
 			table.insert(list, G.move(G.lathe({ { 0.42, 0.06 }, { 0.42, -0.02 }, { 0.5, -0.05 }, { 0.76, -0.05 }, { 0.82, 0.06 } }, { n = 16, closed = true }), CF(1.2, 0, -1)))
 			return join(list)
 		end, PLATE, "Chrome", { reflect = 0.06 })
@@ -726,7 +726,7 @@ return function(Items)
 			local a = CFrame.Angles(0, 0, rad(-26)) -- hangs down, towards the back
 			return G.join(G.move(G.extrude(soften({ { -1, 0.5 }, { 1, 0.5 }, { 0.62, -2.4 }, { 0.62, -7.6 }, { 0.75, -8.9 }, { -0.75, -8.9 }, { -0.62, -7.6 }, { -0.62, -2.4 } }, { 0.2, 0.2, 1, 0.6, 0.74, 0.74, 0.6, 1 }, 5), 0.3, { bevel = 0.06 }), a * CF(0, 0, 0.42)), G.move(G.extrude(G.circle(0.3, 14), 2.6), a * CF(0, 0.5, 0.42) * ry(90)), G.move(G.extrude(G.circle(0.5, 16), 1), a * CF(0, -8.1, 0.1)))
 		end, BRIGHT, "Chrome", { reflect = 0.05 })
-		crank:mesh("rolliflip.crankdot", function() local a = CFrame.Angles(0, 0, rad(-26)); return G.join(G.move(G.extrude(G.circle(0.2, 12), 0.1), a * CF(0, -8.1, 0.58)), G.move(G.cube(0.05, 0.62, 0.62), a * CF(-0.62, 0.5, 0.42)), G.move(G.cube(0.05, 0.62, 0.62), a * CF(0.62, 0.5, 0.42))) end, HOLE, "Smooth")
+		crank:mesh("rolliflip.crankdot", function() local a = CFrame.Angles(0, 0, rad(-26)); return G.join(G.move(G.extrude(G.circle(0.2, 12), 0.1), a * CF(0, -8.1, 0.58)), G.move(G.extrude(G.circle(0.325, 14), 0.06), a * CF(-0.62, 0.5, 0.42) * ry(90)), G.move(G.extrude(G.circle(0.325, 14), 0.06), a * CF(0.62, 0.5, 0.42) * ry(90))) end, HOLE, "Smooth")
 
 		-- back: table for the light, with small signs
 		local back = s:turn(CF(0, 13.7, -8.27) * ry(180))

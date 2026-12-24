@@ -49,9 +49,18 @@ return function(Items)
 		local z = cabin.side(x, y).Z
 		return y < e + 0.5 and max(z, lerp(body.line.wide(x) - body.line.round(x), z, clamp((y - e) * 2, 0, 1))) or z
 	end
-	local function wells(list) -- dark discs behind the wheels, so nobody can look through the car. list = { { x, y, radius, inner side of the tire }, ... }
+	local function wells(list, body) -- dark discs behind the wheels, so nobody can look through the car. list = { { x, y, radius, inner side of the tire }, ... }. body = with a dark wall round the wheel, else the inside of the body shows above the tire
 		local t = {}
-		for i, q in list do t[i] = G.move(G.extrude(G.arc(0, 0, q[3], -35, 215, 20), 1), CF(q[1], q[2], q[4] - 0.6)) end
+		for _, q in list do
+			table.insert(t, G.move(G.extrude(G.arc(0, 0, q[3], -35, 215, 20), 1), CF(q[1], q[2], q[4] - 0.6)))
+			if body then
+				local z = 1e9
+				for a = 0, 180, 10 do z = min(z, body.side(q[1] + cos(rad(a)) * q[3], q[2] + sin(rad(a)) * q[3]).Z - 0.12) end
+				local ring = G.arc(0, 0, q[3], -12, 192, 18)
+				for _, p in G.arc(0, 0, q[3] - 0.04, 192, -12, 18) do table.insert(ring, p) end
+				table.insert(t, G.move(G.extrude(ring, z - q[4] + 0.15), CF(q[1], q[2], (z + q[4] - 0.15) / 2)))
+			end
+		end
 		return G.both(G.join(table.unpack(t)))
 	end
 	local function lips(body, arches, thick) -- rolled edge round the wheel openings
@@ -524,7 +533,7 @@ return function(Items)
 
 		------------------------------ nose and sides: everything smooth in one piece
 		local nose = CF(-14, 1.9, 0) * ry(-90)
-		local cap = onSide(cabin, 5.35, 5.62)
+		local cap = onSide(cabin, 5.35, 5.74)
 		local function owl(k) return G.extrude({ { -0.5 * k, 0.46 * k }, { -0.26 * k, 0.3 * k }, { 0.26 * k, 0.3 * k }, { 0.5 * k, 0.46 * k }, { 0.52 * k, -0.06 * k }, { 0.3 * k, -0.42 * k }, { 0, -0.54 * k }, { -0.3 * k, -0.42 * k }, { -0.52 * k, -0.06 * k } }, 0.1, { bevel = 0.02 }) end -- our own sign: a small owl face
 		s:mesh("noir2.trim", function()
 			local list = {}
@@ -724,13 +733,14 @@ return function(Items)
 				put(G.move(G.lathe({ { 0.31, 0.8 }, { 0.4, 0.82 }, { 0.41, 0.92 }, { 0.37, 0.95 }, { 0.31, 0.93 } }, { n = 16, closed = true }), at), c(158, 158, 162))
 				put(G.move(G.lathe({ { 0.33, 0.5 }, { 0.33, 0.6 }, { 0, 0.6 } }, { n = 12 }), at), HOLE)
 			end
-			for _, u in { -1, 1 } do put(G.move(G.cube(0.8, 1.45, 0.09), CF(straight(u * (pipes == 6 and 2.12 or 1.59), 1.08, 0.16))), c(46, 46, 51)) end
+			for _, u in { -1, 1 } do put(G.move(G.cube(0.8, 0.72, 0.09), CF(straight(u * (pipes == 6 and 2.12 or 1.59), 0.7, 0.16))), c(46, 46, 51)) end -- below the pipes, so that all of them can be counted from every side
 			return G.tint(list)
 		end, ALL, "Smooth")
-		-- the edge of the tail rises, dark red light under it
+		-- the edge of the tail tips up like a wing, dark red light under it
 		local function top(x, z) return max(cabin.top(x, z).Y, body.top(x, z).Y) end
-		s:mesh("noir2.underflap", function() return bare(G.skin(function(p, t) local x, z = lerp(12.1, 13.5, p), lerp(-2.7, 2.7, t); return bend(V(x, top(x, z), z)) end, { nu = 2, nv = 6, out = 0.04, deep = 0.02, mid = V(8, 2, 0) })) end, c(96, 12, 20), "Gloss")
-		local flap = s:limb("Flap", CF(12, 5.3, 0), "slide y 0.32 9 hold")
+		s:mesh("noir2.underflap", function() return bare(G.skin(function(p, t) local x, z = lerp(12.9, 13.5, p), lerp(-2.4, 2.4, t); return bend(V(x, top(x, z), z)) end, { nu = 2, nv = 8, out = 0.04, deep = 0.02, mid = V(8, 2, 0) })) end, c(96, 12, 20), "Gloss")
+		local hinge = V(11.5, top(11.5, 0) + 0.02, 0)
+		local flap = s:limb("Flap", CF(hinge), "turn z 8 9 hold")
 		flap:mesh("noir2.flap", function()
 			local rows = {}
 			for i = 0, 14 do
@@ -740,7 +750,7 @@ return function(Items)
 				rows[i + 1] = { p(11.5, 0.05), p(12.6, 0.16), p(13.75, 0.3), p(13.75, 0.02), p(12.6, 0), p(11.5, -0.02) }
 			end
 			return G.loft(rows)
-		end, PAINT, "Paint", { bump = 0.75 })
+		end, PAINT, "Paint", { bump = 0.75, at = CF(V(12, 5.3, 0) - hinge) })
 
 		------------------------------ wheels: thin tires, big gray rims with five swirled double arms, behind them a dark disc and a round brake. The front wheels steer a little
 		local BRAKE = s:check("color", c(14, 68, 120), c(150, 20, 26))
@@ -879,7 +889,7 @@ return function(Items)
 			return body.top(x, k * w) + V(0, 0.32 * (1 - k * k) * sin(math.pi * p ^ 0.8), 0)
 		end, { nu = 14, nv = 8, out = 0.02, mid = body.mid })) end, RED, "Paint", { room = ROOM, bump = 0.75 })
 		s:mesh("velo.under", function() -- everything dark below: the bottom, discs behind the wheels
-			return shaded(sum(draw()[5], wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } })))
+			return shaded(sum(draw()[5], wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } }, body)))
 		end, BLACK, "Smooth")
 		s:box(-0.15, 1, 0, 20.3, 1.65, 6.4, BLACK, "Smooth") -- floor
 

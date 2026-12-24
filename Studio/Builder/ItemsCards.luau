@@ -591,8 +591,8 @@ return function(Items)
 		k:mesh("winklo.power", function() local m, wide = letters("40", 0.84, { bold = 1.6, depth = 0.12 }); return G.move(m, CF(-wide / 2, 0, 0)) end, POWER, "Smooth", { at = CF(4.4, 7.72, 0.08) })
 		k:mesh("winklo.signs", function() -- the sign of its kind: a gold coin with a star
 			local t = {}
-			for _, q in { { 5.03, 7.72, 0.45 }, { -4.95, -4.88, 0.56 }, { -3.7, -4.88, 0.56 }, { 4.35, -6.76, 0.28 } } do table.insert(t, { coin(q[3], 0.12, q[1], q[2], 20), c(250, 196, 40) }); table.insert(t, { raised(star(q[3] * 0.72, 0.05, q[1], q[2]), 0.12), c(126, 74, 12) }) end
-			table.insert(t, { coin(0.28, 0.1, -4.25, -6.76, 16), c(70, 150, 210) }); table.insert(t, { coin(0.28, 0.1, 0.05, -6.76, 16), c(226, 92, 120) })
+			for _, q in { { 5.03, 7.72, 0.45 }, { -4.95, -4.88, 0.56 }, { -3.7, -4.88, 0.56 }, { 4.35, -6.69, 0.26 } } do table.insert(t, { coin(q[3], 0.12, q[1], q[2], 20), c(250, 196, 40) }); table.insert(t, { raised(star(q[3] * 0.72, 0.05, q[1], q[2]), 0.12), c(126, 74, 12) }) end
+			table.insert(t, { coin(0.26, 0.1, -4.25, -6.69, 16), c(70, 150, 210) }); table.insert(t, { coin(0.26, 0.1, 0.05, -6.69, 16), c(226, 92, 120) })
 			return tint(t)
 		end, ALL, "Gloss", { at = CF(0, 0, 0.08) })
 		-- upper row: three gold stars that turn one after the other
@@ -666,8 +666,8 @@ return function(Items)
 			return join({ G.move(G.scale(m, min(1, (to - o.from) / wide), 1, 1), CF(o.from, -4.34, 0)), G.move(letters(o.hit, 1.2, { bold = 1.45, depth = 0.1 }), CF(#o.hit > 2 and 4.3 or 4.65, -4.9, 0)) })
 		end, o.rows, "Smooth", { at = CF(0, 0, 0.08) })
 		k:mesh(o.id .. ".costs", function()
-			local t = { { coin(0.28, 0.1, -4.25, -6.76, 16), o.hates }, { coin(0.28, 0.1, 0.05, -6.76, 16), o.likes } }
-			for i = -1, 1 do table.insert(t, { coin(0.28, 0.1, 4.35 + 0.7 * i, -6.76, 16), c(206, 210, 216) }); table.insert(t, { raised(star(0.17, 0.03, 4.35 + 0.7 * i, -6.76), 0.1), c(60, 60, 70) }) end
+			local t = { { coin(0.26, 0.1, -4.25, -6.69, 16), o.hates }, { coin(0.26, 0.1, 0.05, -6.69, 16), o.likes } }
+			for i = -1, 1 do table.insert(t, { coin(0.26, 0.1, 4.35 + 0.7 * i, -6.69, 16), c(206, 210, 216) }); table.insert(t, { raised(star(0.17, 0.03, 4.35 + 0.7 * i, -6.69), 0.1), c(60, 60, 70) }) end
 			return tint(t)
 		end, ALL, "Gloss", { at = CF(0, 0, 0.08) })
 	end
@@ -937,8 +937,8 @@ return function(Items)
 		local round = s:check("seams", 1.0, 0.12)
 		local STONE, SPOT, PALE, PAPER, WRITING = c(116, 82, 66), c(82, 58, 52), c(146, 110, 90), c(210, 198, 164), c(206, 210, 214)
 		local PETAL, EDGE, MOON = c(38, 40, 104), c(96, 142, 206), c(226, 216, 172)
-		local function moon(r, z) -- full moon with craters. Nearly flat with a narrow rim (p = 14): where a surface leans to the side its studs are smeared
-			local t = { { puff(oval(0, 0, r * 2, r * 2, 32), z, { p = 14 }), MOON, 40 } }
+		local function moon(r, z, p) -- full moon with craters. Nearly flat with a narrow rim (p = 14, more = narrower): where a surface leans to the side its studs are smeared
+			local t = { { puff(oval(0, 0, r * 2, r * 2, 32), z, { p = p or 14 }), MOON, 40 } }
 			for _, q in { { -0.35, 0.35, 0.26 }, { 0.3, 0.48, 0.17 }, { 0.42, -0.05, 0.24 }, { -0.1, -0.35, 0.3 }, { -0.55, -0.12, 0.14 }, { 0.1, 0.1, 0.1 }, { 0.45, -0.5, 0.13 } } do
 				table.insert(t, { raised(plate(oval(q[1] * r, q[2] * r, q[3] * r * 1.7, q[3] * r * 1.55, 14), 0.05), z * 0.97), c(182, 168, 124) })
 			end
@@ -1003,7 +1003,7 @@ return function(Items)
 			for i = 1, few(22, 8) do local x, y = -4.65 + 8.5 * some(i, 11), -3.7 + 1.85 * some(i, 12); table.insert(t, { tile(x, y, x + 0.4 + 0.4 * some(i, 13), y + 0.07, 0.08), c(46, 70, 134) }) end
 			return tint(t)
 		end, ALL, "Smooth")
-		a:limb("Moon", nil, "glow 0.86 8 up"):mesh("lotus.moon", function() return tint(moon(2.75, 0.3)) end, ALL, "Stud", { at = CF(0, 0.75, 0.08), bump = 0.5 })
+		a:limb("Moon", nil, "glow 0.86 8 up"):mesh("lotus.moon", function() return tint(moon(2.75, 0.3, 80)) end, ALL, "Stud", { at = CF(0, 0.75, 0.08), bump = 0.5 })
 		a:limb("Mist", nil, "slide x 0.35 9"):mesh("lotus.mist", function() local t = {}; for _, q in { { -3.1, 2.3, 1.5 }, { 3.0, 1.2, 1.3 }, { -3.2, -0.5, 1.2 }, { 2.9, 2.75, 0.9 } } do table.insert(t, plate(shifted(outline(2, 0.26, 0.125, 4), q[1], q[2], 1), 0.05)); table.insert(t, plate(shifted(outline(1.2 * q[3], 0.2, 0.095, 4), q[1] + 0.5, q[2] - 0.28, 1), 0.05)) end; return join(t) end, c(92, 112, 176), "Smooth", { at = CF(0, 0, 0.36) })
 		a:mesh("lotus.reeds", function() -- grass and cattails left and right
 			local t = {}

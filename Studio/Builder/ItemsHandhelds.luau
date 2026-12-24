@@ -723,7 +723,7 @@ return function(Items)
 			for y = 1, 5 do rows[20 + y] = lows[1][y] .. ".." .. lows[2][y] .. ".." .. lows[3][y] .. ".." .. lows[4][y] end
 			return pix(rows, { X = PALE }, 0.222, 0.04)
 		end, ALL, "Smooth", { at = CF(0, my, glass) })
-		local pet = b:limb("Pet", CF(0, my - 0.1, glass), "slide x 1.15 5; slide y 0.15 1.25 up")
+		local pet = b:limb("Pet", CF(0, my - 0.04, glass), "slide x 1.15 5; slide y 0.08 1.25 up")
 		pet:mesh("tama.pet", function()
 			return pix({ "...XXXXX...", ".XX.....XX.", ".X.......X.", "X.........X", "X.........X", "X.........X", "X..X...X..X", "X...XXX...X", ".X.......X.", ".XX.....XX.", "..XXXXXXX..", "..X.....X.." }, { X = PIXEL }, 0.27, 0.07)
 		end, ALL, "Smooth")
@@ -1141,8 +1141,8 @@ return function(Items)
 			local t = {}
 			for i = 0, 2 do
 				local y = -1.62 - i * 1.36
-				table.insert(t, { G.move(G.frame(outline(1.44, 0.82, 0.4, 0, 5), outline(1.2, 0.58, 0.28, 0, 5), 0.3), CF(7.1, y, 0.05)), CASE }); table.insert(t, { G.move(plate(outline(1.22, 0.6, 0.29, 0, 5), 0.08), CF(7.1, y, 0)), c(44, 32, 24) })
-				table.insert(t, { G.move(plate(outline(1.06, 0.46, 0.22, 0, 5), 0.42, 0.1), CF(7.1, y, 0)), KEY })
+				table.insert(t, { G.move(G.frame(outline(1.44, 0.82, 0.4, 0, 5), outline(1.2, 0.58, 0.28, 0, 5), 0.16), CF(7.1, y, 0.05)), CASE }); table.insert(t, { G.move(plate(outline(1.22, 0.6, 0.29, 0, 5), 0.08), CF(7.1, y, 0)), c(44, 32, 24) })
+				table.insert(t, { G.move(plate(outline(1.06, 0.46, 0.22, 0, 5), 0.27, 0.08), CF(7.1, y, 0)), KEY })
 			end
 			for i = 0, 1 do table.insert(t, { G.move(knob(0.24, 0.1, 10), CF(8.72, -2.26 - i * 1.36, 0)), c(66, 40, 28) }); table.insert(t, { G.move(knob(0.16, 0.18, 10), CF(8.72, -2.26 - i * 1.36, 0)), c(176, 168, 154) }) end
 			return tint(t)
@@ -1151,7 +1151,7 @@ return function(Items)
 			a:mesh("clock.words", function() -- small prints
 				local INK2, t = c(74, 34, 20), {}
 				local function word(str, x, y, h) table.insert(t, { G.move(letters(str, h, { bold = 0.95, gap = 0.8, color = INK2, depth = 0.03 }), CF(x, y, 0.06)), INK2 }) end
-				word("GAME A", 7.1, -2.28, 0.27); word("GAME B", 7.1, -3.64, 0.27); word("TIME", 7.1, -5.0, 0.27); word("START", FX, -6.95, 0.34)
+				word("GAME A", 7.1, -2.2, 0.26); word("GAME B", 7.1, -3.56, 0.26); word("TIME", 7.1, -4.92, 0.26); word("START", FX, -6.95, 0.34)
 				table.insert(t, { G.move(G.frame(outline(1.86, 0.66, 0.06, 0, 2), outline(1.74, 0.54, 0.04, 0, 2), 0.05), CF(FX, -6.95, 0.07)), INK2 })
 				return tint(t)
 			end, ALL, "Smooth")

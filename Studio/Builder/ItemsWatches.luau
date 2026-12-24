@@ -600,7 +600,7 @@ return function(Items)
 				if marks == 6 or n ~= "40" then table.insert(list, G.move(digits(n == "10" and "|0" or n, 1.1, 0.155, 0.16, 0.55, n == "10" and 0.15 or nil), onRing(i * 10, 6.02) * CF(n == "10" and -0.24 or 0, 0, 0))) end
 			end
 			for i = 0, 5 do table.insert(list, G.move(G.cube(0.3, 1.16, 0.16), onRing(i * 10 + 5, 6.02))) end
-			for m = 1, 14 do if m % 5 ~= 0 then table.insert(list, G.move(G.cube(0.12, 0.5, 0.14), onRing(m, 6.02))) end end
+			for m = 2, 14 do if m % 5 ~= 0 and m ~= 9 and m ~= 11 then table.insert(list, G.move(G.cube(0.12, 0.5, 0.14), onRing(m, 6.02))) end end -- none beside the triangle and beside the 10, they would touch
 			table.insert(list, G.move(G.extrude(tri3(1.8, 1.2), 0.16), onRing(0, 6.05)))
 			return G.join(table.unpack(list))
 		end, MARK, "Smooth")
@@ -631,26 +631,26 @@ return function(Items)
 			return G.join(table.unpack(list))
 		end, LUME, "Neon")
 		-- date with the round magnifier
-		s:box(3.42, -0.72, 2.945, 2, 1.44, 0.29, STEEL_L, "Chrome")
-		s:box(3.42, -0.62, 3.02, 1.8, 1.24, 0.2, C.white, "Smooth")
-		s:mesh("rollo.date", function() return digits("26", 0.86, 0.17, 0.08, 0.62) end, INK, "Smooth", { at = CF(3.42, 0, 3.14) })
-		s:shCF("dome", CF(3.42, 0, 3.98) * rx(90), 2.7, 0.36, 2.7, c(214, 226, 238), "Gloss", { t = 0.84 })
-		s:mesh("rollo.lens", function() return ringZ({ { 1.24, 3.86 }, { 1.36, 3.86 }, { 1.3, 3.94 } }, 32) end, c(226, 234, 242), "Gloss", { t = 0.35, at = CF(3.42, 0, 0) })
+		s:box(3.42, -0.68, 2.945, 1.72, 1.36, 0.29, STEEL_L, "Chrome")
+		s:box(3.42, -0.59, 3.02, 1.54, 1.18, 0.2, C.white, "Smooth")
+		s:mesh("rollo.date", function() return digits("26", 0.84, 0.165, 0.08, 0.57, 0.15) end, INK, "Smooth", { at = CF(3.42, 0, 3.14) })
+		s:shCF("dome", CF(3.42, 0, 4.04) * rx(90), 2.7, 0.36, 2.7, c(214, 226, 238), "Gloss", { t = 0.84 })
+		s:mesh("rollo.lens", function() return ringZ({ { 1.24, 3.86 }, { 1.36, 3.86 }, { 1.3, 3.94 } }, 32) end, c(226, 234, 242), "Gloss", { t = 0.35, at = CF(3.42, 0, 0.06) })
 		-- words
 		s:mesh("rollo.dialsign", function() return shell(0.78, 0.08) end, STEEL_L, "Chrome", { at = CF(0, 1.82, 3.03) })
 		s:text(CF(0, 1.38, 3.06), 2.6, 0.72, "ROLLO", { color = C.white, stroke = false, pad = 0, font = face("Merriweather") })
 		s:text(CF(0, -1.5, 3.06), 4.7, 0.7, s:check("label", "SUBMARINO", "SUBMARINA"), { color = C.white, stroke = false, pad = 0, font = face("Montserrat") })
 		s:text(CF(0, -2.08, 3.06), 3.2, 0.46, "1000 ft = 300 m", { color = C.white, stroke = false, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
 		s:text(CF(0, -2.56, 3.06), 2.8, 0.42, "DEEP SEA DIVER", { color = C.white, stroke = false, pad = 0, font = face("Montserrat", Enum.FontWeight.SemiBold) })
-		-- hands: ten past ten. The hour hand carries a round disc
-		local hour = s:limb("HourHand", CF(0, 0, 3.34) * rz(-304), "spin z -1440")
+		-- hands: ten past ten. The hour hand carries a round disc. Their heights are tight: disc, minute hand, second hand and magnifier have to pass over each other
+		local hour = s:limb("HourHand", CF(0, 0, 3.29) * rz(-304), "spin z -1440")
 		blade(hour, "rollo.hour", { { -0.75, 0.13 }, { 1.36, 0.17 }, { 1.42, 0.36 }, { 1.58, 0.52 }, { 1.85, 0.6 }, { 2.12, 0.52 }, { 2.28, 0.36 }, { 2.34, 0.24 }, { 2.95, 0 } }, 0.14, STEEL, STEEL_D)
 		hour:limb("Glow", CF(), PULSE):cylZ(0, 1.85, 0.06, 0.86, 0.16, LUME, "Neon")
 		hour:mesh("rollo.star", function() local t = {}; for i = 0, 2 do t[i + 1] = G.move(G.cube(0.08, 0.46, 0.05), rz(120 * i) * CF(0, 0.22, 0)) end; return G.join(table.unpack(t)) end, STEEL_L, "Chrome", { at = CF(0, 1.85, 0.155) })
-		local minute = s:limb("MinuteHand", CF(0, 0, 3.5) * rz(-56), "spin z -240")
+		local minute = s:limb("MinuteHand", CF(0, 0, 3.55) * rz(-56), "spin z -240")
 		blade(minute, "rollo.minute", { { -0.85, 0.13 }, { 0.9, 0.18 }, { 3.35, 0.3 }, { 4.15, 0 } }, 0.14, STEEL, STEEL_D)
 		minute:limb("Glow", CF(), PULSE):mesh("rollo.minutelume", function() return G.extrude({ { -0.09, 1.05 }, { 0.09, 1.05 }, { 0.18, 3.3 }, { 0, 3.65 }, { -0.18, 3.3 } }, 0.16) end, LUME, "Neon", { at = CF(0, 0, 0.04) })
-		local second = s:limb("SecondHand", CF(0, 0, 3.66) * rz(-257), "spin z -40")
+		local second = s:limb("SecondHand", CF(0, 0, 3.73) * rz(-257), "spin z -40")
 		second:mesh("rollo.second", function() return G.extrude({ { -0.1, -1.4 }, { 0.1, -1.4 }, { 0.03, 4.45 }, { -0.03, 4.45 } }, 0.1) end, STEEL_L, "Chrome")
 		second:cylZ(0, 2.7, 0.02, 0.62, 0.12, STEEL_L, "Chrome")
 		second:limb("Glow", CF(), PULSE):cylZ(0, 2.7, 0.05, 0.42, 0.12, LUME, "Neon")
@@ -925,14 +925,27 @@ return function(Items)
 			end
 			return turned(G.loft(t, { closed = true }), 125, Color3.new(0.86, 0.85, 0.83), 20)
 		end, c(142, 134, 121), "Chrome", { reflect = 0.06 })
-		local function side(k, a, b) local t = {}; for i = 0, 4 do local w = lerp(a or 0, b or 1, i / 4); t[i + 1] = { at8(6.8, k, w, 1.2), at8(7.64, k, w, 1.2), at8(7.64, k, w, 1.62), at8(6.985, k, w, 2.3), at8(6.8, k, w, 2.2) } end; return G.loft(t) end
+		local function side(k) -- one side of the slanted edge, the slanted ones in fine steps
+			local t, n = {}, k % 2 == 0 and 4 or 20
+			for i = 0, n do local w = i / n; t[i + 1] = { at8(6.8, k, w, 1.2), at8(7.64, k, w, 1.2), at8(7.64, k, w, 1.62), at8(6.985, k, w, 2.3), at8(6.8, k, w, 2.2) } end
+			return G.loft(t)
+		end
+		local LIGHT, SHADOW = Color3.new(0.74, 0.72, 0.68), Color3.new(SHADE.R / SHINY.R, SHADE.G / SHINY.G, SHADE.B / SHINY.B)
 		s:mesh("acorn.edge", function()
-			local rows, list = {}, { side(0), side(2), side(4), side(6), side(1, 0.5, 1), side(3, 0, 0.5), side(5, 0, 0.5), side(7, 0.5, 1) }
+			local rows, list = {}, {}
+			for k = 0, 7 do list[k + 1] = side(k) end
 			for i, y in { -Y, -M, M, Y } do local w = abs(y) == M and X or E; rows[i] = { y, -w, w, 1.05, -1.35 } end
 			table.insert(list, shineEdge(rows, 0.3, 1)); table.insert(list, shineEdge(rows, 0.3, -1))
-			return turned(G.join(table.unpack(list)), 104, Color3.new(0.74, 0.72, 0.68), 20)
+			return paint(G.join(table.unpack(list)), function(p) -- on the slanted sides the light runs out softly to the right and to the left
+				local bright, a = LIGHT:Lerp(FULL, sheen(p, 104, 64)), math.deg(math.atan2(p.Y, p.X)) % 360
+				local k = math.floor(a / 45 + 0.5)
+				if k % 2 == 0 or p.Z < 1.15 then return bright end
+				local w = 0.5 + 0.5 * math.tan(rad(a - 45 * k)) / math.tan(rad(22.5))
+				if k == 3 or k == 5 then w = 1 - w end
+				w = math.clamp((w - 0.22) / 0.56, 0, 1)
+				return SHADOW:Lerp(bright, w * w * (3 - 2 * w))
+			end, 20)
 		end, SHINY, "Chrome")
-		s:mesh("acorn.edgedark", function() return G.join(side(1, 0, 0.5), side(3, 0.5, 1), side(5, 0.5, 1), side(7, 0, 0.5)) end, SHADE, "Chrome", { crease = 20 })
 		-- 8 golden screws, six-sided with a slot that follows the circle. In the fake one corner is empty
 		local screws = s:check("count", 8, 7)
 		local function corners(fn) local t = {}; for i = 0, 7 do if screws == 8 or i ~= 7 then table.insert(t, G.move(fn(), rz(22.5 + 45 * i) * CF(6.8, 0, 0))) end end; return G.join(table.unpack(t)) end
@@ -1031,10 +1044,10 @@ return function(Items)
 		local hour = s:limb("HourHand", CF(0, 0, 1.7) * rz(-304), "spin z -1440")
 		blade(hour, "acorn.hour", { { 0, 0.12 }, { 0.7, 0.13 }, { 1.5, 0.25 }, { 3, 0.27 }, { 3.24, 0.2 }, { 3.36, 0 } }, 0.16, HAND_L, HAND_D)
 		hour:part(CF(0, 2.2, 0.06), 0.2, 1.5, 0.1, PALE, "Smooth")
-		local minute = s:limb("MinuteHand", CF(0, 0, 1.88) * rz(-47), "spin z -240")
+		local minute = s:limb("MinuteHand", CF(0, 0, 1.9) * rz(-47), "spin z -240")
 		blade(minute, "acorn.minute", { { 0, 0.11 }, { 0.8, 0.12 }, { 1.8, 0.22 }, { 4.7, 0.22 }, { 4.98, 0.16 }, { 5.1, 0 } }, 0.16, HAND_L, HAND_D)
 		minute:part(CF(0, 3.3, 0.06), 0.16, 2.6, 0.1, PALE, "Smooth")
-		local second = s:limb("SecondHand", CF(0, 0, 2.04) * rz(-212), "spin z -40")
+		local second = s:limb("SecondHand", CF(0, 0, 2.06) * rz(-212), "spin z -40")
 		second:mesh("acorn.second", function() return G.join(G.extrude({ { -0.07, 0 }, { 0.07, 0 }, { 0.035, 5.3 }, { -0.035, 5.3 } }, 0.08), G.extrude(G.circle(0.3, 20), 0.2)) end, PALE, "Chrome")
 		s:cylZ(0, 0, 1.42, 0.74, 1.24, METAL, "Chrome")
 		-- crown with six sides
@@ -1055,7 +1068,7 @@ return function(Items)
 		end, SHINY, "Chrome", { crease = 20 })
 		s:mesh("acorn.backslots", function() local t = {}; for i = 0, 7 do t[i + 1] = G.move(G.join(G.move(G.cube(0.12, 0.7, 0.05), CF(0, 0, -1.82)), G.move(G.extrude(G.circle(0.52, 14), 0.1), CF(0, 0, -1.68))), rz(22.5 + 45 * i) * CF(5.95, 0, 0) * rz(35)) end; return G.join(table.unpack(t)) end, c(104, 98, 88), "Smooth") -- gray, black ones show as loose dots from the side
 		for _, x in { -3.95, 3.95 } do s:mesh("acorn.wheel18", function() return relief(wheel(18, 1.2, 4, 0.26, 0.36, 0.28), 1) end, GOLD_L, "Chrome", { at = CF(x, 1.7, -1.12) * ry(180), reflect = 0.05 }) end
-		s:limb("Rotor", CF(0, 0, -1.4), "turn z 45 7"):mesh("acorn.rotor", function()
+		s:limb("Rotor", CF(0, 0, -1.62), "turn z 45 7"):mesh("acorn.rotor", function()
 			local o, i = {}, {}
 			for k = 0, 24 do local a = rad(172 + 196 * k / 24); o[k + 1] = V(cos(a) * 5, sin(a) * 5, 0); i[k + 1] = V(cos(a) * 3.7, sin(a) * 3.7, 0) end
 			local t = {}
@@ -1348,15 +1361,15 @@ return function(Items)
 			end)
 		end, GOLD_P, "Chrome", WARM)
 		case:mesh("patrick.print", function() -- everything black and flat: 24 hours, 31 days, lines on the gauges and on the small dials, the year
-			local list = { G.move(numberRing(HOURS24, 1.7, 0.33, 0.065, 1.96), CF(0, UP, 0)), G.move(numberRing(DAYS, 1.58, 0.46, 0.09, 1.96), CF(0, DN, 0)) }
+			local list = { G.move(numberRing(HOURS24, 1.7, 0.33, 0.065, 1.96), CF(0, UP, 0)), G.move(numberRing(DAYS, 1.6, 0.36, 0.075, 1.96), CF(0, DN, 0)) }
 			for _, m in { lineZ(1.14, 0.045, 1.96, 40), lineZ(1.42, 0.045, 1.96, 40), ticks(48, 1.14, 1.42, 0.04, 1.96) } do table.insert(list, G.move(m, CF(0, UP, 0))) end
-			for i = 0, 15 do table.insert(list, G.move(G.extrude(G.poly(6, 0.05), 0.04), CF(0, DN, 1.94) * rz(-11.25 - 22.5 * i) * CF(0, 1.58, 0))) end
+			for i = 0, 15 do table.insert(list, G.move(G.extrude(G.poly(6, 0.05), 0.04), CF(0, DN, 1.94) * rz(-11.25 - 22.5 * i) * CF(0, 1.6, 0))) end
 			for _, x in { -1, 1 } do for i = -3, 3 do table.insert(list, G.move(G.cube(0.045, 0.26, 0.04), CF(x * 3.9, 0, 1.96) * rz((x < 0 and -90 or 90) + 23.4 * i) * CF(0, 1.08, 0))) end end
 			local other = { G.move(digits("2026", 0.42, 0.075, 0.04, 0.55), CF(0, 0.08, 1.95)) }
 			for i, q in four do
 				local t
 				if i == 1 then t = { numberRing(HOURS24, 1.36, 0.33, 0.065, 1.95), lineZ(1.6, 0.045, 1.95, 40), lineZ(1.82, 0.045, 1.95, 40), ticks(48, 1.6, 1.82, 0.04, 1.95), lineZ(1.1, 0.045, 1.95, 36) }
-				elseif i == 4 then t = { numberRing(DAYS, 1.52, 0.44, 0.09, 1.95), lineZ(1.16, 0.045, 1.95, 36) }
+				elseif i == 4 then t = { numberRing(DAYS, 1.52, 0.35, 0.072, 1.95), lineZ(1.16, 0.045, 1.95, 36) }
 				else t = { ticks(i == 2 and 7 or 12, 1.1, 1.46, 0.13, 1.95), lineZ(0.98, 0.045, 1.95, 36), lineZ(1.54, 0.03, 1.95, 40) } end
 				for _, m in t do table.insert(other, G.move(m, CF(q[1], q[2], 0))) end
 			end

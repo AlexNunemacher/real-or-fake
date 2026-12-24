@@ -1800,7 +1800,7 @@ return function(Items)
 		end
 		for i, q in { { 3, 30, 36, 80 }, { 6, 13, 56, 8 }, { 9, -36, 25, 56 } } do flash(duck, glint(bodyTiles, q[1], q[2], q[3], q[4]), q[1]) end
 
-		local head = duck:limb("Head", D.joint, "turn x 3 2.4 up")
+		local head = duck:limb("Head", D.joint, "turn x 2 2.4 up")
 		local home = D.joint:Inverse()
 		head:mesh("disco.head", function()
 			return once("disco.head", function()
