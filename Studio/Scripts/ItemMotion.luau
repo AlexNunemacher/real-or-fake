@@ -11,7 +11,7 @@
 		slide AXIS STUDS TIME [WAVE] [PHASE]      moves along an axis (ItemKit turns design units into studs)
 		spin AXIS TIME                            keeps turning, one round in TIME (below 0 = the other way)
 		tick AXIS STEPS TIME                      turns in STEPS jumps, one round in TIME (below 0 = the other way)
-		glow LOW TIME [WAVE] [PHASE]              the piece gets darker down to LOW (0..1) and bright again
+		glow LOW TIME [WAVE] [PHASE]              the piece gets darker down to LOW (0..1) and bright again. Above 1 = a short flash, for example 1.3
 		frame NUMBER COUNT TIME                   only visible in picture NUMBER of COUNT, the whole film lasts TIME
 	AXIS   x, y, z of the joint, or three numbers like 1,0.5,0
 	WAVE   sine   there and back, both ways (normal)
@@ -135,7 +135,7 @@ function Motion.pose(r, t, parts, places)
 			local k = math.floor((g.low + (1 - g.low) * (1 - abs(g.wave((t / g.time + g.phase) % 1)))) * 16 + 0.5) / 16
 			if k ~= l.lit then
 				l.lit = k
-				for p, was in l.shine do p.Color = Color3.new(was[1].R * k, was[1].G * k, was[1].B * k) end
+				for p, was in l.shine do p.Color = Color3.new(math.min(was[1].R * k, 1), math.min(was[1].G * k, 1), math.min(was[1].B * k, 1)) end
 			end
 		end
 		if l.frame then

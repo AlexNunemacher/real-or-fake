@@ -154,7 +154,7 @@ return function(o)
 		if not string.match(fl, "^0 ") then table.insert(out, "  TOO CLOSE (faces of two colors in one plane, move one by 0.1 or more): " .. string.gsub(fl, "\n", "\n     ")) end
 		mini.model:Destroy()
 		if o.small ~= false then
-			local light = Items.build(e.id, b, CFrame.new(cx, 1, math.max(e.d, e.w) / 2 + 9), k, { still = true, low = true })
+			local light = Items.build(e.id, b, CFrame.new(cx, 1, math.max(e.d, e.w) / 2 + 9), k, { still = true, low = true, fake = e.fake })
 			local n = 0
 			for _, p in light.model:GetDescendants() do if p:IsA("BasePart") and p.Name ~= "Root" then n += 1 end end
 			table.insert(out, string.format("  light shelf copy: %d parts, %.1f thousand triangles", n, require(lab.Bake).recipe(e.id).triangles / 1000))
