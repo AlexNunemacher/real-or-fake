@@ -6,7 +6,7 @@
 	Triangles that nobody can ever see, because another part of the same piece covers them, are left out (Hidden.luau).
 
 	Items.build(id, parent, cframe, unit, { low = true })       that is all you need. With fake = { color = true } the mistakes are melted in too
-	The shapes are called "low.<item>.<piece>.<material>" and are uploaded like the others (Shapes.publish). Pieces that look the same
+	The shapes are called "low.<item>.<piece>.<material>" and are uploaded like the others (Publish.luau). Pieces that look the same
 	(two wheels, everything a fake has right) share one shape.
 
 	Bake.far(id, fake) is the whole item in ONE shape, for looking at it from far away: no studs, no movement, about 1500 triangles ("far.<item>").

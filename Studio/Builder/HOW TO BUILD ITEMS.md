@@ -61,6 +61,7 @@ end
 | `s:sh(shape, cx, y0, cz, sx, sy, sz, ..., { turn = rx(20) })` | Ready shape stretched to this size, y0 = bottom **before** the turn |
 | `s:shCF(shape, cf, sx, sy, sz, ...)` | Ready shape around cf. Best for turned ones |
 | `s:mesh(name, draw, col, mat, { at, size, crease })` | Own shape, `draw` returns a mesh from `G`. It lands exactly where it was drawn, moved by `at` |
+| `s:studded(name, draw, col, mat, { room, bump, paint })` | The same for a big round body with studs (car, shoe, animal): keeps every stud square, see "Clean studs" below |
 | `s:text(cf, w, h, "WORDS", { color, stroke = false, pad = 0, font })` | Painted words, face +Z of cf. Lift them 0.05 above the surface |
 | `s:pixels(rows, colors, cf, px, depth, mat)` | Picture from little blocks |
 | `s:around(cf, "z", n, function(sub, i, angle) ... end)` | n pieces in a circle |
@@ -84,11 +85,22 @@ end
 | Pattern on a round plate | `G.disc` |
 | Soft cube to ball | `G.super` |
 | The same thing on both sides | `G.both`, in a circle `G.spin` |
+| Many small things with different colors in one part | `G.tint` |
+| Two-tone paint with an exact line, an opening in a thin panel | `G.split` |
 
 - **Names of own shapes are unique in the whole game:** `"boltbot.hat"`. The same drawing may use the same name again. **Another drawing needs another name**, also for the fake: `n == 6 and "boltbot.rivets" or "boltbot.rivets.fake"`.
 - No random numbers and no clock in a drawing, it must come out the same every time.
 
-**Several colors in one shape.** A shape may bring its own color for every triangle. `tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. `tint` is in `Items.card`, `Items.handheld` and `Items.crown`.
+**Several colors in one shape.** A shape may bring its own color for every triangle. `G.tint({ { mesh, color }, { mesh, color, crease }, ... })` puts many small colored pieces into one part: eyes, pictures on a screen, badges, flowers, stripes, a whole cockpit. Instead of a color you may give a `function(point)`. The part itself is then white (`c(255, 255, 255)`), because its color is multiplied with the ones in the shape. It saves parts, survives the upload, and the light shelf copy keeps the colors. (The older `tint` in `Items.card`, `Items.handheld` and `Items.crown` does the same.)
+
+**Clean studs on round bodies.** The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a car or a shoe the round places get stretched, smeared studs. `s:studded` cuts such a body into cells with equal, nearly cubic boxes, a whole number of studs apart: every slope gets its studs from the right side and nobody sees the cuts.
+- `room = { lowest corner, highest corner }` of the whole item is needed: no cell may stick out of it, otherwise the item is measured too big.
+- `bump = 0.75` or `0.5` makes smaller studs, `paint = function(point) return color end` colors the body, then the color of the part is white.
+- Example: `charon.body` and `charon.roof` in `ItemsCars.luau`.
+
+**Cutting along a line.** `local inside, outside = G.split(mesh, function(p) return distance end)`: above 0 is inside. The Charon's blue and dark blue paint is one skin cut exactly along its silver C, and the openings over the engine are cut out of the roof the same way.
+
+**Simpler for the light copy.** `s.rec` is set only while the light shelf copy is being drawn: `if s.rec then` leave out stitches, tiny rivets and the like. Never use it for anything the full model needs.
 
 **Tools other families have made,** open the top of the file to see how they are used:
 | Where | What |
@@ -96,7 +108,7 @@ end
 | `Items.card` (`ItemsCards.luau`) | `smooth` soft outline through a few points, `puff` cushion with this outline (creatures, petals, clouds), `patch` colored field that lies on a cushion (belly, mouth, pupil), `cap` piece of a ball (eyes, lids), `band` flat line with sharp corners, `letters` raised letters and numbers |
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter` |
-| `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel` |
+| `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`, and at the top of the file tools for real cabins: `rounded` and `holed` plates, `plate`, `wire`, `net`, `bumper` |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look

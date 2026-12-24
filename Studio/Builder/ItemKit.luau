@@ -164,6 +164,15 @@ function S:mesh(name, draw, col, mat, o)
 	local k = o and o.size or V(1, 1, 1)
 	return (meshed(self, name, draw, (o and o.at or CF()) * CF(e.mid * k), e.size * k, col, mat, o))
 end
+-- a studded body: like s:mesh, but cut into cells, so round and sloping places get clean studs (G.cells in Shapes.luau). o.room = { lowest, highest corner } of the item is needed
+-- o.paint = function(point) -> color paints it (then col = white, also for drawings made with G.tint). o.bump = size of the studs. The parts are called name1, name2 ...
+local celled = {}
+function S:studded(name, draw, col, mat, o)
+	local function painted(g) local m = draw(g); return o.paint and g.tint({ { m, o.paint } }, o.crease) or m end
+	if self.rec then return self:mesh(name, painted, col, mat, o) end -- the light copy melts everything into one piece anyway
+	if not celled[name] then celled[name] = Shapes.G.cells(painted(Shapes.G), o.bump or 1, o.room, o.crease, o.most) end
+	for i, m in celled[name] do self:mesh(name .. i, function() return m end, col, mat, o) end
+end
 -- painted words. cf = middle, faces +Z of cf. o: color, stroke (color or false), align, pad, font
 function S:text(cf, w, h, str, o)
 	local u = self.u

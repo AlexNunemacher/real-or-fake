@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - round and curved shapes for the items
 	Roblox only has boxes, wedges, balls and cylinders. This file makes everything else from code, and studs work on it.
-	All shapes are our own. Finished ones are uploaded once (Shapes.publish), their numbers are in ShapeIds.
+	All shapes are our own. Finished ones are uploaded once (Publish.luau), their numbers are in ShapeIds.
 
 	READY SHAPES (Shapes.LIB): each fills a box of 1 x 1 x 1 and is stretched to any size.
 		ItemKit:  s:sh("egg", cx, y0, cz, sx, sy, sz, color, mat, opts)
@@ -29,6 +29,9 @@
 		G.move(mesh, cframe)  G.scale(mesh, sx, sy, sz)  G.join(a, b, ...)  G.mirrorZ(mesh)   G.both(mesh) = the mesh and its mirror image on the other side (z)
 		G.spin(mesh, n, axis, fn)                                  n copies in a circle around "z" (or "x", "y") as ONE mesh: watch marks, spokes, beads, teeth.
 			fn(i) may give back another mesh for copy i, or false to leave it out
+		G.tint({ { mesh, color or function(point) }, ... })        several colors in ONE shape, so many small things need one part only. Give the part the color white
+		G.split(mesh, fn)                                          cuts a drawing along a line: fn(point) above 0 = inside. Gives back both parts: two-tone paint, holes in thin panels
+		G.cells(mesh, bump, room)                                  studs that stay in form on round bodies, used by s:studded in ItemKit
 ]]
 local Shapes = {}
 local AssetService = game:GetService("AssetService")
@@ -392,6 +395,160 @@ function G.spin(mesh, n, axis, fn)
 end
 
 function G.both(m) return G.join(m, G.mirrorZ(m)) end
+
+---------------------------------------------------------------- finished drawings (raw: the normals are made already): several colors in one shape, cuts, clean studs
+local WHITE = Color3.new(1, 1, 1)
+local function ready(m, crease) if m.raw then return m.v, m.f, m.n, m.c end return Shapes.prepare(m, crease) end
+-- several pieces with their own colors in one shape: { { mesh, color or function(point) -> color, crease }, ... }
+function G.tint(list, crease)
+	local out = { v = {}, f = {}, n = {}, c = {}, raw = true }
+	for _, q in list do
+		local v, f, corner = ready(q[1], q[3] or crease)
+		local first, col = #out.v, q[2]
+		for _, p in v do table.insert(out.v, p) end
+		for i, t in f do
+			table.insert(out.f, { t[1] + first, t[2] + first, t[3] + first }); table.insert(out.n, corner[i])
+			table.insert(out.c, type(col) == "function" and col((v[t[1]] + v[t[2]] + v[t[3]]) / 3) or col)
+		end
+	end
+	return out
+end
+-- cuts a drawing along a line. fn(point) = how far inside (above 0) or outside (below 0) a point is. Gives back the inner and the outer part. The shading runs on over the cut
+function G.split(m, fn, crease)
+	local v, f, corner, tone = ready(m, crease)
+	local A, B, d, cuts = {}, {}, {}, {}
+	for _, r in { A, B } do r.v, r.f, r.n, r.c, r.key, r.raw = {}, {}, {}, tone and {} or nil, {}, true end
+	for i, p in v do d[i] = fn(p) end
+	local function put(r, poly, i)
+		local ids = {}
+		for k, q in poly do
+			local p = q[1]
+			local key = floor(p.X * 5000 + 0.5) .. "," .. floor(p.Y * 5000 + 0.5) .. "," .. floor(p.Z * 5000 + 0.5)
+			if not r.key[key] then table.insert(r.v, p); r.key[key] = #r.v end
+			ids[k] = r.key[key]
+		end
+		for k = 2, #poly - 1 do
+			local a, b, e = ids[1], ids[k], ids[k + 1]
+			if a ~= b and b ~= e and a ~= e then table.insert(r.f, { a, b, e }); table.insert(r.n, { poly[1][2], poly[k][2], poly[k + 1][2] }); if tone then table.insert(r.c, tone[i]) end end
+		end
+	end
+	local function crossing(a, b) -- where the line meets the edge between points a and b, the same for both triangles there
+		if a > b then a, b = b, a end
+		local key = a * 100000 + b
+		if not cuts[key] then
+			local k0, k1, d0 = 0, 1, d[a]
+			local k = d[a] / (d[a] - d[b])
+			for _ = 1, 5 do
+				local e = fn(v[a]:Lerp(v[b], k))
+				if (e > 0) == (d0 > 0) then k0 = k else k1 = k end
+				k = (k0 + k1) / 2
+			end
+			cuts[key] = k
+		end
+		return a, b, cuts[key]
+	end
+	for i, t in f do
+		local x, y, z = d[t[1]], d[t[2]], d[t[3]]
+		local tri = { { v[t[1]], corner[i][1] }, { v[t[2]], corner[i][2] }, { v[t[3]], corner[i][3] } }
+		if x >= 0 and y >= 0 and z >= 0 then put(A, tri, i) elseif x <= 0 and y <= 0 and z <= 0 then put(B, tri, i) else
+			local inner, outer = {}, {}
+			for k = 1, 3 do
+				local j = k % 3 + 1
+				local a, b = d[t[k]], d[t[j]]
+				if a >= 0 then table.insert(inner, tri[k]) end
+				if a <= 0 then table.insert(outer, tri[k]) end
+				if (a < 0 and b > 0) or (a > 0 and b < 0) then
+					local p, q, w = crossing(t[k], t[j])
+					local e = { v[p]:Lerp(v[q], w), (p == t[k] and tri[k][2]:Lerp(tri[j][2], w) or tri[j][2]:Lerp(tri[k][2], w)).Unit }
+					table.insert(inner, e); table.insert(outer, e)
+				end
+			end
+			if #inner >= 3 then put(A, inner, i) end
+			if #outer >= 3 then put(B, outer, i) end
+		end
+	end
+	return A, B
+end
+--[[ STUDS ON ROUND BODIES. The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a car or a shoe every round place gets smeared studs.
+	So a studded body is cut into cells that all have the same box, nearly a cube, and sit a whole number of studs apart. Every slope now gets its studs from the right side,
+	and the pattern runs on from cell to cell, so nobody sees the cuts (the normals are made before the cut). Two tiny specks (0.004) in the corners hold each box open.
+	bump = size of the studs, room = { lowest, highest corner }: no box goes beyond that. most = biggest cell, thin plates may stay in one. Gives back a list of drawings ]]
+function G.cells(m, bump, room, crease, most)
+	local v, f, corner, tone = ready(m, crease)
+	local lo, hi = V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)
+	for _, p in v do lo = lo:Min(p); hi = hi:Max(p) end
+	local AXES, n, step, c0, half, big = { "X", "Y", "Z" }, {}, {}, {}, {}, 0
+	for _, a in AXES do
+		local l = hi[a] - lo[a]
+		n[a] = max(1, math.ceil(l / (most or 11.5)))
+		step[a] = n[a] > 1 and floor(l / n[a] / bump + 1e-6) * bump or 0
+		half[a] = (l - (n[a] - 1) * step[a]) / 2
+		c0[a] = lo[a] + half[a]
+		big = max(big, half[a])
+	end
+	for _, a in AXES do -- every box as big as the biggest side, if there is room
+		local r0, r1 = room[1][a], room[2][a]
+		if n[a] == 1 then
+			if r1 - r0 > 2 * big then c0[a] = math.clamp(c0[a], r0 + big, r1 - big) else c0[a] = (r0 + r1) / 2 end
+			c0[a] = max(min(c0[a], lo[a] + big), hi[a] - big)
+		end
+		local last = c0[a] + (n[a] - 1) * step[a]
+		half[a] = max(c0[a] - lo[a], hi[a] - last, min(big, c0[a] - r0, r1 - last))
+	end
+	local list, at = {}, {}
+	local function cell(i, j, k)
+		local id = i * 10000 + j * 100 + k
+		if not at[id] then at[id] = { mid = V3(c0.X + i * step.X, c0.Y + j * step.Y, c0.Z + k * step.Z), key = {}, v = {}, f = {}, n = {}, c = tone and {} or nil, raw = true }; table.insert(list, at[id]) end
+		return at[id]
+	end
+	local function cut(poly, a, x, side) -- keeps the part of a polygon with side * p[a] <= side * x
+		local out = {}
+		for i, p in poly do
+			local q = poly[i % #poly + 1]
+			local dp, dq = side * (p[1][a] - x), side * (q[1][a] - x)
+			if dp <= 0 then table.insert(out, p) end
+			if (dp < 0 and dq > 0) or (dp > 0 and dq < 0) then local t = dp / (dp - dq); table.insert(out, { p[1]:Lerp(q[1], t), p[2]:Lerp(q[2], t) }) end
+		end
+		return out
+	end
+	for i, t in f do
+		local tri, a0, a1 = {}, V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)
+		for k = 1, 3 do tri[k] = { v[t[k]], corner[i][k] }; a0, a1 = a0:Min(v[t[k]]), a1:Max(v[t[k]]) end
+		local function range(a) if n[a] == 1 then return 0, 0 end return math.clamp(floor((a0[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1), math.clamp(floor((a1[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1) end
+		local x0, x1 = range("X"); local y0, y1 = range("Y"); local z0, z1 = range("Z")
+		for x = x0, x1 do for y = y0, y1 do for z = z0, z1 do
+			local poly = tri
+			for _, q in { { "X", x, x0, x1 }, { "Y", y, y0, y1 }, { "Z", z, z0, z1 } } do
+				local a = q[1]
+				if q[2] > q[3] then poly = cut(poly, a, c0[a] + (q[2] - 0.5) * step[a], -1) end
+				if q[2] < q[4] then poly = cut(poly, a, c0[a] + (q[2] + 0.5) * step[a], 1) end
+			end
+			if #poly >= 3 then
+				local p, ids = cell(x, y, z), {}
+				for k, q in poly do
+					local w = q[1]
+					local key = floor(w.X * 5000 + 0.5) .. "," .. floor(w.Y * 5000 + 0.5) .. "," .. floor(w.Z * 5000 + 0.5)
+					if not p.key[key] then table.insert(p.v, w); p.key[key] = #p.v end
+					ids[k] = p.key[key]
+				end
+				for k = 2, #poly - 1 do
+					local d, e, g = ids[1], ids[k], ids[k + 1]
+					if d ~= e and e ~= g and d ~= g and (p.v[e] - p.v[d]):Cross(p.v[g] - p.v[d]).Magnitude > 1e-7 then table.insert(p.f, { d, e, g }); table.insert(p.n, { poly[1][2].Unit, poly[k][2].Unit, poly[k + 1][2].Unit }); if tone then table.insert(p.c, tone[i]) end end
+				end
+			end
+		end end end
+	end
+	for _, p in list do
+		for _, q in { -1, 1 } do
+			local w, k = p.mid + V3(half.X, half.Y, half.Z) * q, #p.v
+			for _, d in { V3(0, 0, 0), V3(0.004, 0, 0), V3(0, 0.004, 0) } do table.insert(p.v, w - d * q) end
+			table.insert(p.f, { k + 1, k + 2, k + 3 }); table.insert(p.n, { V3(0, 0, 1), V3(0, 0, 1), V3(0, 0, 1) })
+			if tone then table.insert(p.c, WHITE) end
+		end
+		p.key, p.mid = nil, nil
+	end
+	return list
+end
 --[[ a long body (car, cabin, shoe, animal) along X from lines read off a photo. Every line is a list { {x, value}, ... } or one number:
 	mid    height of the middle line (hood, roof, boot)       edge   height of the shoulder, where the side turns into the top
 	wide   half width at the shoulder                          foot   half width at the bottom (default: wide - 0.4)
@@ -593,6 +750,10 @@ end
 local function hash(d) -- a short number that changes when the shape changes
 	local h = #d.v * 31 + #d.f
 	for i, p in d.v do h = (h * 33 + floor((p.X + p.Y * 3 + p.Z * 7) * 500 + 0.5) + i) % 2147483647 end
+	for i, t in d.f do -- the triangles and how they are shaded count too: the same points can be a hard or a soft edge
+		local n = d.n[i]
+		h = (h * 33 + t[1] + t[2] * 3 + t[3] * 7 + floor((n[1].X + n[2].Y * 3 + n[3].Z * 7) * 50 + 0.5)) % 2147483647
+	end
 	for _, c in d.c or {} do h = (h * 33 + floor(c.R * 255 + 0.5) * 7 + floor(c.G * 255 + 0.5) * 3 + floor(c.B * 255 + 0.5)) % 2147483647 end
 	return h
 end
@@ -629,7 +790,7 @@ Shapes.editable = editable
 
 local cache = {} -- name -> { part, size, mid, uploaded }
 Shapes.live = {} -- the meshes that only exist in this Studio session. The lab destroys them on its next run, they take a lot of memory
-Shapes.used = {} -- name -> data, for publish
+Shapes.used = {} -- name -> { data, hash, uploaded }: every shape that was built
 local IDS = script.Parent:FindFirstChild("ShapeIds") and require(script.Parent.ShapeIds) or {}
 Shapes.IDS = IDS
 local function template(content)
@@ -673,36 +834,4 @@ function Shapes.part(name, cf, size, make, crease)
 	p.CFrame = cf * TURN
 	return p, e
 end
---[[ uploads every shape that was used and has no number yet. Returns the text of the file ShapeIds.luau.
-	Needs the permission asset:write. The uploads belong to the owner's account and are private to their games. ]]
-function Shapes.publish(names, limit)
-	local out, done, failed = {}, 0, {}
-	for k, v in IDS do out[k] = v end
-	for name, u in Shapes.used do
-		if not u.uploaded and (not names or table.find(names, name)) and done < (limit or 50) then
-			local ok, res
-			for _ = 1, 4 do
-				ok, res = pcall(function() return AssetService:CreatePlatformContentAsync(editable(u.data), Enum.AssetType.Mesh, { Name = "RoF " .. string.gsub(name, "[^%w]", " "), Description = "Shape for Real or Fake" }) end)
-				if ok or type(res) ~= "table" or (res.Code ~= "RateLimited" and res.Code ~= "UploadFailed") then break end
-				task.wait(math.min(res.RetryAfter or 15, 60))
-			end
-			if ok then
-				local id = string.match(res.Uri, "(%d+)")
-				out[name] = { tonumber(id), u.hash }
-				u.uploaded = true
-				done += 1
-			else
-				table.insert(failed, name .. ": " .. (type(res) == "table" and (tostring(res.Code) .. " " .. tostring(res.Message)) or tostring(res)))
-			end
-		end
-	end
-	local names2 = {}
-	for k in out do table.insert(names2, k) end
-	table.sort(names2)
-	local lines = { "-- made by Shapes.publish: name = { asset number, check number of the shape }", "return {" }
-	for _, k in names2 do table.insert(lines, string.format("\t[%q] = { %d, %d },", k, out[k][1], out[k][2])) end
-	table.insert(lines, "}\n")
-	return table.concat(lines, "\n"), done, failed
-end
-
 return Shapes
