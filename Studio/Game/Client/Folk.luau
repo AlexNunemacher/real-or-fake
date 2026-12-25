@@ -18,6 +18,7 @@ local Folk = {}
 local FAR, NEAR, MOST = 135, 75, 16 -- studs: further away nobody is drawn, up to here he moves smoothly. And never more than 16 people
 local WALK = Config.CUSTOMERS.walk
 local SAY = 4.2 -- seconds a bubble stays
+local CLOSE = 16 -- studs: nearer than this a bubble does not grow any more, or it would fill the whole screen
 local GROUND, FLOOR = 0.2, 1.2 -- street and shop
 local MOODS = { happy = "happy", angry = "angry", panic = "sweat", love = "heart" } -- icon over the head
 local A = CFrame.Angles
@@ -82,7 +83,7 @@ end
 local function bubble(f)
 	local g = Ui.make("BillboardGui", nil, {
 		Name = "Talk", Adornee = f.head, Size = UDim2.new(8, 90, 2.4, 34), SizeOffset = Vector2.new(0, 0.5), StudsOffsetWorldSpace = Vector3.new(0, 2.1, 0),
-		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 48, Enabled = false, ResetOnSpawn = false,
+		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 48, DistanceLowerLimit = CLOSE, Enabled = false, ResetOnSpawn = false,
 	})
 	local box = Ui.make("Frame", g, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.92), Size = UDim2.fromScale(0.94, 0.82), BackgroundColor3 = Ui.C.white })
 	Ui.make("UICorner", box, { CornerRadius = UDim.new(0.28, 0) })
@@ -95,7 +96,7 @@ local function bubble(f)
 	return { gui = g, box = box, text = t }
 end
 local function feeling(f, icon)
-	local g = Ui.make("BillboardGui", nil, { Name = "Feeling", Adornee = f.head, Size = UDim2.new(1.6, 26, 1.6, 26), StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 70, ResetOnSpawn = false })
+	local g = Ui.make("BillboardGui", nil, { Name = "Feeling", Adornee = f.head, Size = UDim2.new(1.6, 26, 1.6, 26), StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 70, DistanceLowerLimit = CLOSE, ResetOnSpawn = false })
 	local i = Ui.icon(g, icon, { box = UDim2.fromScale(1, 1) })
 	g.Parent = home
 	f.icon = g
@@ -248,7 +249,7 @@ end
 
 local function words(f, now) -- the bubble
 	local text, at = f.folder:GetAttribute("Say"), f.folder:GetAttribute("SayAt") or 0
-	local on = text ~= nil and text ~= "" and now - at < SAY and not f.aside
+	local on = text ~= nil and text ~= "" and now - at < SAY and not Screens.busy() -- a window over the whole screen: there a bubble would only shine through
 	if on and f.say ~= at then
 		f.say = at
 		f.talk = f.talk or bubble(f)

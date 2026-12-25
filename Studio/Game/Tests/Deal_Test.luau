@@ -143,6 +143,8 @@ return function(t)
 		deal = talk(fake({ "count", "uv" })); deal.item.wear = { kind = "dirty", k = 0.8, seed = 1 }
 		wrong(deal, "worn"); wrong(deal, "count")
 		t.equal({ deal.ask, deal.low }, { part(part(75, 0.8), H.flaw), part(part(55, 0.8), H.flaw) }, "a scratch is not the first mistake")
+		deal = talk(thing({ wear = { kind = "dirty", k = 0.8, seed = 1 } }))
+		yes(deal, "refuse"); t.equal({ deal.over.truth, deal.over.flaws }, { "real", { worn = "dirty" } }, "at the end he learns what the spots were")
 		deal = talk()
 		wrong(deal, "worn")
 		t.equal({ deal:view().tried, deal.hearts, deal.ask }, { { worn = true }, 2, part(75, H.miss) }, "it is like new")
@@ -526,7 +528,9 @@ return function(t)
 			ends[(stall and "stall " or "") .. o.how] = (ends[(stall and "stall " or "") .. o.how] or 0) + 1
 			local tells = o.how == "sent" or not stall and o.how ~= "bought"
 			t.equal(o.truth, tells and (item.fake and "fake" or item.odd and "odd" or "real") or nil, "truth")
-			t.equal({ o.tier, o.flaws }, { tells and item.fake and item.fake.tier or nil, tells and Forge.flaws(item) or nil }, "tier and flaws")
+			local all = Forge.flaws(item)
+			all.worn = item.wear and item.wear.kind or nil
+			t.equal({ o.tier, o.flaws }, { tells and item.fake and item.fake.tier or nil, tells and all or nil }, "tier and flaws")
 			t.equal(o.uid or o.slot, nil, "these come from Desk")
 			t.equal(item.state, (o.how == "sent" or o.how == "cheap") and "fake" or nil)
 			t.breathe()

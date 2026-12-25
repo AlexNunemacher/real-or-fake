@@ -30,12 +30,11 @@ local asked = false -- the small auction is on its way
 local function marker(name)
 	local map, plot = workspace:FindFirstChild("Map"), State.me.plot
 	local shop = map and plot and map:FindFirstChild("Shops") and map.Shops:FindFirstChild("Shop " .. plot)
-	local x = shop and shop:FindFirstChild(name, true)
-	return x and x.Position
+	return shop and shop:FindFirstChild(name, true)
 end
 local aim -- { place on the stall, its marker }
 local function goods() -- the nearest thing on a stall that he can pay
-	if aim and aim[1].Parent and not aim[1]:GetAttribute("Sold") then return aim[2].Position end
+	if aim and aim[1].Parent and not aim[1]:GetAttribute("Sold") then return aim[2] end
 	aim = nil
 	local live, map = ReplicatedStorage:FindFirstChild("Live"), workspace:FindFirstChild("Map")
 	local c = Players.LocalPlayer.Character
@@ -49,7 +48,7 @@ local function goods() -- the nearest thing on a stall that he can pay
 			end
 		end
 	end
-	return aim and aim[2].Position
+	return aim and aim[2]
 end
 local function talk(kind) return State.deal and not State.deal.over and State.deal.kind == kind and State.deal or nil end
 
@@ -164,6 +163,9 @@ local function look()
 		local bench = mode == "Counter" and Counter.bench or Auction.bench
 		if bench then bench.low = mode == "Auction" and 188 or 96 end -- the item makes room for it
 	end
+	local x = hint.Visible and o.side == "left" and o.ui -- a button beside the sentence: the hand lies over the end of the card, so the words stop before it
+	local beside = x and x.AbsolutePosition.Y < hint.AbsolutePosition.Y + hint.AbsoluteSize.Y and x.AbsolutePosition.Y + x.AbsoluteSize.Y > hint.AbsolutePosition.Y
+	text.Size = UDim2.new(1, beside and -156 or -72, 1, -12)
 	skip.gui.Visible = mode == nil and not card.Visible
 	local wants = key == "card" and mode == nil and not asked
 	if open ~= wants then

@@ -113,6 +113,18 @@ return function(t)
 		local fox = new("Fox"); run(7); serve(fox); cups[fox] = true; t.equal(Desk.deal(fox).hearts, 3); wish(fox, "refuse"); run(25); t.ok((serve(fox)))
 		t.equal({ Desk.deal(fox).hearts, Desk.deal(fox):view().most }, { 4, 4 }); Profiles.leave(fox)
 	end)
+	t.test("everybody says hello at the counter, and nobody in the line repeats the others", function()
+		local ida, heard, both = new("Ida"), 0, 0
+		each = function()
+			local list = folk(ida)
+			local a, b, c = list.counter, list.line1, list.line2
+			if b and c and b.Say and c.Say then both += 1; t.ok(b.Say ~= c.Say, b.Say) end
+			if a and now > a.At + Config.CUSTOMERS.walk + 0.3 then heard += 1; t.no(table.find(Lines.all.wait, a.Say), a.Say) end
+		end
+		run(500); each = nil
+		t.log("seen", { heard, both }); t.ok(heard > 500 and both > 100)
+		Profiles.leave(ida)
+	end)
 	t.test("the first seconds of a server: only things that are loaded", function()
 		ready = { rubaduck = true, winklo = true }
 		local gus = new("Gus"); local good, all = 0, 0; local last

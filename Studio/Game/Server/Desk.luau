@@ -8,7 +8,7 @@
 	Desk.close(player)          puts the talk aside, nothing has happened. Desk.open with the same deal goes on where it was
 	Desk.deal(player) -> deal or nil
 	Desk.start()   Desk.step(now)
-	Wish       deal: one step of the talk
+	Wish       deal: one step of the talk, or "aside": put it aside
 	Message    deal: all that the player may know, after every step and once more at the end. false = put aside
 ]]
 local Net = require(game:GetService("ReplicatedStorage").Game.Net)
@@ -75,6 +75,11 @@ function Desk.start(now)
 		local q = talks[player]
 		if not q then return false, "late" end
 		local deal = q.deal
+		if wish.act == "aside" then -- the cross in the window: he wants to do something else first. The seller waits, nothing is lost
+			if deal.only then return false, "only" end
+			Desk.close(player)
+			return true
+		end
 		-- everything that can say no comes before the step: a no costs no heart and never leaves half a trade.
 		-- For an offer his own price counts and not whether the seller would take it. Otherwise "Your back room is full!" would tell the secret lowest price
 		local price = wish.act == "offer" and wish.price and math.min(wish.price, deal.ask) or deal:cost(wish.act)

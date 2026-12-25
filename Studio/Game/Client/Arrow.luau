@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - shows a new player where to go and what to press. Only on this device.
 
-	Arrow.world(position or nil, up)     a big arrow hops over this place, and small arrows on the ground lead there, round the corners. up = how high over the place
+	Arrow.world(marker or nil, up)       a big arrow hops over this marker, and small arrows on the ground lead to the place in front of it, round the corners. up = how high over the marker
 	Arrow.ui(guiObject or nil, side)     a hand points at this button and a yellow frame breathes round it. side = "below", "above", "left", "right", or nothing: where the most room is
 	                                     A function instead of a guiObject is asked again and again: Arrow.ui(function() return parts.buy and parts.buy.gui end)
 	Arrow.off()                          both away
@@ -14,6 +14,7 @@ local Arrow = {}
 local PICTURE = "rbxassetid://114807149252453" -- the same arrows as on the way to the auction, our own picture
 local WIDE, STEP, NEAR = 3, 3, 14 -- studs: width of the path, one arrow every STEP, so close nobody needs a path any more
 local MOST = 16 -- pieces of path
+local FRONT = 4 -- studs: he stands so far in front of a table or a shelf. To the thing on top of it there is no way
 
 ---------------------------------------------------------------- in the world
 local place, goal, run = nil, nil, 0
@@ -75,14 +76,16 @@ local function draw(me, points) -- one beam from corner to corner
 	end
 end
 
-function Arrow.world(position, up)
-	if position == nil and not place then return end
+function Arrow.world(marker, up)
+	if marker == nil and not place then return end
+	local position = marker and marker.Position
 	if place and goal and position and (goal - position).Magnitude < 0.5 then return end
 	run += 1
 	if place then place:Destroy(); place = nil end
 	goal = position
 	if not position then return end
 	local mine = run
+	local stand = ground(position + marker.CFrame.LookVector * FRONT)
 	local folder = Ui.make("Folder", workspace, { Name = "GameArrow" })
 	place = folder
 	local arrow = big(folder)
@@ -111,7 +114,7 @@ function Arrow.world(position, up)
 				if d.Magnitude < NEAR then draw(me, {}); last = nil
 				elseif not last or (at.Position - last).Magnitude > 5 then
 					last = at.Position
-					local points = corners(at.Position, position)
+					local points = corners(at.Position, stand)
 					if run ~= mine then return end
 					for i, p in points do points[i] = ground(p) + Vector3.new(0, 0.35, 0) end
 					draw(me, points)

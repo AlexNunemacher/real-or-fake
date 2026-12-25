@@ -33,6 +33,7 @@ Look.__index = Look
 local FOV, NEAREST, SMOOTH = 40, 3.6, 13 -- degrees, biggest zoom, how fast everything follows
 local PLACE = "LookingAt" -- folder in workspace
 local BOX = CFrame.new(0, 900, 0) -- the photo box stands high above the market
+local SUN, MOON = 2.4, 1 -- Lighting.Brightness by day and during the auction (Builder/Light)
 local rad, clamp = math.rad, math.clamp
 
 ---------------------------------------------------------------- the photo box: a calm studded corner for everything that is not at the counter
@@ -46,6 +47,9 @@ local function box(parent, color)
 	local top, low = part(Vector3.one, Ui.color("gold")), part(Vector3.one, Ui.shade(base, 0.35))
 	local lamp = Ui.make("PointLight", top, { Range = 26, Brightness = 0.7, Color = Color3.fromRGB(255, 240, 220) })
 	lamp.Shadows = false
+	local high = part(Vector3.one, base) -- in the evening it is dark up here too. From above, because from the front it would glare
+	high.Transparency, high.CFrame = 1, BOX * CFrame.new(-9, 12, -9)
+	local evening = Ui.make("PointLight", high, { Range = 40, Brightness = 0, Color = Color3.fromRGB(255, 244, 214), Shadows = false })
 	return function(size) -- the stand grows with the item
 		local w = math.max(math.ceil(Vector2.new(size.X, size.Z).Magnitude * 0.62) * 1, 2) * 1.0 + 1
 		local y = -size.Y / 2 - 0.2
@@ -53,7 +57,7 @@ local function box(parent, color)
 		low.Size, low.CFrame = Vector3.new(w + 2, 0.8, w + 2), BOX * CFrame.new(0, y - 1.2, 0)
 		floor.CFrame = BOX * CFrame.new(0, y - 2.1, 10)
 		back.CFrame = BOX * CFrame.new(0, 0, 13)
-	end
+	end, evening
 end
 
 ---------------------------------------------------------------- one look
@@ -89,7 +93,7 @@ function Inspector.open(o)
 	if Inspector.now then Inspector.now:close() end
 	local folder = Ui.make("Folder", workspace, { Name = PLACE })
 	local self = setmetatable({ o = o, folder = folder, signs = {}, cons = {}, moved = false }, Look)
-	if not o.at then self.stand = box(folder, o.color) end
+	if not o.at then self.stand, self.evening = box(folder, o.color) end
 	put(self, o.model)
 	self.at = o.at or BOX * CFrame.Angles(0, 0, 0)
 	local e = math.atan(o.up or 0.26)
@@ -176,6 +180,8 @@ function Look:step(dt)
 	local D = math.max(self.size.Y / 2 / tall, flat * 0.92 / wide) / (t0 * (self.o.fill or 0.92)) + flat * 0.4
 	local t = t0 / is.zoom
 	cam.FieldOfView = clamp(math.deg(math.atan(t)) * 2, 5, 90)
+
+	if self.evening then self.evening.Brightness = clamp((SUN - Lighting.Brightness) / (SUN - MOON), 0, 1) end
 
 	local rot = self:rotation(is.yaw, is.pitch)
 	local middle = self.at.Position

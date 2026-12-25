@@ -23,10 +23,10 @@ local now, since = PAGES[1], 0 -- now = the page I see. since = when the window 
 local busy = {} -- [id] = true: I have pressed it, and the server has not answered yet. It stays when the window closes, or a second press would buy it twice
 local render, choose
 
-local function mine(p, id) -- do I have it? The server counts the days of a snack in the same way
+local function mine(p, id) -- do I have it? A snack: only today. What I ate on another server is gone already, so the number of the day is enough
 	local all = State.me[p.name]
 	if not all or all[id] ~= true then return false end
-	return p.name == "tools" or State.day == nil or all.day == game.JobId .. "/" .. State.day
+	return p.name == "tools" or State.day == nil or string.match(all.day or "", "%d+$") == tostring(State.day)
 end
 local function buy(p, q)
 	if busy[q.id] or os.clock() - since < EARLY then return end

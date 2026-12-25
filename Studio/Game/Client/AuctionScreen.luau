@@ -58,7 +58,8 @@ function Auction.build(root)
 	})
 	Auction.bench = bench
 	parts.guide, parts.tools = bench.guide, bench.buttons
-	gui.left = Ui.text(side, { text = "", size = 19, color = "cream", at = { 0, 70 }, box = UDim2.new(1, 0, 0, 24), name = "Left" })
+	gui.left = Ui.plate(side, { color = "navy", clear = 0.08, round = 9, ink = 2.5, studs = 0.12, stud = 14, shine = false, at = UDim2.new(0.5, 0, 0, 72), pin = { 0.5, 0 }, box = { 150, 28 }, name = "Left" }) -- on a plate: the signs of the stage hang behind it
+	gui.lefttext = Ui.text(gui.left, { text = "", size = 18, color = "cream", box = UDim2.fromScale(1, 1), z = 2, fit = true })
 
 	-- my call and my bids
 	local play = Ui.box(side, { name = "Play" })
@@ -215,7 +216,7 @@ function Auction.render()
 	bench.guide.gui.Visible = looking or practice()
 	bench:tools(looking and not mine.mine)
 	gui.left.Visible = looking and not mine.mine and not bench.card.Visible
-	gui.left.Text = mine.left == 0 and "No tests left" or mine.left == 1 and "1 test left" or mine.left .. " tests left"
+	gui.lefttext.Text = mine.left == 0 and "No tests left" or mine.left == 1 and "1 test left" or mine.left .. " tests left"
 	bench:set({ tests = mine.tests, off = true, flaws = lot.flaws })
 	-- head, sentence, bids
 	gui.mid.Visible = looking or practice() and not lot.truth

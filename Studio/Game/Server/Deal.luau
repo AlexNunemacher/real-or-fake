@@ -57,6 +57,7 @@ local function finish(self, how, price)
 		over.truth = item.fake and "fake" or item.odd and "odd" or "real"
 		over.tier = item.fake and item.fake.tier
 		over.flaws = Forge.flaws(item)
+		over.flaws.worn = item.wear and item.wear.kind or nil -- no mistake, but he wants to know what the brown spots were
 	end
 	if price then for what in self.tests do item.tested[what] = true end end -- what he has measured stays known
 	self.over = over

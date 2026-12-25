@@ -90,7 +90,7 @@ local function part(show, player) -- his own part of the lot
 	me.key = show.key
 	return me
 end
-local function tell(show) -- whoever does not know the latest news gets it
+local function tell(show) -- whoever does not know the latest news gets it. His own part comes first: the news with the truth in it makes his screen say if he was right
 	if show.news then
 		show.news = false
 		local view = show.run:view()
@@ -101,17 +101,17 @@ local function tell(show) -- whoever does not know the latest news gets it
 		end
 		if not same(view, show.view) then show.view, show.count = view, show.count + 1 end
 	end
-	for player in show.only and { [show.only] = true } or Profiles.all() do
-		if show.told[player] ~= show.count and (show.only or not player:GetAttribute("Learning")) then
-			show.told[player] = show.count
-			Net.send(player, "lot", show.view)
-		end
-	end
 	for _, player in show.here do
 		local me = part(show, player)
 		if not same(me, show.mine[player] or false) then
 			show.mine[player] = me
 			Net.send(player, "lotMe", me)
+		end
+	end
+	for player in show.only and { [show.only] = true } or Profiles.all() do
+		if show.told[player] ~= show.count and (show.only or not player:GetAttribute("Learning")) then
+			show.told[player] = show.count
+			Net.send(player, "lot", show.view)
 		end
 	end
 end

@@ -293,7 +293,7 @@ function turn(id) -- to the page of this thing, nil = back to all of them
 end
 
 function Book.build(root)
-	local panel = Ui.panel(root, { title = "GUIDEBOOK", icon = "guide", color = "teal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Book") end })
+	local panel = Ui.panel(root, { title = "GUIDEBOOK", icon = "guide", color = "teal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Book") end, also = Enum.KeyCode.G })
 	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(1080, 500) })
 	gui.panel = panel
 	gui.level = Ui.plate(panel.head, { name = "Level", color = "navydark", round = 10, ink = 3, shine = false, at = UDim2.new(1, -68, 0.5, -4), pin = { 1, 0.5 }, box = { 180, 38 }, z = 3, hide = true })

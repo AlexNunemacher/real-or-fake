@@ -3,7 +3,7 @@
 	Left the Guidebook, in the middle the item, right what you can do. Shows State.deal (deal:view() of the server) and sends the wish "deal".
 
 	CounterScreen.start()     opens by itself when a talk begins
-	CounterScreen.parts       buttons and rows by name, for the arrow of the tutorial: guide, buy, offer, no, fake, tools, next, send, cheap, auction
+	CounterScreen.parts       buttons and rows by name, for the arrow of the tutorial: guide, buy, offer, no, fake, tools, next, send, cheap, auction, exit
 	CounterScreen.wait("buy" or nil)     tutorial: this button is not there yet, nil = all of them again
 	view.only = { "count", "fake", "send" } (tutorial): only these can be pressed. The names: the rows count, color, label, seams, worn and tools, fake, no, offer, buy, send, cheap
 ]]
@@ -51,8 +51,12 @@ function Counter.build(root)
 	gui.root = root
 	-- what he says
 	local mid = Ui.box(root, { name = "Middle", at = { LEFT, 0 }, box = UDim2.new(1, -LEFT - RIGHT, 1, 0), z = 2 })
-	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 18, at = UDim2.new(0.5, 0, 0, 12), pin = { 0.5, 0 }, box = UDim2.new(1, -28, 0, 66), name = "Bubble", ink = 3.5 })
+	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 18, at = { 14, 12 }, box = UDim2.new(1, -106, 0, 66), name = "Bubble", ink = 3.5 })
 	gui.say = Ui.text(gui.bubble, { text = "", size = 24, color = "ink", ink = false, wrap = true, at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), line = 0.9, fit = true })
+	-- the way out, always. Made before NO THANKS, so the key X means that one as long as it is there
+	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 12), pin = { 1, 0 }, box = { 72, 66 }, key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, hint = false, click = function()
+		if view and view.over then Screens.close("Counter") else act("aside") end
+	end })
 	local low = Ui.box(mid, { at = UDim2.new(0.5, 0, 0, 86), pin = { 0.5, 0 }, box = { 300, 34 }, name = "Low" })
 	gui.low = low
 	Ui.list(low, { side = "x", gap = 12 })
@@ -232,6 +236,7 @@ local function render()
 	gui.low.Visible = v.over == nil
 	gui.time.gui.Visible = v.ends ~= nil
 	for _, name in { "fake", "no", "buy", "send", "cheap" } do parts[name].gui.Visible = may(name) end
+	parts.exit.gui.Visible = v.only == nil -- tutorial: this customer has to be served
 	bench.bar.Visible = gui.page == "talk" and may("tools")
 	-- what you can do
 	page(v.over and "over" or v.stamped and "caught" or "talk")

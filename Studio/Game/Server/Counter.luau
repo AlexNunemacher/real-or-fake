@@ -25,10 +25,21 @@ local paused = {} -- [player] = true
 local clock = nil -- the time of the last step
 
 -- a customer = { item, o, figure, place = 1..3, at = when he arrives there, waited = seconds at the counter without service,
---               deal = nil until he is served, open = they are talking right now, model = his thing on the mat, said, saidAt, hum }
+--               deal = nil until he is served, open = they are talking right now, model = his thing on the mat, said, saidAt, hum,
+--               hello = he has arrived at the counter and said hello }
 local function say(c, text, mood)
 	c.said, c.saidAt = text, clock
 	c.figure:say(text, mood)
+end
+local function chat(c, line) -- something while he waits. Never what he or somebody else in the line has said last
+	local words
+	for _ = 1, 5 do
+		words = Lines.say(Counter.rng, "wait")
+		local twice = false
+		for _, other in line.people do twice = twice or other.said == words end
+		if not twice then break end
+	end
+	say(c, words, "normal")
 end
 local function go(c, place)
 	if c.place == place then return end
@@ -68,7 +79,7 @@ end
 ---------------------------------------------------------------- the one at the counter
 local function atCounter(player, line, c, here, dt)
 	if not c.model then lay(player, c) end
-	if not c.said then say(c, Lines.say(Counter.rng, "hello", { name = Catalog.items[c.item.id].name }), "normal") end
+	if not c.hello then c.hello = true; say(c, Lines.say(Counter.rng, "hello", { name = Catalog.items[c.item.id].name }), "normal") end
 	if not c.deal then
 		if here and not c.o.patient then c.waited += dt end -- while the owner is away he waits without end
 		if c.waited > Config.CUSTOMERS.wait then
@@ -93,7 +104,7 @@ function Counter.step(now)
 		for i, c in line.people do
 			if i > 1 and now >= c.hum then
 				c.hum = now + Rules.between(Counter.rng, HUM)
-				say(c, Lines.say(Counter.rng, "wait"), "normal")
+				chat(c, line)
 			end
 		end
 		-- who comes next. The time runs on while the line is full, so a free place is taken at once
@@ -152,7 +163,7 @@ function Counter.start(now)
 		if not c then return false, "nobody" end
 		if Desk.deal(player) then return false, "busy" end
 		if not Shops.near(player) then return false, "Go back to your shop first!" end
-		if clock < c.at or not c.said then return false, "wait" end
+		if clock < c.at or not c.hello then return false, "wait" end
 		if not c.deal then
 			local o = c.o
 			c.deal = Deal.new({

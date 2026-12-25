@@ -26,7 +26,7 @@ for _, name in { "CounterScreen", "AuctionScreen", "LookScreen", "StockScreen", 
 	local x = get(name)
 	if x then Screens.add(x) end
 end
-for _, name in { "Sounds", "Hud", "Toasts", "Folk", "Prompts", "World", "Stage" } do start(get(name), name) end
+for _, name in { "Sounds", "Hud", "Toasts", "Folk", "Prompts", "World", "Stage", "View" } do start(get(name), name) end
 for _, name in { "CounterScreen", "AuctionScreen", "ResultsScreen", "DailyScreen" } do start(get(name), name) end
 start(get("Tutorial"), "Tutorial")
 State.start()

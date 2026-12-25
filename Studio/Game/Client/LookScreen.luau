@@ -121,7 +121,7 @@ function render()
 	if not v then Screens.close("Look") return end -- sold
 	if v.state ~= nil or v.claimed or v.at == "auction" then choosing = false end
 	local tap = choosing and not busy
-	bench:set({ tests = v.tests, flaws = v.flaws, tried = fine[uid], off = not tap, only = Config.SEEN })
+	bench:set({ found = v.wear and { worn = v.wear.kind }, tests = v.tests, flaws = v.flaws, tried = fine[uid], off = not tap, only = Config.SEEN })
 	if tap ~= gui.tap then gui.tap = tap; for _, what in Config.SEEN do bench.guide.rows[what].button:set({ glow = tap }) end end
 	-- my note is only a guess: nobody needs it any more when the truth is known
 	for name, mark in { real = "REAL", fake = "FAKE" } do

@@ -15,7 +15,7 @@
 	Ui.text(p, { text, size = 21, color, ink = 3 or false, font = "ui" / "sign", align = "left" / "center" / "right", wrap = true })   -> TextLabel
 	Ui.icon(p, "coin", { box = { 40, 40 } })                                                                                          -> ImageLabel
 	Ui.plate(p, { color = "navy", studs = 0..1, round = 14, clear = 0.1, ink = 3 })            a flat plate                           -> Frame
-	Ui.panel(p, { title, icon, color = "blue", close = fn })     dark plate with a coloured header    -> { gui, body, title }  put things into body
+	Ui.panel(p, { title, icon, color = "blue", close = fn, also = KeyCode })     dark plate with a coloured header    -> { gui, body, title }  put things into body. also = the key that opened it closes it too
 	Ui.paper(p, { })                                             cream paper for the Guidebook, receipts, price tags                 -> Frame
 	Ui.button(p, { text, color = "green", icon, click = fn, key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonX, small = "under the text", size = text size, listen = false: only shows the key })
 	        -> { gui, set = function(self, { text, color, icon, small, on, glow }) }   on = false: gray, says nothing when pressed (or calls refused = fn)
@@ -248,14 +248,14 @@ function Ui.panel(p, o)
 	if o.icon then Ui.icon(head, o.icon, { at = { -14, -20 }, box = { 84, 84 }, z = 4 }).Rotation = -8; x = 78 end
 	local title = Ui.text(head, { text = o.title or "", size = 32, align = "left", at = { x, 0 }, box = UDim2.new(1, -x - 80, 1, -7), z = 3, ink = 4, name = "Title", fit = true })
 	if o.close then
-		Ui.button(head, { name = "Close", text = "X", color = "red", size = 30, at = UDim2.new(1, 14, 0, -10), pin = { 1, 0 }, box = { 66, 66 }, z = 5, click = o.close, key = o.key ~= false and Enum.KeyCode.X or nil, pad = Enum.KeyCode.ButtonB, hint = false })
+		Ui.button(head, { name = "Close", text = "X", color = "red", size = 30, at = UDim2.new(1, 14, 0, -10), pin = { 1, 0 }, box = { 66, 66 }, z = 5, click = o.close, key = o.key ~= false and Enum.KeyCode.X or nil, pad = Enum.KeyCode.ButtonB, also = o.also, hint = false })
 	end
 	local body = Ui.box(gui, { name = "Body", at = { 16, 56 }, box = UDim2.new(1, -32, 1, -72), z = 2 })
 	return { gui = gui, body = body, title = title, head = head }
 end
 
 ---------------------------------------------------------------- buttons
-local pressable, made = {}, 0 -- keys of the buttons: [button] = { key, pad, fire, n = the how manieth button it is }
+local pressable, made = {}, 0 -- keys of the buttons: [button] = { key, pad, fire, n = the how manieth button it is, also = one more key }
 local function seen(x) -- really on the screen?
 	while x do
 		if x:IsA("GuiObject") and not x.Visible or x:IsA("LayerCollector") and not x.Enabled then return false end
@@ -352,7 +352,7 @@ function Ui.button(p, o)
 	b.SelectionLost:Connect(function() ring.Visible = false end)
 	if (o.key or o.pad) and o.listen ~= false then
 		made += 1
-		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); fire() end, n = made }
+		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); fire() end, n = made, also = o.also }
 		b.Destroying:Once(function() pressable[b] = nil end)
 	end
 	local glow
@@ -394,7 +394,7 @@ function Ui.keys()
 			if UserInputService:GetFocusedTextBox() then return end
 			local best
 			for b, q in pressable do
-				if (q[1] == code or q[2] == code) and seen(b) then
+				if (q[1] == code or q[2] == code or q.also == code) and seen(b) then
 					local g = b:FindFirstAncestorWhichIsA("ScreenGui")
 					local n = g and g.DisplayOrder or 0
 					if not best or n > best[1] or n == best[1] and q.n > best[3] then best = { n, q[3], q.n } end
@@ -403,7 +403,7 @@ function Ui.keys()
 			if best then best[2]() end
 		end)
 	end
-	RunService.Heartbeat:Connect(function() for _, q in pressable do if q[1] then listen(q[1]) end; if q[2] then listen(q[2]) end end end)
+	RunService.Heartbeat:Connect(function() for _, q in pressable do if q[1] then listen(q[1]) end; if q[2] then listen(q[2]) end; if q.also then listen(q.also) end end end)
 	context.Parent = ReplicatedStorage
 end
 

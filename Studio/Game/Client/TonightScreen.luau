@@ -43,7 +43,7 @@ end
 
 ---------------------------------------------------------------- building
 function Tonight.build(root)
-	local panel = Ui.panel(root, { title = "TONIGHT'S AUCTION", icon = "hammer", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Tonight") end })
+	local panel = Ui.panel(root, { title = "TONIGHT'S AUCTION", icon = "hammer", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Tonight") end, also = Enum.KeyCode.T })
 	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(1080, 440) })
 	-- left: what I send in
 	local mine = Ui.plate(panel.body, { name = "Mine", color = "royal", studs = 0.4, ink = 3.5, box = UDim2.new(0, LEFT, 1, 0) })
@@ -71,7 +71,7 @@ function Tonight.build(root)
 	gui.scroll = Ui.scroll(gui.list)
 	Ui.pad(gui.scroll, { 8, 8, 14, 6 })
 	Ui.grid(gui.scroll, { cell = { 100, 100 }, gap = 8, align = "left" }).CellSize = UDim2.new(1 / 6, -8, 0, Ui.phone and 100 or 116)
-	gui.empty = Ui.text(gui.list, { name = "Empty", text = "You have nothing to send in yet.\nBuy things from your customers!", size = 25, line = 1.1, hide = true })
+	gui.empty = Ui.text(gui.list, { name = "Empty", size = 25, line = 1.1, hide = true })
 	parts.stage = Ui.button(right, { name = "Stage", text = "GO TO THE STAGE", icon = "bell", isize = 64, size = 38, color = "gold", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, BIG), z = 3, key = Enum.KeyCode.E, click = function()
 		if act("stage", function() return State.ask("stand") end, "gavel") then Screens.close("Tonight") end
 	end })
@@ -112,6 +112,7 @@ function render()
 		task.delay(0, function() gui.more = nil; render() end)
 	end
 	gui.none.Visible, gui.take.Visible, gui.empty.Visible = mine == nil, mine ~= nil and open(), #others == 0
+	gui.empty.Text = mine and "Your item is ready. Good luck!" or "You have nothing to send in yet.\nBuy things from your customers!"
 	gui.title.Text = mine and string.upper(Catalog.items[mine.id].name) or "MY ITEM TONIGHT"
 	gui.hint.Text = mine and hint(mine) or #others > 0 and open() and "Tap an item!" or ""
 	local special = workspace:GetAttribute("Special")

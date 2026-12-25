@@ -187,7 +187,7 @@ local function buildShelf() -- the places of my shop. Again when it was built bi
 end
 
 function Stock.build(root)
-	local panel = Ui.panel(root, { title = "MY ITEMS", icon = "box", color = "orange", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Stock") end })
+	local panel = Ui.panel(root, { title = "MY ITEMS", icon = "box", color = "orange", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Stock") end, also = Enum.KeyCode.Q })
 	gui.most = Ui.make("UISizeConstraint", panel.gui, {})
 	gui.shelf = Ui.box(panel.body, { name = "Top", at = { 0, 6 } })
 	local low = Ui.box(panel.body, { name = "BackRoom" })

@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Game = ReplicatedStorage:WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Tools = require(ReplicatedStorage:WaitForChild("MarketTools"))
-local Ui, State, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Inspector)
+local Ui, State, Inspector, View = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Inspector), require(script.Parent.View)
 local Stage = {}
 
 local FALL = Config.LOT.FALL
@@ -157,6 +157,7 @@ local function camera(t)
 		if eye then
 			eye = nil
 			if not Inspector.now then cam.CameraType, cam.FieldOfView = Enum.CameraType.Custom, 70 end
+			View.again()
 		end
 		return
 	end

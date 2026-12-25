@@ -46,10 +46,10 @@ local function build()
 	parts.stars = stars
 	local row = Ui.row(stars, { n = 5, icon = "star", empty = "starempty", size = 26, step = 25, at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 } })
 	State.on("rep", function(rep) row:set(Rules.stars(rep)) end)
-	local clock = pill(bar, { name = "Clock", icon = "hammer", box = { 226, 46 }, order = 3 })
+	local clock = pill(bar, { name = "Clock", icon = "hammer", box = { 240, 46 }, order = 3 })
 	parts.clock = clock
-	local word = Ui.text(clock, { text = "", size = 17, align = "center", at = { 44, 0 }, box = UDim2.new(1, -118, 1, 0), fit = true, z = 3, wrap = true, line = 0.85, color = "cream" })
-	local time = Ui.text(clock, { text = "", size = 27, align = "center", at = UDim2.new(1, -78, 0, 0), box = UDim2.new(0, 74, 1, 0), z = 3, color = "yellow", fit = true })
+	local word = Ui.text(clock, { text = "", size = 17, align = "center", at = { 42, 0 }, box = UDim2.new(1, -124, 1, 0), fit = true, z = 3, wrap = true, line = 0.85, color = "cream" })
+	local time = Ui.text(clock, { text = "", size = 27, align = "center", at = UDim2.new(1, -76, 0, 0), box = UDim2.new(0, 70, 1, 0), z = 3, color = "yellow", fit = true })
 	local shownText
 	RunService.Heartbeat:Connect(function()
 		local phase = State.phase

@@ -404,8 +404,10 @@ return function(t)
 		till("Shop")
 		for _, q in Config.SNACKS do t.ok(Ui.seen(p[q.id].gui), q.id .. " on a new day") end
 		t.no(reads("Tools", "YOURS TODAY!"))
-		Profiles.tell(me, { snacks = { day = "another server/" .. Clock.day, cup = true } })
-		t.ok(Ui.seen(p.cup.gui), "eaten somewhere else")
+		Profiles.tell(me, { snacks = { day = "x/" .. Clock.day - 1, cup = true } })
+		t.ok(Ui.seen(p.cup.gui), "eaten yesterday")
+		Profiles.tell(me, { snacks = { day = "x/" .. Clock.day, cup = true } }) -- in a playtest in Studio the server has another number than the window knows
+		t.no(Ui.seen(p.cup.gui), "eaten today")
 	end)
 
 	---------------------------------------------------------------- the map

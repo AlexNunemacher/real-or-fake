@@ -276,7 +276,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 |---|---|---|---|
 | `hello` | | everything a starting game needs: `{ me, items = { [uid] = view }, deal, lot, lotMe, daily, tut, news = { toasts }, away }`. `false, "loading"` while the saved game is not there yet | Main |
 | `serve` | | start talking to the customer at my counter (goes on where a talk was put aside). `false, "nobody"`: nobody is there or on his way. `false, "wait"`: he is still walking up | Counter |
-| `deal` | `act: word, what: word?, price: int?` | one step in the running talk, section 8 | Desk |
+| `deal` | `act: word, what: word?, price: int?` | one step in the running talk, section 8. `act = "aside"`: the cross in the window, puts the talk aside (not in the tutorial) | Desk |
 | `stall` | `stall: word, slot: int` | look at a thing on a stall, starts a talk | Stalls |
 | `look` | `uid: word` | inspect my own item: `{ key, item = view }` | Shops |
 | `lookTest` | `uid: word, tool: word` | use my tool on my item: the new view | Shops |
@@ -396,7 +396,7 @@ Numbers: Config. V = `Rules.price(id)`.
 6. `act = "offer", price`: at least ask → bought for ask. At least low → bought for the offer. Less → one heart, and ask comes 30 to 50% of the way towards low (not at all when the offer is below 60% of low).
 7. `act = "buy"`: for ask. `act = "refuse"`: NO THANKS.
 8. No hearts left → he leaves, reputation -1. Time over → he leaves, nothing happens.
-9. **Afterwards:** everybody who did not buy learns the truth (`over.truth`, `over.flaws`), that is how you learn. Who bought it unproven learns nothing.
+9. **Afterwards:** everybody who did not buy learns the truth (`over.truth`, `over.flaws`, there also `worn = "dirty"`), that is how you learn. Who bought it unproven learns nothing.
 - `only = { "count", "fake", "send" }` (tutorial): only these steps work, everything else is `false, "only"` and takes no heart. The names are those of the buttons: `count, color, label, seams, worn, weight, uv, serial` (`wrong` at this place), `tools` (`test`), `fake` (`stamp`), `no` (`refuse`), `offer`, `buy`, `send`, `cheap`. The view carries `only`, the screen shows no other buttons. `patient`: neither the 45 nor the 90 seconds run.
 
 `deal:view()` = `{ kind, id, key, ask, hearts, most, ends (nil when patient), found = { count = "Only 5 rivets", worn = "scratched" }, tests = { weight = "80 g" }, tried = { color = true }, stamped, reward, cheap, fixed, full = true (back room), who = "Rusty" (the keeper of the stall) or nil, book = { count = "2 eyes" } or nil, only, say, mood, over = nil or { how, price, truth = "real" / "fake" / "odd" / nil (nobody tells), tier, flaws, eye, rep, coins, uid, slot } }`. `over.uid` and `over.slot` (`Stock.slot`) come from Desk, only when it was bought.
@@ -465,7 +465,7 @@ After a sale or a FAKE! stamp the place is empty until the next day (`Sold` = tr
 - A phone draws at most 500 different things at once and the map already needs 400. **There is only one model on each place:** goods of the game replace the example goods (`Models.hide`), they never stand beside them. Never leave a model lying around.
 
 ## 10. The player's device
-The heads of the files explain how to use them. `Ui` = the kit everything is made of, `State` = all we know (and `State.ask`), `Screens` = one window at a time, `Hud`, `Toasts`, `Prompts` (buttons that float in the market), `Folk` (customers), `Bench` + `Inspector` + `Guide` (look closely at a thing), `CounterScreen`, `AuctionScreen`, `Stage` (the show on the big stage), `World` (signs), `Arrow` + `Tutorial`, `Sounds` + `SoundList` (names of the sounds), `Icons` (names of the pictures).
+The heads of the files explain how to use them. `Ui` = the kit everything is made of, `State` = all we know (and `State.ask`), `Screens` = one window at a time, `Hud`, `Toasts`, `Prompts` (buttons that float in the market), `Folk` (customers), `Bench` + `Inspector` + `Guide` (look closely at a thing), `CounterScreen`, `AuctionScreen`, `Stage` (the show on the big stage), `View` (turns the camera after a jump), `World` (signs), `Arrow` + `Tutorial`, `Sounds` + `SoundList` (names of the sounds), `Icons` (names of the pictures).
 - **The server decides, the device shows.** A screen never calculates what only the server may know, and never waits for an answer without showing it: a pressed button is gray until the answer is there. `State.ask` already shows every sentence of a "no" as a small message.
 - **A window** has `name`, `mode = false`, `build(root)`, `open(args)`, `close()` and builds `Ui.panel(root, { name = "Panel" ... })`. A **mode** (`mode = true`) fills the screen, nobody walks around meanwhile, and it gives the camera back when it closes.
 - A phone shows about 960 x 540 design units, a computer more (`Ui.size`). In the game the bar with the Roblox buttons pushes every window down by 58 pixels, in Edit it does not: `Tests/Screens_Look.luau` calculates with it.

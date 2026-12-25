@@ -28,6 +28,7 @@ Game/Client/TravelScreen.luau
 Game/Client/Tutorial.luau
 Game/Client/Ui.luau
 Game/Client/UpgradeScreen.luau
+Game/Client/View.luau
 Game/Client/World.luau
 Game/Server/Auction.luau
 Game/Server/AuctionRun.luau

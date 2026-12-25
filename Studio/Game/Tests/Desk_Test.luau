@@ -23,7 +23,7 @@ return function(t)
 	end
 	local function thing(want) want.wear = want.wear or false return Forge.make(rng, want) end
 	local function talk(player, item, o, desk)
-		local deal = Deal.new({ kind = o and o.kind or "counter", item = item, tools = Profiles.get(player).tools, now = now, rng = rng, ask = 80, low = 60, hearts = o and o.hearts })
+		local deal = Deal.new({ kind = o and o.kind or "counter", item = item, tools = Profiles.get(player).tools, now = now, rng = rng, ask = 80, low = 60, hearts = o and o.hearts, only = o and o.only })
 		return deal, Desk.open(player, deal, desk)
 	end
 	local function wish(player, act, more) local q = more or {}; q.act = act; return Net.call("deal", player, q) end
@@ -133,6 +133,15 @@ return function(t)
 		t.ok((Desk.open(gus, deal)))
 		t.equal(last(gus).hearts, 2); t.near(last(gus).ends - now, 60, 0.5); t.ok(last(gus).key ~= key); t.equal(last(gus).tried, { color = true })
 		run(61); t.equal(last(gus).over.how, "time")
+	end)
+	t.test("the cross in the window: put aside by himself, but not in the tutorial", function()
+		local kim = new("Kim")
+		local deal = talk(kim, thing(FAKE)); wish(kim, "wrong", { what = "color" }); run(10)
+		t.ok((wish(kim, "aside"))); t.equal(last(kim), false); t.equal(Desk.deal(kim), nil); t.equal(deal.over, nil); t.equal(count(), 0)
+		t.equal({ wish(kim, "aside") }, { false, "late" })
+		run(300); t.ok((Desk.open(kim, deal))); t.equal(last(kim).hearts, 2); t.near(last(kim).ends - now, Config.CUSTOMERS.talk - 10, 0.5)
+		t.ok((wish(kim, "refuse"))); t.equal(last(kim).over.how, "refused") -- it goes on as if nothing had happened
+		talk(kim, thing(REAL), { only = { "buy" } }); t.equal({ wish(kim, "aside") }, { false, "only" }); t.ok(Desk.deal(kim)); Desk.close(kim)
 	end)
 	t.test("who leaves his shop puts the talk aside, at a stall he does not", function()
 		local hal = new("Hal")

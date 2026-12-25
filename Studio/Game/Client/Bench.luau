@@ -47,13 +47,13 @@ function Bench.new(root, side, o)
 	for i, q in Config.TOOLS do
 		self.buttons[q.id] = Ui.button(bar, { name = q.id, icon = q.id, isize = 52, color = "purple", at = UDim2.new((i - 1) / 3, 0, 0, 0), box = UDim2.new(1 / 3, -6, 1, 0), key = KEYS[i], click = function() self:use(q.id) end })
 	end
-	local card = Ui.paper(side, { name = "Test", at = { 0, 76 }, box = UDim2.new(1, 0, 0, 122), hide = true })
+	local card = Ui.paper(side, { name = "Test", at = { 0, 76 }, box = UDim2.new(1, 0, 0, 124), hide = true })
 	self.card = card
-	self.title = Ui.text(card, { text = "", size = 20, color = "brown", ink = false, at = { 8, 3 }, box = UDim2.new(1, -16, 0, 22), fit = true })
-	self.value = Ui.text(card, { text = "", size = 27, color = "ink", ink = false, at = { 8, 23 }, box = UDim2.new(1, -16, 0, 28), fit = true })
-	self.should = Ui.text(card, { text = "", size = 20, color = "ink", ink = false, at = { 8, 49 }, box = UDim2.new(1, -16, 0, 23), fit = true })
+	self.title = Ui.text(card, { text = "", size = 20, color = "brown", ink = false, at = { 8, 2 }, box = UDim2.new(1, -16, 0, 22), fit = true })
+	self.value = Ui.text(card, { text = "", size = 27, color = "ink", ink = false, at = { 8, 22 }, box = UDim2.new(1, -16, 0, 28), fit = true })
+	self.should = Ui.text(card, { text = "", size = 20, color = "ink", ink = false, at = { 8, 47 }, box = UDim2.new(1, -16, 0, 23), fit = true })
 	if o.wrong then
-		self.wrong = Ui.button(card, { text = "WRONG!", color = "orange", size = 22, at = UDim2.new(0, 8, 1, -6), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, 44), click = function() if self.shown then o.wrong(TOOLS[self.shown].finds) end end })
+		self.wrong = Ui.button(card, { text = "WRONG!", color = "orange", size = 22, at = UDim2.new(0, 8, 1, -6), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, 42), click = function() if self.shown then o.wrong(TOOLS[self.shown].finds) end end })
 	else card.Size = UDim2.new(1, 0, 0, 78) end
 	return self
 end
@@ -74,6 +74,10 @@ end
 function Bench:ring(what)
 	local point, normal, lift, s = spot(self, what)
 	if point then self.look:sign("ring_" .. what, point, normal, { color = "fake", size = s.size, lift = lift }) end
+end
+local function rings(self) -- round every mistake that is known. Hidden ones only when he found them himself: at the end nobody understands a ring where nothing can be seen
+	for what in self.state.found or {} do self:ring(what) end
+	for _, what in Config.SEEN do if self.state.flaws and self.state.flaws[what] then self:ring(what) end end
 end
 local function glow(self, test) -- what the UV lamp shows
 	if not self.look then return end
@@ -100,8 +104,7 @@ function Bench:open(o)
 		local w, h = Ui.size.X, Ui.size.Y
 		return (Bench.LEFT + 8) / w, 124 / h, (w - Bench.RIGHT - 6 - room) / w, 1 - self.low / h
 	end })
-	for what in self.state.found or {} do self:ring(what) end
-	for what in self.state.flaws or {} do self:ring(what) end
+	rings(self)
 	if self.shown then self:tool(self.shown) end
 end
 function Bench:close()
@@ -160,8 +163,7 @@ end
 function Bench:set(s)
 	self.state = s
 	self.guide:set(self.id, { found = s.found or {}, tried = s.tried or {}, book = s.book, flaws = s.flaws, off = s.off, only = s.only })
-	for what in s.found or {} do self:ring(what) end
-	for what in s.flaws or {} do self:ring(what) end
+	rings(self)
 	for id, b in self.buttons do b:set({ color = self.shown == id and "pink" or (self.o.has or owned)(id) and "purple" or "gray" }) end
 	if self.want and s.tests and s.tests[TOOLS[self.want].finds] ~= nil then self:tool(self.want) else self:paint() end
 end

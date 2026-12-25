@@ -83,6 +83,7 @@ local function bubble(f)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
 	g.MaxDistance = f.kind == "rooster" and 110 or 60 -- the rooster speaks to the whole yard
+	g.DistanceLowerLimit = 16 -- studs: closer it does not grow any more, or it would fill the whole screen
 	g.Enabled = false
 	g.ResetOnSpawn = false
 	local box = Instance.new("Frame")
