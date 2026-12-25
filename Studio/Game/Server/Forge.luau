@@ -16,13 +16,16 @@
 	    wear = "scratched", "dirty" or false
 	    odd = "count"             a Factory Error: real, but with this visible mistake. Never by chance
 	    eyes = true               the fake robot with three eyes, the first customer of the tutorial
+	    dark = true               the fair rule about the UV mark does not count: for somebody who has no UV lamp
 	Forge.uid(rng)                a name for an item that no other item has
 	Forge.read(item, "weight")    -> value, wrong. What a tool shows: "80 g".  uv: { mark = "star", at = "left foot" } or {} (nothing glows).  serial: "8-48213" or "" (no number)
 	Forge.tests(item, { weight = true })       -> { weight = "80 g" }
 	Forge.flaws(item)             -> { count = "Only 5 big rivets", weight = "80 g instead of 120 g" }      everything that is wrong, in words. {} = nothing
 
 	THE FAIR RULE   A customer never brings a fake that this player cannot prove with his eyes and his own tools.
-	                A fake with exactly one visible mistake always has a wrong UV mark too. So one visible mistake and a right mark is always a Factory Error.
+	                A Common or Rare fake with exactly one visible mistake always has a wrong UV mark too. So there one visible mistake and a right mark is always a Factory Error.
+	                Not promised for Epic and dearer things, they are never Factory Errors. And not for what a customer brings to somebody without a UV lamp (dark):
+	                he cannot see the mark, and at the auction such a fake may fool the others.
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules = require(Game.Config), require(Game.Catalog), require(Game.Rules)
@@ -87,8 +90,8 @@ local function mistakes(rng, q, o) -- q = the thing in the Catalog, o = see Forg
 	for _, what in Config.SEEN do if fake[what] then n += 1 end end
 
 	for _, what in Config.HIDDEN do
-		local sure = what == "uv" and n == 1 -- the fair rule: otherwise it would look like a Factory Error
-		if sure or rng:NextNumber() < (what == "uv" and t.uv or t.hidden) then fake[what] = true end
+		local sure = what == "uv" and n == 1 and ODD[q.level] and not o.dark -- the fair rule: otherwise it would look like a Factory Error
+		if sure or rng:NextNumber() < t.hidden then fake[what] = true end
 	end
 	local proof = n > 0
 	for _, what in finds do proof = proof or fake[what] end
@@ -122,7 +125,7 @@ function Forge.customer(rng, o)
 	if tools.lamp and ODD[level] and rng:NextNumber() < Config.ODD.chance then return Forge.make(rng, { id = id, odd = Rules.one(rng, Config.SEEN) }) end
 	local tier = Rules.pick(rng, Config.LEVELS[level].tiers)
 	if tier == "Lazy" and rng:NextNumber() < Config.HARDER[o.rank or 1] then tier = "Good" end
-	return Forge.make(rng, { id = id, tier = tier, tools = tools })
+	return Forge.make(rng, { id = id, tier = tier, tools = tools, dark = not tools.lamp })
 end
 -- tools = {}: everybody can look at the things on the stalls and at the Fake of the Day, also without a tool. So no Perfect ones
 function Forge.stall(rng, special, taken) return Forge.make(rng, { id = choose(rng, special and Config.STALL.special or GOODS, taken), tools = {} }) end

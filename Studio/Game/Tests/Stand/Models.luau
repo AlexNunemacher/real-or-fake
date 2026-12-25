@@ -12,6 +12,7 @@ function Models.world(name, sub)
 	for _, k in { name, sub and tostring(sub) } do local f = w:FindFirstChild(k) or Instance.new("Folder"); f.Name, f.Parent = k, w; w = f end
 	return w
 end
+function Models.ready() return true end
 function Models.hide() end
 function Models.tag() end
 return Models

@@ -20,12 +20,11 @@ local function open() return State.phase == nil or State.phase == "Shop" or Stat
 local function stage() -- may I go there now? From the bell on until the last item comes
 	local lot, player = State.lot, Players.LocalPlayer
 	if player and player:GetAttribute("Learning") then return false end
-	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and lot.stage ~= "over" and lot.n < lot.of
+	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
 end
 local function hint(v) -- the market doubles only what he bought from a customer or at a stall
 	local double = v.from == "customer" or v.from == "stall"
 	if v.state == "fake" then return "Will they believe it?" end
-	if v.state == "odd" then return "It is worth more on your shelf!" end
 	if v.state == "real" then return double and "The market doubles your price!" or "It is real. They will want it!" end
 	return double and "Real? You get double. Fake? Fool them!" or "Real or fake? They will wonder!"
 end
@@ -50,13 +49,13 @@ end
 ---------------------------------------------------------------- building
 function Tonight.build(root)
 	local panel = Ui.panel(root, { title = "TONIGHT'S AUCTION", icon = "hammer", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Tonight") end })
-	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(1080, 498) })
+	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(1080, 440) })
 	-- left: what I send in
 	local mine = Ui.plate(panel.body, { name = "Mine", color = "royal", studs = 0.4, ink = 3.5, box = UDim2.new(0, LEFT, 1, 0) })
 	local rays = Ui.make("ImageLabel", mine, { Name = "Rays", BackgroundTransparency = 1, Image = Ui.PICTURES.rays, ImageColor3 = Ui.C.gold, ImageTransparency = 0.5, ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1) })
 	Ui.round(rays, 14)
 	gui.title = Ui.text(mine, { size = 24, color = "yellow", at = { 10, 8 }, box = UDim2.new(1, -20, 0, 30), fit = true, z = 2 })
-	gui.place = Ui.box(mine, { name = "Place", at = UDim2.new(0.5, 0, 0, 46), pin = { 0.5, 0 }, box = UDim2.new(0, 210, 1, -46 - 76), z = 2 })
+	gui.place = Ui.box(mine, { name = "Place", at = UDim2.new(0.5, 0, 0, 46), pin = { 0.5, 0 }, box = UDim2.new(0, 230, 1, -46 - 76), z = 2 })
 	gui.none = Ui.plate(gui.place, { name = "None", color = "navydark", clear = 0.35, ink = 3, shine = false })
 	Ui.icon(gui.none, "question", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = UDim2.fromScale(0.75, 0.75) })
 	gui.take = Ui.plate(gui.place, { name = "Take", color = "blue", studs = 0.4, round = 9, ink = 3, at = UDim2.new(0.5, 0, 1, -4), pin = { 0.5, 1 }, box = { 150, 34 }, z = 5 })
@@ -73,10 +72,11 @@ function Tonight.build(root)
 	gui.day, gui.special = plate("Special", "star", 0.5)
 	gui.day.Text = "SPECIAL ITEM TODAY"
 	gui.how = Ui.text(right, { text = "Send in one item. Everybody bids on it!", size = 25, at = { 0, 66 }, box = UDim2.new(1, 0, 0, 34), fit = true })
-	gui.scroll = Ui.scroll(right, { at = { 0, 98 }, box = UDim2.new(1, 0, 1, -98) })
+	gui.list = Ui.box(right, { name = "List" })
+	gui.scroll = Ui.scroll(gui.list)
 	Ui.pad(gui.scroll, { 8, 8, 14, 6 })
 	Ui.grid(gui.scroll, { cell = { 100, 100 }, gap = 8, align = "left" }).CellSize = UDim2.new(1 / 6, -8, 0, Ui.phone and 100 or 116)
-	gui.empty = Ui.text(right, { name = "Empty", text = "You have nothing to send in yet.", size = 25, at = { 0, 98 }, box = UDim2.new(1, 0, 1, -98), hide = true })
+	gui.empty = Ui.text(gui.list, { name = "Empty", text = "You have nothing to send in yet.\nBuy things from your customers!", size = 25, line = 1.1, hide = true })
 	parts.stage = Ui.button(right, { name = "Stage", text = "GO TO THE STAGE", icon = "bell", isize = 64, size = 38, color = "gold", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, BIG), z = 3, key = Enum.KeyCode.E, click = function()
 		if act("stage", function() return State.ask("stand") end, "gavel") then Screens.close("Tonight") end
 	end })
@@ -89,12 +89,13 @@ end
 local WORDS = { Bell = "THE BELL RINGS!", Auction = "THE AUCTION IS ON!", Results = "A NEW DAY STARTS IN" }
 local function clock()
 	gui.clock.Text = WORDS[State.phase] or "THE BELL RINGS IN"
-	gui.time.Text = State.phase == "Auction" and State.lot and State.lot.of and "ITEM " .. State.lot.n .. " OF " .. State.lot.of or Rules.clock(State.left())
+	local lot = State.phase == "Auction" and State.lot
+	gui.time.Text = lot and lot.stage ~= "wait" and "ITEM " .. lot.n .. " OF " .. lot.of or Rules.clock(State.left())
 end
-local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else
+local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else. Factory Errors are too precious, people bid at most twice the normal price
 	local mine, list = nil, {}
 	for _, v in State.items do
-		if v.at == "auction" then mine = v elseif not v.trophy then table.insert(list, v) end
+		if v.at == "auction" then mine = v elseif not v.trophy and v.state ~= "odd" then table.insert(list, v) end
 	end
 	table.sort(list, function(a, b)
 		if (a.state == "fake") ~= (b.state == "fake") then return a.state == "fake" end
@@ -124,7 +125,9 @@ function render()
 	local on = stage()
 	parts.stage.gui.Visible = on
 	parts.stage:set({ on = busy ~= "stage", glow = on })
-	gui.scroll.Size = UDim2.new(1, 0, 1, on and -98 - BIG - GAP or -98)
+	gui.how.Visible = not on -- the big button needs its room
+	local top = on and 66 or 98
+	gui.list.Position, gui.list.Size = UDim2.fromOffset(0, top), UDim2.new(1, 0, 1, -top - (on and BIG + GAP or 0))
 end
 
 ---------------------------------------------------------------- open

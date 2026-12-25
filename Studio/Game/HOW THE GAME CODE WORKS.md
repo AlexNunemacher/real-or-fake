@@ -85,6 +85,7 @@ Bus.helloFor(player) -> table
 | `fooled` | player, item, count | your fake fooled so many people at the auction |
 | `rank` | player, number | new Eye Rank |
 | `coins` | player, by, why | his coins have changed (`by` is negative when he paid). Only Stock fires it |
+| `closing` | | the server closes. Right after it `leaving` comes for everybody who is still here |
 
 ### Live: what everybody may see (`ReplicatedStorage.Live`), see section 6
 ```lua

@@ -108,6 +108,7 @@ return function(t)
 		local p = comes("Hold")
 		quiet()
 		t.equal(Stock.hold(p, "auction", 200), true); t.equal({ Stock.all(p), Stock.coins(p), Stock.held(p, "auction"), Stock.held(p, "back x") }, { 300, 100, 200, nil })
+		t.equal(Bus.helloFor(p).me.coins, 300, "he sees all of them")
 		t.no(Stock.pay(p, 101)); t.equal(Stock.fine(p, 300), 100); t.equal({ Stock.all(p), Stock.coins(p) }, { 200, 0 })
 		t.no(Stock.hold(p, "back x", 1)); t.ok(Stock.hold(p, "back x", 0)); t.no(Stock.hold(p, "auction", 201)); t.equal(Stock.held(p, "auction"), 200, "a no keeps the old amount")
 		t.ok(Stock.hold(p, "auction", 200)); t.ok(Stock.hold(p, "auction", 150)); t.ok(Stock.hold(p, "back x", 50)); t.no(Stock.hold(p, "auction", 151)); t.equal(Stock.coins(p), 0)
@@ -197,7 +198,7 @@ return function(t)
 		local item = give(small)
 		for _, to in { 0, 5, 8, 100, 101, 102, -1, 1.5, 1e12, NAN, 1 / 0, -1 / 0 } do t.equal({ Stock.move(small, item.uid, to) }, { false, "unknown" }, tostring(to)) end
 		for _, to in { "front", "", "1", true, {} } do t.throws(function() Stock.move(small, item.uid, to) end, tostring(to)) end
-		t.throws(function() Stock.move(small, item.uid) end)
+		t.throws(function() Stock.move(small, item.uid) end); t.throws(function() Stock.move(small, "nonsense", "front") end)
 		for _, n in WRONG do t.throws(function() Stock.move(small, item.uid, 1, n) end, "price " .. tostring(n)) end
 		t.equal({ item.at, item.price }, { "back", nil })
 		t.equal({ Stock.move(small, "nonsense", 1) }, { false, "gone" }); t.equal({ Stock.move(big, item.uid, 1) }, { false, "gone" })
@@ -206,7 +207,8 @@ return function(t)
 		for _, to in { 0, 9, 100, 103, 201 } do t.equal({ Stock.move(big, item.uid, to) }, { false, "unknown" }) end
 		local trophy, fake = give(big, { fake = true }, { trophy = true, state = "fake" }), give(big, { fake = true }, { state = "fake" })
 		t.no(Stock.move(big, trophy.uid, 1)); t.no(Stock.move(big, trophy.uid, "auction")); t.ok(Stock.move(big, trophy.uid, 101)); t.equal(trophy.price, nil)
-		t.no(Stock.move(big, fake.uid, 1)); t.ok(Stock.move(big, fake.uid, "auction")); t.equal({ Stock.move(big, fake.uid, 102) }, { false, WAITS }); t.ok(Stock.move(big, fake.uid, "back")); t.ok(Stock.move(big, fake.uid, 102))
+		t.no(Stock.move(big, fake.uid, 1)); t.ok(Stock.move(big, fake.uid, "auction")); t.equal({ Stock.move(big, fake.uid, 102) }, { false, WAITS })
+		t.ok(Stock.move(big, fake.uid, "back")); t.ok(Stock.move(big, fake.uid, 102))
 		t.equal({ Stock.move(big, item.uid, 102) }, { false, "There is something already!" }); t.equal({ item.at, fake.at }, { "back", 102 })
 		local odd = give(big, { odd = "count" }, { state = "odd" })
 		t.equal({ Stock.move(big, odd.uid, "auction") }, { false, "Too precious for the auction. Put it on your shelf!" }); t.ok(Stock.move(big, odd.uid, 1)); t.equal(odd.price, 2000)
@@ -261,6 +263,7 @@ return function(t)
 		local p = comes("Shelf")
 		local a, b, c = give(p), give(p), give(p)
 		yes("shelve", p, a); t.equal({ a.at, a.price }, { 1, 100 }); yes("shelve", p, b, { price = 125 }); t.equal({ b.at, b.price }, { 2, 125 })
+		for price, real in { [0] = 50, [1] = 50, [1e12] = 140 } do yes("shelve", p, c, { price = price }); t.equal(c.price, real); yes("unshelve", p, c) end
 		yes("shelve", p, b); t.equal({ b.at, b.price }, { 2, 125 }, "pressed twice"); yes("shelve", p, b, { price = 80 }); t.equal({ b.at, b.price }, { 2, 80 })
 		no("There is something already!", "shelve", p, c.uid, { slot = 2 }); no("There is something already!", "shelve", p, a.uid, { slot = 2 })
 		for _, slot in { 0, 5, 100, 101, 1e12 } do no("unknown", "shelve", p, c.uid, { slot = slot }) end
@@ -276,6 +279,8 @@ return function(t)
 		yes("shelve", p, trophy, { slot = 101, price = 50 }); t.equal({ trophy.at, trophy.price }, { 101, nil })
 		no("There is something already!", "shelve", p, fake.uid, { slot = 101 }); no("There is something already!", "shelve", p, a.uid, { slot = 101 })
 		yes("shelve", p, fake, { slot = 102 }); yes("shelve", p, a); yes("unshelve", p, fake)
+		for _, item in { trophy, fake } do yes("sticker", p, item, { mark = "FAKE" }); no("It is not on your shelf!", "price", p, item.uid); no("again", "claim", p, item.uid) end
+		yes("unshelve", p, trophy); yes("unshelve", p, trophy); t.equal(trophy.at, "back"); yes("shelve", p, trophy, { slot = 101 })
 		yes("shelve", p, a, { slot = 102 }); t.equal({ a.at, a.price }, { 102, nil }); yes("shelve", p, a); t.equal({ a.at, a.price }, { 1, 100 }, "from the stand to the shelf")
 		no("unknown", "shelve", p, a.uid, { slot = 103 }); no("unknown", "shelve", p, a.uid, { slot = 9 })
 	end)
@@ -305,26 +310,30 @@ return function(t)
 		local p = comes("Limits")
 		local item = give(p)
 		Stock.move(p, item.uid, 1)
-		local steps = 0
-		for _, id in { "boltbot", "aibark", "grimjaw", "goldenboltbot", "machinoman" } do
-			for _, state in { "nobody knows", "odd" } do
-				for k = 0.72, 1, 0.01 do
-					item.id, item.state, item.wear = id, state == "odd" and "odd" or nil, { kind = "scratched", k = k }
-					local least, most = Rules.worth(item) * Config.PRICE.least, Rules.worth(item) * Config.PRICE.most
-					local low, high = Rules.round(least), Rules.round(most) -- as ItemScreen counts it
-					if low < least then low += Rules.step(low) end
-					if high > most then high -= Rules.step(high) end
-					yes("price", p, item, { price = 0 }); t.equal(item.price, low); yes("price", p, item, { price = 1e12 }); t.equal(item.price, high)
-					t.ok(low >= least and high <= most and low < high)
-					for _, choice in Config.PRICE.choices do local price = Rules.round(Rules.worth(item) * choice); yes("price", p, item, { price = price }); t.equal(item.price, price, "FAST, NORMAL, SLOW") end
-					if k * 100 % 7 < 1 then
-						local price = low
-						while price < high do price = math.min(Rules.round(price + Rules.step(price)), high); yes("price", p, item, { price = price }); t.equal(item.price, price); steps += 1 end
+		local steps, normal = 0, table.clone(Config.PRICE)
+		for _, limit in { { normal.least, normal.most }, { 0.61, 1.33 } } do -- also when somebody changes the numbers in Config
+			Config.PRICE.least, Config.PRICE.most = limit[1], limit[2]
+			for _, id in { "boltbot", "aibark", "grimjaw", "goldenboltbot", "machinoman" } do
+				for _, state in { "nobody knows", "odd" } do
+					for k = 0.72, 1, 0.01 do
+						item.id, item.state, item.wear = id, state == "odd" and "odd" or nil, { kind = "scratched", k = k }
+						local least, most = Rules.worth(item) * limit[1], Rules.worth(item) * limit[2]
+						local low, high = Rules.round(least), Rules.round(most) -- as ItemScreen counts it
+						if low < least then low += Rules.step(low) end
+						if high > most then high -= Rules.step(high) end
+						yes("price", p, item, { price = 0 }); t.equal(item.price, low); yes("price", p, item, { price = 1e12 }); t.equal(item.price, high)
+						t.ok(low >= least and high <= most and low < high)
+						for _, choice in Config.PRICE.choices do local price = Rules.round(Rules.worth(item) * choice); yes("price", p, item, { price = price }); t.equal(item.price, price, "FAST, NORMAL, SLOW") end
+						if k * 100 % 7 < 1 then
+							local price = low
+							while price < high do price = math.min(Rules.round(price + Rules.step(price)), high); yes("price", p, item, { price = price }); t.equal(item.price, price); steps += 1 end
+						end
 					end
+					t.breathe()
 				end
-				t.breathe()
 			end
 		end
+		Config.PRICE.least, Config.PRICE.most = normal.least, normal.most
 		t.ok(steps > 500)
 	end)
 	t.test("sticker: only three words", function()
@@ -348,7 +357,7 @@ return function(t)
 		yes("shelve", p, item); yes("shelve", p, trophy, { slot = 102 }); quiet()
 		yes("scrap", p, item); yes("scrap", p, trophy)
 		t.equal(events, { { name = "stock", player = "Scrap", uid = item.uid, a = 1 }, { name = "stock", player = "Scrap", uid = trophy.uid, a = 102 } }); t.equal(count(p), 0)
-		t.equal(Fake.sent(Net, p, "gone"), { { uid = item.uid }, { uid = trophy.uid } })
+		t.equal(Fake.sent(Net, p, "gone"), { { uid = item.uid }, { uid = trophy.uid } }); t.equal(money, { { "Scrap", 5, "scrap" }, { "Scrap", 5, "scrap" } })
 	end)
 
 	---------------------------------------------------------------- "This is a Factory Error!"
@@ -376,6 +385,9 @@ return function(t)
 		t.equal(money, { { "Trick", -10, "expert" } })
 		t.equal(Stock.view(item).flaws, Forge.flaws(item)); t.ok(next(Stock.view(item).flaws))
 		no("again", "claim", p, item.uid, { what = "count" })
+		Profiles.get(p).shop = 2
+		local shown = give(p, { fake = true, tier = "Good", seen = { "count" } })
+		yes("shelve", p, shown, { slot = 101 }); yes("claim", p, shown, {}, "fake"); t.equal({ shown.state, shown.at }, { "fake", 101 }, "it is not for sale there, so it may stay")
 	end)
 	t.test("claim: nothing is wrong there, and the one try is over", function()
 		local p = comes("Fine", 2)
@@ -383,7 +395,8 @@ return function(t)
 			local item = give(p, o)
 			yes("shelve", p, item, { slot = 101 }); quiet()
 			yes("claim", p, item, { what = "count" }, "fine")
-			t.equal({ item.state, item.claimed, item.at }, { nil, true, 101 }); t.equal(events, { { name = "claimed", player = "Fine", uid = item.uid, a = "fine" } }); t.equal(money, { { "Fine", -10, "expert" } })
+			t.equal({ item.state, item.claimed, item.at }, { nil, true, 101 }); t.equal(money, { { "Fine", -10, "expert" } })
+			t.equal(events, { { name = "claimed", player = "Fine", uid = item.uid, a = "fine" } })
 			t.equal(Stock.view(item).flaws, nil)
 			for _, what in Config.SEEN do no("again", "claim", p, item.uid, { what = what }) end
 			yes("scrap", p, item)
@@ -487,8 +500,11 @@ return function(t)
 				end
 			else
 				local name = Rules.one(rng, names)
-				local data = { slot = rng:NextNumber() < 0.5 and math.floor(math.max(Rules.one(rng, { 0, 1, 2, 3, 4, 5, 8, 9, 100, 101, 102, 103 }), 0)) or nil,
-					price = (name == "price" or rng:NextNumber() < 0.5) and Rules.one(rng, PRICES) or nil, mark = Rules.one(rng, { "REAL", "FAKE", "", "nonsense" }), what = Rules.one(rng, { "count", "color", "label", "seams", "tier" }) }
+				local data = {
+					slot = rng:NextNumber() < 0.5 and Rules.one(rng, { 0, 1, 2, 3, 4, 5, 8, 9, 100, 101, 102, 103 }) or nil,
+					price = (name == "price" or rng:NextNumber() < 0.5) and Rules.one(rng, PRICES) or nil,
+					mark = Rules.one(rng, { "REAL", "FAKE", "", "nonsense" }), what = Rules.one(rng, { "count", "color", "label", "seams", "tier" }),
+				}
 				local answer
 				ok, answer = ask(name, p, uid, data)
 				if ok then done[name] = (done[name] or 0) + 1 end
@@ -577,7 +593,8 @@ return function(t)
 			t.equal({ Stock.all(p), Stock.coins(p), Stock.held(p, "auction"), Stock.free(p) }, { 0, 0, nil, 0 }); t.equal(Stock.slot(p), nil); t.equal(Stock.items(p), {}); t.equal(Stock.get(p, item.uid), nil)
 			t.equal({ Stock.pay(p, 0), Stock.pay(p, 5), Stock.fine(p, 5), Stock.hold(p, "auction", nil), Stock.hold(p, "auction", 0), Stock.hold(p, "auction", 5) }, { false, false, 0, true, false, false })
 			t.equal(Stock.remove(p, item.uid), nil); t.equal({ Stock.move(p, item.uid, "back") }, { false, "gone" }); t.equal(Stock.why(p, 5), POOR)
-			t.throws(function() Stock.earn(p, 5, "refund") end, "these coins would be lost"); t.throws(function() Stock.add(p, make()) end, "this thing would be lost"); t.throws(function() Stock.touch(p, item) end)
+			t.throws(function() Stock.earn(p, 5, "refund") end, "these coins would be lost"); t.throws(function() Stock.add(p, make()) end, "this thing would be lost")
+			t.throws(function() Stock.touch(p, item) end)
 			t.equal(Stock.held(p, "auction"), nil)
 		end
 		t.equal({ #events, #Net.log }, { 0, 0 })

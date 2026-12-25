@@ -56,7 +56,7 @@ local function leave()
 end
 local function push() -- my new price goes to the server
 	local mine, price = uid, wanted
-	if not price then return end
+	if not price or not State.items[mine] then return end
 	State.ask("price", { uid = mine, price = price })
 	if uid == mine and wanted == price then wanted = nil; render() end
 end
@@ -80,9 +80,9 @@ local function act(name, wish, sound, done) -- wish = fn() -> ok. The pressed bu
 	busy = name
 	render()
 	local ok = wish()
+	if ok then Ui.sound(sound) end
 	if run ~= mine then return end
 	busy = nil
-	if ok then Ui.sound(sound) end
 	if ok and done and back then leave() else render() end -- done: nothing more to do with it, on to the next one
 end
 local function sticker(mark)
@@ -106,7 +106,8 @@ local function buildLeft(body) -- the thing itself, and what I think of it
 	gui.pic = pic
 	local rays = Ui.make("ImageLabel", pic, { Name = "Rays", BackgroundTransparency = 1, Image = Ui.PICTURES.rays, ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1) })
 	Ui.round(rays, 14)
-	gui.thumb = Ui.thumb(pic, nil, { spin = true, z = 2, at = { 10, 10 }, box = UDim2.new(1, -20, 1, -20) })
+	gui.thumb = Ui.thumb(pic, nil, { spin = true, z = 2, at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = UDim2.new(1, -20, 1, -20) })
+	Ui.make("UIAspectRatioConstraint", gui.thumb.gui, {}) -- a square, or long things lose their ends
 	local notes = Ui.box(body, { name = "Sticker", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = { LEFT, 66 } })
 	gui.notes = notes
 	button(notes, "real", { text = "REAL?", size = 26, box = UDim2.new(0.5, -5, 1, 0), click = function() sticker("REAL") end })
@@ -147,7 +148,7 @@ local function buildMiddle(right) -- what stands here depends on the place of th
 	end
 	-- on the shelf: my price
 	gui.price = Ui.box(mid, { name = "Price" })
-	button(gui.price, "less", { text = "-", size = 56, color = "blue", box = UDim2.new(0, 104, 1, 0), click = function() step(-1) end })
+	button(gui.price, "less", { text = "−", size = 56, color = "blue", box = UDim2.new(0, 104, 1, 0), click = function() step(-1) end })
 	button(gui.price, "more", { text = "+", size = 56, color = "blue", at = UDim2.new(1, -196, 0, 0), pin = { 1, 0 }, box = UDim2.new(0, 104, 1, 0), click = function() step(1) end })
 	gui.tag = Ui.plate(gui.price, { name = "Tag", color = "yellow", studs = 0.4, round = 12, ink = 4, at = { 116, 0 }, box = UDim2.new(1, -196 - 104 - 12 - 116, 1, 0) })
 	Ui.text(gui.tag, { text = "MY PRICE", size = 22, color = "ink", ink = false, at = UDim2.fromScale(0, 0.36), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 28), valign = "bottom", fit = true, z = 2 })
@@ -295,6 +296,7 @@ local function low(v)
 	if v.at == "auction" then return row({ "back", "look" }) end
 	if v.trophy then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "show", "look" } or { "bigger", "look" }, v.at == "back") end
 	if v.state == "fake" then return row(v.at ~= "back" and { "send", "look", "back" } or shop().stands > 0 and { "send", "look", "show" } or { "send", "look" }, true) end
+	if v.state == "odd" then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "look", "show" } or { "look" }) end -- too precious for the auction: people bid at most twice the normal price
 	return row(v.at == "back" and { "look", "send" } or { "back", "look", "send" })
 end
 
@@ -302,6 +304,7 @@ function render()
 	if Screens.now ~= "Item" then return end
 	local v = State.items[uid]
 	if not v then leave() return end -- sold
+	if not v.price then wanted = nil end -- it does not stand on the shelf any more
 	dress(v)
 	stamp(v)
 	local page = middle(v)

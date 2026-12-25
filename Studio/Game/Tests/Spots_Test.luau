@@ -1,41 +1,41 @@
--- (work in progress: runs the tool MakeSpots while it is being written)
+-- (work in progress: how is the dirt spread, how many triangles have the items)
 local Http = game:GetService("HttpService")
+local Game = game:GetService("ReplicatedStorage").Game
 local BASE = "http://localhost:8766/Studio/"
 return function(t)
-	local function load(path)
-		local m = Instance.new("ModuleScript")
-		m.Source = Http:GetAsync(BASE .. path, true)
-		return require(m)
-	end
-	local Make = load("Tools/MakeSpots.luau")(game:GetService("ServerStorage").MapBuilder)
-	local Draw = load("Export/spots/draw.luau")
-	local W, H = 250, 206
-	for id in string.gmatch(Http:GetAsync(BASE .. "Export/spots/job.txt", true), "%S+") do
-		local t0 = os.clock()
-		local places, real = Make.places(id)
-		local t1 = os.clock()
-		local list, lists = Make.skin(real, places)
-		local ways, limbs, room = { 0, 0, 0, 0 }, {}, {}
-		for _, p in list do
-			local k = p.way <= 0.02 and 1 or p.way <= 0.4 and 2 or p.way <= 0.8 and 3 or 4
-			ways[k] += 1
-			if p.limb > 0 then limbs[real.limbs[p.limb].name] = (limbs[real.limbs[p.limb].name] or 0) + 1 end
-		end
-		local names = {}
-		for n, c in limbs do table.insert(names, n .. " " .. c) end
-		for k, l in lists do room[k] = #l end
-		t.log(string.format("%-18s %2d points, still %d, 0.4: %d, 0.8: %d, 1.6: %d  limbs %s  room %s   %.2f + %.2f s", id, #list, ways[1], ways[2], ways[3], ways[4], table.concat(names, ","), table.concat(room, " "), t1 - t0, os.clock() - t1))
-		for i, dir in { Make.aim(-(Make.Items.info[id].yaw or 0), 14), Make.aim(-42, 12), Make.aim(42, 12), Make.aim(0, 48), Make.aim(-88, 8), Make.aim(88, 8) } do
-			local d = Draw.new(W, H, dir, real.mid, 2.1 * real.radius, 60)
-			d:item(real)
-			for _, p in list do d:dot(p.p + p.n * 0.1, 0.045 * real.radius, p.way > 0.8 and 0xFF40FF or p.way > 0.02 and 0x20FF20 or 0xFF2030) end
-			for k, what in { "count", "color", "label", "seams" } do
-				local s = places[what]
-				local out = Make.aim(s.yaw, s.pitch)
-				if out:Dot(dir) > 0.3 then d:ring(s.p + out * s.lift, out, 0.42 * s.size * real.radius, 0.432 * s.size * real.radius, 0xFFFFFF) end
+	local Spots, Catalog = require(Game.Spots), require(Game.Catalog)
+	local function pick(all, seed, n, k)
+		local random, free, out = Random.new(seed), table.clone(all), {}
+		for _ = 1, math.min(n, #free) do
+			local best, far
+			for _ = 1, 3 do
+				local i, near = random:NextInteger(1, #free), 1e6
+				for _, s in out do near = math.min(near, (s[1] - free[i][1]).Magnitude) end
+				near *= 1 - k * free[i][2].Z
+				if not best or near > far then best, far = i, near end
 			end
-			Http:PostAsync(BASE .. "Export/spots/pic/" .. id .. "_s" .. i .. ".txt", d:text(), Enum.HttpContentType.TextPlain)
+			table.insert(out, table.remove(free, best))
 		end
+		return out
+	end
+	for _, id in Catalog.order do
+		local all = Spots.skin(id, 1, 99)
+		local line = {}
+		for _, k in { 0, 0.4, 0.7 } do for _, n in { 4, 10 } do
+			local seen, back = 0, 0
+			for seed = 1, 300 do for _, s in pick(all, seed, n, k) do if s[2].Z > 0.35 then back += 1 elseif s[2].Z < -0.35 or s[2].Y > 0.7 then seen += 1 end end end
+			table.insert(line, string.format("%2d/%2d", seen / 300 / n * 100, back / 300 / n * 100))
+		end end
+		t.log(string.format("%-20s %s", id, table.concat(line, "   ")))
+		t.breathe()
+	end
+	local m = Instance.new("ModuleScript")
+	m.Source = Http:GetAsync(BASE .. "Tools/MakeSpots.luau", true)
+	local Make = require(m)(game:GetService("ServerStorage").MapBuilder)
+	for _, id in { "boltbot", "winklo", "timberlog", "mustank", "rubaduck", "farnelflyer", "nikonaut", "bleepogrape", "royalacorn", "henryslostcrown", "seagull300", "discoducky" } do
+		local t0 = os.clock()
+		local it = Make.read(id, nil, {})
+		t.log(id, #it.A, "triangles", #it.parts, "parts", os.clock() - t0)
 		t.breathe()
 	end
 end

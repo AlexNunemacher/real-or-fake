@@ -161,7 +161,7 @@ function Lab.kit()
 	function t.breathe() if os.clock() - last > 0.15 then task.wait(); last = os.clock() end end -- call it inside long loops, or Studio stands still
 	local function fail(text, note) error((note and note .. ": " or "") .. text, 3) end
 	function t.equal(a, b, note) if not same(a, b) then fail("got " .. show(a) .. ", wanted " .. show(b), note) end end
-	function t.near(a, b, by, note) if type(a) ~= "number" or math.abs(a - b) > (by or 1e-6) then fail("got " .. show(a) .. ", wanted about " .. show(b), note) end end
+	function t.near(a, b, by, note) if type(a) ~= "number" or not (math.abs(a - b) <= (by or 1e-6)) then fail("got " .. show(a) .. ", wanted about " .. show(b), note) end end
 	function t.ok(a, note) if not a then fail("got " .. show(a) .. ", wanted something true", note) end end
 	function t.no(a, note) if a then fail("got " .. show(a) .. ", wanted nothing or false", note) end end
 	function t.throws(fn, note) if pcall(fn) then fail("wanted an error, but it worked", note) end end

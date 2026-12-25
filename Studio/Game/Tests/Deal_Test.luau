@@ -524,7 +524,8 @@ return function(t)
 				if not book(item.id, q.finds, deal.tests[q.finds]) then deal:act("wrong", { what = q.finds }, NOW); hidden += 1 elseif q.finds == "uv" then mark = true end
 			end
 		end
-		if mistakes == 1 and mark then haggle(deal, PART) return true end
+		local level = Catalog.items[item.id].level
+		if mistakes == 1 and mark and (level == "Common" or level == "Rare") then haggle(deal, PART) return true end -- nothing dearer can be a Factory Error
 		if mistakes + hidden > 0 then deal:act("stamp", nil, NOW); deal:act("send", nil, NOW) else haggle(deal, PART) end
 		return false
 	end

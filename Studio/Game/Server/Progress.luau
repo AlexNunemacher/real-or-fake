@@ -1,0 +1,226 @@
+--[[
+	REAL OR FAKE - what a player has reached: Eye Points, reputation, his Guidebook, his numbers, and what he could do next.
+	It listens to the Bus and does by itself everything that belongs to it, so nobody else gives Eye Points or reputation.
+
+	Progress.start()   Progress.step(now)            looks once a second: the goal, the player list, the gift for somebody who has nothing left
+	Progress.eye(player, 5)                          Eye Points, only more and never less. A new rank brings its gift
+	Progress.rep(player, -6)                         reputation. It stays between 0 and 100
+	Progress.found(player, "boltbot")                this one is in his Guidebook now
+	Progress.stat(player, "sold", 1)                 counts something in data.stats. Without a number: 1
+	Progress.fair(player, "boltbot") -> 1 or 1.05    he has found the whole family: people think 5% more is still fair
+	Progress.pull(player) -> 0.8 .. 1.25             how fast people come to his shop
+	Progress.rich(player) -> 0.7 .. 1.5              how much more often they bring something Rare or better
+	Progress.rank(player) -> 1 .. 5
+	Progress.goal(player) -> { text, icon, have, need, go } or nil
+	WISH   settings
+
+	Somebody who is not here (not loaded yet, or gone) gets nothing, and the questions about him are answered as for a beginner.
+]]
+local Game = game:GetService("ReplicatedStorage").Game
+local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
+local Bus, Profiles, Stock = require(script.Parent.Bus), require(script.Parent.Profiles), require(script.Parent.Stock)
+local Progress = {}
+
+local LOOK = 0.9 -- seconds between two looks at everybody. The steps come every 0.2 seconds, so it is once a second
+local LETTERS = 34 -- a longer text gets very small on the button with the goal
+local DAY = 86400 -- a new Fake of the Day comes at midnight (UTC)
+local LOUDEST = 10 -- music and sound go from 0 to 10
+
+local looked = 0 -- when we have looked at everybody
+local today, counted = 1, {} -- the market day, and { [name] = true } for everybody who was already here today
+local told = {} -- [player] = the goal that stands on his screen, as text
+local poor = {} -- [player] = since when he has nothing left
+local lists = {} -- [player] = his folder "leaderstats", for the player list
+
+---------------------------------------------------------------- Eye Points and reputation
+function Progress.eye(player, points)
+	assert(type(points) == "number" and points >= 0 and points % 1 == 0, "Progress.eye: whole numbers from 0 on, not " .. tostring(points))
+	local data = Profiles.get(player)
+	if not data or points == 0 then return end
+	local before = Rules.rank(data.eye)
+	data.eye += points
+	Profiles.tell(player, { eye = data.eye })
+	local n, gift = Rules.rank(data.eye), 0
+	if n == before then return end
+	for i = before + 1, n do gift += Config.RANKS[i].gift end -- who jumps over a rank gets its gift too
+	player:SetAttribute("Rank", n)
+	Stock.earn(player, gift, "rank")
+	Net.send(player, "rank", { n = n, gift = gift })
+	Bus.fire("rank", player, n)
+end
+function Progress.rep(player, by)
+	assert(type(by) == "number" and by == by, "Progress.rep: this is no number: " .. tostring(by)) -- 0/0 is not even the same as itself
+	local data = Profiles.get(player)
+	if not data then return end
+	local rep = math.clamp(data.rep + by, 0, Config.REP.most)
+	if rep == data.rep then return end
+	data.rep = rep
+	Profiles.tell(player, { rep = rep })
+end
+local function between(player, range) -- range[1] = without any reputation, range[2] = with all of it
+	local data = Profiles.get(player)
+	return range[1] + (range[2] - range[1]) * (data and data.rep or Config.REP.start) / Config.REP.most
+end
+function Progress.pull(player) return between(player, Config.REP.pull) end
+function Progress.rich(player) return between(player, Config.REP.rich) end
+function Progress.rank(player)
+	local data = Profiles.get(player)
+	return (Rules.rank(data and data.eye or 0))
+end
+
+---------------------------------------------------------------- Guidebook and numbers
+function Progress.found(player, id)
+	assert(Catalog.items[id], "Progress.found: nobody knows this thing: " .. tostring(id))
+	local data = Profiles.get(player)
+	if not data or data.found[id] then return end
+	data.found[id] = true
+	Profiles.tell(player, { found = data.found })
+end
+function Progress.fair(player, id)
+	local data = Profiles.get(player)
+	return data and Rules.familyDone(data.found, Catalog.items[id].family) and 1 + Config.FAMILY_BONUS or 1
+end
+function Progress.stat(player, name, by)
+	local data = Profiles.get(player)
+	if not data then return end
+	assert(data.stats[name], "Progress.stat: there is no number with this name: " .. tostring(name))
+	data.stats[name] += by or 1
+	Profiles.tell(player, { stats = data.stats })
+end
+local function count(player) -- a new market day for him. Who goes and comes back on the same day is not counted again
+	if counted[player.Name] then return end
+	counted[player.Name] = true
+	Progress.stat(player, "days")
+end
+
+---------------------------------------------------------------- what to do next
+local function forSale(item) return item.state ~= "fake" and not item.trophy end -- may stand on the shelf. Whether it is a fake that nobody has proven is a secret
+
+local function treasure(player) -- the best thing in the back room that he could sell
+	local best, most = nil, 0
+	for _, item in Stock.items(player) do
+		local worth = Rules.worth(item)
+		if item.at == "back" and forSale(item) and item.sticker ~= "FAKE" and (worth > most or worth == most and item.uid < best.uid) then best, most = item, worth end
+	end
+	return best
+end
+local function save(player, need, text, icon, go) -- a goal that he has to save coins for
+	return { text = text, icon = icon, have = math.min(Stock.all(player), need), need = need, go = go }
+end
+
+function Progress.goal(player)
+	local data = Profiles.get(player)
+	if not data then return nil end
+	local item = Stock.slot(player) and treasure(player)
+	if item then
+		local name = Catalog.items[item.id].name
+		local text = "Put your " .. name .. " on the shelf!"
+		return { text = #text <= LETTERS and text or "Sell your " .. name .. "!", icon = "tag", go = "stock" }
+	end
+	if not data.daily or data.daily.day < Profiles.time() // DAY then return { text = "New Fake of the Day!", icon = "glass", go = "daily" } end
+	for _, tool in Config.TOOLS do
+		if not data.tools[tool.id] then return save(player, tool.price, "Buy the " .. tool.name .. "!", tool.id, "tools") end
+	end
+	local shop = Config.SHOP[data.shop + 1]
+	if shop then return save(player, shop.price, "Build the " .. shop.name .. "!", "shop", "upgrade") end
+	local level = workspace:GetAttribute("Special") -- what comes last in the auction of tonight
+	local need = Config.LEVELS[level] and Config.LEVELS[level].price * Config.AUCTION.most or 0 -- nobody can bid more than this
+	if Stock.all(player) < need then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
+	local _, _, rank = Rules.rank(data.eye)
+	return rank and { text = "Next Eye Rank: " .. rank.name, icon = "eye", have = data.eye, need = rank.at, go = "book" } or nil
+end
+local function words(goal) return goal and goal.text .. " " .. tostring(goal.have) .. "/" .. tostring(goal.need) or "" end -- two goals with the same words look the same
+
+---------------------------------------------------------------- once a second
+local function rescue(player, data, now) -- without coins and things nobody could go on playing
+	local broke = data.coins < Config.RESCUE.below and not (data.auction and forSale(data.auction.item))
+	for _, item in data.items do broke = broke and not forSale(item) end
+	if not broke then poor[player] = nil return end
+	poor[player] = poor[player] or now
+	local day = game.JobId .. "/" .. today
+	if now - poor[player] < Config.RESCUE.wait or data.gift == day then return end
+	data.gift = day
+	Stock.earn(player, Config.RESCUE.gift, "gift")
+	Net.send(player, "toast", { text = "A gift from the market: " .. Rules.money(Config.RESCUE.gift) .. ". Look twice!", kind = "good", icon = "gift", coins = Config.RESCUE.gift })
+end
+
+function Progress.step(now)
+	if now - looked < LOOK then return end
+	looked = now
+	for player, data in Profiles.all() do
+		rescue(player, data, now)
+		local goal = Progress.goal(player)
+		if words(goal) ~= told[player] then
+			told[player] = words(goal)
+			Profiles.tell(player, { goal = goal or false })
+		end
+		local list = lists[player]
+		if list then list["Coins"].Value, list["Eye Points"].Value = data.coins, data.eye end
+	end
+end
+
+---------------------------------------------------------------- it listens
+local function playerList(player, data) -- Roblox shows the numbers of a folder with this name next to his name
+	local list = Instance.new("Folder")
+	list.Name = "leaderstats"
+	for _, q in { { "Coins", data.coins }, { "Eye Points", data.eye } } do
+		local x = Instance.new("IntValue")
+		x.Name, x.Value, x.Parent = q[1], q[2], list
+	end
+	list.Parent = player
+	lists[player] = list
+end
+
+function Progress.start()
+	Bus.on("ready", function(player, data)
+		player:SetAttribute("Rank", Progress.rank(player))
+		if typeof(player) == "Instance" then playerList(player, data) end -- not the stand-ins of the tests
+		count(player)
+	end)
+	Bus.on("leaving", function(player) told[player], poor[player], lists[player] = nil, nil, nil end)
+	Bus.on("phase", function(_, _, day)
+		if day == today then return end
+		today, counted = day, {}
+		for player in Profiles.all() do count(player) end
+	end)
+
+	Bus.on("over", function(player, deal)
+		Progress.eye(player, deal.over.eye or 0)
+		Progress.rep(player, deal.over.rep or 0)
+	end)
+	Bus.on("sold", function(player, item, price, by)
+		local data = Profiles.get(player)
+		if not data or by == "shopper" and item.fake then return end -- he will come back with it and want his coins: that was no sale
+		data.stats.best = math.max(data.stats.best, price)
+		Progress.stat(player, "sold")
+		if by ~= "shopper" then return end
+		Progress.rep(player, Config.REP.sold)
+		Progress.found(player, item.id)
+	end)
+	Bus.on("returned", function(player) Progress.rep(player, Config.REP.angry) end)
+	Bus.on("laughed", function(player) Progress.rep(player, Config.REP.laugh) end)
+	Bus.on("caught", function(player) Progress.stat(player, "caught") end)
+	Bus.on("fooled", function(player, _, n) Progress.stat(player, "fooled", n) end)
+	Bus.on("called", function(player, right, _, what)
+		Progress.stat(player, "calls")
+		if not right then return end
+		Progress.stat(player, "right")
+		Progress.eye(player, Config.EYE[what == "lot" and "call" or what])
+	end)
+	Bus.on("claimed", function(player, _, answer) if answer == "odd" then Progress.eye(player, Config.EYE.odd) end end)
+
+	Bus.hello("me.goal", function(player)
+		local goal = Progress.goal(player)
+		told[player] = words(goal)
+		return goal
+	end)
+	Net.handle("settings", { music = "int", sound = "int" }, function(player, wish)
+		local data = Profiles.get(player)
+		if not data then return false, "loading" end
+		data.settings.music, data.settings.sound = math.min(wish.music, LOUDEST), math.min(wish.sound, LOUDEST)
+		Profiles.tell(player, { settings = data.settings })
+		return true
+	end)
+end
+
+return Progress

@@ -26,8 +26,15 @@ local function marker(where, name)
 	local x = where and where:FindFirstChild(name, true)
 	return x and x.Position
 end
-local function anywhere(name) return function() return marker(map(), name) end end
-local function stall(name) local m = map(); return m and m:FindFirstChild("Stalls") and m.Stalls:FindFirstChild(name) end
+local function at(...) -- a marker of the market. Only along this way: a far part of the map is often not loaded, and looking through all the rest takes too long
+	local way = { ... }
+	return function()
+		local x = map()
+		for _, name in way do x = x and x:FindFirstChild(name) end
+		return x and x.Position
+	end
+end
+local function stall(name) local m = map(); return m and m:FindFirstChild("Stalls") and m.Stalls:FindFirstChild("Stall " .. name) end
 
 local function add(name, find, look, act, o)
 	o = o or {}
@@ -69,18 +76,18 @@ local function points_()
 	add("tools", function() return marker(stall("Tools"), "VendorSpot") end, function() return "TOOLS", nil, "scale", "blue" end, open("Tools", "tools"), { range = 12, up = 4 })
 	add("snacks", function() return marker(stall("Snacks"), "VendorSpot") end, function() return "SNACKS", nil, "popcorn", "pink" end, open("Tools", "snacks"), { range = 12, up = 4 })
 	-- the auction
-	add("tonight", anywhere("TonightSpot"), function() return "TONIGHT", "send your item", "hammer", "royal" end, open("Tonight"), { range = 10, up = 5 })
+	add("tonight", at("Boards", "Next items", "TonightSpot"), function() return "TONIGHT", "send your item", "hammer", "royal" end, open("Tonight"), { range = 10, up = 5 })
 	for i = 1, 8 do
-		add("stand", anywhere("BidSpot_" .. i), function()
+		add("stand", at("Yard", "Auction yard", "Bid stand " .. i, "BidSpot_" .. i), function()
 			local lot = State.lot
 			if State.phase == "Auction" and lot and lot.stage ~= "over" then return "TAKE PART", nil, "hammer", "royal" end
 		end, function() State.ask("stand") end, { range = 8, up = 4 })
 	end
 	-- the rest
-	add("book", anywhere("GuideSpot"), function() return "GUIDEBOOK", nil, "guide", "teal" end, open("Book"), { range = 9, up = 5 })
-	add("travel", anywhere("MapSpot"), function() return "MAP", nil, "pin", "green" end, open("Travel"), { range = 9, up = 5 })
-	for _, name in { "VoteReal", "VoteFake" } do
-		add("daily", anywhere(name), function() return "FAKE OF THE DAY", nil, "eye", "purple" end, open("Daily"), { range = 14, up = 5 })
+	add("book", at("Boards", "Guidebook", "GuideSpot"), function() return "GUIDEBOOK", nil, "guide", "teal" end, open("Book"), { range = 9, up = 5 })
+	add("travel", at("Boards", "Market map", "MapSpot"), function() return "MAP", nil, "pin", "green" end, open("Travel"), { range = 9, up = 5 })
+	for desk, name in { ["Vote REAL"] = "VoteReal", ["Vote FAKE"] = "VoteFake" } do
+		add("daily", at("FakeOfDay", "Fake of the Day", desk, name), function() return "FAKE OF THE DAY", nil, "eye", "purple" end, open("Daily"), { range = 14, up = 5 })
 	end
 end
 

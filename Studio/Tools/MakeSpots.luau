@@ -1,9 +1,29 @@
 --!native
 --!optimize 2
--- (draft, the header comes when it works)
+--[[
+	REAL OR FAKE - finds the places on the collectibles for Shared/Spots.luau: where the row COUNT, COLOR, LABEL or SEAMS of the Guidebook has to look,
+	where the marks of the UV lamp lie, and where scratches and dirt can sit.
+
+	When do I need it? After an item has been changed (another shape, another mistake, other movements), and for a new item (it needs a line in WHERE below).
+
+	How it works: the item is built as triangles, the real one and the one with this mistake. What only one of them has is the place. Then it is looked at from
+	80 sides: the side that shows most of it wins, the front has an advantage. The ring goes around everything that differs. Where this is not enough
+	(count all rivets, not only the one that is missing) the table WHERE says which parts are meant, or from where to look.
+
+	Run it in Edit mode with the tool execute_luau, one family after the other (10 seconds each):
+		local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/MakeSpots.luau", true)
+		shared.spots = require(m)(game.ServerStorage.MapBuilder)        or a loose copy of the MapBuilder with changed files
+		return shared.spots.run("Cars")            a family or one item ("mustank"). Writes Studio/Export/spots/cars.txt
+	The text has one block for every item (it begins with its name). Put it into Shared/Spots.luau instead of the old block of this item. Then
+		bash Tools/lab.sh run Spots_Test 60        says when a place does not lie on its item any more
+	and look at it with your own eyes:
+		shared.spots.look("mustank", workspace, CFrame.new(0, 60, 0), 1)        builds the item with what is in Shared/Spots.luau now: a red ball with an arrow at
+		                                           every place (the parts have its name: count, color ...), small green dots where dirt can sit. Destroy it afterwards
+]]
 return function(MapBuilder)
 	local Items, Kit = require(MapBuilder.Collection), require(MapBuilder.Kit)
 	local Motion = require(game:GetService("ReplicatedStorage").ItemMotion)
+	local Http = game:GetService("HttpService")
 	local V = Vector3.new
 	local cross, dot = vector.cross, vector.dot
 	local floor, abs, min, max, ceil, clamp, rad, deg = math.floor, math.abs, math.min, math.max, math.ceil, math.clamp, math.rad, math.deg
@@ -11,11 +31,14 @@ return function(MapBuilder)
 	local WIDER = 1.4 -- the ring is so much wider than the place. Inspector draws it at 0.72 of its sheet, so it lies just around it
 	local TALL, WIDE = 0.567, 0.689 -- the free part of a phone screen, as part of the height of the screen
 	local STEEP, LOW = 60, 80 -- degrees. Nobody looks at a hood or a sticker straight from above, or at a bottom straight from below
-	local Make = { Items = Items, KINDS = KINDS }
+	local BASE = "http://localhost:8766/Studio/"
+	local Make = {}
 
 	---------------------------------------------------------------- where: only what the difference between the real one and the fake does not say by itself
 	-- part = names of parts (Lua patterns), box = only in there (design units, x right, y up, z to the viewer), from = { yaw, pitch } of the viewer: 0 = front, 90 = right side, 180 = back, pitch 90 = above
-	-- fake = true: only the fake one has it. uv = { x, y, z, yaw, pitch }: a ray from there to this point finds the surface
+	-- fake = true: only the fake one has it. uv = { x, y, z, yaw, pitch }: a ray from there to this point finds the surface. The mark lies flat on it, at most 40 degrees (or tilt) off the ray.
+	-- float = true: the mark lies above everything around it, glass = true: on the glass, not behind it
+	-- clean = boxes without scratches and dirt (screens, a foot), shell = this part gets them although one can look through it
 	local WHERE = {
 		-- robots
 		boltbot = { count = { part = "walker.r%a+6", box = "y 16 17.2 z 2 9" }, label = { part = "words", box = "y 9.6 10.7 z 2 9", from = { 0, 0 } }, uv = { -2.85, 1.5, 3.3, 0, 40 }, uvwrong = { 2.85, 1.5, 3.3, 0, 40 } },
@@ -59,10 +82,10 @@ return function(MapBuilder)
 		rolliflip = { count = { part = "rolliflip.ridges" }, label = { part = "rolliflip.name", box = "y 21.6 23.3 x -4.3 4.3" }, uv = { 0, 6, -8.2, 180, 5 } },
 		hasselblast = { count = { part = "hasselblast.arrows", box = "y 13 14", from = { 60, 60 } }, color = { box = "y 13 14" }, label = { part = "hasselblast.name", box = "x -3.4 2.4 y 10.4 11.6 z 3 9" }, seams = { part = "hasselblast.crosses" }, uv = { -1.5, 10.1, -4.4, 180, 0 }, uvwrong = { 0, 0, 0, 0, -80 } },
 		-- handheld games
-		bleepo = { screen = "x -5.6 5.6 y 12.6 21.5 z -2.5 9", count = { part = "bleepo.button" }, color = { part = "bleepo.button" }, label = { part = "bleepo.name" }, seams = { part = "bleepo.speaker" }, uv = { 0, 9, -4, 180, 0 }, uvwrong = { 0, 16.7, 0, 0, 9 } },
-		tamagotcha = { screen = "x -3.6 3.6 y 6.4 13.6 z 1 9", count = { part = "tama.button$" }, color = { part = "tama.button$" }, label = { part = "tama.name" }, seams = { part = "tama.frame" }, uv = { 0, 9.4, -3.2, 180, 0 }, uvwrong = { 0.1, 17.9, 0, 0, 10 } },
-		bleepogrape = { screen = "x -5.2 5.2 y 14 21.5 z -2.5 9", count = { part = "grape.chips" }, label = { part = "grape.name" }, seams = { part = "grape.lines" }, uv = { -2.5, 5.6, 1.4, 0, 9 }, uvwrong = { 0, 12.5, -4, 180, 0, glass = true } },
-		gameandclock = { screen = "x -4.6 4.6 y 1.5 19 z -9 9", count = { part = "clock.roll" }, label = { part = "words", box = "y 19 21.5 z -7 0" }, seams = { part = "clock.rim", box = "y 11 19" }, uv = { 0, 15.2, -5.8, 0, 9 } },
+		bleepo = { clean = "x -5.6 5.6 y 12.6 21.5 z -2.5 9", count = { part = "bleepo.button" }, color = { part = "bleepo.button" }, label = { part = "bleepo.name" }, seams = { part = "bleepo.speaker" }, uv = { 0, 9, -4, 180, 0 }, uvwrong = { 0, 16.7, 0, 0, 9 } },
+		tamagotcha = { clean = "x -3.6 3.6 y 6.4 13.6 z 1 9|y -1 2.4", count = { part = "tama.button$" }, color = { part = "tama.button$" }, label = { part = "tama.name" }, seams = { part = "tama.frame" }, uv = { 0, 9.4, -3.2, 180, 0 }, uvwrong = { 0.1, 17.9, 0, 0, 10 } },
+		bleepogrape = { shell = "grape.shell", clean = "x -5.2 5.2 y 14 21.5 z -2.5 9", count = { part = "grape.chips" }, label = { part = "grape.name" }, seams = { part = "grape.lines" }, uv = { -2.5, 5.6, 1.4, 0, 9 }, uvwrong = { 0, 12.5, -4, 180, 0, glass = true } },
+		gameandclock = { clean = "x -4.6 4.6 y 1.5 19 z -9 9", count = { part = "clock.roll" }, label = { part = "words", box = "y 19 21.5 z -7 0" }, seams = { part = "clock.rim", box = "y 11 19" }, uv = { 0, 15.2, -5.8, 0, 9 } },
 		-- watches
 		walthum = { count = { part = "walthum.print" }, seams = { part = "walthum.badge walthum.sign" }, uv = { -11, 11.5, 2.7, 75, 5 }, uvwrong = { -0.9, 9.4, -8.5, 180, 0 } },
 		rollosubmarino = { count = { part = "rollo.numbers" }, uv = { 0, 11.5, -8.6, 180, 0 }, uvwrong = { 0, 22.5, 1.5, 0, 55 } },
@@ -70,9 +93,9 @@ return function(MapBuilder)
 		royalacorn = { count = { part = "acorn.screws" }, color = { part = "acorn.stones" }, label = { part = "acorn.name" }, uv = { 0, 11, -8.9, 180, 0 } },
 		patrickgrandmaster = { count = { part = "patrick.buttons" }, label = { part = "patrick.name" }, uv = { 0, 14.3, 1.2, 180, 10 } },
 		-- crowns
-		tincrownoflombardo = { count = { part = "tin.platefront", box = "x -3.4 3.4" }, color = { part = "tin.redstone", box = "x -2 2 z 5 12" }, seams = { part = "tin.plate" }, uv = { 0, 9, -8, 0, 45 }, uvwrong = { 0, 8.5, 9, 0, 0 } },
-		empresseugenia = { count = { part = "eug.bird" }, color = { part = "eug.square" }, seams = { part = "eug.wings", box = "x -3.5 3.5 z 5 12" }, uv = { 0, 11.8, 5, 0, 40 }, uvwrong = { 0, 4.6, 6.8, 0, 0 } },
-		ninedragoncrown = { count = { part = "nine.dragon" }, color = { part = "nine.cap" }, uv = { 0, 11.5, 0, 0, -45 } },
+		tincrownoflombardo = { count = { part = "tin.platefront", box = "x -3.4 3.4" }, color = { part = "tin.redstone", box = "x -2 2 z 5 12" }, seams = { part = "tin.plate" }, uv = { 0, 9, -8, 0, 40, tilt = 5 }, uvwrong = { 0, 8.5, 9, 0, 0 } },
+		empresseugenia = { count = { part = "eug.bird" }, color = { part = "eug.square", from = { 0, 5 } }, seams = { part = "eug.wings", box = "x -3.5 3.5 z 5 12" }, uv = { 0, 11.8, 5, 0, 40 }, uvwrong = { 0, 4.6, 6.8, 0, 0 } },
+		ninedragoncrown = { count = { part = "nine.dragon" }, color = { part = "nine.cap" }, uv = { 0, 11.5, 0, 0, -40, tilt = 5 } },
 		henryslostcrown = { count = { part = "henry.cross" }, color = { box = "x -3 3 z 5 12" }, label = { fake = true }, seams = { part = "henry.stump" }, uv = { 3.6, 12.8, 3.6, 35, 25 } },
 	}
 
@@ -123,7 +146,7 @@ return function(MapBuilder)
 		end
 		local b = Items.build(id, Kit.new("Measure", folder, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
 		local box, size = b.model:GetBoundingBox()
-		local it = { id = id, radius = size.Magnitude / 2, size = size, mid = box.Position, parts = {}, A = {}, B = {}, C = {}, N = {}, P = {}, col = {}, texts = rec.texts, limbs = rec.limbs }
+		local it = { id = id, yaw = Items.info[id].yaw or 0, radius = size.Magnitude / 2, size = size, mid = box.Position, parts = {}, A = {}, B = {}, C = {}, N = {}, P = {}, col = {}, texts = rec.texts, limbs = rec.limbs }
 		local A, B, C, N, P, col = it.A, it.B, it.C, it.N, it.P, it.col
 		local moves, hidden = {}, {} -- of the limbs, with what hangs on them
 		for i, l in rec.limbs do
@@ -279,48 +302,43 @@ return function(MapBuilder)
 		end end
 	end
 
-	---------------------------------------------------------------- a mistake: the middle, the ring, the zoom
+	---------------------------------------------------------------- a mistake: from where to look, the ring, the zoom
 	local EYES = {}
 	for _, pitch in { -35, 0, 18, 36, 54 } do for k = 0, 15 do table.insert(EYES, aim(k * 22.5, pitch)) end end
 	local function liking(dir, home) -- from the front, from the side that the item shows by itself, not steep and rather not from below
 		return 1 + 0.35 * dir.Z + 0.25 * dot(dir, home) - 0.5 * max(0, abs(dir.Y) - 0.5) - 0.4 * max(0, -dir.Y)
 	end
-	-- from where one sees most of these places of one version of the item. places = list, gives each of them the field eye
+	-- from where one sees most of these places of one version of the item. Gives each of them the field eye
 	function Make.eyes(it, places)
-		local home = aim(-it.yaw, 17)
-		local wide, n = it.radius * 2.06, 150
-		local seen = {}
-		local function try(dir)
-			local v = view(it, dir, it.mid, wide, n)
+		local home, wide = aim(-it.yaw, 17), it.radius * 2.06
+		local function try(dir) -- how much of each place this side shows (area), and to where it looks there
+			local v = view(it, dir, it.mid, wide, 150)
 			local r = {}
 			for i, place in places do
 				local count, sum = 0, V()
 				each(v, place, function(_, _, _, t) count += 1; sum += it.N[t] end)
-				r[i] = { count = count / v.k / v.k, sum = sum, dir = dir, like = liking(dir, home) }
+				r[i] = { dir = dir, area = count / v.k / v.k, like = liking(dir, home), n = count > 0 and sum / count or V() }
 			end
 			return r
 		end
+		local seen = {}
 		for k, dir in EYES do seen[k] = try(dir) end
 		for i, place in places do
-			local most = 1e-6
-			for _, r in seen do most = max(most, r[i].count) end
-			local function points(q) return (q.count / most) ^ 1.5 * q.like end
+			local most = 0
+			for _, r in seen do most = max(most, r[i].area) end
+			if most == 0 then error(it.id .. " " .. place.what .. ": this place cannot be seen from anywhere") end
+			local function points(q) return (q.area / most) ^ 1.5 * q.like end
 			local best = seen[1][i]
 			for _, r in seen do if points(r[i]) > points(best) then best = r[i] end end
-			place.most = most
-			if best.count == 0 then error(it.id .. " " .. place.what .. ": this place cannot be seen from anywhere") end
-			-- something flat is seen best straight from its front
-			local n = best.sum / (best.count * (150 / wide) ^ 2)
-			local _, pitch = angles(n)
-			local flat = n.Magnitude
+			-- something flat is seen best straight from its front, words always
+			local yaw, pitch = angles(best.n)
 			if pitch < 0 and (place.words or pitch > -25) then pitch = 0 end
-			local own = aim(deg(math.atan2(n.X, n.Z)), min(pitch, STEEP))
-			local q = try(own)[i]
-			if place.words or points(q) * (flat > 0.93 and 1.12 or 1) > points(best) then best = q end
-			place.eye, place.flat, place.share = best.dir, flat, best.count / most
+			local own = try(aim(yaw, min(pitch, STEEP)))[i]
+			if place.words or points(own) * (best.n.Magnitude > 0.93 and 1.12 or 1) > points(best) then best = own end
+			place.eye = best.dir
 		end
 	end
-	local function circle(list) -- the smallest circle around points { x, y, ... }: goes a smaller and smaller step to the furthest one
+	local function circle(list) -- the smallest circle around points { x, y, x, y ... }: goes a smaller and smaller step to the furthest one
 		local cx, cy, r = 0, 0, 0
 		local n = #list / 2
 		for i = 1, n do cx += list[i * 2 - 1] / n; cy += list[i * 2] / n end
@@ -336,25 +354,25 @@ return function(MapBuilder)
 		end
 		return cx, cy, r
 	end
-	local function zoom(it, w, h, share) -- so that a place of this size fills this share of the picture. The same sums as in Client/Inspector
+	-- so that a place of this size fills this share of the picture and its ring fits into it. The same sums as in Client/Inspector: the camera stands in the
+	-- same distance from the middle of the item, so what lies in front of it (near) looks bigger
+	local function zoom(it, w, h, share, size, near)
 		local flat, t = Vector2.new(it.size.X, it.size.Z).Magnitude / 2, math.tan(rad(20))
 		local far = max(it.size.Y / 2 / TALL, flat * 0.92 / WIDE) / (t * 0.92) + flat * 0.4
-		return clamp(min(2 * far * t * TALL * 0.5 / h, 2 * far * t * WIDE * share / w), 1.2, 3.4)
+		local view = 2 * (far - near) * t
+		return clamp(min(view * TALL * 0.5 / h, view * WIDE * share / w, view * TALL / (0.864 * size * it.radius)), 1.2, 3.4)
 	end
-	-- how far the item sticks out in front of p, between the circles r0 and r1. Only steps smaller than most count. Also the share that is higher than that
+	-- how far the item sticks out in front of p, between the circles r0 and r1 around it. Steps bigger than most do not count
 	local function high(it, p, dir, r0, r1, most)
 		local v = view(it, dir, p, r1 * 2.02, 140)
-		local top, over, all = 0, 0, 0
+		local top = 0
 		for y = 0, 139 do for x = 0, 139 do
 			local u, w = (x - 69.5) / v.k, (69.5 - y) / v.k
 			local r = math.sqrt(u * u + w * w)
-			if r >= r0 and r <= r1 then
-				local d = depth(v, x, y) or 0
-				all += 1
-				if d > most then over += 1 else top = max(top, d) end
-			end
+			local d = r >= r0 and r <= r1 and depth(v, x, y)
+			if d and d <= most then top = max(top, d) end
 		end end
-		return top, over / all
+		return top
 	end
 	function Make.ring(place)
 		local it = place.it
@@ -379,34 +397,32 @@ return function(MapBuilder)
 		end
 		local cx, cy, r = circle(list)
 		local size = clamp(2 * r * WIDER / it.radius, 0.2, 1.1)
-		-- the surface in the middle. Where one can look through (between two hinges), the nearest piece of the place
+		-- the surface in the middle. Where nothing is there (between two feet), the middle floats as far in front as the nearest piece of the place
 		local v = view(it, dir, mid, wide, 220)
 		local px, py = floor(110 + cx * v.k), floor(110 - cy * v.k)
 		local d = depth(v, px, py)
-		local near, nx, ny, nd, inside = 1e9, px, py, 0, false
+		local near, nd = 1e9, 0
 		local low, top = 1e9, -1e9
 		each(v, place, function(x, y, e)
 			local q = (x - px) ^ 2 + (y - py) ^ 2
-			if q < near then near, nx, ny, nd = q, x, y, e end
+			if q < near then near, nd = q, e end
 			low, top = min(low, e), max(top, e)
 		end)
-		if not d or d < low - r or d > top + r then px, py, d = nx, ny, nd end
-		local p = spot(v, px, py, d)
-		return {
-			p = p, yaw = yaw, pitch = pitch, size = size, zoom = zoom(it, x1 - x0, y1 - y0, place.words and 0.66 or 0.5),
-			lift = high(it, p, dir, 0.34 * size * it.radius, 0.45 * size * it.radius, 1e9) + 0.05, w = x1 - x0, h = y1 - y0,
-		}
+		local air = not d or d < low - r or d > top + r
+		local p = spot(v, px, py, air and nd or d)
+		local lift = high(it, p, dir, 0.34 * size * it.radius, 0.45 * size * it.radius, 1e9) + 0.05 -- where Inspector draws the ring
+		return { it = it, p = p, yaw = yaw, pitch = pitch, size = size, lift = lift, air = air, zoom = zoom(it, x1 - x0, y1 - y0, place.words and 0.66 or 0.5, size, dot(p - it.mid, dir) + lift) }
 	end
 
 	---------------------------------------------------------------- a mark of the UV lamp: lies flat on the surface
-	function Make.mark(it, q)
+	function Make.mark(it, q) -- q = { x, y, z, yaw, pitch } from WHERE
 		local r = it.radius
 		local from = aim(q[4], q[5])
 		local v = view(it, from, V(q[1], q[2], q[3]), 0.5 * r, 121, q.glass)
 		local d = depth(v, 60, 60)
 		if not d then error(it.id .. ": the ray of the mark hits nothing") end
 		local p = spot(v, 60, 60, d)
-		-- which way does the surface look around there? The middle of all its small pieces that are about as far out
+		-- to where does the surface look around there? The middle of all its small pieces that are about as far out
 		local sum = V()
 		for y = 0, 120 do for x = 0, 120 do
 			local e = depth(v, x, y)
@@ -415,23 +431,26 @@ return function(MapBuilder)
 				sum += t / max(dot(t, from), 0.2) -- a steep piece shows only little of itself
 			end
 		end end
-		local n = sum.Unit
-		if q.flat ~= false and deg(math.acos(clamp(dot(n, from), -1, 1))) > (q.tilt or 40) then n = from:Lerp(n, (q.tilt or 40) / deg(math.acos(dot(n, from)))).Unit end
+		local n, tilt = sum.Unit, q.tilt or 40
+		local off = deg(math.acos(clamp(dot(n, from), -1, 1)))
+		if off > tilt then n = from:Lerp(n, tilt / off).Unit end
 		local yaw, pitch = angles(n)
 		if pitch < -LOW or pitch > STEEP then yaw = q[4] end -- a floor looks to nowhere, so it keeps the side from which we came
 		yaw, pitch = floor(yaw + 0.5), clamp(floor(pitch + 0.5), -LOW, STEEP)
-		local lift, over = high(it, p, aim(yaw, pitch), 0, 0.18 * r, q.float and 1e9 or 0.12 * r)
-		return { p = p, yaw = yaw, pitch = pitch, size = 0.34, zoom = 1.7, lift = lift + 0.05, over = over }
+		-- size and zoom are the ones that Inspector and Bench take for every mark
+		return { it = it, p = p, yaw = yaw, pitch = pitch, size = 0.34, zoom = 1.7, lift = high(it, p, aim(yaw, pitch), 0, 0.18 * r, q.float and 1e9 or 0.12 * r) + 0.05 }
 	end
 
 	---------------------------------------------------------------- the skin: places for scratches and dirt
 	local VIEWS = { { 0, 8, 8 }, { -42, 12, 6 }, { 42, 12, 6 }, { 0, 48, 4 }, { -88, 8, 2 }, { 88, 8, 2 } } -- from where, how many places
+	local BACK = { { 180, 8, 4 }, { -140, 12, 2 }, { 140, 12, 2 } } -- only for an item that has too little room at the front (cards)
+	local ENOUGH = 20
 	-- names of what is or looks like glass, a lamp, a picture or words
 	local NOT = { "glass", "lens", "window", "shield", "lamp", "light", "leds", "dome", "visor", "covers", "mirror", "bulb", "shine", "glint", "gleam", "eye", "screen",
-		"words", "name", "number", "print", "title", "letter", "power", "hits", "rules", "sign", "numerals", "hour", "minute", "second" }
-	local PATCH = 0.033 -- so much room is around every place, as part of the radius
-	local GAPS = { 0.12, 0.07 } -- the way to the next place. First far apart, and only when there is not enough room closer together
-	local WAYS = { 0.02, 0.4, 0.8, 1.6 } -- how far the place may move, in design units. First what stands still, and only when that is not enough what rocks a little
+		"words", "name", "number", "print", "title", "letter", "power", "hits", "rules", "sign", "numerals", "chain", "hour", "minute", "second" }
+	local ROOM, TIGHT = 0.033, 0.02 -- so much room is around every place, as part of the radius. The small one only when there is not enough of the other
+	local TRIES = { { gap = 0.12, room = ROOM }, { gap = 0.12, room = TIGHT }, { gap = 0.07, room = ROOM }, { gap = 0.07, room = TIGHT } } -- gap = the way to the next place
+	local WAYS = { 0.02, 0.4, 1.6 } -- how far the place may move, in design units
 
 	local function way(it, limb, p) -- how far the idle movement carries this point away from its place, at most
 		local sum = 0
@@ -450,109 +469,177 @@ return function(MapBuilder)
 	end
 
 	function Make.skin(it, places)
-		local r, random, out = it.radius, Random.new(1), {}
+		local r, out = it.radius, {}
+		local w = WHERE[it.id] or {}
 		local ok = {} -- which parts can get dirt
 		for i, p in it.parts do
 			ok[i] = not p.clear and p.mat ~= "Neon"
 			for _, word in NOT do if string.find(string.lower(p.name), word, 1, true) then ok[i] = false end end
+			if p.name == w.shell then ok[i] = true end
 		end
-		local lo, hi = limits((WHERE[it.id] or {}).screen or "x 99 99")
-		local case = Items.info[it.id].family == "Cards" -- a card lies in a glass case. The dirt sits on the card
+		local case = Items.info[it.id].family == "Cards" -- a card lies in a glass case and stands on a foot. The dirt sits on the card
+		local clean = {}
+		for _, box in string.split(case and "y -1 2.3" or w.clean or "", "|") do if box ~= "" then table.insert(clean, { limits(box) }) end end
+		local function free(p) -- not on a screen or on a foot?
+			for _, q in clean do
+				local lo, hi = q[1], q[2]
+				if p.X > lo.X and p.Y > lo.Y and p.Z > lo.Z and p.X < hi.X and p.Y < hi.Y and p.Z < hi.Z then return false end
+			end
+			return true
+		end
 		local function inside(p, n) -- in one of the red rings?
 			for _, what in KINDS do
 				local s = places[what]
 				local dir = aim(s.yaw, s.pitch)
 				local off = p - s.p
-				if dot(n, dir) > 0 and (off - dir * dot(off, dir)).Magnitude < (0.45 * s.size + PATCH) * r then return true end
+				if dot(n, dir) > 0 and (off - dir * dot(off, dir)).Magnitude < (0.45 * s.size + ROOM) * r then return true end
 			end
 			return false
 		end
-		local function test(v, x, y) -- a good place? -> { p, n, way, limb }
+		local still, rocks = 0, 0 -- how much one sees of what stands still and of what rocks a little
+		local function test(v, x, y) -- a good place? -> { p, n, way, room, limb = the piece, when it moves }
 			local i = buffer.readu32(v.who, (y * v.n + x) * 4)
-			local part = i > 0 and it.P[i]
-			local n = it.N[i]
+			local part, n = i > 0 and it.P[i], it.N[i]
 			if not part or not ok[part] or dot(n, v.out) < 0.64 then return nil end -- 50 degrees
 			local d = depth(v, x, y)
+			local p, limb = spot(v, x, y, d), it.parts[part].limb
+			local far = way(it, limb, p)
+			if far <= 0.02 then still += 1 elseif far <= 1.6 then rocks += 1 else return nil end
+			if inside(p, n) or not free(p) then return nil end
 			local a, b, c = dot(n, v.right), dot(n, v.top), dot(n, v.out)
-			local far = floor(PATCH * r * v.k + 0.5)
-			local sum = V()
-			for dy = -far, far do for dx = -far, far do
-				if dx * dx + dy * dy <= far * far then
+			local most, room = floor(ROOM * r * v.k + 0.5), 1e9
+			for dy = -most, most do for dx = -most, most do
+				local q = math.sqrt(dx * dx + dy * dy)
+				if q <= most and q < room then
 					local e = depth(v, x + dx, y + dy)
-					if not e or abs(e - (d - (a * dx - b * dy) / c / v.k)) > 0.03 * r then return nil end -- an edge or a hole
-					local j = buffer.readu32(v.who, ((y + dy) * v.n + x + dx) * 4)
-					local other = it.P[j]
-					if other ~= part and (dx * dx + dy * dy <= far * far / 4 or not ok[other] or it.parts[other].limb ~= it.parts[part].limb) then return nil end
-					sum += it.N[j]
+					local other = it.P[buffer.readu32(v.who, ((y + dy) * v.n + x + dx) * 4)]
+					if not e or abs(e - (d - (a * dx - b * dy) / c / v.k)) > 0.03 * r -- an edge or a hole
+						or other ~= part and (q <= most / 2 or not ok[other] or it.parts[other].limb ~= limb) then room = q end
 				end
 			end end
-			local p = spot(v, x, y, d)
-			if inside(p, n) or p.X > lo.X and p.Y > lo.Y and p.Z > lo.Z and p.X < hi.X and p.Y < hi.Y and p.Z < hi.Z then return nil end
-			local limb = it.parts[part].limb
-			return { p = p, n = sum.Unit, way = way(it, limb, p), limb = limb }
+			room /= v.k * r
+			return room >= TIGHT and { p = p, n = n, way = far, limb = far > 0.02 and it.limbs[limb].name or nil, room = room } or nil
 		end
-		local lists, free = {}, {}
-		for k, q in VIEWS do
-			local v = view(it, aim(q[1], q[2]), it.mid, r * 2.06, 220, not case)
-			lists[k], free[k] = {}, q[3]
-			for _ = 1, 9000 do
-				local one = test(v, random:NextInteger(6, 213), random:NextInteger(6, 213))
-				if one then table.insert(lists[k], one) end
-			end
-		end
-		for _, gap in GAPS do for _, most in WAYS do for k, list in lists do
-			while free[k] > 0 do
-				local best, far = nil, gap * r
-				for _, c in list do
-					if c.way <= most then
-						local near = 1e9
-						for _, o in out do near = min(near, (o.p - c.p).Magnitude) end
-						if near > far then best, far = c, near end
-					end
+		local function fill(views)
+			local lists, want = {}, {}
+			for k, q in views do
+				local v = view(it, aim(q[1], q[2]), it.mid, r * 2.06, 220, not case)
+				lists[k], want[k] = {}, q[3]
+				for i = 1, 207 * 207 do -- every square once, in a mixed order
+					local at = i * 20011 % (207 * 207)
+					local one = test(v, 6 + at % 207, 6 + at // 207)
+					if one then table.insert(lists[k], one) end
+					if #lists[k] >= 500 then break end
 				end
-				if not best then break end
-				table.insert(out, best)
-				free[k] -= 1
 			end
-		end end end
-		return out, lists
+			-- first only what stands still. When that is only a small piece (the foot of a duck), also what rocks a little
+			for _, most in still > rocks and WAYS or { 1.6 } do for _, try in TRIES do for k, list in lists do
+				while want[k] > 0 do
+					local best, far = nil, try.gap * r
+					for _, c in list do
+						if c.way <= most and c.room >= try.room then
+							local near = 1e9
+							for _, o in out do near = min(near, (o.p - c.p).Magnitude) end
+							if near > far then best, far = c, near end
+						end
+					end
+					if not best then break end
+					table.insert(out, best)
+					want[k] -= 1
+				end
+			end end end
+		end
+		fill(VIEWS)
+		if #out < ENOUGH then fill(BACK) end
+		return out
 	end
 
 	---------------------------------------------------------------- all places of one item
+	-- places.count ... places.uvwrong = { p, yaw, pitch, lift, size, zoom, it = the version of the item that shows it }, the real item
 	function Make.places(id)
 		local shapes, where, out = {}, WHERE[id] or {}, {}
-		local yaw = Items.info[id].yaw or 0
-		local function read(fake) local it = Make.read(id, fake, shapes); it.yaw = yaw; return it end
-		local real, lists = read(nil), {}
+		local real = Make.read(id, nil, shapes)
+		local lists = {} -- the places of every version, so each version is looked at only once
 		for _, what in KINDS do
 			local w = where[what] or {}
-			local place = { what = what, it = real, set = {}, box = w.box, words = what == "label", from = w.from }
+			local fake = not (w.part and not w.fake) and Make.read(id, { [what] = true }, shapes) or nil
+			local place = { what = what, it = w.fake and fake or real, set = {}, box = w.box, words = what == "label" }
 			place.lo, place.hi = limits(w.box)
-			if w.fake then place.it = read({ [what] = true }) end
 			if w.part then
 				for _, p in place.it.parts do
-					for name in string.gmatch(w.part, "%S+") do if string.find(p.name, name) then for k = p.first, p.last do place.set[k] = true end end end
+					for name in string.gmatch(w.part, "%S+") do
+						if string.find(p.name, name) then for k = p.first, p.last do place.set[k] = true end end
+					end
 				end
-			else place.set = Make.only(place.it, w.fake and real or read({ [what] = true })) end
-			local names = {}
-			for k in place.set do local n = place.it.parts[place.it.P[k]].name; names[n] = (names[n] or 0) + 1 end
-			place.names = names
+			else place.set = Make.only(place.it, w.fake and real or fake) end
 			lists[place.it] = lists[place.it] or {}
 			table.insert(lists[place.it], place)
 			out[what] = place
 		end
 		for it, list in lists do Make.eyes(it, list) end
 		for what, place in out do
-			if place.from then place.eye = aim(place.from[1], place.from[2]) end
-			local r = Make.ring(place)
-			r.names, r.share, r.flat, r.it, r.set, r.place = place.names, place.share, place.flat, place.it, place.set, place
-			out[what] = r
+			local from = (where[what] or {}).from
+			if from then place.eye = aim(from[1], from[2]) end
+			out[what] = Make.ring(place)
 		end
-		for _, what in { "uv", "uvwrong" } do
-			out[what] = Make.mark(real, where[what] or where.uv)
-			out[what].it = real
-		end
+		for _, what in { "uv", "uvwrong" } do out[what] = Make.mark(real, where[what] or where.uv) end
 		return out, real
+	end
+
+	---------------------------------------------------------------- the block for Shared/Spots.luau. There x and z count from the pivot: the front looks to -Z
+	local function short(...)
+		local t = { ... }
+		for i, v in t do
+			v = floor(v * 100 + 0.5) / 100
+			t[i] = v == 0 and "0" or string.format("%.7g", v)
+		end
+		return table.concat(t, " ")
+	end
+	function Make.text(id)
+		local places, real = Make.places(id)
+		local lines = {}
+		for _, what in { "count", "color", "label", "seams", "uv", "uvwrong" } do
+			local s = places[what]
+			table.insert(lines, what .. " " .. short(-s.p.X, s.p.Y, -s.p.Z, s.yaw, s.pitch, s.lift, s.size, s.zoom))
+		end
+		local skin = {}
+		for _, s in Make.skin(real, places) do
+			local yaw, pitch = angles(s.n)
+			table.insert(skin, short(-s.p.X, s.p.Y, -s.p.Z, floor(yaw + 0.5), floor(pitch + 0.5)) .. " " .. (s.limb or "-") .. ";")
+		end
+		table.insert(lines, "skin " .. table.concat(skin, " "))
+		return "\t" .. id .. " = [[\n" .. table.concat(lines, "\n") .. "]],\n"
+	end
+	function Make.run(name) -- a family or one item
+		local out = {}
+		for _, id in Items.families[name] or { name } do table.insert(out, Make.text(id)); task.wait() end
+		local file = "Studio/Export/spots/" .. string.gsub(string.lower(name), " ", "_") .. ".txt"
+		Http:PostAsync("http://localhost:8766/" .. file, table.concat(out), Enum.HttpContentType.TextPlain)
+		return #out .. " items written to " .. file
+	end
+
+	---------------------------------------------------------------- to look at it
+	function Make.look(id, parent, cf, unit)
+		local m = Instance.new("ModuleScript")
+		m.Source = Http:GetAsync(BASE .. "Game/Shared/Spots.luau", true) -- always fresh from the disk
+		local Spots = require(m)
+		local folder = Instance.new("Folder")
+		folder.Name, folder.Parent = "Spots_" .. id, parent
+		local model = Items.build(id, Kit.new("Item", folder, CFrame.new()), cf, unit, { still = true }).model
+		local home = model:GetPivot()
+		local function put(name, at, size, color, shape)
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CastShadow, p.Material = name, true, false, false, Enum.Material.Neon
+			p.Shape, p.Size, p.Color, p.CFrame, p.Parent = shape, size, color, at, folder
+		end
+		for _, what in { "count", "color", "label", "seams", "uv", "uvwrong" } do
+			local s = Spots.get(id, what)
+			local at = home * CFrame.lookAlong(s.point * unit, s.normal)
+			put(what, at, Vector3.one * 0.5 * unit, Color3.fromRGB(240, 40, 64), Enum.PartType.Ball)
+			put(what, at * CFrame.new(0, 0, -1.5 * unit) * CFrame.Angles(0, math.pi / 2, 0), V(3, 0.2, 0.2) * unit, Color3.fromRGB(240, 40, 64), Enum.PartType.Cylinder)
+		end
+		for _, s in Spots.skin(id, 1, 99) do put("skin", home * CFrame.new(s[1] * unit), Vector3.one * 0.3 * unit, Color3.fromRGB(60, 220, 90), Enum.PartType.Ball) end
+		return folder
 	end
 	return Make
 end

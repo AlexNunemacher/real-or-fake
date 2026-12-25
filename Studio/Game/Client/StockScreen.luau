@@ -16,7 +16,7 @@ local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Ga
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
 local Stock = { name = "Stock", mode = false, parts = {} }
 local parts = Stock.parts
-local AT_ONCE = 4 -- so many new cards per picture: 24 of them in one moment would stop a weak phone
+local AT_ONCE = 2 -- so many new cards per picture: 24 of them in one moment would stop a weak phone
 local EARLY = 0.3 -- the press that opened this window must not press a button in it too
 local LEFT = 222 -- the column with FILL MY SHELF
 local gui = { places = {}, free = {} } -- free = the empty places of the back room
@@ -45,7 +45,8 @@ local function newCard(q, click)
 	local b = Ui.button(q.into, { name = "Card", color = Catalog.items[q.view.id].level, at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = UDim2.fromScale(1, 1), click = function() click(c.view) end })
 	c.gui = b.gui
 	local paper = Ui.plate(b.face, { name = "Paper", color = "cream", round = 9, ink = false, shine = false, at = { 6, 6 }, box = UDim2.new(1, -12, 1, -12), z = 2 })
-	local thumb = Ui.thumb(paper, q.view.id).gui
+	local thumb = Ui.thumb(paper, q.view.id, { pin = { 0.5, 0.5 } }).gui
+	Ui.make("UIAspectRatioConstraint", thumb, {}) -- a square: in a high card a car would lose its front and its back
 	local tag = Ui.plate(b.gui, { name = "Price", color = "yellow", round = 8, ink = 3, at = UDim2.new(0.5, 0, 1, 2), pin = { 0.5, 1 }, box = UDim2.new(1, -8, 0, 30), z = 4 })
 	local price = Ui.text(tag, { size = 22, color = "ink", ink = false, at = { 4, 0 }, box = UDim2.new(1, -8, 1, 0), fit = true })
 	local dark = Ui.plate(b.gui, { name = "Dark", color = "navydark", clear = 0.4, round = 14, ink = false, shine = false, z = 5 })
@@ -58,7 +59,7 @@ local function newCard(q, click)
 		dark.Visible = new.dim == true
 		tag.Visible = new.price == true and v.price ~= nil
 		price.Text = tag.Visible and Rules.short(v.price) or ""
-		thumb.Size = UDim2.new(1, 0, 1, tag.Visible and -20 or 0)
+		thumb.Position, thumb.Size = UDim2.new(0.5, 0, 0.5, tag.Visible and -10 or 0), UDim2.new(1, 0, 1, tag.Visible and -20 or 0)
 		local word, color, icon = sign(v)
 		local is = word and word .. color
 		if is == known then return end

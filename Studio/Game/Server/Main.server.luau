@@ -33,6 +33,7 @@ Net.handle("hello", {}, function(player)
 	return true, Bus.helloFor(player)
 end)
 game:BindToClose(function()
+	Bus.fire("closing")
 	for _, player in Players:GetPlayers() do task.spawn(Profiles.leave, player) end
 	Store.flush(CLOSE)
 end)

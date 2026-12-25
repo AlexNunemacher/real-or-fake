@@ -1,5 +1,6 @@
 -- Profiles: nothing of a saved game gets lost and nothing exists twice, whatever the store, the servers and the players do.
--- First every case by hand, in memory. Then the storm: three servers at once, an imitation of the data stores of Roblox and a clock of its own
+-- First every case by hand, in memory. Then the storm: three servers at once, an imitation of the data stores of Roblox and a clock of its own.
+-- Every storm is a little different. If one fails there is a real hole, even when the next run is fine again
 local Http = game:GetService("HttpService")
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
@@ -7,7 +8,7 @@ return function(t)
 	local Config, Net = require(Game.Config), require(Game.Net)
 	local Bus, Store, Profiles, Fake = require(Server.Bus), require(Server.Store), require(Server.Profiles), require(script.Parent.Fake)
 	local games, sales = Store.open("Players_v1"), Store.open("Sales_v1")
-	local V, EVERY, OLD = Config.VERSION, Config.SAVE.every, Config.SAVE.lock
+	local V, EVERY, OLD, START = Config.VERSION, Config.SAVE.every, Config.SAVE.lock, Config.START.coins
 	local ELSEWHERE = "Your shop is still open on another server. Please join again in a minute."
 	local UPDATED = "The game was updated. Please join again!"
 	local NOT_HERE = "Your saved game is not here right now. Please join again later."
@@ -75,7 +76,7 @@ return function(t)
 		Profiles.enter(ann)
 		local data = Profiles.get(ann)
 		t.equal(data, Profiles.new()); t.ok(Profiles.all()[ann] == data); t.ok(Profiles.safe(ann)); t.equal(events, { "ready Ann" })
-		t.equal({ data.v, data.coins, data.rep, data.eye, data.shop, data.tut, data.joined }, { V, Config.START.coins, Config.REP.start, 0, 1, 0, now })
+		t.equal({ data.v, data.coins, data.rep, data.eye, data.shop, data.tut, data.joined }, { V, START, Config.REP.start, 0, 1, 0, now })
 		Profiles.enter(ann); t.equal(events, { "ready Ann" }, "twice the same")
 		t.equal(saved(ann).lock.at, now)
 		data.coins, data.found.boltbot = 555, true
@@ -106,7 +107,7 @@ return function(t)
 		Profiles.enter(ann); Profiles.enter(bob)
 		Profiles.get(ann).coins = 1
 		t.ok(Profiles.save(ann)); Profiles.get(ann).coins = 2
-		t.equal({ saved(ann).coins, saved(bob).coins }, { 1, 300 })
+		t.equal({ saved(ann).coins, saved(bob).coins }, { 1, START })
 	end)
 
 	---------------------------------------------------------------- saving by itself
@@ -116,10 +117,10 @@ return function(t)
 		for _, p in people do Profiles.enter(p) end
 		local times, start = {}, now
 		Store.trouble = function(_, key) times[key] = times[key] or {}; table.insert(times[key], now) end
-		for _ = 1, 5 * 300 do now += 0.2; Profiles.step(now) end
+		for _ = 1, 10 * EVERY / 0.2 do now += 0.2; Profiles.step(now) end
 		local first = {}
 		for key, list in times do
-			t.ok(#list == 10, key .. " was saved " .. #list .. " times in 300 seconds")
+			t.equal(#list, 10, key)
 			t.ok(list[1] - start <= EVERY + 0.3)
 			for i = 2, #list do t.near(list[i] - list[i - 1], EVERY, 0.25) end
 			table.insert(first, list[1])
@@ -151,7 +152,7 @@ return function(t)
 		local ann = fresh("Ann")
 		Profiles.enter(ann); Profiles.get(ann).coins = 5
 		Store.trouble = function() return "no answer" end
-		t.equal(Profiles.save(ann), false); t.equal(saved(ann).coins, 300)
+		t.equal(Profiles.save(ann), false); t.equal(saved(ann).coins, START)
 		Store.trouble = function() return "lost", true end
 		t.equal(Profiles.save(ann), false); t.equal(saved(ann).coins, 5)
 		Store.trouble = nil
@@ -270,7 +271,6 @@ return function(t)
 	t.test("the saved game vanished: no new one is written over it", function()
 		local ann = fresh("Ann")
 		Profiles.enter(ann)
-		put(ann, false)
 		Store.memory()
 		t.equal(Profiles.save(ann), false); t.equal(ann.kicked, ELSEWHERE)
 		Profiles.leave(ann); t.equal(saved(ann), nil)
@@ -387,7 +387,7 @@ return function(t)
 			Profiles.enter(ann); Profiles.enter(bob)
 			for _, p in { ann, bob } do
 				local data = Profiles.get(p)
-				t.equal({ data.coins, data.items, Profiles.safe(p), Profiles.save(p) }, { 300, {}, false, false }); t.equal(data.tut, Config.LEARNED, "the tutorial is over")
+				t.equal({ data.coins, data.items, Profiles.safe(p), Profiles.save(p) }, { START, {}, false, false }); t.equal(data.tut, Config.LEARNED, "the tutorial is over")
 				local hello = Bus.helloFor(p)
 				t.equal(hello.me.safe, false); t.equal(hello.news, { { text = NOT_HERE, kind = "bad", icon = "lock" } })
 				data.coins = 5000
@@ -400,7 +400,7 @@ return function(t)
 			Profiles.leave(ann); Profiles.leave(bob)
 			t.equal(events, { "ready Ann", "ready Bob", "leaving Ann", "leaving Bob" })
 			t.equal(saved(ann), there, "the lock is given back too")
-			if saved(bob) then t.equal({ saved(bob).coins, saved(bob).lock, saved(bob).tut }, { 300, nil, 0 }) end
+			if saved(bob) then t.equal({ saved(bob).coins, saved(bob).lock, saved(bob).tut }, { START, nil, 0 }) end
 		end
 	end)
 
@@ -501,7 +501,7 @@ return function(t)
 				local as = saved(bob)
 				Profiles.steps = { [V] = function(d) d.coins = 1 end, [V + 1] = step or nil }
 				Profiles.enter(bob)
-				t.no(Profiles.safe(bob), name); t.equal(Profiles.get(bob).coins, 300); steps(); Profiles.leave(bob)
+				t.no(Profiles.safe(bob), name); t.equal(Profiles.get(bob).coins, START); steps(); Profiles.leave(bob)
 				t.equal(saved(bob), as, name)
 			end
 		end)
@@ -517,10 +517,11 @@ return function(t)
 		t.equal(Profiles.get(ann), want)
 	end)
 	t.test("things on places that do not exist", function()
-		for shop, good in { { 1, 2, 3, 4 }, { 1, 2, 3, 4, 5, 6, 7, 8, 101, 102 } } do
+		for shop, info in Config.SHOP do
 			local ann = fresh("Ann")
 			local items, fine = {}, {}
-			for _, at in good do fine[at] = true end
+			for i = 1, info.slots do fine[i] = true end
+			for i = 1, info.stands do fine[Config.STAND + i] = true end
 			for _, at in { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100, 101, 102, 103, -1, 1.5, "1", "auction", "back", "moon" } do items["u" .. typeof(at) .. at] = thing("u" .. typeof(at) .. at, at, 90) end
 			put(ann, old({ shop = shop, items = items }))
 			Profiles.enter(ann)
@@ -569,7 +570,7 @@ return function(t)
 		put(ann, old({ auction = { item = thing("u1", "auction") } }))
 		Profiles.enter(ann)
 		local data = Profiles.get(ann)
-		t.equal(data.items, { u1 = thing("u1", "back") }); t.equal({ data.auction, data.coins }, { nil, 300 })
+		t.equal(data.items, { u1 = thing("u1", "back") }); t.equal({ data.auction, data.coins }, { nil, START })
 		t.equal(Bus.helloFor(ann).news, { { text = "Your Boltbot is back from the auction.", kind = "info", icon = "hammer" } })
 		Profiles.step(now); t.equal(saved(ann).auction, nil, "saved with the next step")
 	end)
@@ -598,6 +599,8 @@ return function(t)
 				t.equal(record("s1"), done and sold or { off = true })
 				t.equal(Bus.helloFor(ann).news[1].text, done and "Your Boltbot was sold for $130!" or "Your Boltbot is back from the auction.")
 				t.equal(Bus.helloFor(bob).news[1].text, done and "You bought Boltbot for $90! It is in your back room." or "The sale did not work. You keep your coins!")
+				Profiles.step(now)
+				t.equal({ saved(ann).coins, saved(ann).auction, saved(bob).coins, saved(bob).buys }, { a.coins, nil, b.coins, {} }, "saved with the next step")
 				for _ = 1, 2 do for i, p in both do Profiles.leave(p); Profiles.enter(p); t.equal({ Profiles.get(p).coins, #Bus.helloFor(p).news }, { ({ a.coins, b.coins })[i], 0 }, "only once") end end
 			end
 		end
@@ -643,7 +646,7 @@ return function(t)
 				record("s1", sold)
 				Store.trouble = function(_, key) if key == "s1" then return "no answer", written end end
 				Profiles.enter(ann)
-				t.equal({ Profiles.safe(ann), Profiles.get(ann).coins, Profiles.get(ann).items }, { false, 300, {} }); t.ok(saved(ann).lock)
+				t.equal({ Profiles.safe(ann), Profiles.get(ann).coins, Profiles.get(ann).items }, { false, START, {} }); t.ok(saved(ann).lock)
 				Profiles.leave(ann)
 				Store.trouble = nil
 				t.equal(saved(ann), there, side); t.equal(record("s1"), sold)
@@ -678,7 +681,7 @@ return function(t)
 		for i = 1, 9 do table.insert(data.news, { text = "News " .. i, kind = "info", icon = "bell" }) end
 		local hello = Bus.helloFor(ann)
 		t.equal(Fake.secret(hello), nil)
-		t.equal(hello.me, { rep = 40, eye = 7, shop = 1, tools = { scale = true }, found = {}, stats = data.stats, settings = { music = 5, sound = 8 }, tut = 0, snacks = { day = "x/1", cup = true }, safe = true })
+		t.equal(hello.me, { rep = Config.REP.start, eye = 7, shop = 1, tools = { scale = true }, found = {}, stats = data.stats, settings = { music = 5, sound = 8 }, tut = 0, snacks = { day = "x/1", cup = true }, safe = true })
 		t.equal(#hello.news, 6); t.equal({ hello.news[1].text, hello.news[6].text }, { "News 4", "News 9" }, "the newest")
 		t.equal(Bus.helloFor(ann).news, {}, "only once"); t.equal(Bus.helloFor(bob).news, {})
 		Profiles.tell(ann, { eye = 8 })
@@ -696,7 +699,8 @@ return function(t)
 		return { Connect = function(_, fn) table.insert(list, fn) end, Fire = function(_, ...) for _, fn in list do task.spawn(fn, ...) end end }
 	end
 
-	-- data stores as Roblox has them, a clock, and servers that run the real files Bus, Store and Profiles
+	-- data stores as Roblox has them, a clock, and servers that run the real files Bus, Store and Profiles.
+	-- fail, lost = how many requests go wrong before and after the writing      wrong = what must never happen, but did
 	local function world(seed)
 		local w = { now = 1e9, rng = Random.new(seed), cloud = {}, wrong = {}, fail = 0, lost = 0, written = {}, count = {} }
 		local queue, ids = {}, 0 -- what will happen, the next one at the end
@@ -1002,7 +1006,7 @@ return function(t)
 			end
 
 			local coins, count, sold, off = {}, {}, 0, 0
-			for u = 1, PEOPLE do coins[u] = Config.START.coins end
+			for u = 1, PEOPLE do coins[u] = START end
 			for sale, who in w.deals do
 				local r = w.cloud.Sales_v1 and w.cloud.Sales_v1[sale]
 				r = r and Http:JSONDecode(r)

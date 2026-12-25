@@ -13,6 +13,7 @@
 	Profiles.steps[1] = function(data) end  makes version 2 out of a saved game of version 1. Every new Config.VERSION needs one
 
 	TESTS    Profiles.enter(player), Profiles.leave(player)      somebody comes, somebody goes. In the game this happens by itself. Both wait
+	         He shall come with a game of yours?                 Store.open("Players_v1"):update("User_" .. player.UserId, function() return data end) before he enters
 	         Profiles.crash()                                    forgets everybody without saving, like a server that dies
 	         Profiles.time = function() return 1000 end          the clock, in seconds
 	         Profiles.kick = function(player, text) end          sends somebody away
@@ -32,7 +33,7 @@ local Bus, Store = require(script.Parent.Bus), require(script.Parent.Store)
 local Profiles = { steps = {}, rng = Random.new(), time = os.time, wait = task.wait }
 function Profiles.kick(player, text) player:Kick(text) end
 
-local ASK, MOST = 5, 120 -- seconds: while another server has the game open we ask again this often, and at most so long
+local ASK, MOST = 5, 120 -- seconds: while another server has the game open we ask again this often, and at most so long. Longer than Config.SAVE.lock, or nobody could come back after a crash
 local AGAIN = 15 -- seconds until the last save is tried again
 local NEWS = 6 -- so many messages are kept for somebody who was away, the newest ones
 local ELSEWHERE = "Your shop is still open on another server. Please join again in a minute."

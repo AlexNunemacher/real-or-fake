@@ -17,6 +17,7 @@ return function(t)
 		for _, what in Config.SEEN do if item.fake and item.fake[what] or item.odd == what then n += 1 end end
 		return n
 	end
+	local function small(item) return Catalog.items[item.id].level == "Common" or Catalog.items[item.id].level == "Rare" end -- only these can be Factory Errors
 	local function right(item, what) -- he compares what the tool shows with the Guidebook
 		local q, value = Catalog.items[item.id], Forge.read(item, what)
 		if what == "weight" then return value == Rules.weight(q.weight[1]) end
@@ -30,8 +31,8 @@ return function(t)
 		return false
 	end
 
-	-- true for every item, wherever it comes from
-	local function sound(item)
+	-- true for every item, wherever it comes from. dark = a customer brings it to somebody without a UV lamp
+	local function sound(item, dark)
 		local q, fake, w = Catalog.items[item.id], item.fake, item.wear
 		t.ok(#item.uid == 10 and string.match(item.uid, "^%w+$"), "uid")
 		t.ok(item.at == "back" and next(item.tested) == nil and item.state == nil, "a new item")
@@ -53,7 +54,8 @@ return function(t)
 			local _, wrong = Forge.read(item, what)
 			t.ok(wrong == not right(item, what) and wrong == (flaws[what] ~= nil) and wrong == (fake ~= nil and fake[what] ~= nil), "flaws, hidden")
 		end
-		t.ok((n == 1 and right(item, "uv")) == (item.odd ~= nil), "one visible mistake and a right mark: always a Factory Error, and nothing else")
+		if item.odd then t.ok(n == 1 and right(item, "uv"), "a Factory Error has one visible mistake and a right mark")
+		elseif small(item) and not dark then t.no(n == 1 and right(item, "uv"), "this fake looks like a Factory Error") end
 		if w then
 			local range = Config.WEAR.kinds[w.kind]
 			t.ok(range and w.k >= range[1] and w.k <= range[2] and w.seed % 1 == 0, "wear")
@@ -94,9 +96,9 @@ return function(t)
 		local title = string.format("%d customers, shop %d, rank %d, rich %.1f, tools: %s", CUSTOMERS, o.level, o.rank, o.rich, #names > 0 and table.concat(names, " ") or "none")
 		t.test(title, function()
 			local rng = Random.new(100 + i)
-			local last, levels, ids, fakes, tiers, kinds, worn, odd = nil, {}, {}, {}, {}, {}, 0, 0
+			local last, levels, ids, fakes, tiers, kinds, worn, odd, single, marked = nil, {}, {}, {}, {}, {}, 0, 0, 0, 0
 			for _ = 1, CUSTOMERS do
-				local item = sound(Forge.customer(rng, { level = o.level, tools = o.tools, rich = o.rich, rank = o.rank, last = last }))
+				local item = sound(Forge.customer(rng, { level = o.level, tools = o.tools, rich = o.rich, rank = o.rank, last = last }), not o.tools.lamp)
 				local level = Catalog.items[item.id].level
 				t.ok(launch[item.id], "not in the game yet")
 				t.ok(item.id ~= last, "the same thing twice in a row")
@@ -104,19 +106,21 @@ return function(t)
 				last = item.id
 				add(levels, level); add(ids, item.id)
 				if item.fake then add(fakes, level); tiers[level] = tiers[level] or {}; add(tiers[level], item.fake.tier) end
+				if item.fake and small(item) and seen(item) == 1 then single += 1; marked += item.fake.uv and 1 or 0 end
 				if item.wear then worn += 1; add(kinds, item.wear.kind) end
-				if item.odd then odd += 1; t.ok(o.tools.lamp and (level == "Common" or level == "Rare"), "a Factory Error for the wrong one") end
+				if item.odd then odd += 1; t.ok(o.tools.lamp and small(item), "a Factory Error for the wrong one") end
 				t.breathe()
 			end
 			local weights, text = {}, {}
 			for level, q in Config.LEVELS do weights[level] = q.bring[o.level] * (level == "Common" and 1 or o.rich) end
-			local want, could, all = parts(weights), (levels.Common or 0) + (levels.Rare or 0), { got = {}, want = {}, n = 0 }
+			local want, could, all = parts(weights), (levels.Common or 0) + (levels.Rare or 0), { got = {}, want = {}, n = 0, fakes = 0 }
 			for _, level in Config.LEVEL_ORDER do
 				local n, f = levels[level] or 0, fakes[level] or 0
 				share(n, CUSTOMERS, want[level], level)
 				if n > 0 then
 					local real = o.tools.lamp and (level == "Common" or level == "Rare") and 1 - Config.ODD.chance or 1
 					share(f, n, Config.LEVELS[level].fakes * real, "fakes " .. level)
+					all.fakes += want[level] * Config.LEVELS[level].fakes * real
 					for tier, p in tiersOf(level, o.rank, o.tools) do
 						local got = tiers[level] and tiers[level][tier] or 0
 						share(got, f, p, level .. " " .. tier)
@@ -132,26 +136,32 @@ return function(t)
 			share(worn, CUSTOMERS, Config.WEAR.chance, "worn")
 			for kind in Config.WEAR.kinds do share(kinds[kind], worn, 0.5, kind) end
 			share(odd, could, o.tools.lamp and Config.ODD.chance or 0, "Factory Errors")
+			share(marked, single, o.tools.lamp and 1 or Config.TIERS.Good.hidden, "wrong marks, when one mistake is visible")
+			table.insert(text, "  fakes " .. percent(all.n, CUSTOMERS, all.fakes))
 			t.log(title .. "   found (wanted):")
 			for _, tier in { "Lazy", "Decent", "Good", "Perfect" } do table.insert(text, tier .. " " .. percent(all.got[tier] or 0, all.n, (all.want[tier] or 0) / all.n)) end
-			t.log("    " .. table.concat(text, "  ") .. "  worn " .. percent(worn, CUSTOMERS, Config.WEAR.chance) .. "  odd " .. string.format("%.2f%% (%.2f)", 100 * odd / could, o.tools.lamp and 100 * Config.ODD.chance or 0))
+			t.log("    " .. table.concat(text, "  ") .. "  worn " .. percent(worn, CUSTOMERS, Config.WEAR.chance) .. "  odd " .. string.format("%.2f%% (%.2f)", 100 * odd / could, o.tools.lamp and 100 * Config.ODD.chance or 0)
+				.. "  one mistake and a wrong mark " .. percent(marked, single, o.tools.lamp and 1 or Config.TIERS.Good.hidden))
 		end)
 	end
 
 	t.test("hidden mistakes of every kind of fake", function()
-		local rng, n = Random.new(9), 6000
+		local rng, n = Random.new(9), 4000
 		for tier, q in Config.TIERS do
-			local got = {}
-			for _ = 1, n do
-				local item = sound(Forge.make(rng, { fake = true, tier = tier, tools = ALL }))
-				t.equal(item.fake.tier, tier)
-				for _, what in Config.HIDDEN do if item.fake[what] then add(got, what) end end
-				t.breathe()
-			end
-			for _, what in Config.HIDDEN do
-				local want = what == "uv" and (q.seen[2] == 1 and 1 or q.uv) or q.hidden -- exactly one visible mistake: the mark is always wrong
-				if tier == "Perfect" then want += (1 - q.hidden) ^ 3 / 3 end -- when chance finds nothing, one of the three has to be wrong
-				share(got[what] or 0, n, want, tier .. " " .. what)
+			for _, o in { { level = "Common" }, { level = "Rare" }, { level = "Epic" }, { level = "Common", dark = true } } do
+				local got = {}
+				for _ = 1, n do
+					local item = sound(Forge.make(rng, { level = o.level, dark = o.dark, fake = true, tier = tier, tools = ALL }), o.dark)
+					t.equal(item.fake.tier, tier)
+					for _, what in Config.HIDDEN do if item.fake[what] then add(got, what) end end
+					t.breathe()
+				end
+				for _, what in Config.HIDDEN do
+					local want = q.hidden
+					if tier == "Perfect" then want += (1 - q.hidden) ^ 3 / 3 end -- when chance finds nothing, one of the three has to be wrong
+					if what == "uv" and q.seen[2] == 1 and o.level ~= "Epic" and not o.dark then want = 1 end -- or it would look like a Factory Error
+					share(got[what] or 0, n, want, table.concat({ tier, o.level, o.dark and "dark" or "", what }, " "))
+				end
 			end
 		end
 	end)
@@ -165,6 +175,75 @@ return function(t)
 		end
 		for _ = 1, 500 do t.equal(sound(Forge.make(rng, { fake = true, tier = "Perfect", tools = {} })).fake.tier, "Good") end
 		for _ = 1, 500 do t.equal(sound(Forge.make(rng, { fake = true, tier = "Perfect", tools = { scale = false } })).fake.tier, "Good") end
+	end)
+	t.test("a customer when only the shop is known", function()
+		local rng = Random.new(11)
+		for _ = 1, 500 do
+			local item = sound(Forge.customer(rng, { level = 1 }), true)
+			t.ok(not item.odd and (not item.fake or seen(item) > 0), "somebody without tools")
+		end
+	end)
+
+	---------------------------------------------------------------- the fair rule, not with many tries but with everything that is possible
+	local function sets(words) -- { "a", "b" } -> { {}, { "a" }, { "b" }, { "a", "b" } }
+		local all = { {} }
+		for _, word in words do
+			for i = 1, #all do
+				local more = table.clone(all[i])
+				table.insert(more, word)
+				table.insert(all, more)
+			end
+		end
+		return all
+	end
+	local function everyRow(make) -- calls make with dice that show only the lowest and the highest number, until every row of the two was there
+		local row = {}
+		repeat
+			local n = 0
+			make({ NextNumber = function()
+				n += 1
+				if n <= 10 then return 0 end -- these are for the uid
+				row[n - 10] = row[n - 10] or 0
+				return row[n - 10]
+			end })
+			while row[#row] == 0.999 do table.remove(row) end
+			if row[1] then row[#row] = 0.999 end
+		until not row[1]
+	end
+	t.test("the fair rule: every fake that is possible, for every set of tools", function()
+		local places = { { tools = {} }, {} } -- a stall, the auction
+		for _, own in sets({ "scale", "lamp", "book" }) do -- and a customer, for somebody who has these tools
+			local tools = {}
+			for _, tool in own do tools[tool] = true end
+			table.insert(places, { tools = tools, dark = not tools.lamp })
+		end
+		local n, robots = 0, {}
+		for _, id in Catalog.launch do
+			for _, mistakes in sets(Config.SEEN) do
+				for _, o in places do
+					everyRow(function(rng)
+						local item = Forge.make(rng, { id = id, fake = true, seen = mistakes, tools = o.tools, dark = o.dark, wear = false })
+						n += 1
+						t.ok(provable(item, o.tools or ALL), "nobody can prove this fake")
+						t.no(small(item) and not o.dark and seen(item) == 1 and right(item, "uv"), "this fake looks like a Factory Error")
+						if id == "boltbot" and not o.tools then
+							local words = {}
+							for word, v in item.fake do table.insert(words, word .. tostring(v)) end
+							table.sort(words)
+							robots[table.concat(words)] = true
+						end
+					end)
+				end
+				t.breathe()
+			end
+			for _, what in Config.SEEN do everyRow(function(rng) sound(Forge.make(rng, { id = id, odd = what, wear = false })) end) end
+		end
+		local different = 0
+		for _ in robots do different += 1 end
+		-- a mark can be right, missing or in the wrong place. 11 sets with more than one visible mistake: weight 2 x serial 2 x mark 3.
+		-- 4 sets with one: 2 x 2 x 2, the mark is never right. None visible: 2 x 2 x 3, but not the one where nothing is wrong
+		t.equal(different, 11 * 12 + 4 * 8 + 12 - 1, "every robot that the rule allows was there, and no other one")
+		t.log(n .. " fakes, " .. different .. " different ones of the robot")
 	end)
 
 	---------------------------------------------------------------- the other places where items come from
@@ -197,10 +276,11 @@ return function(t)
 			for i, special in { false, true } do
 				many(300, 26 + i, function(rng) return Forge.stall(rng, special, taken) end, function(item) t.no(taken[item.id], name .. " does not sell this") end)
 			end
+			t.ok(common >= 3, name .. ": 6 places, at most two of the same, and only " .. common .. " different things")
 			table.insert(text, name .. " " .. common)
 		end
 		table.sort(text)
-		t.log("different Common things for the stalls: " .. table.concat(text, "  ") .. "   (6 places, at most two of the same: less than 3 is not enough)")
+		t.log("different Common things for the stalls: " .. table.concat(text, "  "))
 		t.equal(many(300, 29, function(rng) return Forge.stall(rng, false, every) end), { Common = 300 }, "nothing is left: then one of these")
 		for level in many(300, 30, function(rng) return Forge.stall(rng, true, every) end) do t.ok(Config.STALL.special[level], level) end
 	end)
@@ -291,7 +371,7 @@ return function(t)
 			t.equal(sound(Forge.make(rng, { fake = true, seen = { "label" } })).fake.tier, "Good")
 			t.equal(sound(Forge.make(rng, { fake = true, seen = {} })).fake.tier, "Perfect")
 			t.equal(sound(Forge.make(rng, { fake = true, seen = {}, tools = {} })).fake.tier, "Good", "nobody could prove it")
-			item = Forge.make(rng, { fake = true, tier = "Lazy", seen = { "label" } })
+			item = Forge.make(rng, { level = "Rare", fake = true, tier = "Lazy", seen = { "label" } })
 			t.ok(item.fake.tier == "Lazy" and item.fake.uv, "one visible mistake: the mark is wrong too, whatever it is called")
 			for _, what in Config.SEEN do
 				item = sound(Forge.make(rng, { odd = what }))
@@ -359,9 +439,11 @@ return function(t)
 	t.test("the odd ones", function()
 		local rng = Random.new(52)
 		local function all(id) -- one with every hidden mistake, one with none
-			local good, bad = Forge.make(rng, { id = id, fake = false }), nil
-			repeat bad = Forge.make(rng, { id = id, fake = true, tier = "Lazy" }) until bad.fake.weight and bad.fake.uv and bad.fake.serial
-			return good, bad
+			for _ = 1, 50000 do
+				local bad = Forge.make(rng, { id = id, fake = true, tier = "Lazy" })
+				if bad.fake.weight and bad.fake.uv and bad.fake.serial then return Forge.make(rng, { id = id, fake = false }), bad end
+			end
+			error("never all three")
 		end
 		local good, bad = all("machinoman") -- its fake is heavier
 		t.equal({ Forge.read(good, "weight") }, { "95 g", false }); t.equal({ Forge.read(bad, "weight") }, { "120 g", true })

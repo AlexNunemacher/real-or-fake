@@ -68,7 +68,7 @@ function render()
 end
 
 function Upgrade.open()
-	busy, since = false, os.clock()
+	since = os.clock() -- busy stays: a wish that is still on its way must not be sent twice
 	render()
 	Ui.choose(parts.build)
 end

@@ -130,7 +130,8 @@ local function bring() -- it can take a moment until all of it is here
 	if not model or not now() then return end
 	local at
 	if not practice() then -- the item floats high over the yard, so the stage can be seen behind it
-		local cam = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("AuctionCam", true)
+		local cam = workspace:FindFirstChild("Map")
+		for _, name in { "Stage", "Auction stage", "AuctionCam" } do cam = cam and cam:FindFirstChild(name) end
 		if cam then at = CFrame.lookAlong(cam.Position + cam.CFrame.LookVector * 9, -cam.CFrame.LookVector * Vector3.new(1, 0, 1)) end
 	end
 	bench:open({ key = key, id = lot.id, model = model, at = at, low = 100, color = "royal" })
