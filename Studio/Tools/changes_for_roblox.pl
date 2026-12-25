@@ -8,6 +8,7 @@
 # Result: Studio/Export/changes_for_roblox.luau. It changes a script only when the result has the length and the check number of the file on the disk.
 # "NOT changed" means: the Roblox version had another text than that commit. Then take an older commit, or send that script as a whole.
 # ShapeIds is left out, Publish.luau writes it over there by itself.
+# The game code is changed in MapBuilder.Code and then put in place at once. A changed map piece still has to be built: Build.run({ "Stalls" }), Install.run()
 use strict; use warnings;
 use File::Basename; use Cwd;
 my $commit = shift // "HEAD";
@@ -17,11 +18,13 @@ sub text { open(my $f, "<:raw", $_[0]) or die "$_[0]: $!"; local $/; my $s = <$f
 sub finger { my $s = shift; my $h = length $s; $h = ($h * 31 + $_) % 2147483647 for unpack("C*", $s); return (length($s), $h) }
 sub quoted { my $t = shift; my $m = ""; $m .= "=" while index($t, "]$m]") >= 0 or $m eq "" && $t =~ /\]$/; return "[$m\[\n$t]$m]" }
 my ($code, $n) = ("local P = {}\n", 0);
-for my $path (split /\n/, `git diff --name-only $commit -- Studio/Builder Studio/Scripts; git ls-files --others --exclude-standard -- Studio/Builder Studio/Scripts`) {
-	next unless $path =~ m{^Studio/(Builder|Scripts)/([^/]+)\.luau$} and -e $path;
+my $where = "Studio/Builder Studio/Scripts Studio/Game/Shared Studio/Game/Server Studio/Game/Client";
+for my $path (split /\n/, `git diff --name-only --no-renames $commit -- $where; git ls-files --others --exclude-standard -- $where`) {
+	next unless $path =~ m{^Studio/(Builder|Scripts|Game)/(.+)\.luau$};
 	my ($where, $name) = ($1, $2);
 	next if $name eq "ShapeIds" or $name eq "Reload";
-	$name =~ s/\.(server|client)$//;
+	$name =~ s/\.(server|client)$// if $where eq "Scripts";
+	if (!-e $path) { $code .= "P[\"$where/$name\"] = false\n"; $n++; print "$where/$name: gone\n"; next }
 	my $new = text($path);
 	my $old = `git show "$commit:$path" 2>$ENV{NULLFILE}`; $old =~ s/\r\n/\n/g;
 	next if $old eq $new;
@@ -38,7 +41,7 @@ for my $path (split /\n/, `git diff --name-only $commit -- Studio/Builder Studio
 	}
 	# try it here first
 	my @try = split /\n/, $old, -1; @try = ("") unless @try;
-	for my $q (reverse @list) { splice(@try, $q->[0] - 1, $q->[1] - $q->[0] + 1, defined $q->[2] ? split(/\n/, $q->[2], -1) : ()) }
+	for my $q (reverse @list) { splice(@try, $q->[0] - 1, $q->[1] - $q->[0] + 1, !defined $q->[2] ? () : $q->[2] eq "" ? ("") : split(/\n/, $q->[2], -1)) } # perl splits an empty line into nothing
 	my $end = join("\n", @try);
 	die "$path: the changes do not lead to the new text" if $end ne $new;
 	$code .= "P[\"$where/$name\"] = { $f[0], $f[1], {\n" . join("", map { "{ $_->[0], $_->[1]" . (defined $_->[2] ? ", " . quoted($_->[2]) : "") . " },\n" } @list) . "} }\n";
@@ -46,11 +49,17 @@ for my $path (split /\n/, `git diff --name-only $commit -- Studio/Builder Studio
 	print "$where/$name: ", scalar(@list), " places\n";
 }
 $code .= <<'LUAU';
-local mb, out = game.ServerStorage.MapBuilder, {}
+local mb, out, code = game.ServerStorage.MapBuilder, {}, false
 for path, q in P do
 	local where, name = string.match(path, "(%a+)/(.+)")
-	local home, class, field = where == "Builder" and mb or mb.Scripts, where == "Builder" and "ModuleScript" or "StringValue", where == "Builder" and "Source" or "Value"
+	local home, class, field = where == "Builder" and mb or where == "Scripts" and mb.Scripts or mb.Code, where == "Builder" and "ModuleScript" or "StringValue", where == "Builder" and "Source" or "Value"
 	local m = home:FindFirstChild(name)
+	code = code or where == "Game"
+	if not q then
+		if m then m:Destroy() end
+		table.insert(out, path .. ": gone")
+		continue
+	end
 	local lines = string.split(m and (m :: any)[field] or "", "\n")
 	for i = #q[3], 1, -1 do -- from the bottom up, so the numbers of the lines stay right
 		local from, to, text = q[3][i][1], q[3][i][2], q[3][i][3]
@@ -69,6 +78,12 @@ for path, q in P do
 	table.insert(out, path .. (good and ": changed, the same as on the disk" or string.format(": NOT changed, %d %d instead of %d %d", #s, h, q[1], q[2])))
 end
 table.sort(out)
+if code then -- a copy, because Studio remembers what it has loaded once
+	local fresh = mb.GameCode:Clone()
+	fresh.Parent = mb
+	table.insert(out, require(fresh).scripts())
+	fresh:Destroy()
+end
 return #out == 0 and "nothing to change" or table.concat(out, "\n")
 LUAU
 open(my $o, ">:raw", "Studio/Export/changes_for_roblox.luau") or die; print $o $code; close $o;

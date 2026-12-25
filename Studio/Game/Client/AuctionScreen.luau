@@ -47,7 +47,7 @@ function Auction.build(root)
 	gui.say = Ui.text(gui.bubble, { text = "", size = 21, color = "ink", ink = false, wrap = true, at = { 12, 3 }, box = UDim2.new(1, -24, 1, -6), line = 0.88, fit = true })
 	-- the highest bid, or how many have called
 	gui.low = Ui.plate(mid, { color = "navy", clear = 0.08, round = 16, studs = 0.12, at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 330, 82 }, name = "Low" })
-	gui.lowtitle = Ui.text(gui.low, { text = "", size = 18, color = "cream", at = { 12, 5 }, box = UDim2.new(1, -24, 0, 22), fit = true })
+	gui.lowtitle = Ui.text(gui.low, { text = "", size = 21, color = "cream", at = { 12, 4 }, box = UDim2.new(1, -24, 0, 24), fit = true })
 	gui.lowtext = Ui.text(gui.low, { text = "", size = 34, color = "yellow", at = { 12, 27 }, box = UDim2.new(1, -24, 1, -31), fit = true })
 
 	local side = Ui.box(root, { name = "Side", at = UDim2.new(1, -12, 0, 12), pin = { 1, 0 }, box = UDim2.new(0, RIGHT - 14, 1, -24), z = 4 })
@@ -60,7 +60,7 @@ function Auction.build(root)
 	Auction.bench = bench
 	parts.guide, parts.tools = bench.guide, bench.buttons
 	gui.left = Ui.plate(side, { color = "navy", clear = 0.08, round = 9, ink = 2.5, studs = 0.12, stud = 14, shine = false, at = UDim2.new(0.5, 0, 0, 72), pin = { 0.5, 0 }, box = { 150, 28 }, name = "Left" }) -- on a plate: the signs of the stage hang behind it
-	gui.lefttext = Ui.text(gui.left, { text = "", size = 18, color = "cream", box = UDim2.fromScale(1, 1), z = 2, fit = true })
+	gui.lefttext = Ui.text(gui.left, { text = "", size = 21, color = "cream", box = UDim2.fromScale(1, 1), z = 2, fit = true })
 
 	-- my call and my bids
 	local play = Ui.box(side, { name = "Play" })
@@ -71,7 +71,7 @@ function Auction.build(root)
 	end
 	button(play, "real", { text = "REAL", icon = "check", isize = 46, size = 30, color = "green", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() call(false) end })
 	button(play, "fake", { text = "FAKE", icon = "cross", isize = 46, size = 30, color = "red", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() call(true) end })
-	gui.purse = Ui.text(play, { text = "", size = 19, color = "cream", box = UDim2.new(1, 0, 0, 22), fit = true })
+	gui.purse = Ui.text(play, { text = "", size = 21, color = "cream", box = UDim2.new(1, 0, 0, 24), fit = true })
 	local function bid(price) if price and State.ask("bid", { price = price }) then Ui.sound("coin") end end
 	local function poor() if mine and mine.lead then State.say("You are the highest bidder!", "good", "crown") else State.say("That is more than you can spend!", "bad", "coin") end end
 	button(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = poor })
@@ -103,7 +103,7 @@ function Auction.build(root)
 	gui.overtext = Ui.text(over, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.95, at = { 14, 72 }, box = UDim2.new(1, -28, 0, 74), fit = true, valign = "top" })
 	gui.gains = Ui.box(over, { at = { 10, 148 }, box = UDim2.new(1, -20, 0, 38) })
 	Ui.list(gui.gains, { side = "x", gap = 8 })
-	gui.row = Ui.text(over, { text = "", size = 19, color = "brown", ink = false, at = UDim2.new(0, 12, 1, -8), pin = { 0, 1 }, box = UDim2.new(1, -24, 0, 38), wrap = true, line = 0.9, fit = true })
+	gui.row = Ui.text(over, { text = "", size = 21, color = "brown", ink = false, at = UDim2.new(0, 12, 1, -8), pin = { 0, 1 }, box = UDim2.new(1, -24, 0, 38), wrap = true, line = 0.9, fit = true })
 	-- the big word at the top while the stamp falls
 	gui.word = Ui.plate(root, { color = "navy", clear = 0.05, studs = 0.14, round = 20, at = UDim2.new(0.5, 0, 0, 14), pin = { 0.5, 0 }, box = { 470, 78 }, hide = true, z = 6, name = "Word" })
 	gui.wordtext = Ui.text(gui.word, { text = "", size = 42, font = "sign", at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), fit = true })

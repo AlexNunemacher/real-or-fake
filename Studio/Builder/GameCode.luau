@@ -4,8 +4,9 @@
 	GameCode.assets()     ReplicatedStorage.GameAssets: Figures (24 customers), Items (a light copy of every collectible for the pictures in the menus)
 	                      and Show (what people throw at the auction, the OPEN sign and the golden frame for a shop: ShowThings).
 	                      Needs ServerStorage.Collectibles (Items.library, part of every full build)
-	GameCode.scripts()    all files that Studio/Game/files.txt names, through the file server. Only in the local file.
-	                      The Roblox version gets the finished folders by copy and paste
+	GameCode.files()      the list of all scripts from Studio/Game/files.txt (without the tests), empty without the file server
+	GameCode.scripts()    puts all of them in place. The Roblox version may not read the file server: there they come from the folder
+	                      MapBuilder.Code, where Reload keeps a copy of each text
 	GameCode.run()        both, called by Install.run()
 ]]
 local dir = script.Parent
@@ -55,28 +56,39 @@ function GameCode.assets()
 	return string.format("game assets: %d figures, %d items", #figures:GetChildren(), n)
 end
 
-function GameCode.scripts()
+function GameCode.files()
 	local ok, list = pcall(HttpService.GetAsync, HttpService, BASE .. "Game/files.txt", true)
-	if not ok then return "game code: no file server, so it stayed as it was" end
+	local out = {}
+	for path in string.gmatch(ok and list or "", "[^\r\n]+") do
+		if GameCode.HOMES[string.match(path, "^Game/(%a+)/.+%.luau$")] then table.insert(out, path) end
+	end
+	return out
+end
+function GameCode.scripts()
+	local texts, from = {}, "the file server" -- ["Server/Shops"] = its text
+	for _, path in GameCode.files() do texts[string.match(path, "^Game/(.+)%.luau$")] = HttpService:GetAsync(BASE .. path, true) end
+	if not next(texts) then
+		from = "MapBuilder.Code"
+		for _, v in dir:FindFirstChild("Code") and dir.Code:GetChildren() or {} do texts[v.Name] = v.Value end
+	end
+	if not next(texts) then return "game code: no file server and no copy, so it stayed as it was" end
 	local folders, n = {}, 0
 	for kind in GameCode.HOMES do local f = Instance.new("Folder"); f.Name = "Game"; folders[kind] = f end
-	for path in string.gmatch(list, "[^\r\n]+") do
-		local kind, name = string.match(path, "^Game/(%a+)/(.+)%.luau$")
-		if folders[kind] then
-			local class = "ModuleScript"
-			if string.sub(name, -7) == ".server" then class, name = "Script", string.sub(name, 1, -8)
-			elseif string.sub(name, -7) == ".client" then class, name = "LocalScript", string.sub(name, 1, -8) end
-			local s = Instance.new(class)
-			s.Name, s.Source, s.Parent = name, HttpService:GetAsync(BASE .. path, true), folders[kind]
-			n += 1
-		end
+	for path, text in texts do
+		local kind, name = string.match(path, "^(%a+)/(.+)$")
+		local class = "ModuleScript"
+		if string.sub(name, -7) == ".server" then class, name = "Script", string.sub(name, 1, -8)
+		elseif string.sub(name, -7) == ".client" then class, name = "LocalScript", string.sub(name, 1, -8) end
+		local s = Instance.new(class)
+		s.Name, s.Source, s.Parent = name, text, folders[kind]
+		n += 1
 	end
 	for kind, home in GameCode.HOMES do
 		local old = home:FindFirstChild("Game")
 		if old then old:Destroy() end
 		folders[kind].Parent = home
 	end
-	return "game code: " .. n .. " scripts"
+	return string.format("game code: %d scripts from %s", n, from)
 end
 
 function GameCode.run() return GameCode.assets() .. "\n" .. GameCode.scripts() end

@@ -40,6 +40,18 @@ return function(names)
 			table.insert(missing, "script " .. q[2])
 		end
 	end
+	-- so does the game code: MapBuilder.Code, one text for every script ("Server/Shops"). GameCode puts them in place there
+	local code = Instance.new("Folder")
+	code.Name, code.Parent = "Code", folder
+	for _, path in require(folder.GameCode).files() do
+		local ok, src = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/" .. path, true)
+		if ok then
+			local v = Instance.new("StringValue")
+			v.Name, v.Value, v.Parent = string.match(path, "^Game/(.+)%.luau$"), src, code
+		else
+			table.insert(missing, path)
+		end
+	end
 	require(folder.Kit).installMaterials()
 	local note = #missing > 0 and "missing: " .. table.concat(missing, ", ") .. "\n" or ""
 	if names and #names == 0 then return note .. "loaded" end

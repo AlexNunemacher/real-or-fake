@@ -22,7 +22,7 @@ local RATE, BURST = 12, 24 -- requests per second and player
 
 ---------------------------------------------------------------- server
 local handlers, started = {}, nil
-local budget = setmetatable({}, { __mode = "k" })
+local budget = {} -- [player] = { requests he has left, when }. A weak table would forget a player in between, and with him that he has used up his requests
 
 function Net.handle(name, shape, fn)
 	assert(not handlers[name], "two handlers for " .. name)
@@ -63,7 +63,11 @@ end
 
 local function allowed(player)
 	local now, b = os.clock(), budget[player]
-	if not b then b = { BURST, now }; budget[player] = b end
+	if not b then
+		if not player.Parent then return false end -- he has just left
+		b = { BURST, now }
+		budget[player] = b
+	end
 	b[1] = math.min(BURST, b[1] + (now - b[2]) * RATE)
 	b[2] = now
 	if b[1] < 1 then return false end
@@ -86,6 +90,7 @@ function Net.start()
 	event.OnServerEvent:Connect(function(player, name, data)
 		if allowed(player) then Net.call(name, player, data) end
 	end)
+	game:GetService("Players").PlayerRemoving:Connect(function(player) task.delay(10, function() budget[player] = nil end) end) -- a last message may still come
 	started = event
 	f.Parent = ReplicatedStorage
 end

@@ -100,7 +100,7 @@ function Counter.build(root)
 	gui.over = over
 	gui.receipt = Ui.paper(over, { at = { 0, 0 }, box = UDim2.new(1, 0, 0, 176) })
 	gui.overtitle = Ui.text(gui.receipt, { text = "", size = 27, color = "ink", ink = false, font = "sign", wrap = true, line = 0.9, at = { 10, 8 }, box = UDim2.new(1, -20, 0, 58), fit = true })
-	gui.overtext = Ui.text(gui.receipt, { text = "", size = 20, color = "ink", ink = false, wrap = true, line = 0.95, at = { 10, 68 }, box = UDim2.new(1, -20, 0, 56), fit = true, valign = "top" })
+	gui.overtext = Ui.text(gui.receipt, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.95, at = { 10, 68 }, box = UDim2.new(1, -20, 0, 56), fit = true, valign = "top" })
 	gui.gains = Ui.box(gui.receipt, { at = UDim2.new(0, 6, 1, -6), pin = { 0, 1 }, box = UDim2.new(1, -12, 0, 40) })
 	Ui.list(gui.gains, { side = "x", gap = 8 })
 	gui.prices = Ui.box(over, { name = "Prices", at = UDim2.new(0, 0, 1, -82), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 208) })
