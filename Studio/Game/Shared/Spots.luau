@@ -5,7 +5,7 @@
 		"count", "color", "label", "seams"      here a fake differs from the real one
 		"uv", "uvwrong"                         here the right mark lies, here the wrong one (the at of Catalog uv.wrong. The same words = the same place)
 		-> {
-			point    the middle of the place, on the surface. (Only between the two feet of grimjaw and the two hands of theodore1902 it floats)
+			point    the middle of the place, on the surface. (Of two pieces, like the feet of grimjaw, it is the middle between them, in the air)
 			normal   from there to the player who sees it best
 			lift     so far in front of the point a flat ring of this size does not sink into the item
 			size     diameter of the ring as part of the radius of the item (half the diagonal of its box). Inspector draws the ring itself at 0.72 of it

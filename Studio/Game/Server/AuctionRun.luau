@@ -10,7 +10,7 @@
 	    next      asked right before lot n begins.  seller = id of the person who has sent it in, nil = a thing of the game.  sellerName is only needed for somebody who is not here.
 	              line = what the host says about a thing of the game.  bots = "real" or "fake": what all computer bidders call (tutorial), nil = everybody what he thinks
 	    on        "lot" a lot begins   "change" something in view or mine is different   "stamp" the result is there (data = result, see below)   "over" all lots are done, or nobody came.
-	              Always exactly one of them, and view and mine are new after each. Nothing is told before the first step
+	              Always exactly one of them, and view and mine are new after each. new itself tells nothing, the first lot begins with the first step
 	person = { id = UserId or "bot1", name = "Ann", bot = true, look = "bear_2", spot = 1..8, purse = 450, tests = 2 }
 	    bot, look  only computer bidders      spot  his bid stand, may be changed at any time (nil = none)      tests  so many in every lot
 	    purse      what he may spend in all lots together. The run takes what he pays off it. It also keeps row, rights and gone in this table

@@ -1,0 +1,450 @@
+--[[
+	REAL OR FAKE - the auction with real coins and real things. AuctionRun knows the rules of the show, Bots are the computer bidders. Here both meet the players:
+	who sends in what, who stands where, whose turn it is, what the screens get, and what the stamp means for coins and things.
+
+	Auction.start(now)   Auction.step(now)
+	Auction.busy() -> bool      the show goes on. The Clock waits for it
+	Auction.run                 the show on the stage (AuctionRun), nil until the first bell of the day. Only tests look at it
+	Auction.practice(player, { { item =, mine = true, bots = "real" }, ... }, bidders, over) -> stop
+	    a small auction only for him, wherever he stands (Tutorial). mine = his own thing, it comes from outside and ends in his back room, or it is sold.
+	    bots = what all computer bidders call. over(player) when it has ended by itself. stop() ends it at once, as if he had left
+	Wishes    send, stand, leave, call, lotTest, bid, line, skip
+]]
+local CollectionService = game:GetService("CollectionService")
+local Game = game:GetService("ReplicatedStorage").Game
+local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
+local S = script.Parent
+local Bus, Live, Forge, AuctionRun, Bots, Clock = require(S.Bus), require(S.Live), require(S.Forge), require(S.AuctionRun), require(S.Bots), require(S.Clock)
+local Profiles, Stock, Sales, Models, Shops, Desk, Extras = require(S.Profiles), require(S.Stock), require(S.Sales), require(S.Models), require(S.Shops), require(S.Desk), require(S.Extras)
+local Auction = { rng = Random.new() }
+
+local AUCTION, LOT = Config.AUCTION, Config.LOT
+local BIDS = "auction" -- the coins of the highest bid are held under this word
+local OLD = 3 -- so many days the same special thing does not come again
+local clock = 0
+local sent = {} -- players who have sent something in, in the order they came
+local crowd = {} -- [player] = true: he stands at the stage already, but the bell still rings
+local special, before = nil, {} -- the last thing of tonight, and the ids of the last days
+local big -- the show on the stage, nil = none today yet
+local small = {} -- [player] = his practice auction
+--[[
+	a show = { run,
+		here = { [UserId] = player }: everybody on this server who has played in it          only = player (practice)
+		top = player whose bid is held          more = { [UserId] = { coins =, refund = } }: what we add to his result
+		view, count = what the screens know and how often it has changed          told = { [player] = count }          mine = { [player] = his last lotMe }
+		news = something is new          over = all lots are done          close = what happens then          key = of the model in his drawer (practice)
+		model = on the stage          fall = when the stamp hits the table (big) }
+]]
+
+local function called(item) return Catalog.items[item.id].name end
+local function toast(player, text, kind, icon) Net.send(player, "toast", { text = text, kind = kind or "info", icon = icon or "hammer" }) end
+local function same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in a do if not same(v, b[k]) then return false end end
+	for k in b do if a[k] == nil then return false end end
+	return true
+end
+
+---------------------------------------------------------------- what waits for tonight
+local function waiting(player) -- his thing that waits for its turn
+	for _, item in Stock.items(player) do if item.at == "auction" then return item end end
+	return nil
+end
+local function line() -- who was left out most often comes first, then who has sent something in first
+	local list = table.clone(sent)
+	table.sort(list, function(a, b)
+		local x, y = Profiles.get(a).waited, Profiles.get(b).waited
+		if x ~= y then return x > y end
+		return table.find(sent, a) < table.find(sent, b)
+	end)
+	return list
+end
+local function board() -- everybody may see who, but never what
+	local rows = {}
+	for i, player in line() do rows[i] = { player.DisplayName } end
+	Live.board("Next", rows)
+end
+local function forget(player) -- nothing of him waits any more
+	local i = table.find(sent, player)
+	if not i then return end
+	table.remove(sent, i)
+	Profiles.tell(player, { send = false })
+	board()
+end
+local function home(player, item) -- his thing comes back from the stage. A thing of the game has no home
+	if not player then return end
+	Profiles.get(player).auction = nil
+	Stock.add(player, item)
+end
+
+---------------------------------------------------------------- the screens
+local function part(show, player) -- his own part of the lot
+	local id = player.UserId
+	local me, more = show.run:mine(id), show.more[id]
+	if not me then return false end
+	if more and me.coins then me.coins, me.refund = me.coins + more.coins, more.refund end
+	me.key = show.key
+	return me
+end
+local function tell(show) -- whoever does not know the latest news gets it
+	if show.news then
+		show.news = false
+		local view = show.run:view()
+		if view.said then -- a UserId cannot travel as a key, only as a text
+			local said = {}
+			for id, word in view.said do said[tostring(id)] = word end
+			view.said = said
+		end
+		if not same(view, show.view) then show.view, show.count = view, show.count + 1 end
+	end
+	for player in show.only and { [show.only] = true } or Profiles.all() do
+		if show.told[player] ~= show.count and (show.only or not player:GetAttribute("Learning")) then
+			show.told[player] = show.count
+			Net.send(player, "lot", show.view)
+		end
+	end
+	for _, player in show.here do
+		local me = part(show, player)
+		if not same(me, show.mine[player]) then
+			show.mine[player] = me
+			Net.send(player, "lotMe", me)
+		end
+	end
+end
+
+---------------------------------------------------------------- coins and things
+local function hold(show) -- only the coins of the highest bidder are held. Who is outbid has his back at once
+	local lot = show.run.lot
+	local top = lot and not lot.result and show.here[lot.topId] or nil
+	if show.top and show.top ~= top then Stock.hold(show.top, BIDS, nil) end
+	show.top = top
+end
+
+-- the stamp has come down, or somebody has left before it. r = result of AuctionRun, it does not change any more
+local function result(show, r)
+	hold(show)
+	local item, price, isFake = r.item, r.price, r.truth == "fake"
+	local seller, buyer = show.here[r.seller], show.here[r.winner]
+	local function away(player, text, kind, icon) if player and not show.run:mine(player.UserId) then toast(player, text, kind, icon) end end -- he does not look at the stage any more
+	if r.ran then
+		home(seller, item)
+		if r.ran == "bidder" then away(seller, "The highest bidder has left. Your " .. called(item) .. " is in your back room.") end
+		return
+	end
+	if show == big then show.fall = clock + LOT.FALL end
+
+	item.state = r.truth
+	if isFake then
+		item.fooled = (item.fooled or 0) + r.fooled
+		item.trophy = not buyer or nil -- nobody will ever buy it again
+	end
+	local bonus, refund = 0, 0
+	if seller and price and not isFake and not item.bonus and (item.from == "customer" or item.from == "stall") then
+		bonus = math.max(math.min(price * AUCTION.bonus, Rules.round(Rules.looks(item) * AUCTION.bonusMost) - price), 0)
+		item.bonus = true
+	end
+	if buyer and isFake and Profiles.get(buyer).refunds < AUCTION.refunds then refund = math.min(price, AUCTION.refundMost) end
+	if seller then show.more[r.seller] = { coins = bonus } end
+	if buyer then show.more[r.winner] = { coins = refund, refund = refund > 0 and refund or nil } end
+
+	for id, coins in r.coins do Stock.earn(show.here[id], coins, "row") end
+	for id, right in r.right do Bus.fire("called", show.here[id], right, item, r.special and "special" or "lot") end
+	if seller and r.fooled > 0 then Bus.fire("fooled", seller, item, r.fooled) end
+
+	local new = buyer and table.clone(item) -- the buyer knows nothing of what the owner before him has measured and written on it
+	if new then new.from, new.paid, new.tested, new.sticker, new.claimed = "auction", price - refund, {}, nil, nil end
+	local function done(sold)
+		if not sold then
+			if Profiles.get(seller) then toast(seller, "The sale did not work. Your " .. called(item) .. " is in your back room.") end
+			if Profiles.get(buyer) then toast(buyer, "The sale did not work. You keep your coins!") end
+			return
+		end
+		if seller and Profiles.get(seller) then Bus.fire("sold", seller, item, price, "auction") end
+		if buyer and Profiles.get(buyer) then Bus.fire("bought", buyer, new, price, "auction") end
+	end
+	if seller and buyer then Sales.start(seller, buyer, { item = new, pays = price - refund, gets = price + bonus, refund = refund > 0 }, done)
+	else -- only one saved game changes: all in one go
+		if buyer then
+			if refund > 0 then Profiles.get(buyer).refunds += 1 end
+			Stock.pay(buyer, price - refund, "auction")
+			Stock.add(buyer, new)
+		end
+		if seller and price then
+			Profiles.get(seller).auction = nil
+			Stock.earn(seller, price + bonus, "auction")
+		end
+		if seller and (isFake or not price) then home(seller, item) end -- a fake that a computer bidder has bought comes back too
+		if price then done(true) end
+	end
+
+	away(buyer, "You bought " .. called(item) .. " for " .. Rules.money(price or 0) .. (isFake and ". It is a FAKE!" or "!"), isFake and "bad" or "good")
+	away(seller, price and "Your " .. called(item) .. " was sold for " .. Rules.money(price + bonus) .. "!"
+		or r.busted and "Busted! Your " .. called(item) .. " is a trophy now." or "Nobody bought your " .. called(item) .. ". It is in your back room.", price and "good" or "info", price and "coin" or nil)
+end
+
+---------------------------------------------------------------- shows
+local function person(player) -- how AuctionRun knows him. Everybody has the stand with the number of his shop
+	return {
+		id = player.UserId, name = player.DisplayName, spot = Shops.plot(player), purse = math.floor(Stock.coins(player) * AUCTION.half),
+		tests = AUCTION.tests + (Extras.has(player, "popcorn") and 1 or 0),
+	}
+end
+local function open(id, of, people, bring, close)
+	local show = { here = {}, more = {}, told = {}, mine = {}, count = 0, news = true, close = close }
+	show.run = AuctionRun.new({ id = id, of = of, people = people, rng = Auction.rng, now = clock, finish = Bots.finish, next = bring, on = function(what, r)
+		show.news = true
+		if what == "lot" then show.more = {} elseif what == "stamp" then result(show, r) elseif what == "over" then show.over = true end
+		hold(show)
+	end })
+	return show
+end
+local function step(show, now)
+	show.run:step(now)
+	Bots.step(show.run, Auction.rng, now)
+	tell(show)
+	if show.over then
+		show.over = nil
+		show.close()
+	end
+end
+
+---------------------------------------------------------------- the big one, on the stage
+local function map(...)
+	local x = workspace:FindFirstChild("Map")
+	for _, name in { ... } do x = x and x:FindFirstChild(name) end
+	return x
+end
+local function present(item, n) -- puts it onto the table, nil = the covered thing comes back
+	if big.model then big.model:Destroy() end
+	big.model, big.fall = nil, nil
+	workspace:SetAttribute("Reveal", nil)
+	for _, x in CollectionService:GetTagged("MysteryItem") do Models.hide(x, item ~= nil) end
+	local spot, room = map("Stage", "Auction stage", "ItemSlot"), Config.ROOM.stage
+	if not item or not spot then return end
+	big.model = Models.full(item, Models.world("Stage"), spot.CFrame, room[1], room[2], room[3])
+	big.model.Name = "Lot"
+	big.model:SetAttribute("N", n)
+end
+local function crew() -- as many computer bidders as tonight needs, on stands that nobody else wants
+	local run, names, used, bots, free, players = big.run, {}, {}, {}, {}, 0
+	for player in Profiles.all() do names[player.DisplayName] = true end
+	for _, p in run.people do
+		names[p.name] = true
+		if p.bot then table.insert(bots, p) else players += 1 end
+		if p.spot then used[p.spot] = true end
+	end
+	for i = 1, Config.PLOTS do if not used[i] then table.insert(free, i) end end
+	local want = math.max(AUCTION.bidders - players, AUCTION.botsLeast)
+	while #bots > want do run:leave(table.remove(bots).id) end
+	for _, p in bots do p.spot = p.spot or table.remove(free) end
+	for _, p in Bots.make(Auction.rng, want - #bots, names, free) do run:join(p) end
+end
+local function turn() -- the next thing of a player who takes part. It leaves his back room and lies on the stage
+	local here = {}
+	for _, p in big.run.people do here[p.id] = true end
+	for _, player in line() do
+		local item, data = waiting(player), Profiles.get(player)
+		if item and here[player.UserId] then
+			Stock.remove(player, item.uid)
+			item.at, item.ran = nil, game.JobId
+			data.auction, data.waited = { item = item }, 0
+			forget(player)
+			return item, player
+		end
+	end
+	return nil
+end
+local function bring(n)
+	crew()
+	local last, item, seller = n == LOT.COUNT, nil, nil
+	if last then item = special else item, seller = turn() end
+	item = item or Forge.house(Auction.rng)
+	present(item, n)
+	return { item = item, special = last, seller = seller and seller.UserId, line = not seller and Lines.say(Auction.rng, last and "special" or "house") or nil }
+end
+local function finish() -- the evening is over: what had no turn goes back
+	present(nil)
+	for _, player in table.clone(sent) do
+		local item, data = waiting(player), Profiles.get(player)
+		local came = big.here[player.UserId] ~= nil
+		if came then data.waited += 1 end
+		Stock.move(player, item.uid, "back")
+		forget(player)
+		toast(player, "Your " .. called(item) .. (came and " had no turn tonight. Next time you go first!" or " is back. Come to the stage when the bell rings!"))
+	end
+	local best = big.run:results()
+	best.day = Clock.day
+	for _, player in big.here do Net.send(player, "results", best) end
+end
+local function join(player)
+	local p, run = person(player), big.run
+	for _, other in run.people do
+		if other.bot and other.spot == p.spot then other.spot = nil end -- the computer bidder looks for another stand
+	end
+	big.here[p.id] = player
+	run:join(p)
+	for _, q in run.people do if q.id == p.id then q.tests = p.tests end end -- he may have been here before, and has bought popcorn meanwhile
+end
+local function phases(phase)
+	if phase == "Shop" then
+		if big then for player in Profiles.all() do if not player:GetAttribute("Learning") then Net.send(player, "lot", false) end end end
+		big, Auction.run, crowd = nil, nil, {}
+		local taken = {}
+		for _, id in before do taken[id] = true end
+		special = Forge.special(Auction.rng, taken)
+		table.insert(before, special.id)
+		if #before > OLD then table.remove(before, 1) end
+		workspace:SetAttribute("Special", Catalog.items[special.id].level)
+	elseif phase == "Auction" then
+		big = open("big", LOT.COUNT, {}, bring, finish)
+		Auction.run = big.run
+		for player in crowd do join(player) end
+		crowd = {}
+	end
+end
+
+function Auction.busy() return big ~= nil and big.run.stage ~= "over" end
+function Auction.step(now)
+	clock = now
+	if Auction.busy() then
+		step(big, now)
+		if big.fall and now >= big.fall then
+			big.fall = nil
+			workspace:SetAttribute("Reveal", big.run.lot.item.fake and "FAKE" or "REAL")
+		end
+	elseif big then tell(big) end
+	for player, show in table.clone(small) do if small[player] == show then step(show, now) end end
+end
+
+---------------------------------------------------------------- the small one of the tutorial
+function Auction.practice(player, lots, bidders, over)
+	local show
+	local function clear() -- the thing he looked at
+		if show.key then Models.drop(player, show.key) end
+		show.key = nil
+	end
+	local function close()
+		clear()
+		small[player] = nil
+		Net.send(player, "lotMe", false)
+		Net.send(player, "lot", false)
+	end
+	local people = Bots.make(Auction.rng, bidders, { player.DisplayName })
+	table.insert(people, 1, person(player))
+	show = open("practice", #lots, people, function(n)
+		local q = lots[n]
+		clear()
+		show.key = Models.give(player, q.item)
+		return { item = q.item, bots = q.bots, seller = q.mine and player.UserId or nil, line = not q.mine and Lines.say(Auction.rng, "house") or nil }
+	end, function()
+		close()
+		over(player)
+	end)
+	show.only, show.here[player.UserId] = player, player
+	small[player] = show
+	return function()
+		if small[player] ~= show then return end
+		show.run:gone(player.UserId) -- if his thing is on the table it comes back now
+		for n, q in lots do if q.mine and n > show.run.n then home(player, q.item) end end
+		close()
+	end
+end
+
+---------------------------------------------------------------- what the player wants
+local function may(fn) -- only for somebody who has learned everything and whose game can be saved
+	return function(player, data)
+		if not Profiles.get(player) then return false, "loading" end
+		if player:GetAttribute("Learning") then return false, "Finish your first day first!" end
+		if not Profiles.safe(player) then return false, "Your saved game is not here right now. Please join again later." end
+		return fn(player, data)
+	end
+end
+local function playing(fn) -- in the show where he is
+	return function(player, data)
+		local show = small[player] or big
+		if not Profiles.get(player) or not show then return false, "late" end
+		local ok, answer = fn(show.run, player, data)
+		tell(show)
+		return ok, answer
+	end
+end
+
+function Auction.start(now)
+	clock = now or 0
+	Clock.busy = Auction.busy
+	Bus.on("phase", phases)
+	Bus.on("leaving", function(player)
+		forget(player)
+		crowd[player] = nil
+		if not big then return end
+		if big.here[player.UserId] == player then big.run:gone(player.UserId) end -- what lies on the stage comes home, only an open sale stays
+		big.here[player.UserId], big.told[player], big.mine[player] = nil, nil, nil
+	end)
+	Bus.hello("me.send", function(player) local item = waiting(player) return item and item.uid end)
+	Bus.hello("lot", function(player)
+		local show = small[player] or not player:GetAttribute("Learning") and Auction.busy() and big
+		return show and show.view or nil
+	end)
+	Bus.hello("lotMe", function(player)
+		local show = small[player] or big
+		return show and show.here[player.UserId] == player and part(show, player) or nil
+	end)
+
+	Net.handle("send", { uid = "word?" }, may(function(player, data)
+		if Clock.phase ~= "Shop" and Clock.phase ~= "Bell" then return false, "Too late for tonight!" end
+		if Profiles.get(player).auction then return false, "Your last sale is not finished yet!" end
+		local old, new = waiting(player), data.uid and Stock.get(player, data.uid) or nil
+		if data.uid and not new then return false, "gone" end
+		if new == old then return true end
+		if new then
+			if new.ran == game.JobId then return false, "It was on this stage already!" end
+			local ok, why = Stock.move(player, new.uid, "auction")
+			if not ok then return false, why end
+		end
+		if old then Stock.move(player, old.uid, "back") end
+		if not new then forget(player) return true end
+		if not old then table.insert(sent, player) end
+		Profiles.tell(player, { send = new.uid })
+		board()
+		return true
+	end))
+	Net.handle("stand", {}, may(function(player)
+		local run = big and big.run
+		if Clock.phase == "Shop" then return false, "Wait for the bell!" end
+		if Clock.phase ~= "Bell" and not (run and (run.stage == "wait" or run.stage ~= "over" and run.n < run.of)) then return false, "Too late for tonight!" end
+		Desk.close(player)
+		local n = Shops.plot(player)
+		local spot = map("Yard", "Auction yard", "Bid stand " .. n, "BidSpot_" .. n)
+		if spot then Shops.put(player, spot.CFrame) end
+		if run then
+			join(player)
+			tell(big)
+		else crowd[player] = true end
+		return true
+	end))
+	Net.handle("leave", {}, function(player)
+		if not Profiles.get(player) then return false, "loading" end
+		if small[player] then return false, "Finish your first day first!" end
+		crowd[player] = nil
+		if big then
+			big.run:leave(player.UserId)
+			tell(big)
+		end
+		Shops.go(player, "shop")
+		return true
+	end)
+	Net.handle("call", { fake = "bool" }, playing(function(run, player, data) return run:call(player.UserId, data.fake) end))
+	Net.handle("lotTest", { tool = "word" }, playing(function(run, player, data) return run:test(player.UserId, data.tool) end))
+	Net.handle("line", { n = "int" }, playing(function(run, player, data) return run:line(player.UserId, data.n) end))
+	Net.handle("skip", {}, playing(function(run, player) return run:skip(player.UserId) end))
+	Net.handle("bid", { price = "int" }, playing(function(run, player, data)
+		if not Profiles.safe(player) then return false, "Your saved game is not here right now. Please join again later." end
+		local old = Stock.held(player, BIDS)
+		if not Stock.hold(player, BIDS, data.price) then return false, Stock.why(player, data.price) end
+		local ok, answer = run:bid(player.UserId, data.price)
+		if not ok then Stock.hold(player, BIDS, old) end
+		return ok, answer
+	end))
+end
+
+return Auction

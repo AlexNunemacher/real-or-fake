@@ -7,14 +7,12 @@ return function(t)
 		m.Source = Http:GetAsync(BASE .. path, true)
 		return require(m)
 	end
-	local Make = load("Tools/MakeSpots.luau")(game:GetService("ServerStorage").MapBuilder)
 	local Items = require(game:GetService("ServerStorage").MapBuilder.Collection)
+	local Make = load("Tools/MakeSpots.luau")(game:GetService("ServerStorage").MapBuilder)
 	local Draw = load("Export/spots/draw.luau")
 	local Spots = require(game:GetService("ReplicatedStorage").Game.Spots)
 	local V = Vector3.new
 	local TURN = CFrame.Angles(0, math.pi, 0)
-
-	------------------------------------------------ the wear as it would be in Models
 	local function piece(parent, cf, size, color, shape)
 		local p = Instance.new("Part")
 		p.Anchored = true
@@ -22,32 +20,50 @@ return function(t)
 		p.Parent = parent
 		return p
 	end
-	local LIGHT, DARK = Color3.fromRGB(238, 234, 224), Color3.fromRGB(70, 66, 70)
-	local MUD, EARTH = Color3.fromRGB(84, 56, 32), Color3.fromRGB(140, 104, 64)
-	local function wear(model, id, kind, seed, r, long, wide, three)
-		if kind == "clean" then return end
-		local at, u, rng = model:GetPivot(), model:GetAttribute("Unit"), Random.new(seed or 1)
-		if kind == "scratched" then
-			for k, s in Spots.skin(id, seed, three and 5 or 7) do
-				local cf = CFrame.lookAlong(at * (s[1] * u), at:VectorToWorldSpace(s[2])) * CFrame.Angles(0, 0, rng:NextNumber(0.4, 1.1) * (rng:NextNumber() < 0.5 and 1 or -1))
-				for i = three and -1 or 0, three and k == 5 and 0 or 1 do
-					piece(model, cf * CFrame.new(i * wide * 2.2 * r, rng:NextNumber(-0.2, 0.2) * long * r, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.12, 0.12)), V(wide * r, rng:NextNumber(0.7, 1) * long * r, 0.012 * r), i == 0 and DARK or LIGHT)
+	local LIGHT, DARK = Color3.fromRGB(240, 236, 226), Color3.fromRGB(60, 56, 60)
+	local MUD, EARTH = Color3.fromRGB(84, 56, 32), Color3.fromRGB(126, 92, 56)
+	local LINE, SPOT = 0.12, 0.12
+	local function wear(model, id, kind, seed, r, q)
+		if kind == "eyes" then
+			local it, d = q.it, q.d
+			local head
+			for i, l in it.limbs do if l.name == "Head" then head = i end end
+			local joint = it.limbs[head].joint
+			local to = joint * CFrame.new(0, q.up, q.out) * CFrame.Angles(0, math.rad(35), 0) * joint:Inverse()
+			local function shade(a, b, c, col)
+				local n = (b - a):Cross(c - a).Unit
+				if n:Dot(d.focus + d.out * d.far - a) <= 0 then return end
+				local k = 0.55 + 0.45 * math.max(0, n:Dot(V(-0.35, 0.62, 0.7).Unit)) + 0.1 * n:Dot(d.out)
+				d:tri(a, b, c, math.min(255, math.floor((col // 65536) * k)) * 65536 + math.min(255, math.floor((col // 256 % 256) * k)) * 256 + math.min(255, math.floor((col % 256) * k)))
+			end
+			local function vec(x) return V(x.X or x.x, x.Y or x.y, x.Z or x.z) end
+			for _, p in it.parts do
+				if p.limb == head and (p.name == "dome" or p.name == "egg") and joint:PointToObjectSpace(vec(it.A[p.first])).X < 0 and math.abs(joint:PointToObjectSpace(vec(it.A[p.first])).Y - 2.7) < 0.7 then
+					t.log("copied", p.name)
+					for j = p.first, p.last do shade(to * vec(it.A[j]), to * vec(it.B[j]), to * vec(it.C[j]), it.col[j]) end
 				end
 			end
-		else
-			for i, s in Spots.skin(id, seed, 10) do
-				local cf = CFrame.lookAlong(at * (s[1] * u), at:VectorToWorldSpace(s[2]))
-				local d = rng:NextNumber(0.5, 1) * long * r
-				piece(model, cf * CFrame.Angles(0, math.pi / 2, 0), V(0.01 * r, d, d), MUD, Enum.PartType.Cylinder)
-				if i <= 4 then
-					local a = rng:NextNumber(0, 6.28)
-					piece(model, cf * CFrame.new(math.cos(a) * d * 0.5, math.sin(a) * d * 0.5, 0) * CFrame.Angles(0, math.pi / 2, 0), V(0.014 * r, d * 0.5, d * 0.5), EARTH, Enum.PartType.Cylinder)
-				end
+			local eye = to * joint * CFrame.new(0, 2.62, 0) * CFrame.Angles(0, math.rad(-35), 0) * CFrame.new(0, 0, 2.07)
+			piece(model, TURN * eye * CFrame.new(0, 0, -0.09) * CFrame.Angles(0, math.pi / 2, 0), V(0.34, 1.48, 1.48), Color3.fromRGB(168, 164, 157), Enum.PartType.Cylinder)
+			return
+		end
+		local at, u, rng = model:GetPivot(), model:GetAttribute("Unit"), Random.new(seed)
+		local scratched = kind == "scratched"
+		local places = Spots.skin(id, seed, scratched and 5 or 14)
+		for i, s in places do places[i] = CFrame.lookAlong(at * (s[1] * u), at:VectorToWorldSpace(s[2])) * CFrame.Angles(0, 0, rng:NextNumber(-1, 1)) end
+		for i = 0, 13 do
+			local cf = places[i % #places + 1]
+			if not cf then break end
+			if scratched then
+				local nr = i // #places
+				cf *= CFrame.new((nr == 1 and 1 or nr == 2 and -1 or 0) * 0.028 * r, rng:NextNumber(-0.3, 0.3) * LINE * r, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.2, 0.2))
+				piece(model, cf, V(0.015, LINE * (1 - 0.25 * nr), 0.012) * r, nr == 1 and DARK or LIGHT)
+			else
+				local d = SPOT * rng:NextNumber(0.35, 1)
+				piece(model, cf * CFrame.Angles(0, math.pi / 2, 0), V(0.01, d, d) * r, i % 3 == 2 and EARTH or MUD, Enum.PartType.Cylinder)
 			end
 		end
 	end
-
-	------------------------------------------------ pictures
 	local function tris(d, p) -- draws a part of the wear. The picture has its front at +Z
 		local cf, s = TURN * p.CFrame, p.Size / 2
 		local c = math.floor(p.Color.R * 255) * 65536 + math.floor(p.Color.G * 255) * 256 + math.floor(p.Color.B * 255)
@@ -70,23 +86,38 @@ return function(t)
 			for _, x in { -s.X, s.X } do face({ V(x, -s.Y, -s.Z), V(x, s.Y, -s.Z), V(x, s.Y, s.Z), V(x, -s.Y, s.Z) }, V(x > 0 and 1 or -1, 0, 0)) end
 		end
 	end
-	local W, H = 165, 165
-	for _, id in { "boltbot", "rubaduck" } do
+	local ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+	local function pack(text) -- "W H\n" + letters -> the same color many times in a row becomes one entry
+		local head, body = string.match(text, "^(%d+ %d+)\n(%S+)")
+		local out, i = {}, 1
+		while i <= #body do
+			local c, n = string.sub(body, i, i + 1), 1
+			while n < 64 and string.sub(body, i + 2 * n, i + 2 * n + 1) == c do n += 1 end
+			table.insert(out, c .. string.sub(ABC, n, n))
+			i += 2 * n
+		end
+		return head .. " " .. table.concat(out)
+	end
+	local bytes = 0
+	for _, id in { "boltbot" } do
 		local it = Make.read(id, nil, {})
-		local yaw = Items.info[id].yaw or 0
-		for _, q in { { "scratched", 11, 0.13, 0.02, true }, { "scratched", 12, 0.15, 0.022, true }, { "scratched", 11, 0.15, 0.024, false }, { "dirty", 12, 0.15 } } do for _, near in { false, true } do
-			q[6] = near
+		for _, q in { { kind = "eyes", up = 0.28, out = 0.35, turn = 18, near = 1 }, { kind = "eyes", up = 0.28, out = 0.35, turn = -30, near = 1 }, { kind = "eyes", up = 0.28, out = 0.35, turn = 18 }, { kind = "dirty", seed = 5 }, { kind = "scratched", seed = 7 }, { kind = "scratched", seed = 8 } } do
 			local model = Instance.new("Model")
 			model:SetAttribute("Unit", 1)
-			wear(model, id, q[1], q[2], it.radius, q[3], q[4], q[5])
-			local s = q[6] and Spots.skin(id, q[2], 1)[1]
-			local d = s and Draw.new(W, H, TURN * s[2] + V(0.25, 0.25, 0), TURN * s[1], 0.62 * it.radius, 30) or Draw.new(W, H, Make.aim(-yaw, 15), it.mid, 1.9 * it.radius, 70)
+						local s = q.near and q.kind ~= "eyes" and Spots.skin(id, q.seed, 3)[q.near]
+			local yaw = (Items.info[id].yaw or 0) + (q.turn or 0)
+			if q.kind == "eyes" then yaw = q.turn end
+			local d = q.kind == "eyes" and q.near and Draw.new(330, 330, Make.aim(-yaw, 8), V(0, 21, 2), 0.3 * it.radius, 60) or s and Draw.new(330, 330, TURN * s[2] + V(0.25, 0.25, 0), TURN * s[1], 0.62 * it.radius, 30) or Draw.new(330, 330, Make.aim(-yaw, 15), it.mid, 1.9 * it.radius, 70)
 			d:item(it)
+			q.it, q.d = it, d
+			if q.kind then wear(model, id, q.kind, q.seed, it.radius, q) end
 			for _, p in model:GetChildren() do tris(d, p) end
-			t.log("PIC " .. id .. "_" .. q[1] .. (q[2] or "") .. " " .. string.gsub(d:text(), "\n", " "))
+			local text = "PIC " .. id .. "_" .. (q.kind or "clean") .. " " .. pack(d:text())
+			bytes += #text
+			t.log(text)
 			model:Destroy()
 			t.breathe()
-		end end
-		it = nil
+		end
 	end
+	t.log("bytes", bytes)
 end

@@ -1,4 +1,4 @@
--- Deal: every step in every state, every "no", prices, hearts, the clock, the stalls, the limits of the tutorial, who learns the truth, and what different players earn
+-- Deal: every step in every state, every "no", tricks, prices, hearts, the clock, the stalls, the limits of the tutorial, who learns the truth, and what different players earn
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 
@@ -252,6 +252,11 @@ return function(t)
 		for _ = 1, 50 do yes(deal, "offer", { price = 54 }); clean(deal) end
 		t.ok(deal.ask >= 55 and deal.ask < 75 and deal.low == 55, "never below the lowest price")
 	end)
+	t.test("offers that climb: nobody finds his lowest price for nothing", function()
+		local deal, answers = talk(), 0
+		for price = 50, 75 do if deal:act("offer", { price = price }, NOW) then answers += 1 end end
+		t.equal({ answers, deal.over.how }, { 3, "left" }, "every answer costs a heart")
+	end)
 	t.test("buy and no thanks", function()
 		local deal = talk(fake({ "count", "uv" }))
 		t.equal({ deal:cost("buy"), deal:cost("refuse"), deal:cost("cheap"), deal:cost("wrong"), deal:cost("dance"), deal:cost("offer") }, { 75, 0, 0, 0, 0, 0 })
@@ -301,6 +306,15 @@ return function(t)
 		deal:pause(NOW + 5029.9); deal:go(NOW + 9000); deal:step(NOW + 9000); t.equal(deal.over, nil)
 		deal:step(NOW + 9000.2); t.equal(deal.over.how, "time")
 		deal = talk(); deal:go(NOW + 50); t.equal(deal:view().ends, NOW + TALK, "go without pause")
+		deal = talk()
+		local now, talked = NOW, 0
+		while not deal.over do
+			now += 1; talked += 1
+			deal:step(now); deal:pause(now)
+			now += 500
+			deal:go(now)
+		end
+		t.equal({ deal.over.how, talked }, { "time", TALK }, "putting it aside again and again does not win a second")
 	end)
 	t.test("patient: no clock at all", function()
 		local deal = talk(nil, { patient = true })
@@ -358,6 +372,16 @@ return function(t)
 		local deal = start()
 		t.equal({ deal:act(nil, nil, NOW) }, { false, "unknown" })
 		t.equal({ deal:act({}, {}, NOW) }, { false, "unknown" })
+	end)
+	t.test("twice in the same moment: one trade, one reward", function()
+		for _, act in { "buy", "offer", "refuse", "send", "cheap" } do
+			local deal = talk(fake({ "count", "uv" }))
+			if act == "send" or act == "cheap" then wrong(deal, "count"); yes(deal, "stamp"); no(deal, "late", "stamp") end
+			yes(deal, act, { price = 60 }); no(deal, "late", act, { price = 60 })
+			t.equal(deal:cost(act, 60), 0)
+		end
+		local deal = talk(fake({ "count", "uv" }), { kind = "stall" })
+		wrong(deal, "count"); yes(deal, "stamp"); no(deal, "late", "stamp")
 	end)
 
 	---------------------------------------------------------------- tutorial
@@ -442,20 +466,30 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- secrets
-	t.test("real or fake: the player sees the same until he has found something", function()
-		for seed = 1, 200 do
-			local twins = {}
-			for i, more in { {}, { fake = { tier = "Perfect", weight = true, uv = 1 } }, { odd = "seams" } } do
-				local deal = Deal.new({ kind = "counter", item = thing(more), tools = ALL, now = NOW, rng = Random.new(seed) })
-				local views = { deal:view() }
-				deal:act("offer", { price = 40 }, NOW); table.insert(views, deal:view())
-				deal:act("wrong", { what = "count" }, NOW); table.insert(views, deal:view())
-				deal:act("test", { what = "book" }, NOW); table.insert(views, deal:view())
-				deal:act("buy", nil, NOW); table.insert(views, deal:view())
-				t.equal(views[5].over.how, "bought")
-				twins[i] = views
+	t.test("real or fake: whatever he does, he sees the same until the truth is out", function()
+		local rng = Random.new(12)
+		local function one(list) return list[rng:NextInteger(1, #list)] end
+		local STEPS = { "wrong", "wrong", "wrong", "test", "test", "offer", "offer", "stamp", "send", "cheap", "buy", "refuse" }
+		for seed = 1, 3000 do
+			local odd = seed % 2 == 0 -- a Factory Error and a fake with the same mistake. Otherwise a real one and a fake, and he never points at the mistake
+			local rows = { "count", "color", "label", "worn", "weight", "serial", odd and "seams" or nil }
+			local kind = one({ "counter", "stall" })
+			local function new(item) return Deal.new({ kind = kind, item = item, tools = ALL, now = NOW, rng = Random.new(seed) }) end
+			local a, b = new(thing({ odd = odd and "seams" or nil })), new(fake({ "seams", "uv" }))
+			t.equal(b:view(), a:view(), "the first view")
+			for _ = 1, 12 do
+				local act = one(STEPS)
+				if act == "stamp" and a.found.seams then break end -- here the truth comes out
+				local data = { what = act == "test" and one({ "scale", "book" }) or one(rows), price = rng:NextInteger(30, 90) } -- never the lamp, it shows the difference
+				t.equal({ b:cost(act, data.price), b:act(act, data, NOW) }, { a:cost(act, data.price), a:act(act, data, NOW) }, act)
+				local x, y = a:view(), b:view()
+				if x.over and x.over.truth then -- he did not buy, so now he learns it
+					t.equal({ x.over.truth, y.over.truth }, { odd and "odd" or "real", "fake" })
+					for _, v in { x, y } do v.over.truth, v.over.tier, v.over.flaws = nil, nil, nil end
+				end
+				t.equal(y, x, act)
 			end
-			t.equal(twins[2], twins[1], "fake"); t.equal(twins[3], twins[1], "Factory Error")
+			t.breathe()
 		end
 	end)
 	t.test("wild players: 5,000 talks with random words", function()

@@ -14,14 +14,13 @@
 ]]
 local Config = require(game:GetService("ReplicatedStorage").Game.Config)
 local Bus = require(script.Parent.Bus)
-local Clock = { phase = "Shop", ends = 0, day = 1 }
+local Clock = { phase = "Shop", ends = 0, day = 1, busy = nil, still = nil }
 
 local DAY = Config.DAY
 local ALONE = 60 -- seconds
 local AFTER = { Shop = "Bell", Bell = "Auction", Auction = "Results", Results = "Shop" }
 local LOOKS = { Shop = "Day", Bell = "Bell", Auction = "Night", Results = "Night" }
-local last -- time of the last step
-local left -- so much shop time was left when it began to stand still
+local left -- so much shop time is left while it stands still
 local skipped = false
 
 local function write()
@@ -41,18 +40,14 @@ local function begin(phase, now)
 	Bus.fire("phase", phase, Clock.ends, Clock.day)
 end
 
-function Clock.start(now)
-	last = now
-	begin("Shop", now)
-end
+function Clock.start(now) begin("Shop", now) end
 function Clock.step(now)
 	local phase = Clock.phase
 	if phase == "Shop" and Clock.still and Clock.still() then
-		left = left or math.ceil(Clock.ends - last) + 0.5 -- the signs show whole seconds. A time that stands right between two of them would jump to and fro
+		left = left or math.ceil(Clock.ends - now) + 0.5 -- the signs show whole seconds: a time right on the edge of one would jump to and fro
 		Clock.ends = now + left
 		write()
 	else left = nil end
-	last = now
 	local over = now >= Clock.ends or skipped
 	if phase == "Auction" and Clock.busy then over = not Clock.busy() end
 	if not over then return end

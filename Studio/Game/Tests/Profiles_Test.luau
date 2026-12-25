@@ -102,6 +102,18 @@ return function(t)
 		t.equal(Profiles.get(again), data); t.ok(Profiles.get(again) ~= data)
 		t.equal(Profiles.get(again).joined, now - 1000, "still the day he came first")
 	end)
+	t.test("the time he was away counts only once, also when the server dies", function()
+		local ann, away = fresh("Ann"), nil
+		local stop = Bus.on("ready", function(_, data) away = data.left and now - data.left end) -- as Shoppers does it
+		local function come() now += 1000; Profiles.enter(ann); return away end
+		t.equal(come(), nil, "he is new"); Profiles.leave(ann)
+		t.equal(come(), 1000); Profiles.crash()
+		t.equal(come(), 2000, "nothing was saved since then, so what he got for it is gone too")
+		t.ok(Profiles.save(ann)); Profiles.crash()
+		t.equal(come(), nil, "he has got it already"); Profiles.leave(ann)
+		t.equal(come(), 1000)
+		stop()
+	end)
 	t.test("what is saved is a copy, and only the owner is saved", function()
 		local ann, bob = fresh("Ann", "Bob")
 		Profiles.enter(ann); Profiles.enter(bob)

@@ -23,6 +23,7 @@ Game/Client/Tutorial.luau
 Game/Client/Ui.luau
 Game/Client/UpgradeScreen.luau
 Game/Client/World.luau
+Game/Server/Auction.luau
 Game/Server/AuctionRun.luau
 Game/Server/Boards.luau
 Game/Server/Bots.luau
@@ -40,6 +41,7 @@ Game/Server/Main.server.luau
 Game/Server/Models.luau
 Game/Server/Profiles.luau
 Game/Server/Progress.luau
+Game/Server/Sales.luau
 Game/Server/Shoppers.luau
 Game/Server/Stalls.luau
 Game/Server/Stats.luau

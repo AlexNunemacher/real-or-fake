@@ -15,7 +15,7 @@
 		shared.spots = require(m)(game.ServerStorage.MapBuilder)        or a loose copy of the MapBuilder with changed files
 		return shared.spots.run("Cars")            a family or one item ("mustank"). Writes Studio/Export/spots/cars.txt
 	The text has one block for every item (it begins with its name). Put it into Shared/Spots.luau instead of the old block of this item. Then
-		bash Tools/lab.sh run Spots_Test 60        says when a place does not lie on its item any more
+		bash Tools/lab.sh run Spots_Test 60        compares the places of ten items with their shapes. Write yours into its list CLOSE when it is not there
 	and look at it with your own eyes:
 		shared.spots.look("mustank", workspace, CFrame.new(0, 60, 0), 1)        builds the item with what is in Shared/Spots.luau now: a red ball with an arrow at
 		                                           every place (the parts have its name: count, color ...), small green dots where dirt can sit. Destroy it afterwards
@@ -411,7 +411,7 @@ return function(MapBuilder)
 		local air = not d or d < low - r or d > top + r
 		local p = spot(v, px, py, air and nd or d)
 		local lift = high(it, p, dir, 0.34 * size * it.radius, 0.45 * size * it.radius, 1e9) + 0.05 -- where Inspector draws the ring
-		return { it = it, p = p, yaw = yaw, pitch = pitch, size = size, lift = lift, air = air, zoom = zoom(it, x1 - x0, y1 - y0, place.words and 0.66 or 0.5, size, dot(p - it.mid, dir) + lift) }
+		return { it = it, p = p, yaw = yaw, pitch = pitch, size = size, lift = lift, zoom = zoom(it, x1 - x0, y1 - y0, place.words and 0.66 or 0.5, size, dot(p - it.mid, dir) + lift) }
 	end
 
 	---------------------------------------------------------------- a mark of the UV lamp: lies flat on the surface
