@@ -11,7 +11,7 @@ _Newest first. One entry per session. "Left to do" at the bottom is always the c
 > **Where it stands (2026-12-25):** the map and all 47 collectibles are finished. Most of the game code is written, but it has **never run as one game** and is not in the Roblox version yet. Next: finish the missing pieces and play the first whole day.
 
 ## 2026-12-25: everything saved after a crash, new plan
-The PC crashed at 2:34 AM while the game code was being tested. Studio was using more and more memory right before it. That is probably the reason, but it is not proven.
+The PC crashed at about 2:34 AM while the game code was being tested. It is the same crash code (0xD1) as on 2026-12-16, when the old storage driver was the reason. Studio was using more and more memory right before it, which means a lot of work for the drive. So that is probably what started it, but it is not proven.
 - [x] **Nothing in the files is broken.** The 16 files that were not on GitHub yet are there now
 - [x] **The Roblox version is complete:** map and all items are there, saved again as version 32. Its scripts were compared with this folder: all the same, except three small changes and two new files that belong to the game code
 - [x] **"Left to do" is rewritten.** The game code is much further than the old list said
