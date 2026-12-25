@@ -19,7 +19,7 @@ The models come from the map builder: `game.ServerStorage.MapBuilder` (`Kit`, `C
 ## 2. House rules
 1. **Luau, tabs, short.** Plain words, short comments in simple English that say why. No type annotations needed. Everything `local`. No global variables, no `_G`, no `shared`.
 2. **A module does nothing when it is required.** It starts in `X.start()`. It has no loops of its own: Main calls every `X.step(now)` 5 times a second, one after the other, each in its own pcall. `now` = seconds, in the game `workspace:GetServerTimeNow()`, in a test any number. So a test can play a whole day in a second.
-3. **Requires go down only**, never in a circle: Shared → Bus, Live, Store, Forge, Deal, AuctionRun, Bots, Clock, Lines → Profiles → Stock → Progress → Models → Shops → Desk → Extras → Offers → Counter, Shoppers, Stalls, Auction, Daily, Boards, Stats → Tutorial → Door → Main. Main loads all of them first and then starts them in this order without a pause, only `Clock` and `Profiles` come last: so everybody hears the first `phase` and the first `ready`. Who has to know something from above listens to the **Bus**.
+3. **Requires go down only**, never in a circle: Shared → Bus, Live, Store, Forge, Deal, AuctionRun, Bots, Clock, Lines → Profiles → Drops → Stock → Progress → Models → Shops → Desk → Extras → Offers → Counter, Shoppers, Stalls, Auction, Daily, Boards, Stats → Tutorial → Door → Main. Main loads all of them first and then starts them in this order without a pause, only `Clock` and `Profiles` come last: so everybody hears the first `phase` and the first `ready`. Who has to know something from above listens to the **Bus**.
 4. **Nothing waits** inside `X.step`, a Bus listener, a wish that changes something, or between taking coins and giving the item. What has to wait (`Profiles.save`, everything from `Store`) runs in `task.spawn`. Mark it first (`lot.selling = true`), because the next step comes 0.2 seconds later and must not start it again. After every wait look again whether the player is still there (`Profiles.get(player)`).
 5. **Chance** only through `X.rng` (`X.rng = Random.new()`), so a test can set `X.rng = Random.new(1)`.
 6. **The server decides everything** and checks every wish of a player: does the item belong to you, do you have the coins, is it your turn, are you allowed now. A player can send any message at any time, also twice in the same moment. **A word from a player is never used as a key and never saved** before you have looked whether it is one of the known words.
@@ -89,6 +89,7 @@ Bus.helloFor(player) -> table
 | `coins` | player, by, why | his coins have changed (`by` is negative when he paid). Only Stock fires it |
 | `night` | player | he was at an auction until the end (Auction) |
 | `offer` | player, id, what | something about an offer for Robux. what: `asked` (he wants to buy it), `bought`, `used` (his show has begun), `card` (he has seen its card), and `list, "open"`: he has opened the window. Only for counting (Stats), nothing is given because of it |
+| `drop` | family | a weekly drop has come right now, while people play (Drops) |
 | `closing` | | the server closes. Right after it `leaving` comes for everybody who is still here |
 
 ### Live: what everybody may see (`ReplicatedStorage.Live`), see section 6
@@ -283,7 +284,7 @@ Bots.make(rng, count, taken names) -> people       Bots.step(run, rng, now)     
 ```
 "odd" counts as REAL, for the calls and for the sale. The seller's own lot counts for his row: `coins[id]` is there, `right[id]` is nil (no call, no Eye Points, no `called`). Auction holds the coins first (`Stock.hold(player, "auction", price)`), then `run:bid`, and puts the old amount back when it says no.
 ### The rest
-`Daily` (Fake of the Day), `Boards` (4 leaderboards, newspaper), `Stats` (numbers for the creator page), `Tutorial` (first 5 minutes), `Door` (orders for testing, only in Studio), `Main`.
+`Drops` (a new family of collectibles on its day, `Config.DROPS`. `Rules.drops(day)` opens it, on the devices too), `Daily` (Fake of the Day), `Boards` (4 leaderboards, newspaper), `Stats` (numbers for the creator page), `Tutorial` (first 5 minutes), `Door` (orders for testing, only in Studio), `Main`.
 
 ## 5. Messages
 All go through `Net`. A wish answers `true, answer` or `false, reason`. The reason is a short sentence the player can read ("Your back room is full!") or one word without a space for the code (`late`, `gone`, `busy`, `again`, `proof`, `unknown`, `only`, `nobody`, `loading`). Everything with a space in it is shown to the player.
@@ -347,7 +348,7 @@ Folders with attributes in `ReplicatedStorage.Live`. They describe a state, not 
   - `Spot`: `counter`, `line1`, `line2`, `slot1` .. `slot8` (looks at this shelf), `out` (walks away to the street).
 - `Live.Stalls.<Toys, Lost, Antiques, Gadgets>.<1..6>`: `Id`, `Price`, `Special`, `Sold`.
 - `Live.Boards`: `<Richest, Bluff, Collectors, Eyes>` with `Name1`, `Value1` .. `Name8`, `Value8`. `Next` with `Name1` .. `Name4`: who has sent something in (never what). Attributes `Headline` and `Host` (who hosts the next auction, Offers).
-- Attributes of `workspace`: `Phase`, `PhaseEnds`, `Day`, `DayLength`, `NextAuction`, `Look` (`Day`, `Bell`, `Night`), only Clock writes them. `Special` (level of the special item of today) and `Reveal` (`REAL`, `FAKE`, nil before the next item), only Auction writes them. `Host` (name), `HostMusic`, `HostLights` (ids from `Config.SHOW`): the host of the show that runs now, nil without one, only Offers writes them. `Reveal` comes `Config.LOT.FALL` seconds after the truth in `lot`: so long the big stamp needs to fall.
+- Attributes of `workspace`: `Phase`, `PhaseEnds`, `Day`, `DayLength`, `NextAuction`, `Look` (`Day`, `Bell`, `Night`), only Clock writes them. `Special` (level of the special item of today) and `Reveal` (`REAL`, `FAKE`, nil before the next item), only Auction writes them. `Host` (name), `HostMusic`, `HostLights` (ids from `Config.SHOW`): the host of the show that runs now, nil without one, only Offers writes them. `Drops` (number of the UTC day, only Drops writes it): the devices open the same families with it. `Reveal` comes `Config.LOT.FALL` seconds after the truth in `lot`: so long the big stamp needs to fall.
 - Attributes of the player: `Plot`, `Rank`, `Learning` (true until his tutorial is over or skipped). Folder `leaderstats`: `Coins`, `Eye Points`.
 - Models the game makes in the world lie in `workspace.GameWorld`: `Shelves.<plot>.<slot>`, `Counters.<plot>`, `Stalls.<name>.<slot>`, `Stage.Lot` (attribute `N` = number of the lot), `Daily.Item`.
 

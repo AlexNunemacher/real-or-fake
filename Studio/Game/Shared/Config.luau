@@ -210,5 +210,12 @@ Config.RESCUE = {
 	below = 85, gift = 100, wait = 5, -- less coins than this and nothing that could be sold: a gift after 5 seconds, once per market day
 	back = 3, backMost = 300, -- the first 3 fakes that angry buyers bring back are paid by the market, up to this much each
 }
+Config.DROPS = { -- the weekly drops: a new family comes at midnight UTC of its date ("2027-01-15"), also while the servers run. false = not planned yet
+	-- the dates have to go up from line to line, or the Fake of the Day is not the same on every server
+	{ family = "Teddies", date = false },
+	{ family = "Cameras", date = false },
+	{ family = "Watches", date = false },
+	{ family = "Crowns", date = false },
+}
 
 return Config

@@ -44,6 +44,7 @@ Game/Server/Daily.luau
 Game/Server/Deal.luau
 Game/Server/Desk.luau
 Game/Server/Door.luau
+Game/Server/Drops.luau
 Game/Server/Extras.luau
 Game/Server/Forge.luau
 Game/Server/Live.luau

@@ -76,6 +76,22 @@ function Rules.familyDone(found, family) -- found = { [id] = true }. A Mythic is
 	return true
 end
 
+---------------------------------------------------------------- weekly drops. day = number of the UTC day
+function Rules.dropDay(date) return date and DateTime.fromIsoDate(date .. "T00:00:00Z").UnixTimestamp // 86400 or nil end -- "2027-01-15"
+function Rules.drops(day) -- everything that has come by this day is in the game afterwards. -> the newest family and how many days it is here, or nil: there was no drop yet
+	local family, since
+	for _, q in Config.DROPS do
+		local from = Rules.dropDay(q.date)
+		if from and from <= day then
+			family, since = q.family, day - from
+			for _, id in Catalog.families[family] do
+				if not Catalog.items[id].launch then Catalog.items[id].launch = true; table.insert(Catalog.launch, id) end
+			end
+		end
+	end
+	return family, since
+end
+
 ---------------------------------------------------------------- chance. rng = a Random, or anything with :NextNumber()
 function Rules.pick(rng, weights) -- { Common = 80, Rare = 20 } -> "Common"
 	local names, sum = {}, 0

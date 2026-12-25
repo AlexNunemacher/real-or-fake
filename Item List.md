@@ -2,12 +2,12 @@
 tags: [design, items]
 game: "Real or Fake"
 date: 2026-12-24
-status: all 47 models built, not playable yet
+status: all 47 models built, 30 in the game, 17 wait as weekly drops
 ---
 # Real or Fake: Item List
 Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change Log - Real or Fake]]
 
-**47 items in 10 families,** each built from photos of a real collectible, with its own name and its own signs. Every model has studs, moves a little and has a fake version. 22 are for launch (robots, cards, sneakers, cars), the other 25 come as weekly drops.
+**47 items in 10 families,** each built from photos of a real collectible, with its own name and its own signs. Every model has studs, moves a little and has a fake version. 30 are for launch, the other 17 come as four weekly drops: teddies, cameras, watches, crowns.
 
 | Family | Common | Rare | Epic | Legendary | Mythic | Total | When |
 |---|---|---|---|---|---|---|---|
@@ -15,13 +15,15 @@ Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change 
 | Cards | 1 | 1 | 1 | 1 | 1 | 5 | launch |
 | Sneakers | 1 | 1 | 1 | 1 | 1 | 5 | launch |
 | Cars | - | - | 2 | 4 | 1 | 7 | launch |
-| Ducks | 2 | 1 | 1 | - | - | 4 | weekly drops |
-| Teddies | 1 | 1 | 1 | 1 | - | 4 | weekly drops |
-| Cameras | 1 | 1 | 1 | 1 | - | 4 | weekly drops |
-| Handheld games | 2 | 1 | 1 | - | - | 4 | weekly drops |
-| Watches | - | 1 | 2 | 1 | 1 | 5 | weekly drops |
-| Crowns | - | 1 | 1 | 1 | 1 | 4 | weekly drops |
+| Ducks | 2 | 1 | 1 | - | - | 4 | launch |
+| Handheld games | 2 | 1 | 1 | - | - | 4 | launch |
+| Teddies | 1 | 1 | 1 | 1 | - | 4 | drop 1 |
+| Cameras | 1 | 1 | 1 | 1 | - | 4 | drop 2 |
+| Watches | - | 1 | 2 | 1 | 1 | 5 | drop 3 |
+| Crowns | - | 1 | 1 | 1 | 1 | 4 | drop 4 |
 | **All** | **9** | **9** | **12** | **11** | **6** | **47** | |
+
+**How a drop works (built 2026-12-25):** write its date into `Config.DROPS`, for example `date = "2027-01-15"`. At midnight UTC of that day the family comes into the game by itself, on every server at once: customers bring it, the stalls sell it, the Guidebook has a new page, the newspaper says NEW: TEDDIES! and everybody gets a message.
 
 ## 1. All items
 | # | Item | Family | Level | Normal price | Where it comes from |

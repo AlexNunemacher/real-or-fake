@@ -11,7 +11,7 @@ local UserService = game:GetService("UserService")
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Rules, Catalog = require(Game.Config), require(Game.Rules), require(Game.Catalog)
 local S = script.Parent
-local Bus, Live, Store, Profiles, Stock = require(S.Bus), require(S.Live), require(S.Store), require(S.Profiles), require(S.Stock)
+local Bus, Live, Store, Profiles, Stock, Drops = require(S.Bus), require(S.Live), require(S.Store), require(S.Profiles), require(S.Stock), require(S.Drops)
 local Boards = { rng = Random.new() }
 
 local ROWS, SHOW = 8, 5 -- places on a board, and seconds until it is written again
@@ -93,16 +93,21 @@ end
 ---------------------------------------------------------------- the newspaper
 local paper = { weight = 0, day = 0 }
 local today = 1
-local function news(weight, player, text) -- text comes after the name: " FOOLED 5 PEOPLE!"
-	if weight <= paper.weight and today - paper.day < 2 then return end
+local function front(weight) -- is it big enough?
+	if weight <= paper.weight and today - paper.day < 2 then return false end
 	paper.weight, paper.day = weight, today
+	return true
+end
+local function news(weight, player, text) -- text comes after the name: " FOOLED 5 PEOPLE!"
+	if not front(weight) then return end
 	local name = player.DisplayName
 	local n, room = utf8.len(name), math.min(NAME, LETTERS - #text)
 	if not n or n == 0 then name = "SOMEBODY" elseif n > room then name = string.sub(name, 1, utf8.offset(name, room + 1) - 1) end
 	Live.text("Headline", string.upper(name) .. text)
 end
 local function paperStart()
-	Live.text("Headline", "WHO SPOTS THE FIRST FAKE?")
+	Live.text("Headline", Drops.news() or "WHO SPOTS THE FIRST FAKE?")
+	Bus.on("drop", function() if front(200) then Live.text("Headline", Drops.news()) end end)
 	Bus.on("fooled", function(player, _, count) if count >= 2 then news(10 + count * 5, player, " FOOLED " .. count .. " PEOPLE!") end end)
 	Bus.on("sold", function(player, _, price, by) if by == "auction" and price >= 500 then news(price / 100, player, " GOT " .. Rules.short(price) .. " TONIGHT!") end end)
 	Bus.on("bought", function(player, item, _, from) if from == "auction" and not item.fake and Catalog.items[item.id].level == "Mythic" then news(150, player, " WON A MYTHIC!") end end)

@@ -17,6 +17,7 @@
 ]]
 local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage:WaitForChild("Game"):WaitForChild("Net"))
+local Rules = require(ReplicatedStorage.Game:WaitForChild("Rules"))
 local State = { me = {}, items = {}, ready = false }
 local listeners = {}
 
@@ -67,7 +68,13 @@ local function change(part) -- news about me: false = gone
 	fire("me", State.me)
 end
 
+local function drops() -- the server has opened the families of this day (Server/Drops)
+	local day = workspace:GetAttribute("Drops")
+	if day then Rules.drops(day) end
+end
 function State.start()
+	workspace:GetAttributeChangedSignal("Drops"):Connect(drops)
+	drops()
 	Net.on("me", change)
 	Net.on("item", function(v) State.items[v.uid] = v; fire("items", State.items) end)
 	Net.on("gone", function(v) State.items[v.uid] = nil; fire("items", State.items) end)
