@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
+local Config = require(game:GetService("ReplicatedStorage").Game.Config)
 local Sounds = {}
 local List = {}
 local VOICES = 3 -- the same sound at most so often at the same time
@@ -132,8 +133,8 @@ function Sounds.start()
 	if RunService:IsStudio() and workspace:GetAttribute("Quiet") then faders.all.Volume = 0 end
 	Ui.sound = Sounds.play
 	State.on("settings", function(s)
-		faders.sound.Volume = ((s.sound or 8) / 10) ^ 1.5
-		faders.music.Volume = ((s.music or 5) / 10) ^ 1.5
+		faders.sound.Volume = ((s.sound or Config.SETTINGS.sound) / Config.SETTINGS.most) ^ 1.5
+		faders.music.Volume = ((s.music or Config.SETTINGS.music) / Config.SETTINGS.most) ^ 1.5
 	end)
 	for _, name in { "tap", "no", "page", "coin", "open", "close", "stamp" } do -- the most used ones are loaded before the first tap
 		if List[name] and List[name].id then voices[name] = { next = 0, player(List[name], faders.sound) } end

@@ -60,10 +60,7 @@ local function model(id) -- the finished item with every detail
 end
 local function phone(Ui) -- a window in the game: the size comes from the whole screen, not only from the part that Edit shows
 	local all = GuiService:GetInsetArea(Enum.ScreenInsets.None)
-	local size = Vector2.new(all.Width, all.Height)
-	local k = math.min(size.X / 960, size.Y / 560)
-	Ui.scale = k <= 1 and k or 1 + (k - 1) * 0.42
-	Ui.size, Ui.phone = size / Ui.scale, size.Y < 520
+	Ui.measure(Vector2.new(all.Width, all.Height))
 end
 
 function Look.press(b) if b.on then b.o.click(b) elseif b.o.refused then b.o.refused() end end

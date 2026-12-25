@@ -35,7 +35,7 @@ local FACTS = { -- what stands on a page, in the order and in the words of the c
 	{ "seams", "DETAIL", function(item) return item.seams[1] end },
 	{ "worn", "CONDITION", function() return "Like new" end },
 	{ "weight", "WEIGHT", function(item) return Rules.weight(item.weight[1]) end },
-	{ "uv", "UV LIGHT", function(item) return item.uv.mark .. ", " .. item.uv.at end },
+	{ "uv", "UV LIGHT", function(item) return Rules.uv(item.uv) end },
 	{ "serial", "NUMBER", function(item) return item.serial[1] == "" and "has no number" or "starts with " .. item.serial[1] end },
 }
 local function found(id) return (State.me.found or {})[id] == true end

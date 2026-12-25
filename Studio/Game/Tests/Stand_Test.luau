@@ -1,4 +1,5 @@
 -- the stand-ins do what the contract says, so tests that use them mean something
+-- Stand-ins: Profiles,Stock,Progress,Shops,Models,Forge
 local Server = game:GetService("ServerScriptService").Game
 return function(t)
 	local Bus, Live, Fake = require(Server.Bus), require(Server.Live), require(script.Parent.Fake)

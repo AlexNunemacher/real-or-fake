@@ -38,7 +38,7 @@ bash "Studio/Tools/lab.sh" check Server/Deal        only what concerns one file
 bash "Studio/Tools/lab.sh" run Deal_Test 60         runs Tests/Deal_Test.luau in Studio, stops after 60 seconds
 bash "Studio/Tools/lab.sh" run Desk_Test 60 Stock,Models   the same, but Stock and Models are the stand-ins from Tests/Stand, also when the real files exist
 ```
-Studio stands on the owner's PC. **Only these commands, never the Studio tools themselves.** Tests of several people wait in line, so keep a run under 20 seconds and do not start the same run again and again without a change. A server module that does not exist yet is replaced by its stand-in automatically.
+Studio stands on the owner's PC. **Only these commands, never the Studio tools themselves.** Tests of several people wait in line, so keep a run under 20 seconds and do not start the same run again and again without a change. A test that always wants stand-ins says so in its first lines: `-- Stand-ins: Models,Shops`.
 ```lua
 -- Tests/Deal_Test.luau
 local Server = game:GetService("ServerScriptService").Game
@@ -306,7 +306,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 | `deal` | one | `deal:view()`, after every step. After the end once more with `over`. `false` = the talk was put aside |
 | `lot` | all who are not `Learning`, or one in the practice auction | state of the lot, section 8 |
 | `lotMe` | one | my own part of the lot. `false` = I do not take part any more |
-| `results` | everybody who took part | `{ day, eyes = { name, n }, bluff = { name, id, n }, bargain = { name, id, price, worth } }`, parts can be missing |
+| `results` | everybody who took part | `{ day, eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }`, by = UserId, parts can be missing |
 | `toast` | one | `{ text, kind = "good", "bad", "info", icon = word?, coins = n? }` |
 | `sold` | one | `{ uid, id, price, slot }`: coins fly |
 | `back` | one | `{ uid, id, price, text, flaws }`: a fake of mine was noticed or brought back. price = 0: he only laughed. The screen shows the item with rings around the mistakes |
@@ -365,7 +365,7 @@ Store `Players_v1`, key `"User_" .. UserId`.
 
 ### Selling to another player (Auction and Profiles)
 If only one saved game changes (Busted, no bid, a computer bidder buys, items of the game), change it in one go and that is all. If a player buys the item of another player, two saved games change. That is a job of its own (`task.spawn`, the show goes on). The result is fixed at the stamp:
-1. **Notes:** `sale = HttpService:GenerateGUID(false)`, seller `data.auction.sale = sale`, buyer `data.buys[sale] = true`. The price is held under the key `sale`, not under the key of the bids.
+1. **Notes:** `sale = HttpService:GenerateGUID(false)`, seller `data.auction.sale = sale`, buyer `data.buys[sale] = true`, or `"refund"` when the market pays a part of it (`refunds` goes up at once, and down again if the sale is called off). The price is held under the key `sale`, not under the key of the bids.
 2. `Profiles.save` both. One answers false: notes and hold away, item back to the seller, nobody pays, both get a toast. Finished.
 3. `Store.open("Sales_v1"):update(sale, function(old) return old or { pays = pays, gets = gets, item = item } end)`. pays = price minus refund, gets = price plus bonus, item = the way the buyer gets it. False: the same again every 10 seconds. **Until the answer is there no coin and no item moves.**
 4. What stands in the record now counts. `off`: the same end as in 2. Otherwise in one go, for each of the two whose `Profiles.get` still answers: seller + gets, `data.auction = nil`. Buyer: hold away, - pays, item into the back room, `data.buys[sale] = nil`. The Bus events come now, not at the stamp. Then save both.

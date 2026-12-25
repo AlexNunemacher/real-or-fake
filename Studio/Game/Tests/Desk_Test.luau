@@ -1,4 +1,5 @@
 -- one talk per player: a "no" costs nothing, a trade is always whole
+-- Stand-ins: Models,Shops
 local Server, Game = game:GetService("ServerScriptService").Game, game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Config, Rules, Net, Fake = require(Game.Config), require(Game.Rules), require(Game.Net), require(script.Parent.Fake)

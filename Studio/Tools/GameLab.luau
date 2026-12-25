@@ -81,7 +81,8 @@ function Lab.install(files, withTests)
 end
 
 -- empty ModuleScripts for all files. Returns { [instance] = path }
--- A server module that does not exist yet is replaced by Tests/Stand/<name>.luau. want = "Stock,Models": use the stand-ins of these also when the real ones are there
+-- A server module that does not exist yet is replaced by Tests/Stand/<name>.luau. want = "Stock,Models": use the stand-ins of these also when the real ones are there.
+-- A test that always needs some says so in its first lines:   -- Stand-ins: Stock,Models
 local function tree(files, want)
 	local map, there = {}, {}
 	local function put(kind, name, path)
@@ -282,6 +283,7 @@ function Lab.run(files, name, seconds, want)
 	local out = {}
 	sweep()
 	local before = Lab.pc()
+	want = (want or "") .. "," .. (string.match(string.sub(get("Game/Tests/" .. name .. ".luau") or "", 1, 600), "%-%- Stand%-ins: ([%a,]+)") or "")
 	local map, g = tree(files, want), guard(seconds)
 	local load = loader(map, g)
 	local m = game:GetService("ServerStorage"):FindFirstChild("GameTests") and game:GetService("ServerStorage").GameTests:FindFirstChild(name)

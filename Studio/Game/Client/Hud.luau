@@ -150,9 +150,7 @@ end
 function Hud.auction() -- from the bell on: go there. Before that, or when nothing is sent in yet: choose your item for tonight
 	local something = false
 	for _, it in State.items do if it.at ~= "auction" and it.at ~= 101 and it.at ~= 102 and not it.trophy then something = true end end
-	if State.phase == "Auction" and State.lot and State.lot.stage ~= "over" then State.ask("stand")
-	elseif State.phase == "Bell" and (State.me.send or not something) then State.ask("stand")
-	else Screens.toggle("Tonight") end
+	if State.stage() and (State.phase ~= "Bell" or State.me.send or not something) then State.ask("stand") else Screens.toggle("Tonight") end
 end
 function Hud.only(list)
 	only = list

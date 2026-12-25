@@ -6,10 +6,10 @@
 	SettingsScreen.parts         musicless, musicmore, soundless, soundmore, done
 ]]
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
+local USUAL = require(game:GetService("ReplicatedStorage").Game.Config).SETTINGS
 local Settings = { name = "Settings", mode = false, parts = {} }
 local parts = Settings.parts
-local MOST = 10
-local USUAL = { music = 5, sound = 8 } -- the same as in Profiles.new
+local MOST = USUAL.most
 local REST = 0.6 -- seconds without a tap: now he has found what he likes
 local EARLY = 0.3 -- the press that opened this window must not press a button in it too
 local BUTTON, GAP = 76, 14

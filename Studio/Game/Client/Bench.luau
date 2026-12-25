@@ -138,7 +138,7 @@ function Bench:tool(tool)
 	elseif what == "serial" then
 		self.head, self.value.Text = "NUMBER", t == "" and "no number" or t
 		self.should.Text = item.serial[1] == "" and "Book: has no number" or "Book: starts with " .. item.serial[1]
-	else self.head, self.value.Text, self.should.Text = "UV LIGHT", t.mark and "It glows!" or "Nothing glows", "Book: " .. item.uv.mark .. ", " .. item.uv.at end
+	else self.head, self.value.Text, self.should.Text = "UV LIGHT", t.mark and "It glows!" or "Nothing glows", "Book: " .. Rules.uv(item.uv) end
 	glow(self, what == "uv" and t or nil)
 	if not self.card.Visible then Ui.show(self.card, true) end
 	self:paint()

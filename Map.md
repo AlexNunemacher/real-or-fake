@@ -123,7 +123,7 @@ The map shows level 2 everywhere. **Try it:** press Play, switch to the server v
 ![[03 Bell time.jpg|400]] ![[04 Night from the arrival.jpg|400]]
 ![[05 Auction at night.jpg|400]]
 
-**See the night quickly:** in `ServerScriptService`, click `MarketClock`, add an attribute `Speed` of type `number` with the value 10, press Play. Delete it afterwards: it is saved with the place, and then a market day lasts 36 seconds instead of 6 minutes.
+**See the night quickly:** press Play, switch the view to the server, and type into the command bar `workspace:SetAttribute("Do", "next")`. It jumps to the next part of the day, so twice from shop time to the auction. Only works in Studio.
 
 ## 3. What moves
 - **Always:** market clock (one turn per market day), bulbs around the auction sign, countdown on the stage and the signpost, waterfall, 3 balloons, the cat's tail, robots on the factory belt.
@@ -200,8 +200,8 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 | Script | Job |
 |---|---|
-| `ServerScriptService.MarketClock` | Runs the market day |
-| `ServerScriptService.ShopLevels` | Swaps a shop when its level changes |
+| `ServerScriptService.Game` | The game itself, the server part. `Clock` runs the market day, `Shops` gives every player a shop and swaps the building at a new level |
+| `StarterPlayerScripts.Game`, `ReplicatedStorage.Game` | The game itself: all windows, and the rules and items that both sides know. How it works: `Studio/Game/HOW THE GAME CODE WORKS.md` |
 | `StarterPlayerScripts.MarketLife` | Light, clock, moon, arrows and everything that moves |
 | `StarterPlayerScripts.MarketFolk` | Shopkeepers, visitors, cardboard guests |
 | `StarterPlayerScripts.ShopCamera` | Camera distance at the start, and closer inside shops |
@@ -209,7 +209,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `ReplicatedStorage.MarketLight` | The three looks |
 | `ReplicatedStorage.MarketTools`, `MarketLayout` | Helpers and positions |
 
-**The game code only has to write these attributes on `Workspace`.** Today the script `MarketClock` writes `Look`, `NextAuction`, `DayLength` and `Day`. Take it out when your auction code does that, also from the list in `Install.luau`, or the next rebuild brings it back.
+**The map follows these attributes on `Workspace`.** The game code (`Clock`, `Auction`) writes them.
 
 | Attribute | Value |
 |---|---|
@@ -237,7 +237,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - **Only use markers inside `Workspace.Map`.** The spare shops in `ServerStorage.ShopLevels` have the same ones.
 - **Price tags:** tag `PriceTag`, text in `Price.Gui.Label`. They show `$?` until the game writes a price.
 - **Covered item on the show table:** tag `MysteryItem`. Hide it when the first lot comes.
-- **When a player takes a shop:** write the name into `OwnerName.SurfaceGui.Label` (it says OPENING SOON) and delete the model `Samples`, the example goods. At a new level the name moves along by itself. The spare building in `ServerStorage.ShopLevels` has its own `Samples`, delete them too.
+- **When a player takes a shop:** every device writes the name into `OwnerName.SurfaceGui.Label` (`Client/World.luau`), and the example goods (`Samples`) are hidden, not deleted: an empty shop shows them again. The spare building in `ServerStorage.ShopLevels` has its own `Samples`.
 - **Stalls:** the goods on `PickSlot_1..6` are examples too. They are the child models of `Front` and `Back` in each stall.
 - **Fake of the Day:** delete the model `Sample` before you put your own item on `DailyItem`. The 81% is in `FooledText.SurfaceGui.Label`.
 - **Colors on the stage:** a red and an orange robot eye can be told apart, at night and at every graphics level (tested).

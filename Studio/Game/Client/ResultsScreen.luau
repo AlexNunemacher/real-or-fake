@@ -3,10 +3,10 @@
 	It opens by itself when the message `results` comes, but never over something else: it waits until no other screen is open, the last stamp has gone
 	and a new Eye Rank has been celebrated. It closes with one tap, and by itself when the new market day begins. When the new day is faster it does not come at all.
 
-	Screens.open("Results")      shows State.results = { eyes = { name, n }, bluff = { name, id, n }, bargain = { name, id, price, worth } }. Every part can be missing, also all of them
+	Screens.open("Results")      shows State.results = { eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }, by = UserId. Every part can be missing, also all of them
 	ResultsScreen.start()        waits for the message
 	ResultsScreen.parts          done, and the cards: eyes, bluff, bargain
-	ResultsScreen.me             only for previews and tests: { DisplayName = "Ann" } = that is me
+	ResultsScreen.me             only for previews and tests: { UserId = 7 } = that is me
 ]]
 local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
@@ -28,11 +28,9 @@ local CARDS = { -- which part, title, picture, colour, what stands there when no
 local gui, cards = {}, {}
 local run, since = 0, 0 -- run counts how often it was opened or closed, so an old show stops. since = when it was opened
 
-local function me(name) -- the server sends only names. When somebody else here has the same one, nobody can say who is meant
+local function me(w) -- not by the name: two people can have the same one
 	local my = Results.me or Players.LocalPlayer
-	if not my or my.DisplayName ~= name then return false end
-	for _, p in Players:GetPlayers() do if p ~= my and p.DisplayName == name then return false end end
-	return true
+	return my ~= nil and w.by == my.UserId
 end
 local function fact(what, w)
 	if what == "eyes" then return w.n .. (w.n == 1 and " right call!" or " right calls!") end
@@ -80,7 +78,7 @@ end
 
 ---------------------------------------------------------------- show it
 local function fill(q, w) -- w = the winner or nil
-	local c, mine = cards[q[1]], w ~= nil and me(w.name)
+	local c, mine = cards[q[1]], w ~= nil and me(w)
 	c.win, c.mine = w ~= nil, mine
 	c.gui.BackgroundColor3 = Ui.color(mine and "gold" or w and "navylight" or "gray")
 	c.rays.Visible, c.crown.Visible = mine, mine

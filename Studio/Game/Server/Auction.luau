@@ -20,7 +20,6 @@ local Auction = { rng = Random.new() }
 
 local AUCTION, LOT = Config.AUCTION, Config.LOT
 local BIDS = "auction" -- the coins of the highest bid are held under this word
-local OLD = 3 -- so many days the same special thing does not come again
 local clock = 0
 local sent = {} -- players who have sent something in
 local luck = {} -- [UserId] = a number by chance, the same the whole day: who takes his thing back and sends it in again must not get a better place
@@ -301,7 +300,7 @@ local function phases(phase)
 		for _, id in before do taken[id] = true end
 		special = Forge.special(Auction.rng, taken)
 		table.insert(before, special.id)
-		if #before > OLD then table.remove(before, 1) end
+		if #before > AUCTION.again then table.remove(before, 1) end
 		workspace:SetAttribute("Special", Catalog.items[special.id].level)
 	elseif phase == "Auction" then
 		big = open("big", LOT.COUNT, {}, bring, finish)

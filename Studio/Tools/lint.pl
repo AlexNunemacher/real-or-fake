@@ -241,12 +241,15 @@ for my $f (@files) {
 		}
 	}
 	my ($self) = short($f) =~ m{([^/]+?)(?:\.server|\.client)?\.luau$};
+	my %stand; # a test that names its stand-ins may use what only they have
+	if ($f =~ m{/Tests/}) { open(my $h, '<:utf8', $f); read($h, my $head, 600); close $h; %stand = map { $_ => 1 } split /,/, $1 if $head =~ /-- Stand-ins: ([\w,]+)/ }
 	for my $i (0 .. $#$t) {
 		my $w = $v->($i);
 		next unless $t->[$i][0] eq 'name' && $v->($i-1) !~ /^[.:]$/ || 0;
 		my $m = $mod{$w} && $find->($mod{$w});
 		if ($m && $v->($i+1) =~ /^[.:]$/ && $t->[$i+2][0] eq 'name') {
 			my ($e, $x) = ($exports{$m}, $v->($i+2));
+			next if $stand{$mod{$w}} && $exports{"Stand/$mod{$w}"} && ($exports{"Stand/$mod{$w}"}{names}{$x} || $exports{"Stand/$mod{$w}"}{dynamic});
 			note($f, $t->[$i][2], "$mod{$w} has no '$x' (" . short($e->{file}) . ")") unless $e->{names}{$x} || $e->{dynamic};
 		}
 		if ($w eq 'Net' && $f !~ m{/Tests/} && $v->($i+1) eq '.' && $v->($i+2) eq 'on' && $v->($i+3) eq '(' && $t->[$i+4][0] eq 'name') { # for _, name in { "toast", "sold" } do Net.on(name, ...

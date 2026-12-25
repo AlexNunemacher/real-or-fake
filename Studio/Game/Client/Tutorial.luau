@@ -22,7 +22,8 @@ local ALLOWED = { -- what else a player can use in a step: buttons at the side, 
 	auction = { { "stock", "book" }, { "shelf" } },
 }
 local step, shown, since = nil, nil, 0 -- the step, the key of the sentence, since when it stands there
-local root, hint, text, count, skip, card
+local root, hint, text, count, skip, card, go
+local open = false -- the card is there
 local asked = false -- the small auction is on its way
 
 ---------------------------------------------------------------- where things are
@@ -137,7 +138,7 @@ local function build()
 	local p = Ui.panel(root, { title = "THE AUCTION", icon = "hammer", color = "royal", box = { 540, 292 }, at = UDim2.fromScale(0.5, 0.52), name = "Card", hide = true })
 	card = p.gui
 	Ui.text(p.body, { text = "Every day the bell rings, and all shops meet at the stage. Somebody always tries to sell a fake!\nTry a small auction first, only for you.", size = 25, wrap = true, line = 1.02, box = UDim2.new(1, 0, 1, -92), fit = true })
-	Ui.button(p.body, { text = "LET'S GO!", color = "green", size = 32, at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { 290, 80 }, key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonA, click = function()
+	go = Ui.button(p.body, { text = "LET'S GO!", color = "green", size = 32, at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { 290, 80 }, key = Enum.KeyCode.E, click = function()
 		asked = true
 		if not State.ask("tut", { act = "next" }) then asked = false end
 	end })
@@ -165,7 +166,11 @@ local function look()
 	end
 	skip.gui.Visible = mode == nil and not card.Visible
 	local wants = key == "card" and mode == nil and not asked
-	if card.Visible ~= wants then Ui.show(card, wants) end
+	if open ~= wants then
+		open = wants
+		Ui.show(card, wants)
+		if wants then Ui.choose(go) end
+	end
 	Counter.wait(key == "worn" and "buy" or nil) -- first the scratches, then the price
 	-- the hand and the arrow
 	Arrow.ui(o.ui and os.clock() - since > (o.wait or 0) and o.ui or nil, o.side)
@@ -196,7 +201,7 @@ function Tutorial.start()
 		if clock then clock:Disconnect(); clock = nil end
 		Arrow.off()
 		Counter.wait(nil)
-		hint.Visible, skip.gui.Visible, card.Visible = false, false, false
+		hint.Visible, skip.gui.Visible, card.Visible, open = false, false, false, false
 		Hud.only(nil)
 		Prompts.only(nil)
 		if all then Toasts.big({ title = "WELL DONE!", text = "This shop is yours now!", icon = "shop", color = "yellow" })

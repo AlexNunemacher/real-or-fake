@@ -107,7 +107,9 @@ function Device.new(t, o)
 	end
 	function d.words(name)
 		local out = {}
-		for _, x in Ui.home[name .. "Screen"]:GetDescendants() do if x:IsA("TextLabel") and x.Text ~= "" and Ui.seen(x) then table.insert(out, x.Text) end end
+		for _, x in Ui.home[name .. "Screen"]:GetDescendants() do
+			if x:IsA("TextLabel") and x.Text ~= "" and Ui.seen(x) and not x:FindFirstAncestorWhichIsA("ViewportFrame") then table.insert(out, x.Text) end -- not the letters on the 3D items
+		end
 		return table.concat(out, "\n")
 	end
 	function d.reads(name, text) return string.find(d.words(name), text, 1, true) ~= nil end

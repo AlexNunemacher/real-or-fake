@@ -1,4 +1,5 @@
 -- the people at the counter: they come, wait, talk and go
+-- Stand-ins: Models,Shops
 local Server, Game = game:GetService("ServerScriptService").Game, game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Config, Net, Lines, Fake = require(Game.Config), require(Game.Net), require(Game.Lines), require(script.Parent.Fake)

@@ -40,11 +40,9 @@ return function(t)
 		root:FindFirstChildOfClass("UIScale").Scale = Ui.scale
 		root.Size = UDim2.fromScale(1 / Ui.scale, 1 / Ui.scale)
 	end
-	local function screen(size) -- as Ui measures it
+	local function screen(size)
 		now = size
-		local k = math.min(size[1] / 960, size[2] / 560)
-		Ui.scale = k <= 1 and k or 1 + (k - 1) * 0.42
-		Ui.size, Ui.phone = Vector2.new(size[1], size[2]) / Ui.scale, size[2] < 520
+		Ui.measure(Vector2.new(size[1], size[2]))
 		for root, face in walls do fit(root, face) end
 	end
 	screen(PHONE)

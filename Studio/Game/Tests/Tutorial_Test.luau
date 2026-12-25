@@ -1,4 +1,5 @@
 -- the first five minutes: every step begins, ends and is saved, and nobody can get stuck in them
+-- Stand-ins: Profiles,Counter,Desk,Clock,Shoppers,Stalls,Auction,Models,Shops,Extras
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 return function(t)

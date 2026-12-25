@@ -1,4 +1,5 @@
 -- the people who buy from the shelves
+-- Stand-ins: Models,Shops
 local Server, Game = game:GetService("ServerScriptService").Game, game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Config, Rules, Lines, Net, Fake = require(Game.Config), require(Game.Rules), require(Game.Lines), require(Game.Net), require(script.Parent.Fake)

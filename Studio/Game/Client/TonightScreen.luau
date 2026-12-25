@@ -4,7 +4,6 @@
 
 	TonightScreen.parts      stage: for the arrow of the tutorial      TonightScreen.pile.cards[uid].gui      the card of an item
 ]]
-local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Stock = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.StockScreen)
@@ -17,11 +16,7 @@ local busy, since = nil, 0 -- busy = uid that is on its way, "back" or "stage". 
 local render
 
 local function open() return State.phase == nil or State.phase == "Shop" or State.phase == "Bell" end -- only then something can be sent in or taken back
-local function stage() -- may I go there now? From the bell on until the last item comes
-	local lot, player = State.lot, Players.LocalPlayer
-	if player and player:GetAttribute("Learning") then return false end
-	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
-end
+
 local function hint(v) -- the market doubles only what he bought from a customer or at a stall
 	local double = v.from == "customer" or v.from == "stall"
 	if v.state == "fake" then return "Will they believe it?" end
@@ -122,7 +117,7 @@ function render()
 	local special = workspace:GetAttribute("Special")
 	gui.special.Parent.Visible = special ~= nil
 	if special then gui.special.Text, gui.special.TextColor3 = string.upper(special), Ui.shade(Ui.color(special), 0.35) end
-	local on = stage()
+	local on = State.stage()
 	parts.stage.gui.Visible = on
 	parts.stage:set({ on = busy ~= "stage", glow = on })
 	gui.how.Visible = not on -- the big button needs its room
@@ -135,7 +130,7 @@ function Tonight.open()
 	busy, since = nil, os.clock()
 	render()
 	local _, first = next(Tonight.pile.cards)
-	Ui.choose(stage() and parts.stage or first)
+	Ui.choose(State.stage() and parts.stage or first)
 	if gui.ticks then return end
 	gui.ticks = true
 	task.spawn(function()

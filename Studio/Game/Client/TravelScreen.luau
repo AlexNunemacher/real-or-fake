@@ -4,7 +4,6 @@
 
 	TravelScreen.parts      auction, shop, stalls, tools, daily: for the arrow of the tutorial
 ]]
-local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
@@ -21,17 +20,13 @@ local gui = {}
 local busy, since = nil, 0 -- busy = the place I am on my way to. since = when the window was opened
 local render
 
-local function stage() -- does the auction take me now? From the bell on until the last item comes. The same rule as in TonightScreen
-	local lot, player = State.lot, Players.LocalPlayer
-	if player and player:GetAttribute("Learning") then return false end
-	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
-end
+
 local function go(name)
 	if busy or os.clock() - since < EARLY then return end
 	busy = name
 	render()
 	local ok, why
-	if name == "auction" and stage() then ok, why = State.ask("stand") else ok, why = State.ask("go", { to = name }) end
+	if name == "auction" and State.stage() then ok, why = State.ask("stand") else ok, why = State.ask("go", { to = name }) end
 	busy = nil
 	if ok then
 		Ui.sound("whoosh")
@@ -84,7 +79,7 @@ local function clock() -- when the auction begins, or how far it is
 end
 function render()
 	if Screens.now ~= "Travel" then return end
-	local on = stage()
+	local on = State.stage()
 	clock()
 	gui.word.Text = on and "GO TO THE STAGE" or "AUCTION"
 	for name, b in parts do b:set({ on = busy ~= name }) end
@@ -94,7 +89,7 @@ end
 function Travel.open()
 	since = os.clock() -- busy stays: a wish that is still on its way must not be sent twice
 	render()
-	Ui.choose(stage() and parts.auction or parts.shop)
+	Ui.choose(State.stage() and parts.auction or parts.shop)
 	if gui.ticks then return end
 	gui.ticks = true
 	task.spawn(function()

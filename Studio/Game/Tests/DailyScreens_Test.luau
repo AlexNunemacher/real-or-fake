@@ -8,7 +8,7 @@ local Game = game:GetService("ReplicatedStorage").Game
 local Device = require(script.Parent.Device)
 local LOCK = 0.32 -- a new page does not listen for so long
 local PARTS = { "eyes", "bluff", "bargain" }
-local ALL = { eyes = { name = "Ben", n = 1 }, bluff = { name = "Ann", id = "boltbot", n = 3 }, bargain = { name = "Cat", id = "grimjaw", price = 390, worth = 1000 } } -- Ann = me
+local ALL = { eyes = { name = "Ben", by = 1, n = 1 }, bluff = { name = "Ann", id = "boltbot", n = 3 }, bargain = { name = "Cat", by = 2, id = "grimjaw", price = 390, worth = 1000 } } -- Ann = me
 
 return function(t)
 	local Config, Net, Rules, Catalog = require(Game.Config), require(Game.Net), require(Game.Rules), require(Game.Catalog)
@@ -66,6 +66,7 @@ return function(t)
 	local shows, was = 0, Results.open
 	function Results.open(...) shows += 1; return was(...) end
 	Results.me = me
+	ALL.bluff.by = me.UserId
 	Results.start()
 
 	local function fresh() Screens.close(); d.slow, here = false, true; table.clear(answers); table.clear(heard); d.quiet() end
@@ -392,7 +393,7 @@ return function(t)
 		tidy("Results", "one winner")
 	end)
 	t.test("the show, with the longest names and the biggest numbers", function()
-		State.results = { eyes = { name = "WWWWWWWWWWWWWWWWWWWW", n = 5 }, bluff = { name = "Patrick_Grandmaster7", id = "patrickgrandmaster", n = 12 }, bargain = { name = "Ann", id = "machinoman", price = 1234500, worth = 2345600 } }
+		State.results = { eyes = { name = "WWWWWWWWWWWWWWWWWWWW", n = 5 }, bluff = { name = "Patrick_Grandmaster7", id = "patrickgrandmaster", n = 12 }, bargain = { name = "Ann", by = me.UserId, id = "machinoman", price = 1234500, worth = 2345600 } }
 		table.clear(heard)
 		Screens.open("Results")
 		local c = Results.parts

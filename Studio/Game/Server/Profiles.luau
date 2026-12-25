@@ -73,7 +73,7 @@ local function forget(me) if visits[me.player] == me then visits[me.player] = ni
 function Profiles.new()
 	return {
 		v = Config.VERSION, coins = Config.START.coins, rep = Config.REP.start, eye = 0, shop = 1, tools = {}, items = {}, found = {}, refunds = 0, saved = 0, waited = 0,
-		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 }, settings = { music = 5, sound = 8 },
+		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 }, settings = { music = Config.SETTINGS.music, sound = Config.SETTINGS.sound },
 		tut = 0, buys = {}, news = {}, lost = {}, joined = Profiles.time(),
 	}
 end
@@ -159,12 +159,13 @@ local function settle(me, data)
 		data.auction = nil
 		me.due = -math.huge -- the next step saves it
 	end
-	for id in data.buys do
+	for id, how in data.buys do
 		local ok, sale = record(id)
 		if gone(me) then return "gone" end
 		if not ok then return "failed" end
 		if sale.off then
 			news(data, "info", "hammer", "The sale did not work. You keep your coins!")
+			if how == "refund" then data.refunds -= 1 end -- nobody has paid it
 		else
 			data.coins = math.max(data.coins - sale.pays, 0)
 			take(data, sale.item)
@@ -254,6 +255,7 @@ function Profiles.enter(player)
 		me.data, all[player] = data, data
 		me.told = Profiles.safe(player)
 		Bus.fire("ready", player, data)
+		data.left = nil -- everything that happened while he was away has been counted now. If this server dies, it does not count again
 	end
 	finish(me.loading)
 end

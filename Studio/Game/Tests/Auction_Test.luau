@@ -1232,7 +1232,7 @@ return function(t)
 		stage("bid", 3); bid(ann, 200); say(cat, "real")
 		yes(cat, "leave")
 		phase("Results")
-		local want = { day = Clock.day, eyes = { name = "Cat", n = 2 }, bluff = { name = "Ann", id = "boltbot", n = 3 }, bargain = { name = "Ben", id = "boltbot", price = 45, worth = 100 } }
+		local want = { day = Clock.day, eyes = { name = "Cat", by = cat.UserId, n = 2 }, bluff = { name = "Ann", by = ann.UserId, id = "boltbot", n = 3 }, bargain = { name = "Ben", by = ben.UserId, id = "boltbot", price = 45, worth = 100 } }
 		for _, p in { ann, ben, cat } do t.equal({ box[p].results, box[p].count.results }, { want, 1 }, p.Name) end
 		t.equal({ box[dan].results, box[dan].lotMe }, {}, "he has only watched")
 		t.equal(box[dan].lot.stage, "over")
@@ -1571,7 +1571,7 @@ return function(t)
 			row = { [run] = n }, small = his practice auction, sees = how often he is right }
 	]]
 	local NAMES = { "Ann", "Ben", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal", "Ida", "Jon", "Kim", "Leo" }
-	local totals = { evenings = 0, lots = 0, ran = 0, unsafe = 0, back = 0, learned = 0, sales = 0, off = 0, flaw = 0, left = 0, wishes = 0, yes = 0, checks = 0, ghosts = 0, paid = {} }
+	local totals = { evenings = 0, lots = 0, ran = 0, unsafe = 0, back = 0, learned = 0, sales = 0, off = 0, left = 0, wishes = 0, yes = 0, checks = 0, ghosts = 0, paid = {} }
 	-- weather of the store: "fine", "slow" or "rough".  The same seed plays nearly the same evening again, not exactly: tables with players as keys have no fixed order
 	local function market(seed, days, weather)
 		fresh()
@@ -1644,7 +1644,6 @@ return function(t)
 					s.sold, q.done = sold, true
 					if sold then made[s.uid] = s.after end
 					share(me, s, sold)
-					if not sold and q == s.b and s.refund and me.here ~= q.player then me.unsure = (me.unsure or 0) + 1 end -- called off while loading: Profiles forgets to give him this refund back (flaw). Both are allowed here
 				end
 				if s.a.done and s.b.done then
 					open[s] = nil
@@ -1790,7 +1789,7 @@ return function(t)
 			for _ in me.things do n -= 1 end
 			if n ~= 0 then no(what, me.name, "has", n, "things more than he should") end
 			if coins ~= me.coins then no(what, me.name, "has", coins, "coins and should have", me.coins) end
-			if refunds < me.refunds or refunds > me.refunds + (me.unsure or 0) then no(what, me.name, "had", refunds, "refunds and not", me.refunds) end
+			if refunds ~= me.refunds then no(what, me.name, "had", refunds, "refunds and not", me.refunds) end
 			if data.eye ~= me.eye or data.waited ~= me.waited then no(what, me.name, "has", data.eye, "Eye Points and waits since", data.waited, "and not", me.eye, me.waited) end
 		end
 		local function check() -- everybody who is here
@@ -1802,10 +1801,7 @@ return function(t)
 				for s in open do if s.b.me == me and not s.b.done and s.refund then counted += 1 end end -- it counts from the note on
 				-- a sale that is open: he has it still, but it looks already as after the stamp
 				same(me, data.coins, data.refunds - counted, things, data, "")
-				if me.unsure then
-					totals.flaw += data.refunds - counted - me.refunds
-					me.refunds, me.unsure = data.refunds - counted, nil
-				end
+
 				local got = me.shown
 				if got then
 					local mine = box[me.here].lotMe
@@ -1816,36 +1812,36 @@ return function(t)
 		end
 		local function comeback(me) -- what he would find if he came back now -> coins, refunds, things, saved game
 			local data = peek(games, "User_" .. me.id)
-			local things, coins = table.clone(data.items), data.coins
+			local things, coins, refunds = table.clone(data.items), data.coins, data.refunds
 			local function record(id) local r = peek(records, id) return r and not r.off and r or nil end
 			if data.auction then
 				local r = data.auction.sale and record(data.auction.sale)
 				if r then coins += r.gets else things[data.auction.item.uid] = data.auction.item end
 			end
 			local off = 0
-			for id in data.buys do
+			for id, how in data.buys do
 				local r = record(id)
-				if r then coins -= r.pays; things[r.item.uid] = r.item else off += 1 end
+				if r then coins -= r.pays; things[r.item.uid] = r.item else off += 1; refunds -= how == "refund" and 1 or 0 end
 			end
-			return coins, data.refunds, things, data, off
+			return coins, refunds, things, data, off
 		end
 		local function away() -- everybody who is not here and whose last save is done
 			for _, me in folk do
 				if me.here or me.coming or me.saving > 0 then continue end
-				local before, how = { me.coins, me.refunds, table.clone(me.things), me.unsure }, table.clone(made)
+				local before, how = { me.coins, me.refunds, table.clone(me.things) }, table.clone(made)
 				for s in open do
 					for _, q in { s.a, s.b } do
 						if q.me == me and not q.done then
 							local sold = outcome(s)
 							share(me, s, sold)
 							if sold then how[s.uid] = s.after end
-							if not sold and q == s.b and s.refund then me.unsure = (me.unsure or 0) + 1 end
+
 						end
 					end
 				end
 				local coins, refunds, things, data = comeback(me)
 				same(me, coins, refunds, things, data, "while away,", how)
-				me.coins, me.refunds, me.things, me.unsure = table.unpack(before, 1, 4)
+				me.coins, me.refunds, me.things = table.unpack(before)
 			end
 		end
 		local function crash() -- if the server died now: nothing may be there twice, and nothing that was saved may be lost

@@ -28,6 +28,9 @@ function Rules.weight(grams) -- 120 g, 2.4 kg
 	return string.gsub(string.format("%.2f", grams / 1000), "%.?0+$", "") .. " kg"
 end
 
+local APART = { fullmoon = "full moon", halfmoon = "half moon", arrowleft = "arrow left", arrowright = "arrow right", dragoneye = "dragon eye" }
+function Rules.uv(uv) return (APART[uv.mark] or uv.mark) .. ", " .. uv.at end -- the hidden mark in words: full moon, back
+
 ---------------------------------------------------------------- prices
 local function step(n) return n < 50 and 1 or n < 1000 and 5 or n < 5000 and 25 or n < 20000 and 100 or 250 end
 function Rules.step(n) return step(n) end -- by how much the + and - of a price jumps

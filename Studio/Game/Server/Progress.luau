@@ -24,7 +24,6 @@ local Progress = {}
 local LOOK = 0.9 -- seconds between two looks at everybody. The steps come every 0.2 seconds, so it is once a second
 local LETTERS = 34 -- a longer text gets very small on the button with the goal
 local DAY = 86400 -- a new Fake of the Day comes at midnight (UTC)
-local LOUDEST = 10 -- music and sound go from 0 to 10
 
 local looked = 0 -- when we have looked at everybody
 local today, counted = 1, {} -- the market day, and { [name] = true } for everybody who was already here today
@@ -217,7 +216,7 @@ function Progress.start()
 	Net.handle("settings", { music = "int", sound = "int" }, function(player, wish)
 		local data = Profiles.get(player)
 		if not data then return false, "loading" end
-		data.settings.music, data.settings.sound = math.min(wish.music, LOUDEST), math.min(wish.sound, LOUDEST)
+		data.settings.music, data.settings.sound = math.min(wish.music, Config.SETTINGS.most), math.min(wish.sound, Config.SETTINGS.most)
 		Profiles.tell(player, { settings = data.settings })
 		return true
 	end)

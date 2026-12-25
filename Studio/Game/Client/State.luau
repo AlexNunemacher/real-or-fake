@@ -6,6 +6,7 @@
 	State.deal      the running talk (deal:view()) or nil       State.lot, State.lotMe    the auction      State.results    after the auction
 	State.daily     Fake of the Day
 	State.phase, State.ends, State.day                          the market day, State.left() = seconds until the phase ends, State.now() = server time
+	State.stage()                                               -> bool: may I go to the auction now? From the bell on until the last item comes
 
 	local stop = State.on("me", fn)         fn(value) runs at once when there is something already, and after every change.
 	                                        Keys: me, items, deal, lot, lotMe, results, daily, phase, and every field of me ("coins", "rep", "tools" ...)
@@ -14,7 +15,7 @@
 	State.start()                           waits for the first answer of the server
 	State.set(key, value)                   for tests and previews without a server
 ]]
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage:WaitForChild("Game"):WaitForChild("Net"))
 local State = { me = {}, items = {}, ready = false }
 local listeners = {}
@@ -39,6 +40,11 @@ end
 
 function State.now() return workspace:GetServerTimeNow() end
 function State.left() return math.max((State.ends or 0) - State.now(), 0) end
+function State.stage()
+	local lot, player = State.lot, Players.LocalPlayer
+	if player and player:GetAttribute("Learning") then return false end
+	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
+end
 
 function State.say(text, kind, icon) fire("toast", { text = text, kind = kind or "info", icon = icon }) end -- a small message made on this device
 function State.ask(name, data)

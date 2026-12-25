@@ -9,7 +9,7 @@ local CLOSE = { "boltbot", "winklo", "timberlog", "mustank", "rubaduck", "farnel
 local AIR = { ["grimjaw color"] = true, ["theodore1902 count"] = true, ["seagull300 seams"] = true } -- two pieces, nothing lies between them
 
 return function(t)
-	local Spots, Marks, Catalog, Fake = require(Game.Spots), require(Game.Marks), require(Game.Catalog), require(script.Parent.Fake)
+	local Spots, Marks, Catalog, Rules, Fake = require(Game.Spots), require(Game.Marks), require(Game.Catalog), require(Game.Rules), require(script.Parent.Fake)
 
 	---------------------------------------------------------------- the places
 	t.test("every item has all its places, and they can be used", function()
@@ -195,6 +195,7 @@ return function(t)
 			for _, w in q.uv.wrong do if w[1] then want[w[1]] = true end end
 		end
 		for name in want do t.ok(Marks[name], name .. " has no picture") end
+		t.equal(Rules.uv({ mark = "fullmoon", at = "back" }), "full moon, back"); t.equal(Rules.uv(Catalog.items.boltbot.uv), "star, left foot")
 		for name, rows in Marks do
 			t.ok(want[name], name .. " is in no item")
 			t.equal(#rows, 9, name)

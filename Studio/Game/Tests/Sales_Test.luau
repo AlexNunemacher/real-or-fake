@@ -168,7 +168,7 @@ return function(t)
 			leave = { ANN, BOB }: they go          closes = the server closes as Main does it          dies = so many things later the server is dead
 			back = seconds until they are there again          same = on the old server          turn = Bob comes back first }
 	]]
-	local worlds, sales, unpaid = 0, 0, 0
+	local worlds, sales = 0, 0
 	local function play(o)
 		local bad, left = nil, 0
 		local w = world(function(key) return o.slow and key == "User_" .. o.slow and 0.9 or 0.1 end, function(n, key)
@@ -268,11 +268,7 @@ return function(t)
 			if sold and not saw[id] and not news[1] then wrong(NAMES[id] .. " does not know that it was sold") end
 			if tell[id] ~= nil and not sudden and (news[1] ~= nil) ~= tell[id] then wrong(NAMES[id] .. (tell[id] and " was away and hears nothing" or " knows it already and hears it again")) end
 		end
-		if sold and b.refunds ~= 1 then wrong("the refund was not counted") end
-		if not sold and b.refunds ~= 0 then
-			if not w.news[BOB][1] then wrong("a refund that nobody has paid was counted") end
-			unpaid += 1 -- called off while loading, and Profiles.settle does not take it back. See the log at the end
-		end
+		if b.refunds ~= (sold and 1 or 0) then wrong((sold and "the refund was not counted: " or "a refund that nobody has paid was counted: ") .. b.refunds) end
 		worlds += 1
 		sales += sold and 1 or 0
 		if #w.wrong > 0 then
@@ -584,8 +580,7 @@ return function(t)
 					t.equal(old ~= nil, n == 3)
 					local sold, note = data[BOB].items[UID] ~= nil, n .. (written and " written" or " failed")
 					local want = state(people[ANN], people[BOB])
-					want.refunds = nil
-					t.equal(want, { coins = sold and { 300 + GETS, 300 + GETS, 1000 - PAYS, 1000 - PAYS } or { 300, 300, 1000, 1000 }, has = sold and "Bob" or "Ann", note = false, buys = {} }, note)
+					t.equal(want, { refunds = sold and 1 or 0, coins = sold and { 300 + GETS, 300 + GETS, 1000 - PAYS, 1000 - PAYS } or { 300, 300, 1000, 1000 }, has = sold and "Bob" or "Ann", note = false, buys = {} }, note)
 					if n ~= 3 or written then t.equal(sold, n >= 3, note) end
 					for id = ANN, BOB do for _, q in data[id].news do t.equal(q.text, ENDS[id][sold and 1 or 2], note) end end
 					ends[sold] += 1
@@ -604,5 +599,4 @@ return function(t)
 	t.equal(Bus.errors, 0)
 	lap("in memory")
 	t.log("worlds:", worlds, "sold:", sales, "called off:", worlds - sales)
-	if unpaid > 0 then t.log("REPORT: in", unpaid, "worlds the sale was called off while loading, but the refund that nobody has paid still counts as one of his three (Profiles.settle)") end
 end

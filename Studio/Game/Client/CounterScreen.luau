@@ -83,12 +83,12 @@ function Counter.build(root)
 	end })
 	button(gui.offers, "more", { text = "+", size = 36, color = "blue", at = UDim2.new(1, 0, 0, 0), pin = { 1, 0 }, box = UDim2.new(0, 48, 1, 0), hint = false, click = function() Counter.step(1) end })
 	local function poor() State.say(view and view.full and "Your back room is full!" or "Not enough coins!", "bad", view and view.full and "box" or "coin") end
-	button(talk, "buy", { text = "BUY", size = 34, color = "green", icon = "coin", isize = 50, at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonA, click = function() act("buy") end, refused = poor })
+	button(talk, "buy", { text = "BUY", size = 34, color = "green", icon = "coin", isize = 50, at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, click = function() act("buy") end, refused = poor })
 
 	-- page 2: he is caught
 	local caught = Ui.box(side, { name = "Caught", hide = true })
 	gui.caught = caught
-	button(caught, "send", { text = "SEND AWAY", small = "", size = 25, color = "green", at = UDim2.new(0, 0, 1, -96), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonA, click = function() act("send") end })
+	button(caught, "send", { text = "SEND AWAY", small = "", size = 25, color = "green", at = UDim2.new(0, 0, 1, -96), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.E, click = function() act("send") end })
 	button(caught, "cheap", { text = "", small = "fool people at the auction", size = 23, color = "purple", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() act("cheap") end, refused = poor })
 
 	-- page 3: it is over
@@ -106,7 +106,7 @@ function Counter.build(root)
 			if State.ask("shelve", { uid = uid, price = Counter.price(uid, i) }) then Ui.sound("shelf"); Counter.next() end
 		end })
 	end
-	button(over, "next", { text = "NEXT", size = 30, color = "green", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonA, click = function() Counter.next() end })
+	button(over, "next", { text = "NEXT", size = 30, color = "green", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, click = function() Counter.next() end })
 end
 
 ---------------------------------------------------------------- numbers

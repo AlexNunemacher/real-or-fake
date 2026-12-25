@@ -281,7 +281,7 @@ return function(t)
 		for purse = price * 0.9, price * 1.1, 7 do
 			local s, run = bidding({ { item = thing({ id = "goldenboltbot" }) } }, { person(ANN, purse), person(BEN, 1e9) })
 			while run:next(ANN) and run.lot.topId ~= ANN do
-				raise(run, BEN)
+				if run:next(BEN) then raise(run, BEN) end
 				local small, big = run:next(ANN)
 				if small and big < select(2, Rules.nextBids("goldenboltbot", run.lot.top)) then t.ok(purse - big < Rules.step(purse)); yes(big, run:bid(ANN, big)) elseif small then raise(run, ANN) end
 				if run.lot.topId == ANN and run:next(BEN) then raise(run, BEN) end
@@ -584,12 +584,12 @@ return function(t)
 		run:call(ANN, false); run:call(BEN, false); run:call("bot1", false); run:call("bot2", false); onward(s) -- the game fools four, but it is nobody's fake
 		to(s, "bid"); raise(run, ANN); onward(s) -- Ann pays less than Cat did
 		t.equal(run.stage, "over")
-		t.equal(run:results(), { eyes = { name = "Ann", n = 4 }, bluff = { name = "Cat", id = "boltbot", n = 3 }, bargain = { name = "Ann", id = "boltbot", price = FIRST, worth = V } })
+		t.equal(run:results(), { eyes = { name = "Ann", by = ANN, n = 4 }, bluff = { name = "Cat", by = CAT, id = "boltbot", n = 3 }, bargain = { name = "Ann", by = ANN, id = "boltbot", price = FIRST, worth = V } })
 	end)
 	t.test("nothing to praise: that part is missing", function()
 		local s, run = begun({ { item = fake("Good"), seller = ANN }, { item = thing() } }, some(ANN, BEN))
 		run:call(BEN, true); onward(s); run:call(BEN, true); onward(s)
-		t.equal(run:results(), { eyes = { name = "Ben", n = 1 } }, "busted, and nobody has bought anything")
+		t.equal(run:results(), { eyes = { name = "Ben", by = BEN, n = 1 } }, "busted, and nobody has bought anything")
 		s, run = begun({ { item = thing() } }, some(ANN)); onward(s); t.equal(run:results(), {})
 	end)
 	t.test("a bargain: a Factory Error for a normal price. None: more than a scratched thing is worth", function()

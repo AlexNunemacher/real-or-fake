@@ -37,7 +37,7 @@ function Sales.start(seller, buyer, q, done)
 	local id = HttpService:GenerateGUID(false)
 	local giver, taker = Profiles.get(seller), Profiles.get(buyer)
 	assert(Stock.hold(buyer, id, q.pays), "Sales: he does not have the coins") -- before the notes, so a mistake leaves none behind
-	giver.auction.sale, taker.buys[id] = id, true
+	giver.auction.sale, taker.buys[id] = id, q.refund and "refund" or true
 	if q.refund then taker.refunds += 1 end
 
 	task.spawn(function()

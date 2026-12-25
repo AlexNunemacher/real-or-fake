@@ -338,15 +338,15 @@ end
 function Run:results()
 	local out, best = {}, 1 -- best = price as part of the worth. 1 = no bargain at all
 	for _, p in self.all do
-		if not p.bot and p.rights > (out.eyes and out.eyes.n or 0) then out.eyes = { name = p.name, n = p.rights } end
+		if not p.bot and p.rights > (out.eyes and out.eyes.n or 0) then out.eyes = { name = p.name, by = p.id, n = p.rights } end
 	end
 	for _, lot in self.done do
 		local r = lot.result
-		if lot.seller and r.fooled > (out.bluff and out.bluff.n or 0) then out.bluff = { name = lot.sellerName, id = lot.item.id, n = r.fooled } end
+		if lot.seller and r.fooled > (out.bluff and out.bluff.n or 0) then out.bluff = { name = lot.sellerName, by = lot.seller, id = lot.item.id, n = r.fooled } end
 		local buyer, worth = r.winner and find(self.all, r.winner), Rules.value(lot.item)
 		if buyer and not buyer.bot and r.truth ~= "fake" and r.price / worth < best then
 			best = r.price / worth
-			out.bargain = { name = buyer.name, id = lot.item.id, price = r.price, worth = worth }
+			out.bargain = { name = buyer.name, by = buyer.id, id = lot.item.id, price = r.price, worth = worth }
 		end
 	end
 	return out

@@ -64,10 +64,12 @@ local function shade(c, k) return k >= 0 and c:Lerp(rgb(255, 255, 250), k) or c:
 Ui.shade = shade
 
 ---------------------------------------------------------------- one scale for everything
-local layers, strokes, scaled = {}, setmetatable({}, { __mode = "k" }), {}
-local function measure()
+local WEAK = { __mode = "k" }
+local layers, strokes, limits, scaled = {}, setmetatable({}, WEAK), setmetatable({}, WEAK), {}
+local function most(size) return math.max(math.round(size * Ui.scale), 8) end -- Roblox does not scale the limit of a text by itself
+local function measure(all) -- all = size of the screen in pixels. Only previews and tests say it, otherwise the camera knows
 	local cam = workspace.CurrentCamera
-	local all = cam and cam.ViewportSize or Vector2.new(960, 540)
+	all = all or cam and cam.ViewportSize or Vector2.new(960, 540)
 	if all.X < 10 then return end
 	local fit = math.min(all.X / 960, all.Y / 560)
 	Ui.scale = fit <= 1 and fit or 1 + (fit - 1) * 0.42
@@ -75,8 +77,10 @@ local function measure()
 	Ui.phone = all.Y < 520
 	for s in layers do s.Scale = Ui.scale end
 	for s, thick in strokes do s.Thickness = thick * Ui.scale end
+	for q, size in limits do q.MaxTextSize = most(size) end
 	for fn in scaled do task.spawn(fn) end
 end
+Ui.measure = measure
 function Ui.top() -- height of the bar with the buttons of Roblox, in design units
 	local bar = GuiService.TopbarInset
 	return math.max(bar.Max.Y, 44) / Ui.scale + 6
@@ -188,7 +192,10 @@ function Ui.text(p, o)
 		TextColor3 = col(o.color or "white"), TextXAlignment = ALIGN[o.align or "center"], TextYAlignment = VALIGN[o.valign or "center"], TextWrapped = o.wrap or false,
 		RichText = o.rich or false, LineHeight = o.line or 1,
 	})
-	if o.fit then t.TextScaled = true; make("UITextSizeConstraint", t, { MaxTextSize = o.size or 21, MinTextSize = 8 }) end -- shrinks when the word is too long
+	if o.fit then -- shrinks when the word is too long
+		t.TextScaled = true
+		limits[make("UITextSizeConstraint", t, { MaxTextSize = most(o.size or 21), MinTextSize = 8 })] = o.size or 21
+	end
 	if o.ink ~= false and (o.ink or col(o.color or "white").R * 0.3 + col(o.color or "white").G * 0.6 > 0.45) then Ui.ink(t, o.ink or 3, o.inkcolor) end
 	return place(t, o)
 end
@@ -248,7 +255,7 @@ function Ui.panel(p, o)
 end
 
 ---------------------------------------------------------------- buttons
-local pressable = {} -- keys of the buttons: [button] = { key, pad, fire }
+local pressable, made = {}, 0 -- keys of the buttons: [button] = { key, pad, fire, n = the how manieth button it is }
 local function seen(x) -- really on the screen?
 	while x do
 		if x:IsA("GuiObject") and not x.Visible or x:IsA("LayerCollector") and not x.Enabled then return false end
@@ -297,7 +304,7 @@ function Ui.button(p, o)
 	local isize = o.isize or 44
 	local icon = o.icon and Ui.icon(inside, o.icon, { box = { isize, isize }, z = 3 })
 	local label = Ui.text(inside, { text = o.text or "", size = o.size or 26, z = 4, ink = 3.5, name = "Label", fit = true, wrap = o.wrap })
-	local small = Ui.text(inside, { text = o.small or "", size = 18, z = 4, name = "Small", ink = 3, fit = true, color = o.smallcolor or "cream" })
+	local small = Ui.text(inside, { text = o.small or "", size = 21, z = 4, name = "Small", ink = 3, fit = true, color = o.smallcolor or "cream" })
 	local function layout()
 		local s, t = small.Text ~= "", label.Text ~= ""
 		local left = icon and icon.Visible and t and isize + 10 or 8
@@ -344,7 +351,8 @@ function Ui.button(p, o)
 	b.SelectionGained:Connect(function() ring.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end)
 	b.SelectionLost:Connect(function() ring.Visible = false end)
 	if (o.key or o.pad) and o.listen ~= false then
-		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); fire() end }
+		made += 1
+		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); fire() end, n = made }
 		b.Destroying:Once(function() pressable[b] = nil end)
 	end
 	local glow
@@ -369,7 +377,8 @@ function Ui.button(p, o)
 	return me
 end
 
--- keys and controller buttons. A key presses the button that was made last and is on the screen now
+-- keys and controller buttons. A key presses the button on the highest layer that is on the screen now, of two on the same layer the one that was made last.
+-- ButtonA is never a pad: Roblox presses the chosen button with it (Ui.choose), and two buttons at once would be pressed
 local started = false
 function Ui.keys()
 	if started then return end
@@ -388,7 +397,7 @@ function Ui.keys()
 				if (q[1] == code or q[2] == code) and seen(b) then
 					local g = b:FindFirstAncestorWhichIsA("ScreenGui")
 					local n = g and g.DisplayOrder or 0
-					if not best or n > best[1] then best = { n, q[3] } end
+					if not best or n > best[1] or n == best[1] and q.n > best[3] then best = { n, q[3], q.n } end
 				end
 			end
 			if best then best[2]() end
@@ -446,14 +455,14 @@ end
 -- a small 3D picture of an item. The light models lie in ReplicatedStorage.GameAssets.Items
 function Ui.thumb(p, id, o)
 	o = o or {}
-	local v = make("ViewportFrame", p, { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = rgb(206, 200, 222), LightColor = rgb(255, 246, 228), LightDirection = Vector3.new(-0.5, -1, -0.7) })
+	local v = make("ViewportFrame", p, { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), LightColor = rgb(255, 246, 228), LightDirection = Vector3.new(-0.5, -1, -0.7) })
 	place(v, o)
 	local cam = make("Camera", v, { FieldOfView = 24 })
 	v.CurrentCamera = cam
 	local me, model, con = { gui = v }, nil, nil
 	function me:set(new, dark)
 		if model then model:Destroy(); model = nil end
-		me.id = new
+		me.id, v.Ambient = new, rgb(206, 200, 222)
 		local store = ReplicatedStorage:FindFirstChild("GameAssets")
 		local from = new and store and store.Items:FindFirstChild(new)
 		if not from then return me end

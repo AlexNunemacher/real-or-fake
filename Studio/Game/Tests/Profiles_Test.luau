@@ -98,7 +98,7 @@ return function(t)
 		now += 1000
 		local again = Fake.player("Ann", ann.UserId)
 		Profiles.enter(again)
-		data.left = now - 1000
+		data.left = nil -- counted, see the next test
 		t.equal(Profiles.get(again), data); t.ok(Profiles.get(again) ~= data)
 		t.equal(Profiles.get(again).joined, now - 1000, "still the day he came first")
 	end)

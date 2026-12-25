@@ -18,7 +18,6 @@ local gui = {}
 local bench, lot, mine, shown = nil, nil, nil, {}
 local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Config.LOT.REVEAL }
 
-local function ask(name, data) return State.ask(name, data) end
 local function practice() return lot and lot.run == "practice" end
 
 ---------------------------------------------------------------- building
@@ -35,7 +34,7 @@ function Auction.build(root)
 	local head = Ui.plate(mid, { color = "royal", studs = 0.16, round = 16, at = { 14, 12 }, box = UDim2.new(1, -106, 0, 66), name = "Head" })
 	gui.head = head
 	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 12), pin = { 1, 0 }, box = { 72, 66 }, click = function() -- back to my shop. The first tap only asks
-		if os.clock() < (gui.sure or 0) then gui.sure = nil; ask("leave") return end
+		if os.clock() < (gui.sure or 0) then gui.sure = nil; State.ask("leave") return end
 		gui.sure = os.clock() + 3
 		parts.exit:set({ text = "LEAVE?", icon = false, color = "red" })
 		task.delay(3, function() if gui.sure and os.clock() >= gui.sure then gui.sure = nil; parts.exit:set({ text = "", icon = "cross", color = "gray" }) end end)
@@ -55,7 +54,7 @@ function Auction.build(root)
 	bench = Bench.new(root, side, {
 		has = function(tool) return mine ~= nil and (mine.left > 0 or mine.tests[Config.FINDS[tool]] ~= nil) end, -- everybody may use every tool here, but only some times
 		missing = function() State.say("No more tests for this item!", "info", "glass") end,
-		test = function(tool) return (ask("lotTest", { tool = tool })) end,
+		test = function(tool) return (State.ask("lotTest", { tool = tool })) end,
 	})
 	Auction.bench = bench
 	parts.guide, parts.tools = bench.guide, bench.buttons
@@ -66,17 +65,17 @@ function Auction.build(root)
 	gui.play = play
 	local function call(fake)
 		if not mine or mine.call == (fake and "fake" or "real") then return end
-		if ask("call", { fake = fake }) then Ui.sound("page") end
+		if State.ask("call", { fake = fake }) then Ui.sound("page") end
 	end
 	button(play, "real", { text = "REAL", icon = "check", isize = 46, size = 30, color = "green", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() call(false) end })
 	button(play, "fake", { text = "FAKE", icon = "cross", isize = 46, size = 30, color = "red", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() call(true) end })
 	gui.purse = Ui.text(play, { text = "", size = 19, color = "cream", box = UDim2.new(1, 0, 0, 22), fit = true })
-	local function bid(price) if price and ask("bid", { price = price }) then Ui.sound("coin") end end
+	local function bid(price) if price and State.ask("bid", { price = price }) then Ui.sound("coin") end end
 	local function poor() if mine and mine.lead then State.say("You are the highest bidder!", "good", "crown") else State.say("That is more than you can spend!", "bad", "coin") end end
-	button(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonA, click = function() bid(lot and lot.small) end, refused = poor })
+	button(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = poor })
 	button(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function() bid(lot and lot.big) end, refused = poor })
 	button(play, "skip", { text = "READY", size = 23, color = "gray", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = function()
-		if ask("skip") then shown.skip = true; Auction.render() end
+		if State.ask("skip") then shown.skip = true; Auction.render() end
 	end, refused = function() State.say("Say REAL or FAKE first!", "info", "stamp") end })
 
 	-- it is my own item: three sentences
@@ -87,7 +86,7 @@ function Auction.build(root)
 	gui.owntext = Ui.text(card, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.92, at = { 10, 44 }, box = UDim2.new(1, -20, 1, -52), fit = true, valign = "top" })
 	for i = 1, 3 do
 		button(own, "line" .. i, { text = "", size = 21, color = i == 1 and "purple" or i == 2 and "blue" or "pink", wrap = true, at = UDim2.new(0, 0, 0, 130 + (i - 1) * 90), box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode[({ "One", "Two", "Three" })[i]], click = function()
-			if ask("line", { n = i }) then Ui.sound("page") end
+			if State.ask("line", { n = i }) then Ui.sound("page") end
 		end })
 	end
 

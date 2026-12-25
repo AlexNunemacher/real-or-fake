@@ -136,6 +136,7 @@ Config.AUCTION = {
 	botsLeast = 2, -- ... but so many are always there, or five friends could agree to let one of them have everything cheap
 	house = { Common = 55, Rare = 45 }, -- what the game puts in when players send in too few items
 	special = { Rare = 30, Epic = 40, Legendary = 15, Mythic = 15 },
+	again = 3, -- so many days the same special thing does not come again
 }
 Config.BOTS = { -- computer bidders: how often they are right, and what they pay (part of V)
 	right = { real = 0.72, Lazy = 0.92, Decent = 0.80, Good = 0.62, Perfect = 0.48 },
@@ -171,6 +172,7 @@ Config.DAILY = { right = 150, wrong = 40 } -- Fake of the Day
 
 ---------------------------------------------------------------- beginning and safety net
 Config.START = { coins = 300 }
+Config.SETTINGS = { most = 10, music = 5, sound = 8 } -- loudness: 0 to 10, and what a new player has
 Config.LEARNED = 99 -- data.tut of somebody who has finished or skipped the first five minutes. Less: so many steps are done
 Config.RESCUE = {
 	below = 85, gift = 100, wait = 5, -- less coins than this and nothing that could be sold: a gift after 5 seconds, once per market day
