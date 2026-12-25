@@ -1,57 +1,23 @@
 -- The windows for my items against the real Stock: a press does what it says, once, and the server allows everything that a screen offers.
 -- What Shops and Auction answer is played by a few lines here, as the contract says
 local Server = game:GetService("ServerScriptService").Game
-local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Game
 local Game = game:GetService("ReplicatedStorage").Game
+local Device, Fake = require(script.Parent.Device), require(script.Parent.Fake)
 
 return function(t)
 	local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
-	local Bus, Forge, Profiles, Stock = require(Server.Bus), require(Server.Forge), require(Server.Profiles), require(Server.Stock)
-	local Fake, Show = require(script.Parent.Fake), require(script.Parent.Screens_Look)
-	local dice, me = Random.new(1), Fake.player("Ann")
-	local place = workspace.GameTest
-	local drawer = Instance.new("Folder", place) -- what PlayerGui.Looks is in the game
-	local phase = "Shop"
+	local Forge, Profiles, Stock = require(Server.Forge), require(Server.Profiles), require(Server.Stock)
+	local dice, phase, d = Random.new(1), "Shop", nil
 
-	---------------------------------------------------------------- the wire between the server and this device
-	local hears, asked, told, big, secret = {}, {}, {}, {}, nil -- asked = every wish, told = the small messages, big = the big moments, secret = where a message says too much
-	local slow = false -- true: wishes are still on their way to the server
-	local function copy(v)
-		if type(v) ~= "table" then return v end
-		local out = {}
-		for k, x in v do out[k] = copy(x) end
-		return out
-	end
-	function Net.on(name, fn)
-		hears[name] = hears[name] or {}
-		hears[name][fn] = true
-		return function() hears[name][fn] = nil end
-	end
-	function Net.send(player, name, data)
-		secret = secret or Fake.secret(data)
-		for fn in player == me and hears[name] or {} do task.spawn(fn, copy(data)) end
-	end
-	function Net.ask(name, data)
-		table.insert(asked, { name, copy(data) or {} })
-		while slow do task.wait() end
-		local ok, answer = Net.call(name, me, data)
-		secret = secret or Fake.secret(answer)
-		return ok, copy(answer)
-	end
-	Net.tell = Net.ask
-
-	Stock.start()
-	Profiles.start()
-	Profiles.enter(me)
-	Net.handle("hello", {}, function(player) return true, Bus.helloFor(player) end)
-	local function waiting() for _, item in Stock.items(me) do if item.at == "auction" then return item end end return nil end
+	---------------------------------------------------------------- what other modules answer in the game
+	local function waiting() for _, item in Stock.items(d.me) do if item.at == "auction" then return item end end return nil end
 	local noTime = false -- true: he may not look at it now
 	Net.handle("look", { uid = "word" }, function(player, data)
 		local item = Stock.get(player, data.uid)
 		if not item then return false, "gone" end
 		if noTime then return false, "Not now, please!" end
 		local m = Instance.new("Model")
-		m.Name, m.Parent = "k" .. #drawer:GetChildren() + 1, drawer
+		m.Name, m.Parent = "k" .. #d.drawer:GetChildren() + 1, d.drawer
 		return true, { key = m.Name, item = Stock.view(item) }
 	end)
 	Net.handle("lookTest", { uid = "word", tool = "word" }, function(player, data)
@@ -61,7 +27,7 @@ return function(t)
 		Stock.touch(player, item)
 		return true, Stock.view(item)
 	end)
-	Net.handle("lookDone", {}, function() drawer:ClearAllChildren(); return true end)
+	Net.handle("lookDone", {}, function() d.drawer:ClearAllChildren(); return true end)
 	Net.handle("send", { uid = "word?" }, function(player, data)
 		if phase ~= "Shop" and phase ~= "Bell" then return false, "late" end
 		local old, new = waiting(), data.uid and Stock.get(player, data.uid)
@@ -84,37 +50,15 @@ return function(t)
 		return true
 	end)
 
-	---------------------------------------------------------------- the device
-	local Ui = require(Client.Ui)
-	Ui.home = Instance.new("Folder", place)
-	local buttons, pictures, sound = {}, 0, nil -- [gui] = button. How many 3D pictures were made. The last sound
-	local button, thumb = Ui.button, Ui.thumb
-	function Ui.button(p, o)
-		local b = button(p, o)
-		b.o, buttons[b.gui] = o, b
-		return b
-	end
-	function Ui.thumb(...) pictures += 1; return thumb(...) end
-	function Ui.sound(name) sound = name end
-	local Inspector = require(Client.Inspector)
-	function Inspector.open(o) -- the real one would take the camera of Studio away
-		local look = { model = o.model }
-		for _, name in { "spot", "home", "sign", "dark", "shake", "close" } do look[name] = function() end end
-		return look
-	end
-	local State, Screens, Toasts = require(Client.State), require(Client.Screens), require(Client.Toasts)
-	function Toasts.big(o) table.insert(big, o) end
-	for _, name in { "Stock", "Item", "Look", "Tonight", "Upgrade" } do Screens.add(require(Client[name .. "Screen"])) end
-	local pile = nil
-	Screens.get("Look").drawer = drawer
-	State.start()
-	State.on("toast", function(v) table.insert(told, v) end)
-
 	---------------------------------------------------------------- hands and eyes
-	local function quiet() table.clear(asked); table.clear(told); table.clear(big) end
+	d = Device.new(t, { screens = { "Stock", "Item", "Look", "Tonight", "Upgrade" }, start = { Stock } })
+	local me, Ui, State, Screens, buttons, asked, told, big = d.me, d.Ui, d.State, d.Screens, d.buttons, d.asked, d.told, d.big
+	local quiet, open, press, wishes, soon, words, reads, said = d.quiet, d.open, d.press, d.wishes, d.soon, d.words, d.reads, d.said
+	local drawer, pile = d.drawer, nil
+	Screens.get("Look").drawer = drawer
 	local function day(new) phase = new; State.set("phase", new) end
 	local function fresh(shop, coins, tools) -- an empty shop, all windows closed
-		slow = false
+		d.slow = false
 		Screens.close()
 		for uid in table.clone(Stock.items(me)) do Stock.remove(me, uid) end
 		local data = Profiles.get(me)
@@ -135,33 +79,7 @@ return function(t)
 		if at then t.equal({ Stock.move(me, item.uid, at) }, { true }) end
 		return item
 	end
-	local function open(name, args) -- in the first 0.3 seconds a window does not listen
-		Screens.open(name, args)
-		task.wait(0.32)
-		return Screens.get(name).parts
-	end
-	local function press(b) -- nobody can press what is not on the screen
-		if not b or not Ui.seen(b.gui) then error((b and b.gui.Name or "this button") .. " is not on the screen", 2) end
-		task.spawn(Show.press, b)
-	end
 	local function card(name, item) return buttons[Screens.get(name).pile.cards[item.uid].gui] end
-	local function wishes(name) -- all of this kind since the last quiet()
-		local out = {}
-		for _, q in asked do if q[1] == name then table.insert(out, q[2]) end end
-		return out
-	end
-	local function soon(fn, note)
-		local till = os.clock() + 2
-		while not fn() and os.clock() < till do task.wait() end
-		t.ok(fn(), note)
-	end
-	local function words(name) -- everything that can be read there now
-		local out = {}
-		for _, x in Ui.home[name .. "Screen"]:GetDescendants() do if x:IsA("TextLabel") and x.Text ~= "" and Ui.seen(x) then table.insert(out, x.Text) end end
-		return table.concat(out, "\n")
-	end
-	local function reads(name, text) return string.find(words(name), text, 1, true) ~= nil end
-	local function said(text) for _, v in told do if string.find(v.text, text, 1, true) then return true end end return false end
 
 	---------------------------------------------------------------- MY ITEMS
 	t.test("my items: a new player has nothing, and a tap does no harm", function()
@@ -180,15 +98,15 @@ return function(t)
 		local function count() local n = 0; for _ in pile.cards do n += 1 end return n end
 		soon(function() return count() == 24 end)
 		t.ok(reads("Stock", "16 / 16 FULL!"))
-		local before, same = pictures, pile.cards[all[1].uid]
+		local before, same = d.pictures, pile.cards[all[1].uid]
 		Net.call("price", me, { uid = all[1].uid, price = Rules.worth(all[1]) * 1.2 })
 		Net.call("sticker", me, { uid = all[2].uid, mark = "FAKE" })
 		t.equal(same.gui.Price.Text.Text, Rules.short(all[1].price)); t.ok(reads("Stock", "FAKE?"))
 		Stock.remove(me, all[3].uid)
 		Stock.move(me, all[9].uid, 3)
-		t.equal({ pictures - before, count(), pile.cards[all[1].uid] == same }, { 0, 23, true })
+		t.equal({ d.pictures - before, count(), pile.cards[all[1].uid] == same }, { 0, 23, true })
 		local new = give()
-		t.equal({ pictures - before, count() }, { 1, 24 }); t.ok(pile.cards[new.uid])
+		t.equal({ d.pictures - before, count() }, { 1, 24 }); t.ok(pile.cards[new.uid])
 	end)
 	t.test("my items: FILL MY SHELF takes only what may stand there, the best first, for the normal price", function()
 		fresh(1)
@@ -207,13 +125,13 @@ return function(t)
 		fresh(1)
 		local a, b, c = give({ id = "yeti350" }), give(), give()
 		local p = open("Stock")
-		slow = true
+		d.slow = true
 		press(p.fill)
 		t.no(p.fill.on, "gray until the answer is there")
 		press(p.fill); press(card("Stock", b)); press(p.place3)
 		t.equal({ #asked, Screens.now }, { 1, "Stock" })
 		Stock.remove(me, a.uid)
-		slow = false
+		d.slow = false
 		soon(function() return p.fill.on end)
 		t.equal(#told, 0)
 		press(p.fill)
@@ -358,12 +276,12 @@ return function(t)
 		fresh(1)
 		local item = give()
 		local p = open("Item", { uid = item.uid, back = "Stock" })
-		slow = true
+		d.slow = true
 		press(p.normal)
 		t.no(p.normal.on)
 		press(p.normal); press(p.fast); press(p.send)
 		t.equal(#asked, 1)
-		slow = false
+		d.slow = false
 		soon(function() return item.at == 1 end)
 		t.equal({ item.price, Screens.now }, { 100, "Stock" }, "done: back to the others")
 	end)
@@ -371,10 +289,10 @@ return function(t)
 		fresh(1)
 		local a, b = give(), give({ id = "yeti350" })
 		local p = open("Item", { uid = a.uid, back = "Stock" })
-		slow = true
+		d.slow = true
 		press(p.normal)
 		Screens.open("Item", { uid = b.uid })
-		slow = false
+		d.slow = false
 		soon(function() return a.at == 1 end)
 		t.equal({ b.at, Screens.now, p.normal.on }, { "back", "Item", true }); t.ok(reads("Item", string.upper(Catalog.items.yeti350.name)))
 	end)
@@ -414,7 +332,7 @@ return function(t)
 		press(p.keep)
 		t.no(Ui.seen(p.away.gui)); t.ok(Stock.get(me, item.uid)); t.equal(#asked, 0)
 		press(p.trash); press(p.away)
-		t.equal({ Stock.get(me, item.uid), Stock.all(me), Screens.now, sound }, { nil, 320, nil, "coin" })
+		t.equal({ Stock.get(me, item.uid), Stock.all(me), Screens.now, d.sound }, { nil, 320, nil, "coin" })
 	end)
 	t.test("item: my own sticker goes on and off", function()
 		fresh(1)
@@ -463,10 +381,10 @@ return function(t)
 		t.equal(Screens.now, "Look")
 		-- closed before the answer is there
 		Screens.close()
-		slow = true
+		d.slow = true
 		task.spawn(Screens.open, "Look", { uid = item.uid })
 		Screens.close()
-		slow = false
+		d.slow = false
 		task.wait(0.2)
 		t.equal({ Screens.now, Screens.get("Look").bench.look, #drawer:GetChildren() }, { nil, nil, 0 })
 		-- the server says no
@@ -487,10 +405,10 @@ return function(t)
 		quiet()
 		press(p.tools.lamp)
 		t.equal({ #asked, #told }, { 0, 1 })
-		slow = true
+		d.slow = true
 		press(p.tools.scale); press(p.tools.scale)
 		t.no(p.tools.scale.on, "gray until the answer is there")
-		slow = false
+		d.slow = false
 		soon(function() return p.tools.scale.on end)
 		t.equal(wishes("lookTest"), { { uid = item.uid, tool = "scale" } })
 		t.equal(State.items[item.uid].tests, { weight = (Forge.read(item, "weight")) })
@@ -524,10 +442,10 @@ return function(t)
 		press(p.stop); t.no(Ui.seen(rows.color.button.gui))
 		press(p.claim)
 		quiet()
-		slow = true
+		d.slow = true
 		press(rows.color.button)
 		t.no(Ui.seen(rows.count.button.gui), "one try")
-		slow = false
+		d.slow = false
 		soon(function() return item.state == "odd" end)
 		t.equal({ item.price, Stock.all(me), #big, #told, #wishes("claim") }, { 2000, 300, 1, 0, 1 })
 		t.ok(string.find(big[1].text, "$2,000", 1, true)); t.no(Ui.seen(p.claim.gui))
@@ -562,10 +480,10 @@ return function(t)
 		press(card("Tonight", b)); t.equal({ a.at, b.at }, { "back", "auction" })
 		press(card("Tonight", b)); t.equal({ b.at, waiting() }, { "back", nil })
 		quiet()
-		slow = true
+		d.slow = true
 		press(card("Tonight", a)); press(card("Tonight", a)); press(card("Tonight", b))
 		t.equal(#asked, 1)
-		slow = false
+		d.slow = false
 		soon(function() return a.at == "auction" end)
 		day("Results")
 		quiet()
@@ -599,10 +517,10 @@ return function(t)
 		day("Results"); t.no(there())
 		day("Bell")
 		quiet()
-		slow = true
+		d.slow = true
 		press(p.stage); press(p.stage)
 		t.equal({ #asked, p.stage.on, Screens.now }, { 1, false, "Tonight" })
-		slow = false
+		d.slow = false
 		soon(function() return Screens.now == nil end)
 	end)
 
@@ -616,14 +534,14 @@ return function(t)
 		t.equal({ p.build.on, #asked, #told }, { false, 0, 1 }); t.ok(said("Not enough coins!"))
 		Stock.earn(me, 1, "test")
 		quiet()
-		slow = true
+		d.slow = true
 		press(p.build)
 		t.no(p.build.on); press(p.build)
 		Screens.close()
 		p = open("Upgrade")
 		t.no(p.build.on, "the wish is still on its way"); press(p.build)
 		t.equal({ #asked, #told }, { 1, 0 })
-		slow = false
+		d.slow = false
 		soon(function() return #big == 1 end)
 		t.equal({ Profiles.get(me).shop, Stock.all(me), Screens.now, #asked }, { 2, 0, nil, 1 })
 		p = open("Upgrade")
@@ -655,7 +573,7 @@ return function(t)
 			seen[i] ..= words("Look")
 		end
 		t.equal(seen[1], seen[2])
-		t.equal(secret, nil, "no message says more than the player knows")
+		t.equal(d.secret, nil, "no message says more than the player knows")
 	end)
 	fresh()
 end

@@ -87,7 +87,10 @@ function Look.open(load, name, how, args)
 		return true, { key = "k1", item = item }
 	end
 	State.tell = function() end
-	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade" } do Screens.add(load("Client/" .. n .. "Screen")) end
+	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade", "Book", "Tools", "Travel", "Daily", "Results", "Settings" } do
+		local ok, screen = pcall(load, "Client/" .. n .. "Screen") -- some may not be written yet
+		if ok then Screens.add(screen) elseif n == name then error(screen) end
+	end
 	Screens.get("Look").drawer = drawer
 	Ui.home.Destroying:Once(function() Screens.close() end) -- Lab.clear() and the next Lab.show(): LookScreen has to give the camera back, or it holds the view of Studio for ever
 	Screens.open(name, args)
