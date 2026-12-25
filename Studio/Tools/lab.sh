@@ -5,6 +5,7 @@
 #   lab.sh run Deal_Test [60]    runs Studio/Game/Tests/Deal_Test.luau, stops it after 60 seconds
 #   lab.sh run Desk_Test 60 Stock,Models    the same with the stand-ins Tests/Stand/Stock.luau and Models.luau instead of the real files
 #   lab.sh install               only puts the code into the place that is open in Studio
+#   lab.sh clean                 takes the empty scripts of the tests out of the place. Always before saving or playing
 # Needs: the file server (serve.ps1) and the bench in Studio. The job files stay in Studio/Export/lab, git does not see them.
 cd "$(dirname "$0")/.." || exit 1
 LAB=Export/lab

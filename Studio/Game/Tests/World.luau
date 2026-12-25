@@ -7,7 +7,7 @@
 	local ann = w:add("Ann", World.KID)             a player who has finished the tutorial. World.GUESS, World.KID, World.SHARP or a table of your own
 	w:add("Ben", World.KID, data)                   comes with this saved game
 	w:run(360)                                      so many seconds
-	w:leave(ann)
+	w:leave(ann)      ann = w:back(ann)             goes away. Comes back later with his saved game
 	w:check()                                       what must always be true. Also called after every simulated second
 	ann.data, ann.log = { [event] = n }             his saved game, what he did
 	w:rich(ann)                                     coins + what his things are worth when sold for the normal price
@@ -30,11 +30,12 @@ local function module(name) local m = Server:FindFirstChild(name); return m and 
 
 function World.new(t, o)
 	o = o or {}
-	local w = setmetatable({ t = t, rng = Random.new(o.seed or 1), players = {}, now = o.now or 1000, m = {}, seen = 0, day = 0, sums = {} }, World)
+	local w = setmetatable({ t = t, rng = Random.new(o.seed or 1), players = {}, now = o.now or 1000, m = {}, day = 0 }, World)
 	for _, name in ORDER do w.m[name] = module(name) end
-	w.m.Bus = module("Bus")
-	local store = module("Store")
-	if store then store.memory() end
+	w.m.Bus, w.m.Forge = module("Bus"), module("Forge")
+	local Store = module("Store")
+	Store.memory()
+	w.store = Store.open("Players_v1")
 	w.m.Models.off = true
 	for i, name in ORDER do if w.m[name] and w.m[name].rng then w.m[name].rng = Random.new((o.seed or 1) * 100 + i) end end
 	for _, name in ORDER do if w.m[name] then w.m[name].start(w.now) end end
@@ -65,23 +66,25 @@ local function hear(me, name, v)
 end
 function World:listen()
 	local log = Net.log
-	for i = self.seen + 1, #log do
-		local q = log[i]
+	for _, q in log do
 		if q[1] == "all" then for _, me in self.players do hear(me, q[2], q[3]) end
 		elseif self.players[q[1]] then hear(self.players[q[1]], q[2], q[3]) end
 	end
-	self.seen = #log
-	if self.seen > 2000 then table.clear(log); self.seen = 0 end
+	table.clear(log) -- Net itself keeps only the last 500
 end
 
-function World:add(name, how, data)
-	local p = Fake.player(name)
-	data = data or self.m.Profiles.new()
-	data.tut = Config.LEARNED
+function World:add(name, how, data, id) -- data = false: what is saved for this id
+	local p = Fake.player(name, id)
+	if data ~= false then
+		data = data or self.m.Profiles.new()
+		data.tut = Config.LEARNED
+	end
 	local me = { player = p, how = how, me = {}, items = {}, log = {}, money = {}, busy = self.now + 4, done = {}, came = self.now }
 	self.players[p] = me
-	self.m.Profiles.enter(p, data)
+	if data then self.store:update("User_" .. p.UserId, function() return data end, { p.UserId }) end -- his saved game, then he comes in like everybody
+	self.m.Profiles.enter(p)
 	me.data = self.m.Profiles.get(p)
+	me.began = me.data.coins
 	local all = self.m.Bus.helloFor(p)
 	for k, v in all.me or {} do me.me[k] = v end
 	for uid, v in all.items or {} do me.items[uid] = v end
@@ -93,6 +96,7 @@ function World:leave(me)
 	me.player.Parent = nil
 	self.players[me.player] = nil
 end
+function World:back(me) return self:add(me.player.Name, me.how, false, me.player.UserId) end
 function World:rich(me)
 	local n = me.data.coins
 	for _, item in me.data.items do n += Rules.worth(item) end
@@ -241,6 +245,9 @@ function World:check()
 		end
 		for uid in me.items do if not d.items[uid] then error(name .. ": the device still shows " .. uid) end end
 		if me.me.coins ~= d.coins then error(name .. ": the device shows " .. tostring(me.me.coins) .. " coins, he has " .. d.coins) end
+		local sum = me.began
+		for _, n in me.money do sum += n end
+		if sum ~= d.coins then error(name .. " has " .. d.coins .. " coins, but what came and went makes " .. sum) end
 	end
 	if self.m.Bus.errors ~= 0 then error("errors in a listener of the Bus") end
 end

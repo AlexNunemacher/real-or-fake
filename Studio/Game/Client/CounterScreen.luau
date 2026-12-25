@@ -18,7 +18,7 @@ local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
 local gui = {}
 local bench, view, busy = nil, nil, false
 local offer = 0
-local gone = {} -- [light copy on the mat] = where it stood. While the big one floats there nobody needs it
+local away = nil -- { folder with the light copies on my mat, where it belongs }. While the big one floats there nobody needs them
 
 local later -- a button that is not there yet (tutorial)
 local function may(name) return name ~= later and (not view or not view.only or table.find(view.only, name) ~= nil) end
@@ -138,14 +138,11 @@ local function stamp(word)
 	gui.stamp = word and Bench.slam(gui.root, word, bench) or nil
 end
 
-local function mat(clear) -- takes the light copy on the counter away, only on this device
-	for m, cf in gone do if m.Parent then m:PivotTo(cf) end end
-	table.clear(gone)
+local function mat(clear) -- takes the light copies on the counter away, only on this device: also the one the next customer brings while the result still stands here
+	if away then pcall(function() away[1].Parent = away[2] end); away = nil end -- pcall: the server may have deleted the folder meanwhile
 	local w = clear and view and view.kind == "counter" and workspace:FindFirstChild("GameWorld")
 	local f = w and w:FindFirstChild("Counters") and w.Counters:FindFirstChild(tostring(State.me.plot))
-	for _, m in f and f:GetChildren() or {} do
-		if m:IsA("Model") then gone[m] = m:GetPivot(); m:PivotTo(m:GetPivot() - Vector3.new(0, 60, 0)) end
-	end
+	if f then away = { f, f.Parent }; f.Parent = nil end
 end
 local function place() -- where the item floats, seen from behind the counter
 	if view.kind ~= "counter" then return nil end

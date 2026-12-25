@@ -4,6 +4,7 @@
 	Spots.get("boltbot", "count")      a mistake or a mark of the UV lamp, nil when there is no such place
 		"count", "color", "label", "seams"      here a fake differs from the real one
 		"uv", "uvwrong"                         here the right mark lies, here the wrong one (the at of Catalog uv.wrong. The same words = the same place)
+		"eyes"                                  only boltbot, written by hand: the first fake of the tutorial has three of them
 		-> {
 			point    the middle of the place, on the surface. (Of two pieces, like the feet of grimjaw, it is the middle between them, in the air)
 			normal   from there to the player who sees it best
@@ -33,6 +34,7 @@ label 0.08 10.18 -3.86 0 0 0.05 0.47 3.4
 seams 0.04 12.9 -3.67 -22 0 0.38 0.82 1.53
 uv 2.85 1.74 -3.58 -5 28 0.17 0.34 1.7
 uvwrong -2.85 1.74 -3.58 5 28 0.17 0.34 1.7
+eyes 0 21.3 -2.2 0 0 0.9 0.45 2.2
 skin 3.47 0.89 -3.57 -32 0 -; -3.01 7.55 -2.4 34 0 -; -3.55 0.48 -3.52 32 0 -; 3.07 7 -2.36 -34 0 -; -2.61 3.87 -2.45 0 0 -; 2.66 3.74 -2.45 0 0 -; -2.61 5.78 -2.45 0 0 -; -2.07 1.43 -3.47 -32 0 -; 3.5 5.24 1.37 -90 0 -; 5.05 1.11 0.05 -90 0 -; -1.66 2.41 0.64 -90 0 -; -1.75 5.69 0.74 -90 0 -; -0.89 0.47 -1.23 -68 0 -; 3.7 9.07 -0.87 -90 0 -; -3.7 16.1 -0.96 90 0 -; -3.7 10.65 2.07 90 0 -; -5.05 0.55 -0.03 90 0 -; -3.7 12.54 -1.96 90 0 -; 1.66 2.4 0.56 90 0 -; 1.75 5.46 -0.55 90 0 -; 3.07 17.89 1.8 -90 66 -; 3.34 17.77 -2.09 -90 66 -; -1.66 18.42 -1.22 0 90 -; -2.74 18.04 0.94 90 66 -; 3.7 12.77 2.94 -90 0 -; 3.7 9.22 2.67 -90 0 -; -3.7 14.66 2.47 90 0 -; -3.87 1.45 3.14 116 0 -;]],
 	goldenboltbot = [[
 count 0.03 18.63 -3.65 0 0 0.05 0.53 3.03

@@ -31,6 +31,11 @@ return function(t)
 		t.near(s.point.Y, 16.6, 0.3); t.near(s.point.X, 0, 0.3); t.ok(s.point.Z < -3)
 		t.ok(s.normal.Z < -0.95)
 	end)
+	t.test("the three eyes of the first fake: in its face, and no other item has this place", function()
+		for _, id in Catalog.order do t.equal(Spots.get(id, "eyes") ~= nil, id == "boltbot", id) end
+		local s = Spots.get("boltbot", "eyes")
+		t.near(s.point.Y, 21.2, 0.3); t.equal(s.point.X, 0); t.ok(s.point.Z < -1.8 and s.normal.Z < -0.95)
+	end)
 	t.test("the wrong mark: the same words are the same place", function()
 		for id, q in Catalog.items do
 			local right, wrong = Spots.get(id, "uv"), Spots.get(id, "uvwrong")

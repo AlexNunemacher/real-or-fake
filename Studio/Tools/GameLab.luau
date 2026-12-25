@@ -1,11 +1,12 @@
 --[[
 	REAL OR FAKE - the test bench for the game code. Runs in Studio (Edit, local place) and does the jobs that Studio/Tools/lab.sh hands in.
-	A job is a text file Studio/Export/lab/<id>.job.txt:   first line = check | run <Test> <seconds> <stand-ins> | install, then all files of Studio/Game.
+	A job is a text file Studio/Export/lab/<id>.job.txt:   first line = check | run <Test> <seconds> <stand-ins> | install | clean, then all files of Studio/Game.
 	check     compiles every file and names the lines with mistakes
 	run       runs Studio/Game/Tests/<Test>.luau. The code is NOT put into the place: empty ModuleScripts stand for the files (so script.Parent.X and
 	          ReplicatedStorage.Game.X work as in the game), and require gets the text straight from the file. Studio loses memory for every changed script,
 	          this way hundreds of tests cost nothing. Every run starts fresh: no module remembers the run before
 	install   really puts the code into the place, for playing
+	clean     takes the empty ModuleScripts of the tests away again. Always before saving or playing: the game would stumble over them
 	The answer comes back as Studio/Export/lab/<id>.out.txt.
 
 	SAFETY   In the night of 2026-12-25 Studio took 13.7 GB, and this PC crashed. A loop in Clock_Test never ended and never paused, so the time limit could not stop it.
@@ -203,6 +204,21 @@ local function sweep()
 	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Special", "Reveal" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
 end
 
+function Lab.clean() -- what the tests have left in the place itself
+	local n = 0
+	for kind, home in HOMES do
+		local parent, name = home()
+		local f = parent:FindFirstChild(name)
+		if f and kind == "Tests" then n += #f:GetChildren(); f:Destroy()
+		elseif f then
+			for _, m in f:GetChildren() do if m:IsA("ModuleScript") and m.Source == "" then n += 1; m:Destroy() end end
+			if #f:GetChildren() == 0 then f:Destroy() end
+		end
+	end
+	sweep()
+	return n .. " empty scripts taken away"
+end
+
 function Lab.check(files)
 	local out = {}
 	for _, path in files do
@@ -327,6 +343,7 @@ function Lab.serve()
 					if head ~= "check" then taken, free = Lab.pc() end
 					if game:GetService("RunService"):IsRunning() then answer = "Studio is playing, try again later"
 					elseif head == "check" then _, answer = pcall(Lab.check, files)
+					elseif head == "clean" then _, answer = pcall(Lab.clean)
 					elseif taken > FULL then answer = "Studio has taken " .. taken .. " MB. Close the place, open it again and start the bench anew, before this PC crashes"
 					elseif free < ROOM then answer = "This PC has only " .. free .. " MB of free RAM. Close something, then try again"
 					elseif head == "install" then

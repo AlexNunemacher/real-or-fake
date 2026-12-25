@@ -60,6 +60,7 @@ end
 
 ---------------------------------------------------------------- the item
 local function spot(self, what) -- where on the item. In studs of the model that floats there
+	if what == "count" and self.state and self.state.book then what = "eyes" end -- the first robot of the tutorial: not its rivets, its eyes
 	local s = self.look and Spots.get(self.id, what)
 	if not s then return nil end
 	local unit = self.look.model:GetAttribute("Unit") or 1
