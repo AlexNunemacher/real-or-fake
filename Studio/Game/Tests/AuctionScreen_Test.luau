@@ -17,6 +17,8 @@ return function(t)
 	local Auction = Screens.get("Auction")
 	local parts, thrown, fly = Auction.parts, {}, Throws.fly
 	function Throws.fly(what) table.insert(thrown, what) end
+	local chosen -- where a controller stands
+	function Ui.choose(b) chosen = b end
 	Auction.start(); Throws.start()
 
 	local three, many = { "It was my grandpa's!", "Look how it shines!", "Only one in the world!" }, {}
@@ -59,12 +61,19 @@ return function(t)
 		new("inspect", true, nil, { lines = many }); t.equal(lines()[1], "Sentence 1", "a new item begins at the first page")
 		item("bid", true, nil, { lines = many }); t.equal(lines(), { "-", "-", "-" }); t.no(Ui.seen(parts.other.gui))
 	end)
+	t.test("a controller always starts on a button that is there", function()
+		new("inspect", true, nil, { lines = many }); soon(function() return lines()[1] == "Sentence 1" end); t.equal(chosen, parts.line1)
+		chosen = parts.line3; item("inspect", true, { calls = 2 }, { lines = many }); t.equal(chosen, parts.line3, "other news do not take him away")
+		press(parts.other); t.equal(chosen, parts.line1); item("inspect", true, { line = "Sentence 5" }, { lines = many }); t.equal(chosen, nil, "he has said something")
+		item("bid", true, nil, { lines = many }); t.equal(chosen, nil, "nobody bids on his own item")
+		new("inspect", false); t.equal(chosen, parts.real); item("bid", false, nil, { call = "real" }); t.equal(chosen, parts.bid); stamp({ truth = "real" }); t.equal(chosen, nil)
+	end)
 	t.test("the real sentences fit on the buttons", function()
 		for _, list in Lines.all.more and { Lines.all.more } or {} do for _, text in list do t.ok(#text <= 44, text) end end
 	end)
 	t.test("after the stamp everybody reads who was wrong, real players too", function()
 		local people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = 77, name = "Ben", spot = 2 }, { id = "bot1", name = "Rita", spot = 3 } }
-		local function after(o, mine, text) new("inspect", false); o.people, mine.row, mine.next = people, 0, 40; stamp(o, mine); soon(function() return reads(text) end, text) end
+		local function after(o, mine, text) new("inspect", false); o.people, mine.row, mine.next = people, 0, 40; stamp(o, mine); soon(function() return reads(text) end, text, 5) end -- the stamp falls, then the word, then this
 		after({ truth = "fake", tier = "Lazy", fooled = 1, said = { [tostring(me.UserId)] = "fake", ["77"] = "real", bot1 = "fake" } }, { call = "fake", right = true }, "Fooled: Ben.")
 		after({ truth = "fake", tier = "Lazy", fooled = 2, said = { [tostring(me.UserId)] = "real", ["77"] = "fake", bot1 = "real" } }, { call = "real", right = false }, "Fooled: Ann, Rita.") -- in the running game it is "you" and not my name
 		after({ truth = "real", said = { [tostring(me.UserId)] = "real", ["77"] = "fake" } }, { call = "real", right = true }, "Did not believe it: Ben.")

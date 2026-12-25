@@ -40,7 +40,9 @@ function Device.new(t, o)
 		hears[name][fn] = true
 		return function() hears[name][fn] = nil end
 	end
+	local keep = Net.send -- the one for tests: it looks if everything in the message will arrive as it was sent
 	function Net.send(player, name, data)
+		keep(player, name, data)
 		d.secret = d.secret or Fake.secret(data)
 		for fn in player == d.me and hears[name] or {} do task.spawn(fn, copy(data)) end
 	end
@@ -100,8 +102,8 @@ function Device.new(t, o)
 		for _, q in d.asked do if q[1] == name then table.insert(out, q[2]) end end
 		return out
 	end
-	function d.soon(fn, note)
-		local till, frames = os.clock() + 2, 0
+	function d.soon(fn, note, seconds)
+		local till, frames = os.clock() + (seconds or 2), 0
 		while not fn() and (os.clock() < till or frames < 30) do task.wait(); frames += 1 end -- when Studio stood still for a moment, everything that was due comes in the frames after it
 		t.ok(fn(), note)
 	end

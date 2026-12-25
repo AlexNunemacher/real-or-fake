@@ -216,7 +216,7 @@ function Auction.render()
 		if new then gui.first = 0 end -- the first three of my sentences
 		if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
 		layout(stage)
-		if stage ~= "inspect" and stage ~= "bid" then Ui.choose(nil) else Ui.choose(stage == "inspect" and not mine.mine and parts.real or parts.bid) end
+		if mine.mine or stage ~= "inspect" and stage ~= "bid" then Ui.choose(nil) else Ui.choose(stage == "inspect" and parts.real or parts.bid) end
 		if new then Ui.sound("bell") elseif stage == "bid" then Ui.sound("gavel") elseif stage == "reveal" then Ui.sound("drums") end
 	end
 	local looking = stage == "inspect" or stage == "bid"
@@ -257,6 +257,8 @@ function Auction.render()
 			if words then parts["line" .. i]:set({ text = words }) end
 		end
 		parts.other.gui.Visible = choose and #lines > 3
+		local first = choose and gui.first or nil
+		if shown.first ~= first then shown.first = first; Ui.choose(first and parts.line1) end -- a controller starts at the first sentence, on every page
 	else
 		parts.real:set({ color = mine.call == "fake" and "gray" or "green", glow = mine.call == "real", on = true })
 		parts.fake:set({ color = mine.call == "real" and "gray" or "red", glow = mine.call == "fake", on = not mine.lead })

@@ -13,6 +13,7 @@
 	         local stop = Net.on("toast", function(data) ... end)    messages that came before the first listener are kept for it
 	TESTS    Net.call("deal", player, data)       does the same as a player who asks
 	         Net.log                              list of { player or "all", name, data } while Net.start() has not been called
+	         What would arrive in another way than it was sent is an error there: Roblox makes a text out of a number that is a key ([player.UserId] = ...), and a list with holes loses its end
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -51,6 +52,17 @@ local function clean(shape, data)
 	return out
 end
 
+local function travels(v, where) -- only while testing
+	if type(v) == "function" then error(where .. " is a function, it cannot travel", 0) end
+	if type(v) ~= "table" then return end
+	local n = 0
+	for _ in v do n += 1 end
+	for k, x in v do
+		if type(k) ~= "string" and n ~= #v then error(where .. " has the key " .. tostring(k) .. ", that is no text and no place in a list. It will not arrive like this", 0) end
+		travels(x, where .. "." .. tostring(k))
+	end
+end
+
 function Net.call(name, player, data)
 	local h = type(name) == "string" and handlers[name]
 	if not h then return false, "unknown" end
@@ -58,6 +70,7 @@ function Net.call(name, player, data)
 	if not input then return false, "bad data" end
 	local ok, a, b = xpcall(h.fn, function(e) return debug.traceback(tostring(e), 2) end, player, input)
 	if not ok then warn("Net " .. name .. ": " .. tostring(a)); return false, "error" end
+	if not started then travels(b, "The answer to " .. name) end
 	return a == true, b
 end
 
@@ -96,6 +109,7 @@ function Net.start()
 end
 
 local function keep(who, name, data)
+	travels(data, "The message " .. name)
 	table.insert(Net.log, { who, name, data })
 	if #Net.log > 500 then table.remove(Net.log, 1) end
 end

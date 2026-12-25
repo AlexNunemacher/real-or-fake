@@ -210,7 +210,8 @@ local function buildHost(body)
 			render()
 		else buy(list.host) end
 	end, refused = function()
-		if me().turn then return end
+		render() -- perhaps somebody has come in this second, then he can press again
+		if me().turn or parts.turn.on then return end
 		local p = prices[list.host.asset]
 		sorry(list.host, p and p[1] and Offers.people() < SHOW.least and "A show needs " .. SHOW.least .. " players here!")
 	end })
@@ -231,8 +232,9 @@ local function drawHost(v)
 end
 
 ---------------------------------------------------------------- the window
-function choose() -- where a controller starts
+function choose(q) -- where a controller starts: at the offer q, or at the first one with a button
 	if hosting then Ui.choose(parts["music_" .. picks.music]) return end
+	if q and gui.rows[q.id].gui.Visible and parts[q.id].gui.Visible then Ui.choose(parts[q.id]) return end
 	for _, q in Config.OFFERS do if q.page == now.name and gui.rows[q.id].gui.Visible and parts[q.id].gui.Visible then Ui.choose(parts[q.id]) return end end
 	Ui.choose(parts[now.name])
 end
@@ -293,9 +295,9 @@ function Offers.open(what)
 			local row, scroll = gui.rows[q.id].gui, gui.lists[now.name]
 			scroll.CanvasPosition = Vector2.new(0, math.max(row.AbsolutePosition.Y - scroll.AbsolutePosition.Y - 8, 0))
 			Ui.pop(row, 1.05)
+			if Screens.now == "Offers" and not hosting then choose(q) end -- a button outside of the picture cannot be chosen, so not before
 		end)
-	end
-	choose()
+	else choose() end
 	State.tell("offer", { act = "open" })
 	task.spawn(ask)
 end

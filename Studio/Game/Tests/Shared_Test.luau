@@ -94,5 +94,7 @@ return function(t)
 			t.equal((Net.call("probe", {}, bad)), false)
 		end
 		t.equal({ Net.call("nothing", {}, {}) }, { false, "unknown" })
+		for _, bad in { { [5] = true }, { said = { [1234] = "fake" } }, { 1, 2, name = "x" }, { list = { 1, nil, 3 } }, { fn = print } } do t.no((pcall(Net.all, "probe", bad)), "this would arrive in another way") end
+		t.ok((pcall(Net.all, "probe", { 1, 2, { a = { "x" }, b = false } }))); t.ok((pcall(Net.all, "probe", false)))
 	end)
 end

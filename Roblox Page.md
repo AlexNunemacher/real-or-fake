@@ -25,7 +25,7 @@ Can you spot the fake?
 
 Good eyes win here. Coins are earned, never sold, and nothing in the shop helps you win.
 ```
-736 characters, Roblox allows 1,000.
+736 characters. If the page says it is too long, take out the line about the Fake of the Day first.
 
 ## Pictures
 | | What it shows | Words |
