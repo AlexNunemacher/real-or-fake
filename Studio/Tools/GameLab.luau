@@ -8,12 +8,21 @@
 	install   really puts the code into the place, for playing
 	The answer comes back as Studio/Export/lab/<id>.out.txt.
 
+	SAFETY   In the night of 2026-12-25 Studio took 13.7 GB, and this PC crashed. A loop in Clock_Test never ended and never paused, so the time limit could not stop it.
+	It changed attributes of workspace, and listeners that earlier tests had left behind (State.start) put a little job into the queue for every change: 100 MB a second.
+	Now every loop of every file a test loads asks the guard first (guarded). It ends the run when the time is over, when a loop does not pause for QUIET seconds
+	or when the run takes too much memory, and the answer names the loop. After a run nothing of it can start a job any more (tasks), and a thread that is still
+	alive stops at its next loop. When Studio or this PC is full, no test begins at all. Studio/Export/lab/now.txt says what is running.
+
 	Start it in Edit:   local m = Instance.new("ModuleScript"); m.Source = <this file>; task.spawn(require(m).serve)
 	Stop it:            shared.lab = nil
 ]]
 local Http = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
 local BASE = "http://localhost:8766/Studio/"
+local FULL, ROOM = 9000, 600 -- MB: when Studio has taken so much, or when so little of the RAM is free, no test begins any more
+local MORE = 700 -- MB: so much may Studio grow while one test runs
+local QUIET = 10 -- seconds a loop may run without a pause (t.breathe)
 local Lab = {}
 
 local function get(path)
@@ -92,9 +101,84 @@ local function tree(files, want)
 	end
 	return map
 end
+---------------------------------------------------------------- safety
+function Lab.memory() return math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb()) end -- MB in the RAM. Quick, but what Windows has moved to the disk is missing
+function Lab.pc() -- asks the file server: MB that Studio has really taken, MB of RAM that are free. When it does not know, the second is huge
+	local ok, r = pcall(Http.GetAsync, Http, "http://localhost:8766/__memory", true)
+	local a, more, b = string.match(ok and r or "", "^(%d+) (%d+) (%d+)")
+	return tonumber(a) or Lab.memory(), a and math.min(tonumber(b), tonumber(more)) or math.huge -- more = with the part of the disk that Windows may use
+end
+local function guard(seconds)
+	local g = { began = os.clock(), pause = os.clock(), first = Lab.memory(), over = false, stop = nil }
+	local turns, looked = 0, g.began
+	function g.turn() -- every loop calls this at the beginning of every turn
+		if g.over then coroutine.yield() end -- the run has ended long ago. Nobody wakes this thread up any more, so it is gone
+		if g.stop then error(g.stop, 0) end -- also a pcall around the first error does not help it
+		turns += 1
+		if turns % 50 > 0 then return end
+		local t = os.clock()
+		if t - looked < 0.1 then return end
+		looked = t
+		local grown = Lab.memory() - g.first
+		if t - g.began > seconds then g.stop = "stopped after " .. seconds .. " seconds, in this loop"
+		elseif t - g.pause > QUIET then g.stop = "stopped, because Studio stood still for " .. QUIET .. " seconds. Does this loop ever end? If it does, it needs t.breathe()"
+		elseif grown > MORE then g.stop = "stopped because Studio has grown by " .. grown .. " MB, in this loop" end
+		if g.stop then error(g.stop, 0) end
+	end
+	return g
+end
+local function tasks(g) -- the task library for the tested code. When the run is over nothing new starts: a listener nobody has disconnected would fill the memory
+	local own = table.clone(task)
+	for _, name in { "spawn", "defer", "delay" } do
+		own[name] = function(...)
+			if g.over then return nil end
+			return task[name](...)
+		end
+	end
+	return own
+end
+local texts = {} -- [text] = the same text with guards
+local function guarded(text) -- "while x do" -> "while x do __turn();". Words in strings and comments stay as they are, and so do the numbers of the lines
+	if texts[text] then return texts[text] end
+	local out, copied, i = {}, 1, 1
+	while true do
+		local a = string.find(text, "[%a_%-%[\"'`]", i)
+		if not a then break end
+		local c, eq = string.sub(text, a, a), nil
+		if c == "-" then
+			eq = string.match(text, "^%-%-%[(=*)%[", a)
+			if not eq then i = string.sub(text, a, a + 1) == "--" and (string.find(text, "\n", a, true) or #text) + 1 or a + 1 end
+		elseif c == "[" then
+			eq = string.match(text, "^%[(=*)%[", a)
+			if not eq then i = a + 1 end
+		elseif c == "\"" or c == "'" or c == "`" then
+			i = a + 1
+			while true do
+				local b = string.find(text, "[\\" .. c .. "]", i)
+				if not b then i = #text + 1 break end
+				if string.sub(text, b, b) == c then i = b + 1 break end
+				i = b + 2 -- the sign after a backslash belongs to the string
+			end
+		else
+			local _, b = string.find(text, "^[%w_]+", a)
+			local word = string.sub(text, a, b)
+			i = b + 1
+			if word == "do" or word == "repeat" then
+				table.insert(out, string.sub(text, copied, b) .. " __turn();")
+				copied = b + 1
+			end
+		end
+		if eq then i = (select(2, string.find(text, "]" .. eq .. "]", a, true)) or #text) + 1 end
+	end
+	table.insert(out, string.sub(text, copied))
+	texts[text] = table.concat(out)
+	return texts[text]
+end
+Lab.guarded = guarded
+
 -- a require that reads the files. Every loader has its own memory
-local function loader(map)
-	local done, busy, load = {}, {}, nil
+local function loader(map, g)
+	local done, busy, own, load = {}, {}, tasks(g), nil
 	load = function(m)
 		local path = map[m]
 		if not path then return require(m) end -- MapBuilder and other real modules
@@ -103,9 +187,9 @@ local function loader(map)
 		busy[m] = true
 		local text, why = get(path)
 		if not text then error(path .. " is not readable: " .. tostring(why), 2) end
-		local fn, err = loadstring("local script, require = ...; " .. text, (string.gsub(string.gsub(path, "^Game/", ""), "%.luau$", "")))
+		local fn, err = loadstring("local script, require, __turn, task = ...; " .. guarded(text), (string.gsub(string.gsub(path, "^Game/", ""), "%.luau$", "")))
 		if not fn then error(tostring(err), 2) end
-		done[m] = { fn(m, load) }
+		done[m] = { fn(m, load, g.turn, own) }
 		busy[m] = nil
 		if done[m][1] == nil then error(path .. " returns nothing", 2) end
 		return done[m][1]
@@ -150,7 +234,7 @@ local function same(a, b)
 	for k in b do if a[k] == nil then return false end end
 	return true
 end
-function Lab.kit()
+function Lab.kit(g) -- g = the guard of this run
 	local t = { passed = 0, failed = 0, lines = {} }
 	local last = os.clock()
 	function t.log(...)
@@ -166,6 +250,7 @@ function Lab.kit()
 	function t.no(a, note) if a then fail("got " .. show(a) .. ", wanted nothing or false", note) end end
 	function t.throws(fn, note) if pcall(fn) then fail("wanted an error, but it worked", note) end end
 	function t.test(name, fn)
+		if g and g.stop then return end
 		t.breathe()
 		local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. debug.traceback(nil, 2) end)
 		if ok then t.passed += 1
@@ -180,8 +265,9 @@ end
 function Lab.run(files, name, seconds, want)
 	local out = {}
 	sweep()
-	local map = tree(files, want)
-	local load = loader(map)
+	local before = Lab.pc()
+	local map, g = tree(files, want), guard(seconds)
+	local load = loader(map, g)
 	local m = game:GetService("ServerStorage"):FindFirstChild("GameTests") and game:GetService("ServerStorage").GameTests:FindFirstChild(name)
 	if not m or not map[m] then return "no test module " .. name end
 	local place = Instance.new("Folder") -- tests build here
@@ -190,7 +276,7 @@ function Lab.run(files, name, seconds, want)
 	local con = LogService.MessageOut:Connect(function(text, kind)
 		if #said < 200 then table.insert(said, (kind == Enum.MessageType.MessageOutput and "" or kind.Name .. ": ") .. text) end
 	end)
-	local t = Lab.kit()
+	local t = Lab.kit(g)
 	local finished, trouble = false, nil
 	local thread = task.spawn(function()
 		local ok, err = xpcall(function()
@@ -201,21 +287,27 @@ function Lab.run(files, name, seconds, want)
 		finished = true
 	end)
 	local t0 = os.clock()
-	while not finished and os.clock() - t0 < seconds do task.wait(0.05) end
+	while not finished and os.clock() - t0 < seconds do g.pause = os.clock(); task.wait(0.05) end
 	if not finished then pcall(task.cancel, thread); trouble = "stopped after " .. seconds .. " seconds" end
+	trouble = g.stop or trouble
 	task.wait(0.1)
+	g.over = true
 	con:Disconnect()
 	sweep()
 	for _, line in t.lines do table.insert(out, line) end
 	if trouble then table.insert(out, "ERROR  " .. tostring(trouble)) end
 	if #said > 0 then table.insert(out, "--- printed:"); for _, s in said do table.insert(out, s) end end
-	table.insert(out, string.format("%s: %d passed, %d failed, %.1f s", name, t.passed, t.failed + (trouble and 1 or 0), os.clock() - t0))
+	local after, free = Lab.pc()
+	table.insert(out, string.format("%s: %d passed, %d failed, %.1f s  (Studio: %d MB, %+d. Free on this PC: %d MB)", name, t.passed, t.failed + (trouble and 1 or 0), os.clock() - t0, after, after - before, math.min(free, 1e6)))
 	return table.concat(out, "\n")
 end
 
 function Lab.serve()
 	local me = { jobs = 0, alive = os.clock() }
 	shared.lab = me -- a newer bench stops the older one
+	local undo = game:GetService("ChangeHistoryService")
+	undo:SetEnabled(false) -- Studio would remember every little step of every test, to undo it
+	post("now.txt", "idle")
 	local done = {}
 	for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do done[id] = true end -- old jobs
 	while shared.lab == me do
@@ -230,8 +322,13 @@ function Lab.serve()
 					local files = {}
 					for _, l in lines do if l ~= "" then table.insert(files, l) end end
 					local _, answer
+					post("now.txt", os.date("%H:%M:%S ") .. id .. " " .. head)
+					local taken, free = 0, math.huge
+					if head ~= "check" then taken, free = Lab.pc() end
 					if game:GetService("RunService"):IsRunning() then answer = "Studio is playing, try again later"
 					elseif head == "check" then _, answer = pcall(Lab.check, files)
+					elseif taken > FULL then answer = "Studio has taken " .. taken .. " MB. Close the place, open it again and start the bench anew, before this PC crashes"
+					elseif free < ROOM then answer = "This PC has only " .. free .. " MB of free RAM. Close something, then try again"
 					elseif head == "install" then
 						_, answer = pcall(function()
 							local n, bad = Lab.install(files, false)
@@ -242,12 +339,14 @@ function Lab.serve()
 						_, answer = pcall(Lab.run, files, name, tonumber(seconds) or 60, want)
 					end
 					me.jobs += 1
+					post("now.txt", "idle")
 					post(id .. ".out.txt", tostring(answer))
 				end
 			end
 		end
 		task.wait(0.5)
 	end
+	if shared.lab == nil then undo:SetEnabled(true) end
 end
 
 return Lab

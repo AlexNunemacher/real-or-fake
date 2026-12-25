@@ -32,6 +32,6 @@ for i in $(seq 1 900); do
   fi
   sleep 0.4
 done
-echo "no answer from the test bench after 6 minutes (Studio may be busy or playing). Only the checker without Studio:"
+echo "no answer from the test bench after 6 minutes (Studio may be busy or playing). What it does: $(cat "$LAB/now.txt" 2>/dev/null). Only the checker without Studio:"
 [ "$what" = check ] && perl Tools/lint.pl "$@"
 exit 1

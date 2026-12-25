@@ -55,6 +55,7 @@ end
 - The place is open in Edit mode, nobody is playing: no players, no characters. The map is there (`workspace.Map`). **A test must not change it.** Build only inside `workspace.GameTest`, the bench empties it after every run. `ReplicatedStorage.Live`, `GameNet` and `workspace.GameWorld` are cleaned up too.
 - `Net.send` and `Net.all` write into `Net.log` as long as `Net.start()` was not called. `Net.call(name, player, data)` does what a player's wish does.
 - `Models.off = true` at the start of a test: no real models, no waiting for shapes, the map stays as it is.
+- **Safe for this PC:** the bench stops a test in the middle of its loop when the time is over, when a loop runs for 10 seconds without a pause (`t.breathe()`) or when Studio grows by 700 MB. The answer names the loop. No test begins when Studio has taken 9 GB or the PC has less than 600 MB of free RAM: then close the place, open it again, start the bench anew. Every loop needs an end that is sure to come (count the steps), also `while Clock.phase ~= "Bell"`. On 2026-12-25 one loop without an end took 13.7 GB, and the PC crashed.
 - Test the rules, not the inside: what must always be true (coins never below 0, no item twice, nothing lost), every edge (full, empty, too late, twice, wrong owner), and that nothing secret is in a message (`Fake.secret`).
 
 ## 4. Server modules

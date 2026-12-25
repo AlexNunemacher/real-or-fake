@@ -24,7 +24,10 @@ return function(t)
 	end
 	local function step(seconds) now += seconds or 0.2; Clock.step(now) end
 	local function run(seconds) for _ = 1, math.round(seconds * 5) do step() end end
-	local function to(phase) while Clock.phase ~= phase do step() end end
+	local function to(phase)
+		local steps = 0
+		while Clock.phase ~= phase do step(); steps += 1; t.ok(steps < 5000, phase .. " never comes") end
+	end
 	local function order() local out = {}; for i, q in heard do out[i] = q.phase .. q.day end return table.concat(out, " ") end
 
 	t.test("150 seconds Shop, 15 seconds Bell, the auction, 15 seconds Results, then the next day", function()
@@ -66,7 +69,7 @@ return function(t)
 	t.test("nobody comes to the stage: after 30 seconds the day goes on", function()
 		local show
 		begin(); Clock.busy = function() return show.stage ~= "over" end
-		to("Bell"); while Clock.phase == "Bell" do step() end
+		to("Auction")
 		show = AuctionRun.new({ id = "big", of = 5, people = {}, rng = Random.new(1), now = now, finish = function() end, next = function() end, on = function() end })
 		local from = now
 		while Clock.phase == "Auction" do step(); show:step(now) end
@@ -94,15 +97,18 @@ return function(t)
 		end
 	end)
 	t.test("learning, not learning, learning ...: the shop time never gets shorter than without", function()
-		begin()
-		local rng, learning, gone = Random.new(1), false, 0
-		Clock.still = function() return learning end
-		while Clock.phase == "Shop" do
-			learning = rng:NextNumber() < 0.5
-			if not learning then gone += 0.2 end
-			step()
+		for seed = 1, 20 do
+			begin()
+			local rng, learning, gone, stops = Random.new(seed), false, 0, 0
+			Clock.still = function() return learning end
+			while Clock.phase == "Shop" do
+				learning = stops < 20 and rng:NextNumber() < 0.5 -- not for ever: every stop makes the rest up to 1.5 seconds longer, so the day would never end
+				if learning then stops += 1 else gone += 0.2 end
+				step()
+			end
+			t.equal(stops, 20)
+			t.ok(gone >= DAY.SHOP - 0.2 and gone < DAY.SHOP + stops * 1.6, gone .. " seconds")
 		end
-		t.ok(gone >= DAY.SHOP - 0.2, gone .. " seconds")
 	end)
 
 	t.test("skip: the part that runs now ends with the next step, but never an auction", function()

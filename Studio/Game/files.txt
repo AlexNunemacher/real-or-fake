@@ -43,6 +43,7 @@ Game/Server/Profiles.luau
 Game/Server/Progress.luau
 Game/Server/Sales.luau
 Game/Server/Shoppers.luau
+Game/Server/Shops.luau
 Game/Server/Stalls.luau
 Game/Server/Stats.luau
 Game/Server/Stock.luau
