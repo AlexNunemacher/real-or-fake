@@ -130,6 +130,28 @@ return function(t)
 		owns.Ned = {}; Bus.fire("phase", "Shop", 0, 1); frames(40); t.no(Offers.has(ned, "gold")); t.equal(me(ned).trial, {})
 		out(ned)
 	end)
+	t.test("while he tries it he wears it, and after that his old one is back", function()
+		local ivy, gold = new("Ivy"), nil
+		for _, q in Config.OFFERS do if q.id == "gold" then gold = q end end
+		local function mine() return Profiles.get(ivy).extra.look.stamp end
+		pay(ivy, "kit"); t.equal(me(ivy).look.stamp, "kit")
+		owns.Ivy, tried.Ivy = { [asset.gold] = true }, { [asset.gold] = true }; Offers.bought(ivy, gold); t.equal(me(ivy).look.stamp, "gold"); t.equal(mine(), "kit", "this is saved")
+		t.ok((wish(ivy, "wear", "kit"))); t.equal(me(ivy).look.stamp, "kit"); t.ok((wish(ivy, "wear", "kit"))); t.equal(me(ivy).look.stamp, "gold", "his own is off, so he sees what he tries"); t.ok((wish(ivy, "wear", "kit")))
+		ivy = back(ivy); frames(5); t.equal(me(ivy).look.stamp, "gold", "still the same trial")
+		owns.Ivy, tried.Ivy = {}, {}; Bus.fire("phase", "Shop", 0, 1); frames(40); t.equal(me(ivy).look.stamp, "kit", "the trial is over")
+		owns.Ivy, tried.Ivy = { [asset.gold] = true }, { [asset.gold] = true }; Offers.bought(ivy, gold); tried.Ivy = nil -- now he buys it, in the shop of Roblox: nobody tells us
+		Bus.fire("phase", "Shop", 0, 1); frames(40); t.equal(me(ivy).trial, {}); t.equal(me(ivy).look.stamp, "gold"); t.equal(mine(), "gold"); t.equal({ wish(ivy, "buy", "gold") }, { false, "You have it already!" })
+		out(ivy)
+	end)
+	t.test("two effects: his choice stays when he comes back, also when he wants none", function()
+		local uma, rockets = new("Ute"), nil
+		for _, q in Config.OFFERS do if q.id == "fireworks" then rockets = q end end
+		owns.Ute = { [asset.stars] = true, [asset.fireworks] = true, [asset.gold] = true }; wish(uma, "open"); frames(3); t.equal(me(uma).look, { stamp = "gold", fx = "stars" })
+		t.ok((wish(uma, "wear", "fireworks"))); uma = back(uma); frames(5); t.equal(me(uma).look, { stamp = "gold", fx = "fireworks" })
+		t.ok((wish(uma, "wear", "fireworks"))); t.ok((wish(uma, "wear", "gold"))); t.equal(me(uma).look, {}); uma = back(uma); frames(5); t.equal(me(uma).look, {}, "he wants nothing")
+		owns.Ute[asset.fireworks] = nil; uma = back(uma); owns.Ute[asset.fireworks] = true; Offers.bought(uma, rockets); t.equal(me(uma).look, { fx = "fireworks" }, "what he has just bought he wants to see")
+		out(uma)
+	end)
 	t.test("the small auction of the first five minutes is no sale", function()
 		local zoe = new("Zoe"); Bus.fire("night", zoe, 1); zoe:SetAttribute("Learning", true)
 		Bus.fire("sold", zoe, { id = "boltbot" }, 90, "auction"); t.equal(Profiles.get(zoe).extra.sales, 0); t.no(table.find(me(zoe).show, "stars"))

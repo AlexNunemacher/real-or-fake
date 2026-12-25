@@ -103,7 +103,7 @@ local function burst(real) -- confetti, or a red cloud
 			end
 		end
 	end
-	for _, e in bits[real and "real" or "fake"] do e:Emit(real and 26 or 18) end
+	for _, e in bits[real and "real" or "fake"] do task.delay(0.03, e.Emit, e, real and 26 or 18) end -- in the moment when it is made it does not listen yet
 end
 
 local shaking = 0 -- until when the camera shakes
@@ -244,8 +244,8 @@ local function calls()
 	for _, p in lot and lot.people or {} do
 		local spot = spotOf(p)
 		if spot and lot.stage == "bid" and lot.topId == p.id then want[p.id] = true; sign(p.id, spot, "crown", Rules.money(lot.top), p.gold and "gold" or "purple") -- golden bids: Gold Card
-		elseif spot and felt and lot.said and lot.said[p.id] then
-			local fake = lot.said[p.id] == "fake"
+		elseif spot and felt and lot.said and lot.said[tostring(p.id)] then -- on its way from the server a number that is a key becomes a text
+			local fake = lot.said[tostring(p.id)] == "fake"
 			want[p.id] = true
 			sign(p.id, spot, fake and "cross" or "check", fake and "FAKE" or "REAL", fake and "fake" or "real")
 		end

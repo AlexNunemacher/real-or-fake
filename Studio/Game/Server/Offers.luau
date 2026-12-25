@@ -40,7 +40,7 @@ for _, q in Config.OFFERS do
 	list[q.id] = q
 	if q.kind == "product" and q.asset ~= 0 then products[q.asset] = q end
 end
-local here = {} -- [player] = { owns = { [id] = true }: passes, trial = { [id] = true }: he only tries it out, card = id: is shown to him on this visit, trades = true or false, asks, counted }
+local here = {} -- [player] = { owns = { [id] = true }: passes, trial = { [id] = true }: he only tries it out, try = { stamp = id, fx = id }: so he wears it on this visit, card = id: is shown to him on this visit, trades = true or false, asks, counted }
 local line = {} -- who hosts next: { player, music, lights, till = only kept for him until then, he has not paid yet }
 local clock = 0
 local shut = false -- this server is closing
@@ -64,9 +64,10 @@ function Offers.has(player, id)
 	return q.once == true and mine[id] == true
 end
 function Offers.look(player, what)
-	local mine = extra(player)
-	local id = mine and mine.look[what]
-	return id and Offers.has(player, id) and id or nil
+	local mine, me = extra(player), here[player]
+	if not mine or not me then return nil end
+	for _, id in { me.try[what] or "", mine.look[what] or "" } do if Offers.has(player, id) then return id end end -- what he tries out goes first
+	return nil
 end
 function Offers.trades(player) return here[player] and here[player].trades end
 
@@ -89,7 +90,7 @@ local function view(player)
 	end
 	local n, place = turn(player)
 	return { throws = mine.throws, hosts = hosts, owns = owns, trial = me.trial, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
-		turn = place and not place.till and n or nil, waits = (n or #line + 1) - 1, card = me.card }
+		turn = place and not place.till and n or nil, waits = (n or #line + 1) - 1, card = me.card and not Offers.has(player, me.card) and me.card or nil } -- he may have bought it a moment ago
 end
 local function tell(player) if here[player] then Profiles.tell(player, { extra = view(player) }) end end
 local function count(player, id, what) -- for the statistics
@@ -114,21 +115,29 @@ local function ask(player, fn, ...) -- its answer, or nil when Roblox says nothi
 	end
 	return nil
 end
-local function puton(player, q) if q.wear and not Offers.look(player, q.wear) then extra(player).look[q.wear] = q.id end end -- he wants to see what he has bought
-local function tries(player, q) -- has he bought this pass, or does he only try it out until he leaves?
+local function puton(player, q, bought) -- he wants to see what he has bought. Without `bought` Roblox only says again what is his: then his own choice stays, also nothing (false)
+	if not q.wear then return end
+	local me, look = here[player], extra(player).look
+	if me.trial[q.id] then me.try[q.wear] = q.id -- like somebody who has bought it, even when he wears something of this kind already. That one comes back when he leaves
+	elseif me.try[q.wear] == q.id then me.try[q.wear], look[q.wear] = nil, q.id -- he has tried it, and now he keeps it
+	elseif look[q.wear] == nil or bought and not Offers.look(player, q.wear) then look[q.wear] = q.id end
+end
+local function tries(player, q) -- has he bought this pass, or does he only try it out until he leaves? No answer: it stays as it was
 	local ok, paid = pcall(Offers.paid, player, q.asset)
 	local me = here[player]
-	if me then me.trial[q.id] = ok and paid == false or nil end
+	if me and ok then me.trial[q.id] = paid == false or nil end
 end
 local function passes(player) -- Roblox remembers its answers for a while, so we may ask often
 	local new = false
 	for _, q in Config.OFFERS do
 		if q.kind == "pass" and q.asset ~= 0 then
 			local yes = ask(player, Offers.owns, q.asset)
-			if yes and here[player] and not here[player].owns[q.id] then tries(player, q) end
 			local me = here[player]
 			if not me then return end
-			if yes ~= nil and (me.owns[q.id] or false) ~= yes then -- no answer: it stays as it was
+			local had, trial = me.owns[q.id] or false, me.trial[q.id]
+			if yes and (not had or trial) then tries(player, q) end
+			if here[player] ~= me then return end
+			if yes ~= nil and (had ~= yes or me.trial[q.id] ~= trial) then -- no answer: it stays as it was
 				me.owns[q.id] = yes or nil
 				if not yes then me.trial[q.id] = nil end
 				new = true
@@ -225,7 +234,7 @@ local function give(player, mine, q)
 	mine.throws += twice and q.again or q.throws or 0
 	if q.once then
 		mine[q.id] = true
-		puton(player, q)
+		puton(player, q, true)
 		signs(player)
 	end
 	if q.id == "host" then
@@ -265,8 +274,7 @@ end
 function Offers.bought(player, q) -- Roblox says: he has bought this pass, or a free trial of it begins. Waits
 	passes(player)
 	if not Offers.has(player, q.id) then return end
-	tries(player, q)
-	if not here[player] then return end
+	puton(player, q, true)
 	local trial = here[player].trial[q.id]
 	toast(player, trial and "The " .. q.name .. " is yours until you leave. Try it!" or "Yours! " .. q.name .. "!", q.icon)
 	tell(player)
@@ -277,7 +285,7 @@ function Offers.gift(player, id) -- the same as if he had bought it. Only for th
 	if not q or not me or not mine then return false end
 	if q.kind == "pass" then
 		me.owns[id] = true
-		puton(player, q)
+		puton(player, q, true)
 		signs(player)
 		tell(player)
 	else give(player, mine, q) end
@@ -306,11 +314,17 @@ function acts.seen(player, mine, me)
 	tell(player)
 	return true
 end
-function acts.wear(player, mine, _, wish)
+function acts.wear(player, mine, me, wish)
 	local q = list[wish.id]
 	if not q or not q.wear then return false, "unknown" end
 	if not Offers.has(player, q.id) then return false, "You do not have this yet!" end
-	mine.look[q.wear] = mine.look[q.wear] ~= q.id and q.id or nil
+	local on = Offers.look(player, q.wear) ~= q.id
+	if me.trial[q.id] then me.try[q.wear] = on and q.id or nil
+	else
+		mine.look[q.wear] = on and q.id -- false: he wants to wear nothing
+		me.try[q.wear] = nil
+		for id in on and {} or me.trial do if list[id].wear == q.wear then me.try[q.wear] = id end end -- he takes his own off: then he sees again what he tries out
+	end
 	tell(player)
 	return true
 end
@@ -362,7 +376,7 @@ function Offers.start(now)
 	Bus.on("ready", function(player, data)
 		local mine = data.extra
 		if not data.left or Profiles.time() - data.left > SHOW.visit then mine.visits += 1 end
-		here[player] = { owns = {}, trial = {}, counted = {} }
+		here[player] = { owns = {}, trial = {}, try = {}, counted = {} }
 		if mine.on then -- the server he hosted on has closed in the middle of his show
 			if mine.on == "week" then mine.week = nil else mine.hosts += 1 end
 			mine.on = nil

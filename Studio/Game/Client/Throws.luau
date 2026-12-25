@@ -6,7 +6,8 @@
 	Throws.offer(lot)                   the truth is out: may I throw now? Tomatoes only at a busted fake
 	Throws.hide()                       the next item comes, or the window closes
 	Throws.parts                        rose, confetti, tomato: the buttons
-	Throws.fly(what, from, seed)        one of them flies from this place to the table
+	Throws.fly(what, from)              one of them flies from this place to the table
+	Throws.pattern(name)                what it looks like. A test can replace it
 ]]
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +27,7 @@ local lies = {} -- what lies on the stage, the oldest first
 local bar, count, lotKey, used, open
 local parts = Throws.parts
 
-local function pattern(name) -- made by MapBuilder.ShowThings
+function Throws.pattern(name) -- made by MapBuilder.ShowThings
 	local assets = ReplicatedStorage:FindFirstChild("GameAssets")
 	return assets and assets:FindFirstChild("Show") and assets.Show:FindFirstChild(name)
 end
@@ -58,7 +59,7 @@ local function land(what, m, at)
 		m:Destroy()
 		burst(at, { "fake", "red" }, 9, 16)
 		Ui.sound("splat")
-		local s = pattern("splat")
+		local s = Throws.pattern("splat")
 		if not s then return end
 		s = s:Clone()
 		local a = rnd:NextNumber(0, 6.28)
@@ -68,7 +69,7 @@ local function land(what, m, at)
 	end
 end
 function Throws.fly(what, from)
-	local m = pattern(what)
+	local m = Throws.pattern(what)
 	if not m then return end
 	m = m:Clone()
 	local a = rnd:NextNumber(0, math.pi) -- the half towards the people
@@ -78,11 +79,11 @@ function Throws.fly(what, from)
 	m:PivotTo(CFrame.new(from))
 	m.Parent = workspace
 	Ui.sound("whoosh")
-	local t0 = os.clock()
+	local t0, key = os.clock(), lotKey
 	local con
 	con = RunService.PreRender:Connect(function()
 		local k = (os.clock() - t0) / FLY
-		if not m.Parent then con:Disconnect() return end
+		if not m.Parent or lotKey ~= key then con:Disconnect(); m:Destroy() return end -- the next item is here, and this was not meant for it
 		if k >= 1 then
 			con:Disconnect()
 			m:PivotTo(CFrame.new(goal) * last)
@@ -140,7 +141,7 @@ end
 
 function Throws.start()
 	Net.on("throw", function(v)
-		if (workspace.CurrentCamera.CFrame.Position - TABLE).Magnitude < FAR and table.find(SHOW.throws, v.what) then Throws.fly(v.what, hand(v.by)) end
+		if v.n == lotKey and (workspace.CurrentCamera.CFrame.Position - TABLE).Magnitude < FAR and table.find(SHOW.throws, v.what) then Throws.fly(v.what, hand(v.by)) end
 	end)
 	State.on("extra", draw)
 	State.on("lot", function(lot) -- a new item: somebody has cleaned the stage

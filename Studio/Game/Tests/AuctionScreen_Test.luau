@@ -15,7 +15,7 @@ return function(t)
 	local walls = Walls.new(d)
 	local Throws = require(game:GetService("StarterPlayer").StarterPlayerScripts.Game.Throws)
 	local Auction = Screens.get("Auction")
-	local parts, thrown = Auction.parts, {}
+	local parts, thrown, fly = Auction.parts, {}, Throws.fly
 	function Throws.fly(what) table.insert(thrown, what) end
 	Auction.start(); Throws.start()
 
@@ -62,6 +62,14 @@ return function(t)
 	t.test("the real sentences fit on the buttons", function()
 		for _, list in Lines.all.more and { Lines.all.more } or {} do for _, text in list do t.ok(#text <= 44, text) end end
 	end)
+	t.test("after the stamp everybody reads who was wrong, real players too", function()
+		local people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = 77, name = "Ben", spot = 2 }, { id = "bot1", name = "Rita", spot = 3 } }
+		local function after(o, mine, text) new("inspect", false); o.people, mine.row, mine.next = people, 0, 40; stamp(o, mine); soon(function() return reads(text) end, text) end
+		after({ truth = "fake", tier = "Lazy", fooled = 1, said = { [tostring(me.UserId)] = "fake", ["77"] = "real", bot1 = "fake" } }, { call = "fake", right = true }, "Fooled: Ben.")
+		after({ truth = "fake", tier = "Lazy", fooled = 2, said = { [tostring(me.UserId)] = "real", ["77"] = "fake", bot1 = "real" } }, { call = "real", right = false }, "Fooled: Ann, Rita.") -- in the running game it is "you" and not my name
+		after({ truth = "real", said = { [tostring(me.UserId)] = "real", ["77"] = "fake" } }, { call = "real", right = true }, "Did not believe it: Ben.")
+		after({ truth = "real", said = { [tostring(me.UserId)] = "real", ["77"] = "real", bot1 = "real" } }, { call = "real", right = true }, "Nobody was wrong. Wow!")
+	end)
 	t.test("without throws nobody is asked for anything", function()
 		throws(0)
 		new("inspect", false); stamp({ truth = "real" })
@@ -85,7 +93,17 @@ return function(t)
 	t.test("everybody sees what somebody throws, but only when he is near", function()
 		local cam = workspace.CurrentCamera.CFrame
 		Net.send(me, "throw", { by = 5, what = "anvil", n = n }); t.equal(thrown, {})
-		Net.send(me, "throw", { by = 5, what = "tomato", n = n }); t.equal(#thrown, (cam.Position - Vector3.new(0, 9, -112)).Magnitude < 230 and 1 or 0)
+		local near = (cam.Position - Vector3.new(0, 9, -112)).Magnitude < 230 and 1 or 0
+		Net.send(me, "throw", { by = 5, what = "tomato", n = n }); t.equal(#thrown, near)
+		Net.send(me, "throw", { by = 5, what = "tomato", n = n - 1 }); t.equal(#thrown, near, "this one was for the item before")
+	end)
+	t.test("what is still in the air when the next item comes does not land on it", function()
+		local pattern, m = Throws.pattern, nil
+		function Throws.pattern() return { Clone = function() m = Instance.new("Model"); Instance.new("Part", m).Anchored = true; return m end } end
+		fly("rose", Vector3.new(0, 9, -80)); local first = m; t.ok(first.Parent); task.wait(0.1); t.ok(first.Parent, "it flies")
+		new("inspect", false); soon(function() return first.Parent == nil end)
+		fly("rose", Vector3.new(0, 9, -80)); local second = m; task.wait(1); t.ok(second.Parent, "a rose lies on the stage"); new("inspect", false); soon(function() return second.Parent == nil end)
+		Throws.pattern = pattern
 	end)
 	t.test("the show is over: the window closes, and nothing stays in the memory of the device", function()
 		Net.send(me, "lot", false); Net.send(me, "lotMe", false)

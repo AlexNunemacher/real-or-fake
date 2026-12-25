@@ -47,7 +47,7 @@ local PEOPLE = { { id = 1, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita
 local LOTS = { -- the news for everybody, the news for me
 	empty = { { stage = "inspect", id = "boltbot", level = "Common", seller = "Ann", sellerId = 1, calls = 1, callers = 2 }, { mine = true, lines = LINES, tests = {}, left = 0 } },
 	normal = { { stage = "bid", id = "grimjaw", level = "Legendary", special = true, seller = "Patrick_Grandmaster7", sellerId = 7, line = LINES[1], calls = 2, callers = 2, top = 1250, topId = "bot1", topName = "Rita", small = 1300, big = 1500 }, { call = "real", tests = { count = "6 of 6" }, left = 1, purse = 24500 } },
-	full = { { stage = "reveal", id = "winklo", level = "Common", seller = "Rita", sellerId = "bot1", calls = 2, callers = 2, truth = "fake", tier = "Lazy", busted = true, fooled = 1, flaws = {}, said = { [1] = "fake", [7] = "real" }, price = 90 },
+	full = { { stage = "reveal", id = "winklo", level = "Common", seller = "Rita", sellerId = "bot1", calls = 2, callers = 2, truth = "fake", tier = "Lazy", busted = true, fooled = 1, flaws = {}, said = { ["1"] = "fake", bot1 = "fake", ["7"] = "real" }, price = 90 },
 		{ call = "fake", right = true, coins = 120, eye = 15, row = 4, next = 160, tests = {}, left = 2, purse = 300 } },
 }
 local RESULTS = { -- the winners. 1 = me

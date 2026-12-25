@@ -152,7 +152,7 @@ end
 local function fell() -- who believed a fake, or did not believe the real one
 	local names = {}
 	for _, p in lot.people do
-		local s = lot.said and lot.said[p.id]
+		local s = lot.said and lot.said[tostring(p.id)] -- on its way from the server a number that is a key becomes a text
 		if s and s ~= (lot.truth == "fake" and "fake" or "real") then table.insert(names, p.id == (Players.LocalPlayer and Players.LocalPlayer.UserId) and "you" or p.name) end
 	end
 	return names

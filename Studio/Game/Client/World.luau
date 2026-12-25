@@ -79,7 +79,7 @@ local function price(id) -- never waits
 	if prices[id] == nil then
 		prices[id] = false
 		for _, q in Config.OFFERS do
-			if q.id == id then task.spawn(function() prices[id] = Offers.price(q) or false; task.delay(300, function() prices[id] = nil end) end) end
+			if q.id == id then task.spawn(function() prices[id] = Offers.price(q) or false; task.delay(prices[id] and 300 or 15, function() prices[id] = nil end) end) end -- no answer: asks again soon
 		end
 	end
 	return prices[id]
