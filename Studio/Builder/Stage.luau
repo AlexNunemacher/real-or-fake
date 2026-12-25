@@ -54,9 +54,9 @@ local function clock(b, cf, k, side)
 	f:cylZ(0, 0, 0.4, 15 * k, 1.2, GOLD, "Plain", DECO)
 	f:cylZ(0, 0, 0.75, 13.4 * k, 1, C.ink, "Smooth", DECO)
 	f:cylZ(0, 0, 0.95, 12.4 * k, 1, WHITE, "Smooth", { solid = false, shadow = false, name = "Face", tag = "ClockFace" })
-	if side == 0 then -- the market day on the dial. One turn = 360 seconds, so 1 degree = 1 second: gold = the bell (15 s), purple = auction and results (155 s)
-		for i = -2, 14 do
-			local wide = i < 0 and 7.5 or 155 / 15
+	if side == 0 then -- the market day on the dial. One turn = 360 seconds, so 1 degree = 1 second: gold = the bell (15 s), purple = five lots and the results (195 s), see Config.DAY and Config.LOT of the game code
+		for i = -2, 18 do
+			local wide = i < 0 and 7.5 or 195 / 19
 			local a = math.rad((i + 0.5) * wide)
 			f:part(CFrame.new(math.sin(a) * 5.3 * k, math.cos(a) * 5.3 * k, 1.45 + i % 2 * 0.02) * CFrame.Angles(0, 0, -a), Vector3.new((i < 0 and 0.82 or 1.14) * k, 1.7 * k, 0.1), i < 0 and GOLD or C.purple, "Smooth", DECO)
 		end

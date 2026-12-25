@@ -1,0 +1,88 @@
+--[[
+	REAL OR FAKE - small rules that server and players both need. Only calculation, no services.
+]]
+local Config = require(script.Parent.Config)
+local Catalog = require(script.Parent.Catalog)
+local Rules = {}
+
+---------------------------------------------------------------- words for numbers
+function Rules.commas(n) -- 12345 -> 12,345
+	local s = tostring(math.floor(math.abs(n) + 0.5))
+	s = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1,")))
+	if string.sub(s, 1, 1) == "," then s = string.sub(s, 2) end
+	return (n < 0 and "-" or "") .. s
+end
+function Rules.money(n) return (n < 0 and "-$" or "$") .. Rules.commas(math.abs(n)) end -- $1,500
+function Rules.short(n) -- for small places: $1,500  $15.3K  $2.4M
+	local a = math.abs(n)
+	if a < 10000 then return Rules.money(n) end
+	local s = a < 1e6 and string.format("%.1fK", math.floor(a / 100) / 10) or string.format("%.1fM", math.floor(a / 1e5) / 10)
+	return (n < 0 and "-$" or "$") .. string.gsub(s, "%.0", "")
+end
+function Rules.clock(seconds) -- 95 -> 1:35
+	seconds = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+function Rules.weight(grams) -- 120 g, 2.4 kg
+	if grams < 2000 then return Rules.commas(grams) .. " g" end
+	return string.gsub(string.format("%.2f", grams / 1000), "%.?0+$", "") .. " kg"
+end
+
+---------------------------------------------------------------- prices
+local function step(n) return n < 50 and 1 or n < 1000 and 5 or n < 5000 and 25 or n < 20000 and 100 or 250 end
+function Rules.step(n) return step(n) end -- by how much the + and - of a price jumps
+function Rules.round(n) local s = step(n); return math.max(math.floor(n / s + 0.5) * s, 1) end -- a price that looks like a price
+
+function Rules.price(id) return Config.LEVELS[Catalog.items[id].level].price end -- V, the normal price in the Guidebook
+function Rules.looks(item) return Rules.round(Rules.price(item.id) * (item.wear and item.wear.k or 1)) end -- worth, if it is real. Everybody may know this
+function Rules.worth(item) -- what people pay for it, with everything that is proven. Shelf prices and shoppers go by this
+	if item.state == "fake" then return Rules.round(Rules.price(item.id) * Config.FAKE_WORTH) end
+	if item.state == "odd" then return Rules.price(item.id) * Config.ODD.times end
+	return Rules.looks(item)
+end
+function Rules.value(item) -- what it is really worth. Only the server can know
+	if item.fake then return Rules.round(Rules.price(item.id) * Config.FAKE_WORTH) end
+	if item.odd then return Rules.price(item.id) * Config.ODD.times end
+	return Rules.looks(item)
+end
+
+---------------------------------------------------------------- the auction
+function Rules.firstBid(id) return Rules.round(Rules.price(id) * Config.AUCTION.start) end
+function Rules.mostBid(id) return Rules.price(id) * Config.AUCTION.most end
+function Rules.nextBids(id, top) -- the two bid buttons: a small and a big one. top = highest bid so far or nil. nil = nobody can go higher
+	local most = Rules.mostBid(id)
+	if not top then return Rules.firstBid(id), math.min(Rules.round(Rules.price(id) * Config.AUCTION.start * 2), most) end
+	if top >= most then return nil, nil end
+	local small = math.min(math.max(Rules.round(top * (1 + Config.AUCTION.step)), top + step(top)), most)
+	local big = math.min(math.max(Rules.round(top * (1 + Config.AUCTION.jump)), small), most)
+	return small, big
+end
+
+---------------------------------------------------------------- progress
+function Rules.rank(eye) -- number and data of the rank, data of the next one or nil, and how far it is to the next (0..1)
+	local n = 1
+	for i, r in Config.RANKS do if eye >= r.at then n = i end end
+	local now, nxt = Config.RANKS[n], Config.RANKS[n + 1]
+	return n, now, nxt, nxt and (eye - now.at) / (nxt.at - now.at) or 1
+end
+function Rules.stars(rep) return math.clamp(math.floor(rep / 10 + 0.5) / 2, 0, 5) end -- 0 to 5 in half steps
+function Rules.familyDone(found, family) -- found = { [id] = true }. A Mythic is extra
+	for _, id in Catalog.families[family] do
+		if Catalog.items[id].level ~= "Mythic" and Catalog.items[id].launch and not found[id] then return false end
+	end
+	return true
+end
+
+---------------------------------------------------------------- chance. rng = a Random, or anything with :NextNumber()
+function Rules.pick(rng, weights) -- { Common = 80, Rare = 20 } -> "Common"
+	local names, sum = {}, 0
+	for k, w in weights do if w > 0 then table.insert(names, k); sum += w end end
+	table.sort(names) -- the same dice always give the same result
+	local at = rng:NextNumber() * sum
+	for _, k in names do at -= weights[k]; if at < 0 then return k end end
+	return names[#names]
+end
+function Rules.between(rng, range) return range[1] + (range[2] - range[1]) * rng:NextNumber() end
+function Rules.one(rng, list) return list[math.min(math.floor(rng:NextNumber() * #list) + 1, #list)] end
+
+return Rules

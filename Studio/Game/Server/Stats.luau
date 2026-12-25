@@ -1,0 +1,46 @@
+--[[
+	REAL OR FAKE - tells the creator page of Roblox what happens in the game (Creator Hub, Analytics: Economy, Funnels, Custom events), so you can see there
+	where the coins come from and where they go, how far new players get, and how well people spot fakes. It changes nothing in the game.
+	Roblox counts only in the published game, never in Studio. New numbers appear there after about a day.
+
+	Stats.start()
+	    Economy     every coin that comes or goes, with its reason (customer, stall, shopper, auction, tool, upgrade ...)
+	    Funnel      the first five minutes: joined, robot, buy, worn, stall, auction. Where do new players give up?
+	    Talk        how a talk ended. Fields: bought, sent, left ... / real, Lazy, Good ... / Common, Rare ...
+	    Call        1 = right, 0 = wrong, so the average is the share of right calls. Fields: lot, special or daily / real, Lazy ... / level
+	    Fooled      so many people believed your fake.        Rank      a new Eye Rank
+	Stats.step1(player, name)      a step of the first five minutes is done (Tutorial)
+	Roblox takes 120 events a minute and 20 more for every player. A full server sends about 110.
+]]
+local AnalyticsService = game:GetService("AnalyticsService")
+local Catalog = require(game:GetService("ReplicatedStorage").Game.Catalog)
+local S = script.Parent
+local Bus, Stock = require(S.Bus), require(S.Stock)
+local Stats = {}
+local STEPS = { joined = 1, robot = 2, buy = 3, worn = 4, stall = 5, auction = 6 }
+local FIELD = { Enum.AnalyticsCustomFieldKeys.CustomField01.Name, Enum.AnalyticsCustomFieldKeys.CustomField02.Name, Enum.AnalyticsCustomFieldKeys.CustomField03.Name }
+
+function Stats.send(kind, player, ...) -- a test replaces it. Nothing here may ever stop the game
+	if typeof(player) == "Instance" then pcall(AnalyticsService[kind], AnalyticsService, player, ...) end
+end
+local function event(player, name, value, ...)
+	local fields = {}
+	for i, v in { ... } do fields[FIELD[i]] = tostring(v) end
+	Stats.send("LogCustomEvent", player, name, value, fields)
+end
+local function kind(item) return item.fake and item.fake.tier or item.odd and "Factory Error" or "real" end
+
+function Stats.step1(player, name) Stats.send("LogOnboardingFunnelStepEvent", player, STEPS[name], name) end
+
+function Stats.start()
+	Bus.on("ready", function(player, data) if data.tut == 0 then Stats.step1(player, "joined") end end)
+	Bus.on("coins", function(player, by, why)
+		Stats.send("LogEconomyEvent", player, by > 0 and Enum.AnalyticsEconomyFlowType.Source or Enum.AnalyticsEconomyFlowType.Sink, "Coins", math.abs(by), Stock.all(player), why or "other")
+	end)
+	Bus.on("over", function(player, deal) event(player, "Talk", 1, deal.over.how, kind(deal.item), Catalog.items[deal.item.id].level) end)
+	Bus.on("called", function(player, right, item, what) event(player, "Call", right and 1 or 0, what, kind(item), Catalog.items[item.id].level) end)
+	Bus.on("fooled", function(player, item, count) event(player, "Fooled", count, kind(item), Catalog.items[item.id].level) end)
+	Bus.on("rank", function(player, n) event(player, "Rank", n) end)
+end
+
+return Stats

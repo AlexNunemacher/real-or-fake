@@ -1,5 +1,5 @@
 --[[
-	REAL OR FAKE - everything around the bricks: outer walls, camera and streaming settings, light, the market's scripts.
+	REAL OR FAKE - everything around the bricks: outer walls, camera and streaming settings, light, the market's scripts, the game code.
 	local Install = require(ServerStorage.MapBuilder.Install)
 	Install.run()          after Build.run()
 	Scripts come from Studio/Scripts through the file server. Without the server they come from the folder MapBuilder.Scripts, where Reload keeps a copy of each text.
@@ -62,17 +62,18 @@ Install.FILES = {
 	{ "LocalScript", "ShopCamera", "player", "ShopCamera.client.luau" },
 	{ "ModuleScript", "ItemMotion", "shared", "ItemMotion.luau" },
 	{ "LocalScript", "ItemIdle", "player", "ItemIdle.client.luau" },
-	{ "Script", "MarketClock", "server", "MarketClock.server.luau" },
-	{ "Script", "ShopLevels", "server", "ShopLevels.server.luau" },
+	{ "LocalScript", "Loading", "first", "Loading.client.luau" },
 }
+Install.GONE = { "MarketClock", "ShopLevels" } -- their work belongs to the game code now (Clock, Shops). An older copy of the place may still have them
 function Install.scripts()
 	local shared, server = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
 	local player = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
 	put("ModuleScript", "MarketLight", shared, dir.Light.Source)
 	put("ModuleScript", "MarketLayout", shared, dir.Layout.Source)
+	for _, name in Install.GONE do local old = server:FindFirstChild(name); if old then old:Destroy() end end
 	local kept, packed = {}, 0
 	for _, q in Install.FILES do
-		local home = q[3] == "shared" and shared or q[3] == "server" and server or player
+		local home = q[3] == "shared" and shared or q[3] == "server" and server or q[3] == "first" and game:GetService("ReplicatedFirst") or player
 		local ok, source = pcall(HttpService.GetAsync, HttpService, "http://localhost:8766/Studio/Scripts/" .. q[4], true)
 		if not ok then -- the Roblox version may not read the file server: there the texts lie in MapBuilder.Scripts, Reload put them in
 			local copy = dir:FindFirstChild("Scripts") and dir.Scripts:FindFirstChild(q[2])
@@ -170,7 +171,7 @@ function Install.run()
 	local Light = require(dir.Light)
 	Light.install()
 	Light.apply("Day")
-	return scripts .. "\n" .. Install.settings() .. "\n" .. Install.solids() .. "\n" .. Install.shadows() .. "\n" .. require(dir.Check).repair(workspace.Map)
+	return scripts .. "\n" .. require(dir.GameCode).run() .. "\n" .. Install.settings() .. "\n" .. Install.solids() .. "\n" .. Install.shadows() .. "\n" .. require(dir.Check).repair(workspace.Map)
 end
 
 return Install
