@@ -2,7 +2,7 @@
 	REAL OR FAKE - MY ITEMS: at the top the shelf with its prices (and the show stands), below the back room.
 	A tap on a card opens ItemScreen. A tap on an empty place and then on a card puts this thing there. FILL MY SHELF does it for all empty places at once.
 
-	StockScreen.parts      fill, place1 .. place8, place101, place102 (the empty places): for the arrow of the tutorial
+	StockScreen.parts      fill, place1, place2 ... and place101 ... (the empty places): for the arrow of the tutorial
 	StockScreen.pile       the cards. pile.cards[uid].gui is a button
 
 	The auction window shows the same cards:
@@ -19,6 +19,7 @@ local parts = Stock.parts
 local AT_ONCE = 2 -- so many new cards per picture: 24 of them in one moment would stop a weak phone
 local EARLY = 0.3 -- the press that opened this window must not press a button in it too
 local LEFT = 222 -- the column with FILL MY SHELF
+local SIDE = 10 -- so many places fit side by side, also on a phone. The shelves of a bigger shop get two rows
 local gui = { places = {}, free = {} } -- free = the empty places of the back room
 local picked, busy, since = nil, nil, 0 -- picked = the empty place that waits for a thing. busy = uid that is on its way, or "fill". since = when the window was opened
 
@@ -47,8 +48,8 @@ local function newCard(q, click)
 	local paper = Ui.plate(b.face, { name = "Paper", color = "cream", round = 9, ink = false, shine = false, at = { 6, 6 }, box = UDim2.new(1, -12, 1, -12), z = 2 })
 	local thumb = Ui.thumb(paper, q.view.id, { pin = { 0.5, 0.5 } }).gui
 	Ui.make("UIAspectRatioConstraint", thumb, {}) -- a square: in a high card a car would lose its front and its back
-	local tag = Ui.plate(b.gui, { name = "Price", color = "yellow", round = 8, ink = 3, at = UDim2.new(0.5, 0, 1, 2), pin = { 0.5, 1 }, box = UDim2.new(1, -8, 0, 30), z = 4 })
-	local price = Ui.text(tag, { size = 22, color = "ink", ink = false, at = { 4, 0 }, box = UDim2.new(1, -8, 1, 0), fit = true })
+	local tag = Ui.plate(b.gui, { name = "Price", color = "yellow", round = 8, ink = 3, at = UDim2.new(0.5, 0, 1, 2), pin = { 0.5, 1 }, box = UDim2.new(1, -2, 0, 30), z = 4 })
+	local price = Ui.text(tag, { size = 22, color = "ink", ink = false, at = { 1, 0 }, box = UDim2.new(1, -2, 1, 0), fit = true })
 	local dark = Ui.plate(b.gui, { name = "Dark", color = "navydark", clear = 0.4, round = 14, ink = false, shine = false, z = 5 })
 	local known, plate
 	function c:set(new)
@@ -160,27 +161,34 @@ end
 
 ---------------------------------------------------------------- building
 local function buildShelf() -- the places of my shop. Again when it was built bigger
-	local info, tall = shop(), Ui.phone and 100 or 116
-	local all = info.slots + info.stands
+	local info = shop()
+	local rows = math.ceil((info.slots + info.stands) / SIDE)
+	local tight = rows > 1 and Ui.phone -- two rows on a phone: the back room gets what is left, that is one row and a half
+	local tall = tight and 76 or rows > 1 and 104 or Ui.phone and 100 or 116
+	local high = rows * (tall + 8) + 44 -- of the shelf with its board
+	local wide, side = math.ceil(info.slots / rows), math.ceil(info.stands / rows) -- columns
+	local all = wide + side
 	Ui.clear(gui.shelf)
 	gui.places = {}
-	local function places(name, text, color, count, first, x) -- so many places in a row and the board under them
-		local box = Ui.box(gui.shelf, { name = name, at = UDim2.new(x, x > 0 and 10 or 0, 0, 0), box = UDim2.new(count / all, count < all and -10 or 0, 1, 0) })
+	local function places(name, text, color, count, columns, first, x) -- so many places side by side, row under row, and the board under them
+		local box = Ui.box(gui.shelf, { name = name, at = UDim2.new(x, x > 0 and 10 or 0, 0, 0), box = UDim2.new(columns / all, columns < all and -10 or 0, 1, 0) })
 		for i = 1, count do
-			local slot = first + i
-			local f = Ui.box(box, { name = "Place" .. slot, at = UDim2.fromScale((i - 0.5) / count, 0), pin = { 0.5, 0 }, box = UDim2.new(1 / count, -8, 0, tall), z = 2 })
+			local slot, column, row = first + i, (i - 1) % columns, (i - 1) // columns
+			local f = Ui.box(box, { name = "Place" .. slot, at = UDim2.new((column + 0.5) / columns, 0, 0, row * (tall + 8)), pin = { 0.5, 0 }, box = UDim2.new(1 / columns, -8, 0, tall), z = 2 })
 			Ui.make("UISizeConstraint", f, { MaxSize = Vector2.new(tall * 1.5, tall) })
 			parts["place" .. slot] = Ui.button(f, { name = "Plus", text = "+", size = 52, color = "navylight", box = UDim2.fromScale(1, 1), click = function() tapPlace(slot) end })
 			gui.places[slot] = f
 		end
-		local board = Ui.plate(box, { name = "Board", color = color, studs = 0.6, stud = 18, round = 8, ink = 3, at = { 0, tall + 4 }, box = UDim2.new(1, 0, 0, 30) })
+		local board = Ui.plate(box, { name = "Board", color = color, studs = 0.6, stud = 18, round = 8, ink = 3, at = { 0, high - 48 }, box = UDim2.new(1, 0, 0, 30) })
 		Ui.text(board, { text = text, size = 21, z = 2 })
 	end
-	places("Shelf", "MY SHELF", "brown", info.slots, 0, 0)
-	if info.stands > 0 then places("Stands", "SHOW STANDS", "teal", info.stands, Config.STAND, info.slots / all) end
-	gui.low.Position, gui.low.Size = UDim2.fromOffset(0, tall + 52), UDim2.new(1, 0, 1, -tall - 52)
+	places("Shelf", "MY SHELF", "brown", info.slots, wide, 0, 0)
+	if info.stands > 0 then places("Stands", "SHOW STANDS", "teal", info.stands, side, Config.STAND, wide / all) end
+	gui.low.Position, gui.low.Size = UDim2.fromOffset(0, high), UDim2.new(1, 0, 1, -high)
+	local y = tight and 65 or 70 -- under the plate BACK ROOM
+	parts.fill.gui.Position, parts.fill.gui.Size, gui.hint.Position = UDim2.fromOffset(0, y), UDim2.new(0, LEFT - 8, 1, -y), UDim2.fromOffset(0, y)
 	gui.grid.CellSize = UDim2.new(1 / 8, -8, 0, tall)
-	gui.most.MaxSize = Vector2.new(1120, math.max(420, 250 + math.ceil(info.back / 8) * 124)) -- as high as the rows of the back room need
+	gui.most.MaxSize = Vector2.new(1120, math.max(420, 82 + high + math.ceil(info.back / 8) * (tall + 8))) -- as high as the rows of the back room need
 	for _, f in gui.free do f:Destroy() end
 	gui.free = {}
 	for i = 1, info.back do gui.free[i] = Ui.plate(gui.scroll, { name = "Free", color = "navydark", clear = 0.5, round = 14, ink = 2, shine = false, order = 1000 + i }) end

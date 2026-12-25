@@ -29,11 +29,11 @@ Config.LOT = {
 ---------------------------------------------------------------- items
 -- fakes = how many are fake.  tiers = how good the fakes are.  bring = how often a customer brings one [shop level]
 Config.LEVELS = {
-	Common = { n = 1, price = 100, fakes = 0.35, tiers = { Lazy = 50, Decent = 38, Good = 12 }, bring = { 80, 60 } },
-	Rare = { n = 2, price = 400, fakes = 0.35, tiers = { Lazy = 15, Decent = 45, Good = 40 }, bring = { 18, 30 } },
-	Epic = { n = 3, price = 1500, fakes = 0.40, tiers = { Decent = 25, Good = 65, Perfect = 10 }, bring = { 2, 9 } },
-	Legendary = { n = 4, price = 6000, fakes = 0.50, tiers = { Good = 55, Perfect = 45 }, bring = { 0, 1 } },
-	Mythic = { n = 5, price = 20000, fakes = 0.50, tiers = { Good = 50, Perfect = 50 }, bring = { 0, 0 } },
+	Common = { n = 1, price = 100, fakes = 0.35, tiers = { Lazy = 50, Decent = 38, Good = 12 }, bring = { 80, 60, 45, 32 } },
+	Rare = { n = 2, price = 400, fakes = 0.35, tiers = { Lazy = 15, Decent = 45, Good = 40 }, bring = { 18, 30, 36, 37 } },
+	Epic = { n = 3, price = 1500, fakes = 0.40, tiers = { Decent = 25, Good = 65, Perfect = 10 }, bring = { 2, 9, 16, 24 } },
+	Legendary = { n = 4, price = 6000, fakes = 0.50, tiers = { Good = 55, Perfect = 45 }, bring = { 0, 1, 3, 7 } },
+	Mythic = { n = 5, price = 20000, fakes = 0.50, tiers = { Good = 50, Perfect = 50 }, bring = { 0, 0, 0, 0 } }, -- only at the auction
 }
 Config.LEVEL_ORDER = { "Common", "Rare", "Epic", "Legendary", "Mythic" }
 -- what can be wrong. The first four can be seen, the others need a tool
@@ -95,7 +95,7 @@ Config.STALL = { -- the goods on the four stalls with collectibles
 }
 
 Config.ROOM = { -- how much room an item has: width, height, depth in studs. Neighbours never touch
-	shelf = { { 2.5, 3.2, 2.8 }, { 2.9, 3.2, 2.9 } }, -- [shop level]
+	shelf = { { 2.5, 3.2, 2.8 }, { 2.9, 3.2, 2.9 }, { 2.9, 3.2, 2.9 }, { 2.9, 3.2, 2.9 } }, -- [shop level]
 	stand = { 4.4, 3.6, 3.6 }, mat = { 4.6, 3.4, 2.7 }, stall = { 2.5, 2.2, 2.1 }, daily = { 4.6, 6.3, 4.6 }, stage = { 7, 3.9, 6 },
 	look = { 4.6, 4.6, 4.6 }, -- the one in the drawer, that somebody inspects
 }
@@ -104,11 +104,15 @@ Config.ROOM = { -- how much room an item has: width, height, depth in studs. Nei
 Config.SHOP = {
 	[1] = { name = "Stall", slots = 4, stands = 0, back = 8, price = 0 }, -- back = places in the back room
 	[2] = { name = "Corner Shop", slots = 8, stands = 2, back = 16, price = 3500 },
+	[3] = { name = "Boutique", slots = 12, stands = 3, back = 24, price = 15000 },
+	[4] = { name = "Gallery", slots = 16, stands = 4, back = 32, price = 60000 },
 }
-Config.STAND = 100 -- the show stands are the slots 101 and 102. What stands there is never for sale
+Config.STAND = 100 -- the show stands are the slots 101, 102, ... What stands there is never for sale
 Config.SHOPPERS = { -- people who buy from the shelves
 	every = { 30, 44 }, -- seconds, while one thing is for sale
 	more = 0.3, -- every further thing for sale brings them 30% faster: a full shop is worth it
+	wanted = { Common = 1, Rare = 0.3, Epic = 0.12, Legendary = 0.05, Mythic = 0.03 }, -- not everybody can pay for precious things. They stand longer, so the shelves of a big shop fill up. Who does not want to wait goes to the auction
+	patient = 2, -- ... from this shop level on. In the small stall everything goes fast
 	walk = 3, look = 2.5,
 	-- how likely one buys: { price as part of what the item looks worth, chance }, in between it is drawn as a line
 	chance = { { 0.5, 0.98 }, { 0.8, 0.92 }, { 0.9, 0.87 }, { 1, 0.62 }, { 1.1, 0.42 }, { 1.25, 0.22 }, { 1.5, 0.07 }, { 1.7, 0 } },

@@ -54,7 +54,7 @@ local function shops(live)
 			if label then label.TextColor3 = gold and GOLD or WHITE end
 		end
 		hang(i .. "Open", "OpenSign", q and q:GetAttribute("Open") and s and s:FindFirstChild("OpenSpot", true) or nil)
-		hang(i .. "Gold", "GoldName" .. (s and s:GetAttribute("Level") or 1), gold and plate or nil)
+		hang(i .. "Gold", "GoldName" .. math.min(s and s:GetAttribute("Level") or 1, 2), gold and plate or nil) -- from the Corner Shop on the board with the name is always the same
 	end
 	-- far away a small sign shows where home is
 	local spot = plot and at("Shops", "Shop " .. plot)

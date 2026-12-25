@@ -550,6 +550,14 @@ return function(t)
 		d.slow = false
 		soon(function() return #big == 1 end)
 		t.equal({ Profiles.get(me).shop, Stock.all(me), Screens.now, #asked }, { 2, 0, nil, 1 })
+		for level = 2, #Config.SHOP - 1 do -- on and on
+			local now, new = Config.SHOP[level], Config.SHOP[level + 1]
+			p = open("Upgrade")
+			t.ok(reads("Upgrade", "$0 of " .. Rules.money(new.price)))
+			for _, n in { now.slots, now.stands, now.back, new.slots, new.stands, new.back } do t.ok(reads("Upgrade", tostring(n)), n) end
+			Stock.earn(me, new.price, "test"); quiet(); press(p.build)
+			soon(function() return #big == 1 end); t.equal({ Profiles.get(me).shop, Stock.all(me), Screens.now }, { level + 1, 0, nil }); quiet()
+		end
 		p = open("Upgrade")
 		t.ok(reads("Upgrade", "You have the biggest shop!")); t.no(Ui.seen(p.build.gui))
 		fresh(1, 1e12)

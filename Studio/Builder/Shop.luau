@@ -2,10 +2,10 @@
 	REAL OR FAKE - the player shop (level 2, "Corner Shop")
 	Shop.build(parent, originCF, { n = 1, color = "red", name = "ROBO", style = 1, wall = "Brick" })
 	Plot: 28 wide (x), 24 deep (z). Front faces +Z. Floor top is y = 1.
-	Markers for game code: OwnerSpot, CustomerSpot, InspectSpot, ShelfSlot_1..8, PedestalSlot_1..2, RoofSlot, DoorBack
+	Markers for game code: the ones of ShopParts.spots, ShelfSlot_1..8, PedestalSlot_1..2, RoofSlot, DoorBack, OpenSpot, and the model Blueprint
 	Tags for shop themes and the Color Wheel: Theme_Wall, Theme_Floor, Theme_Counter, Theme_Sign
 ]]
-local Kit = require(script.Parent.Kit)
+local Kit, Parts = require(script.Parent.Kit), require(script.Parent.ShopParts)
 local C, shade = Kit.C, Kit.shade
 local Shop = {}
 local DECO = { solid = false, shadow = false }
@@ -159,31 +159,9 @@ function Shop.build(parent, origin, o)
 	for _, x in { 0, 4, 8 } do i:box(x, 1.75, 5.5, 3, 2, 0.4, C.cream, "Plain", DECO) end
 	i:box(4, 3.76, 5.5, 12.2, 0.2, 0.3, accent, "Smooth", DECO)
 	i:box(4, 4, 4, 13, 0.5, 4, C.woodLight, "Plain", { solid = true })
-	-- mat, till, lamp, stamps
-	i:box(4, 4.5, 4.2, 5.5, 0.12, 3.2, C.real, "Smooth", DECO)
-	i:box(4, 4.55, 4.2, 5, 0.12, 2.7, shade(C.real, 0.7), "Smooth", { solid = false, shadow = false, name = "InspectMat" })
-	i:box(-0.6, 4.5, 3.8, 2.2, 1.4, 2, C.navy, "Smooth", DECO)
-	i:part(CFrame.new(-0.6, 6.3, 3.4) * CFrame.Angles(math.rad(-18), 0, 0), Vector3.new(2, 1.2, 0.4), C.navyLight, "Smooth", DECO)
-	i:part(CFrame.new(-0.6, 6.32, 3.63) * CFrame.Angles(math.rad(-18), 0, 0), Vector3.new(1.6, 0.8, 0.1), C.real, "Neon", DECO)
-	for k, col in { C.real, C.fake } do
-		local x = 7.9 + (k - 1) * 1.5
-		i:box(x, 4.5, 4.6, 1.2, 0.6, 1.2, col, "Smooth", DECO)
-		i:box(x, 5.1, 4.6, 0.5, 0.7, 0.5, C.woodDark, "Smooth", DECO)
-		i:box(x, 5.7, 4.6, 0.8, 0.5, 0.8, C.wood, "Smooth", DECO)
-	end
-	b:marker("InspectSpot", 4, 4.7, 4.2, 0, { Scale = 0.3 })
-	b:marker("OwnerSpot", 4, 1.2, 0.5, 0, { Role = "Owner" })
-	b:marker("CustomerSpot", 4, 1.2, 8.5, 180, { Role = "Customer" })
+	Parts.desk(i, M) -- mat, till, stamps, stool
+	Parts.spots(b) -- all places for people and cameras
 	b:marker("OpenSpot", -7.5, 11.35, 14.95, 0) -- here an OPEN sign lies on the edge of the cloth roof when the owner has one (Client/World)
-	-- a queue on the street, and the camera while the owner serves: mat and customer both in the picture, no shelf in front
-	b:marker("QueueSpot_1", 4, 0.2, 15.5, 180, { Role = "Customer" })
-	b:marker("QueueSpot_2", 4, 0.2, 18.5, 180, { Role = "Customer" })
-	b:camera("CounterCam", Vector3.new(8.5, 9.3, -1.6), Vector3.new(4, 4.6, 5))
-	for k, x in { -5.5, -1.5, 1.5 } do b:marker("BrowseSpot_" .. k, x, 1.2, -6.5, 180, { Role = "Customer" }) end -- customers who look at the shelf
-	i:cyl(4, 1.15, 8.6, 5, 0.15, trim, "Smooth", DECO)
-	i:cyl(4, 1.15, 8.6, 4, 0.25, M, "Plain", DECO)
-	-- stool
-	i:cyl(4, 1, 0.2, 2.4, 0.5, accent, "Smooth", DECO); i:cyl(4, 1.5, 0.2, 0.7, 1.4, C.navy, "Smooth", DECO); i:cyl(4, 2.8, 0.2, 2.2, 0.6, M, "Smooth", DECO)
 
 	-- wall shelves: two boards, eight slots. They end left of the owner: behind the owner's back is only a flat sign, so nothing hangs in the camera
 	for row = 0, 1 do
@@ -230,7 +208,7 @@ function Shop.build(parent, origin, o)
 
 	------------------------------------------------ outside details
 	local e = b:sub("Outside")
-	-- on the side of the arriving players: the shop's own big thing and a number sign across the street. On the other side a planter
+	-- on the side of the arriving players: the shop's own big thing and a number sign across the street. On the other side the drawing of the next shop, with flowers at its feet
 	local side = (o.n or 1) <= 4 and -1 or 1
 	local Props = script.Parent:FindFirstChild("ShopProps") and require(script.Parent.ShopProps)
 	if Props and Props[o.item] then
@@ -238,7 +216,11 @@ function Shop.build(parent, origin, o)
 	else
 		e:planter(side * 12.5, 0.1, 13, 4, 3, M, { trim, C.yellow, L })
 	end
-	e:planter(-side * 12.5, 0.1, 13, 4, 3, M, ({ { trim, C.yellow, L }, { C.yellow, trim, C.orange }, { C.pink, trim, C.yellow } })[((o.n or 1) - 1) % 3 + 1])
+	local q = e:sub("Next", CFrame.new(-side * 13, 0.1, 12.4) * CFrame.Angles(0, math.rad(-side * 8), 0))
+	Parts.blueprint(q, CFrame.new(), 3, M)
+	q:box(0, 0, 1, 5, 1, 2, M, "Plain", { solid = true })
+	q:box(0, 0.9, 1, 4.4, 0.3, 1.4, C.grassDark, "Leaf", DECO)
+	for k, col in ({ { trim, C.yellow, L }, { C.yellow, trim, C.orange }, { C.pink, trim, C.yellow } })[((o.n or 1) - 1) % 3 + 1] do q:bloom(CFrame.new((k - 2) * 1.5, 1.25, 1 + k % 2 * 0.3) * CFrame.Angles(0.4, k, 0), col) end
 	e:box(side * 14.3, 10.5, 10.6, 0.5, 0.5, 5.2, C.navy, "Smooth", DECO)
 	e:box(side * 14.3, 10, 11.6, 0.25, 0.5, 0.25, C.navy, "Smooth", DECO)
 	e:box(side * 14.3, 7, 11.6, 0.5, 3, 2.6, trim, "Smooth", { solid = false })

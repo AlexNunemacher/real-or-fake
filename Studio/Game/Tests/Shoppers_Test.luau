@@ -2,7 +2,7 @@
 -- Stand-ins: Models,Shops
 local Server, Game = game:GetService("ServerScriptService").Game, game:GetService("ReplicatedStorage").Game
 return function(t)
-	local Config, Rules, Lines, Net, Fake = require(Game.Config), require(Game.Rules), require(Game.Lines), require(Game.Net), require(script.Parent.Fake)
+	local Config, Catalog, Rules, Lines, Net, Fake = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net), require(script.Parent.Fake)
 	local Bus, Live, Store, Forge, Profiles, Stock, Progress = require(Server.Bus), require(Server.Live), require(Server.Store), require(Server.Forge), require(Server.Profiles), require(Server.Stock), require(Server.Progress)
 	Store.memory()
 	Progress.pull = function() return 1 end
@@ -124,6 +124,46 @@ return function(t)
 			end
 		end
 		t.log("shoppers in 3,000 seconds with 1 and 4 things", n); t.ok(n[1] > 50); t.near(n[2] / n[1], 1 + 3 * Config.SHOPPERS.more, 0.25); Profiles.leave(ida)
+	end)
+	t.test("precious things stand longer, only not in the small stall", function()
+		local levels, IDS = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, {} -- one of each
+		for i, level in levels do for _, id in Catalog.launch do if Catalog.items[id].level == level then IDS[i] = id break end end end
+		t.equal(#IDS, 5)
+		local function there(p, i) for _, x in Stock.items(p) do if x.at == i then return true end end return false end
+		local function again(p, i) -- something new for this place, too dear for nearly everybody
+			local x = thing({ id = IDS[i], fake = false })
+			Stock.add(p, x); assert(Stock.move(p, x.uid, i, Rules.round(Rules.worth(x) * 1.4)))
+		end
+		for _, shop in { 1, 2 } do
+			local lou = new("Lou" .. shop); Profiles.get(lou).shop = shop
+			local home, looks, things = Live.shop(require(Server.Shops).plot(lou)).Folk, {}, shop == 1 and 4 or 5
+			for i = 1, things do looks[i] = 0; again(lou, i) end
+			local seen, all = {}, 0
+			for _ = 1, 9000 do
+				run(1)
+				for _, f in home:GetChildren() do
+					local slot = tonumber(string.match(tostring(f:GetAttribute("Spot")), "^slot(%d)$"))
+					if slot and not seen[f.Name] then seen[f.Name] = true; looks[slot] += 1; all += 1 end
+				end
+				for i = 1, things do if not there(lou, i) then again(lou, i) end end
+			end
+			t.log("shop " .. shop .. ": who looked at Common, Rare, Epic, Legendary, Mythic", looks)
+			local crowd, wanted = 0, {}
+			for i = 1, things do wanted[i] = shop == 1 and 1 or Config.SHOPPERS.wanted[levels[i]]; crowd += wanted[i] end
+			t.near(all / (9000 / ((Config.SHOPPERS.every[1] + Config.SHOPPERS.every[2]) / 2)), 1 + Config.SHOPPERS.more * (crowd - 1), 0.25, "so many come in shop " .. shop)
+			for i = 1, things do t.near(looks[i] / all, wanted[i] / crowd, 0.06, "shop " .. shop .. ", " .. levels[i]) end
+			Profiles.leave(lou)
+		end
+		-- alone on the shelf a precious thing waits long, and while its owner is away it mostly does not go either
+		local mia = new("Mia"); Profiles.get(mia).shop = 2; again(mia, 4); local came = 0
+		for _ = 1, 200 do run(1); if #folk(mia) > 0 then came += 1 end end
+		t.equal(came, 0, "in 200 seconds nobody rich came by"); Profiles.leave(mia)
+		local time0, was = 5e6, Profiles.time; Profiles.time = function() return time0 end; local sold = 0
+		for i = 1, 40 do
+			local kim = new("Rich" .. i); Profiles.get(kim).shop = 2; put(kim, thing({ id = IDS[4], fake = false }), 0.5); Profiles.leave(kim); time0 += 600; Profiles.enter(kim)
+			local away = Bus.helloFor(kim).away; sold += away and #away.sold or 0; Profiles.leave(kim)
+		end
+		t.log("one shopper while he was away, 40 times one cheap Legendary: sold", sold); t.ok(sold <= 8, sold); Profiles.time = was
 	end)
 	t.test("the owner leaves in every single moment", function()
 		for i = 0, 170, 3 do

@@ -165,7 +165,7 @@ Progress.stat(player, name, by)
 Progress.goal(player) -> { text, icon, have, need, go }
 ```
 It listens and does everything that belongs to it, so **nobody else gives Eye Points or reputation**: `over` → `deal.over.eye` and `deal.over.rep`. `sold` by a shopper and not fake → reputation, `found`. `returned`, `laughed` → reputation. `called` and right → Eye Points (`lot` → `Config.EYE.call`, `special`, `daily`). `claimed` with `odd` → `Config.EYE.odd`. `caught`, `called`, `fooled`, `sold` → `stats`.
-**The goal** is the first that fits: something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the Corner Shop, the special item of tonight as long as he has less than 2 x V of its level (`workspace.Special`, only when he has all tools and the Corner Shop: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`), the next Eye Rank. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`. Sent as `me.goal` whenever it changes (looked at once a second).
+**The goal** is the first that fits: something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the next shop, the special item of tonight as long as he has less than 2 x V of its level (`workspace.Special`: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`. From the Corner Shop on it comes even before the next shop, when he has at least half of the sum already), the next Eye Rank. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`. Sent as `me.goal` whenever it changes (looked at once a second).
 
 ### Models: items you can see
 ```lua
@@ -191,7 +191,7 @@ Sales.start(seller, buyer, { item =, pays =, gets =, refund = bool }, done)     
 Shops.start()                        Shops.step(now)
 Shops.plot(player) -> 1..8 or nil    Shops.owner(plot) -> player or nil
 Shops.spot(plot, "InspectSpot") -> CFrame or nil      -- always asks the building that stands there now (the building changes with the level)
-Shops.level(player) -> 1 or 2        Shops.info(player) -> Config.SHOP[level]
+Shops.level(player) -> 1 to 4        Shops.info(player) -> Config.SHOP[level]
 Shops.near(player) -> bool           -- in his own shop. Without a character (tests): Shops.nearInTests, normally true
 Shops.go(player, where) -> bool      -- brings him to "shop", "auction", "stalls", "tools", "daily"
 Shops.build(plot, level)             -- swaps the building at once (writes BuiltAt). Nothing happens when Models.off is set. All markers are new ones afterwards
@@ -439,11 +439,11 @@ The same with a fixed price: no offers, the price never moves. 2 hearts per stal
 
 ### Shelves and shoppers
 - A shelf price lies between 50% and 140% of what the item looks worth. The screen offers FAST 90%, NORMAL 100%, SLOW 125% (`Config.PRICE.choices`) and a fine setting.
-- A shopper comes every 30 to 44 seconds divided by `Progress.pull` and by 1 + `Config.SHOPPERS.more` x (things for sale - 1), day and night, also when the owner is away. He picks one of the things for sale, looks at it, decides with `Config.SHOPPERS.chance` (price divided by `Rules.worth` x `Progress.fair`), says why he does not buy ("Too expensive!"). After three in a row who found the same thing too expensive the owner gets a toast: "Nobody pays $140 for Boltbot. Try $100."
+- A shopper comes every 30 to 44 seconds divided by `Progress.pull` and by 1 + `Config.SHOPPERS.more` x (things for sale - 1), day and night, also when the owner is away. **Precious things stand longer** (from the Corner Shop on): each thing counts only as much as `Config.SHOPPERS.wanted` says for its level, in this sum and when he picks one. So the shelves of a big shop fill up, and the auction is the fast way to sell something dear. A lonely Legendary waits very long. He picks one of the things for sale, looks at it, decides with `Config.SHOPPERS.chance` (price divided by `Rules.worth` x `Progress.fair`), says why he does not buy ("Too expensive!"). After three in a row who found the same thing too expensive the owner gets a toast: "Nobody pays $140 for Boltbot. Try $100."
 - **He takes a fake:** sometimes he notices at once (`notice`) and laughs: no money, reputation -1. Otherwise he pays and comes back 14 to 24 seconds later: refund, reputation -6. **Both times** the item goes into the back room (also when it is full), is proven fake, and the owner gets `back`. `Stock.earn` and `Stock.hold(player, "back " .. uid, price)` happen in one go, so this money cannot be spent until he is back (also when the owner leaves). The first 3 returned fakes are paid by the market (`Config.RESCUE.back`).
 - A proven fake cannot be put on a shelf. It can go to the auction, on a stand or into the bin (`scrap`).
 - A real one that is sold is found: `Progress.found`.
-- **While he is offline:** at `ready` one shopper per 10 minutes of absence (`data.left`), at most 30, looks at the shelves with the usual chances. `hello` brings `away = { coins = 540, sold = { { id, price } }, back = { id } }`.
+- **While he is offline:** at `ready` one shopper per 10 minutes of absence (`data.left`), at most 30, looks at the shelves with the usual chances (with only precious things there, most of them do not come in). `hello` brings `away = { coins = 540, sold = { { id, price } }, back = { id } }`.
 
 ### Auction
 - **Sending in.** `send` works in Shop and Bell, one item per player. It gets `at = "auction"` and is locked: `shelve`, `unshelve`, `price`, `scrap` and `claim` answer `false, "It waits for the auction."` Only `send` (another item or nothing) gets it back. Never: trophies, proven Factory Errors (`state = "odd"`: `false, "Too precious for the auction. Put it on your shelf!"`, people bid at most 2 x V), the same item twice in one server (`ran`). The names of the senders are on the board NEXT 4 ITEMS at once.

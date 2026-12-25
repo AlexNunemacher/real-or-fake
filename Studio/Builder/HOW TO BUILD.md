@@ -13,7 +13,8 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Bake`, `Thin`, `Hidden` | Melt a finished item into three copies: big (hand, stage, roofs), light (shelves) and one single piece for players who are far away. `Hidden` finds the triangles that nobody can ever see, `Thin` takes some away on the light copy. A full build also writes down what the copies are made of (`ServerStorage.Collectibles.Recipes`), so the running game can build them in a thousandth of a second |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
 | `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
-| `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |
+| `ShopStall`, `Shop`, `ShopBoutique`, `ShopGallery` | The player shop, level 1 (Stall), 2 (Corner Shop), 3 (Boutique), 4 (Gallery). Same plot, same marker names, same ways for the customers. Shelf places: 4, 8, 12, 16. Show stands: 0, 2, 3, 4. Level 1 has no `BrowseSpot`, `PedestalSlot` or `DoorBack`. Level 2 stands on the map, the others wait in `ServerStorage.ShopLevels` |
+| `ShopParts` | What the shops have in common from level 2 on: all places for people and cameras, the things on the counter, and the board with the drawing of the next level (the button BIGGER SHOP hangs on it) |
 | `ShopProps` | One big thing in front of every shop: wind-up key, card boxes, duck tub, crown, shoe boxes, toy chest, camera, arcade |
 | `Gardens` | The six little gardens between the shops |
 | `Folk` | The eight shopkeepers |
@@ -110,8 +111,7 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 ## Scripts (`Studio/Scripts`)
 | File | Lands in | Job |
 |---|---|---|
-| `MarketClock.server` | ServerScriptService | Runs the market day |
-| `ShopLevels.server` | ServerScriptService | Swaps a shop when `Workspace.Shop1` to `Shop8` changes |
+
 | `MarketLife.client` | StarterPlayerScripts | Light, clock, moon, arrows, water, pigeons, balloons, shops that build themselves |
 | `MarketFolk.client` | StarterPlayerScripts | Shopkeepers, visitors, cardboard audience |
 | `ShopCamera.client` | StarterPlayerScripts | Starts the game with the camera 16 studs away and brings it closer inside shops (rooms are listed in `Layout.ROOMS`) |
@@ -148,7 +148,7 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 ```lua
 local Check = require(game.ServerStorage.MapBuilder.Check)
 print(Check.leaks())                            -- ways out of the market, traps, and the bare lane behind the shops. All must say 0
-print(Check.small())                            -- the same with the small shops of level 1 standing there
+print(Check.levels())                           -- the same with the shops of level 1, 3 and 4 standing there
 print(Check.views())                            -- does something hide the player from the normal camera? About 2 of 100 views is fine
 print(Check.walkways())                         -- does anything stand in the visitors' way? Must say 0
 print(Check.flicker(workspace.Map, 0.12, 25, true))  -- must say 0 after Install
@@ -163,7 +163,7 @@ print(Check.fakes())                            -- builds every item with every 
 - **Check every place where a player stands with the player's own camera**: 16 studs behind the head, 3 studs above it (`Check.views()`). A wall, a shelf or a sign must not stand there. Where the room behind a player is short, add the place to `Layout.ROOMS`: there the camera comes closer.
 - **A solid wall right behind the player is better than an open one with posts.** The camera stops at the wall and the view is free. Thin posts do not stop it, they stand in the picture (that is why two stalls have a closed side towards the street).
 - **Never remove the invisible block over the shop roofs** (`Install.walls`, "Roofs"). Players could climb up and fall into the closed lane behind the shops.
-- **The gaps beside the shops** are open gardens. At the back of each one stands a wall you can see and an invisible one. Both must stay, also when the small level 1 shop stands there.
+- **The gaps beside the shops** are open gardens. At the back of each one stands a wall you can see and an invisible one. Both must stay, also when a shop of another level stands there.
 - **Upright round things** (`b:cyl`) are always turned the same way, so their studs look raised. A round floor made in another way can look as if its studs were pressed in.
 
 ## Small helpers (`Studio/Tools`)
@@ -172,6 +172,7 @@ print(Check.fakes())                            -- builds every item with every 
 | `serve.ps1` | The little file server Studio reads the files from (port 8766). It stops when you open `http://localhost:8766/__stop` |
 | `Lab.luau` | A second market far away from the real one, to try changes. See below |
 | `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
+| `ShopLab.luau` | Workbench for the player shops: builds some of them side by side and checks places, ways, camera, shelves, studs and flicker |
 | `ItemAudit.luau` | Measures how much of a collectible has studs, and finds pressed studs and two faces in one plane |
 | `ItemSink.luau` | Finds moving pieces that sink into something. See `HOW TO BUILD ITEMS.md` |
 | `lab.sh`, `lint.pl`, `GameLab.luau` | The test bench for the game code. See `Studio/Game/HOW THE GAME CODE WORKS.md`, section 3 |

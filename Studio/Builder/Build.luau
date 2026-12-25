@@ -21,11 +21,13 @@ Build.PIECES = {
 			mod("Shop").dress(b, p, mod("Collection"))
 			task.wait()
 		end
-		-- the small level 1 shops wait in ServerStorage, the script ShopLevels swaps them in
+		-- the other levels wait in ServerStorage, the game code (Shops) puts them on the street when somebody owns such a shop
 		local store = game:GetService("ServerStorage"):FindFirstChild("ShopLevels")
 		if store then store:Destroy() end
 		store = Instance.new("Folder"); store.Name = "ShopLevels"; store.Parent = game:GetService("ServerStorage")
-		for _, p in Layout.SHOPS do mod("ShopStall").build(store, p.cf, p); task.wait() end
+		for _, name in { "ShopStall", "ShopBoutique", "ShopGallery" } do
+			for _, p in dir:FindFirstChild(name) and Layout.SHOPS or {} do mod(name).build(store, p.cf, p); task.wait() end
+		end
 	end,
 	Stage = function(f) mod("Stage").build(f, Layout.STAGE) end,
 	Yard = function(f) mod("Stage").yard(f, Layout.STAGE) end,

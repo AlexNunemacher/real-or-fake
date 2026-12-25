@@ -249,7 +249,12 @@ return function(t)
 		data.tools.book = true; t.equal(Progress.goal(p), { text = "Buy the UV Lamp!", icon = "lamp", have = 50, need = 1200, go = "tools" })
 		workspace:SetAttribute("Special", "Mythic"); t.equal(goal(p), "Buy the UV Lamp!", "tonight is only for those who have everything")
 		data.tools.lamp = true; t.equal(Progress.goal(p), { text = "Build the Corner Shop!", icon = "shop", have = 50, need = Config.SHOP[2].price, go = "upgrade" })
-		data.shop = 2
+		for level = 2, #Config.SHOP do -- shop after shop, each one a goal of its own
+			data.shop = level - 1; local new = Config.SHOP[level]
+			t.equal(Progress.goal(p), { text = "Build the " .. new.name .. "!", icon = "shop", have = 50, need = new.price, go = "upgrade" })
+			t.ok(#Progress.goal(p).text <= 34, "it has to fit on the screen")
+		end
+		data.shop = #Config.SHOP
 		t.equal(Progress.goal(p), { text = "Tonight: a Mythic! Bring $40,000", icon = "hammer", have = 50, need = 40000, go = "tonight" })
 		workspace:SetAttribute("Special", nil); t.equal(Progress.goal(p), { text = "Next Eye Rank: Spotter", icon = "eye", have = 0, need = 60, go = "book" })
 		Progress.eye(p, 61); t.equal(Progress.goal(p), { text = "Next Eye Rank: Appraiser", icon = "eye", have = 61, need = 250, go = "book" })
@@ -260,7 +265,7 @@ return function(t)
 		time += 86400
 	end)
 	t.test("goal: the special thing of tonight, until he has the coins for it", function()
-		local p = comes("Tonight", { daily = { day = TODAY }, tools = ALL, shop = 2, coins = 799 })
+		local p = comes("Tonight", { daily = { day = TODAY }, tools = ALL, shop = #Config.SHOP, coins = 799 })
 		for level, text in { Rare = "a Rare! Bring $800", Epic = "an Epic! Bring $3,000", Legendary = "a Legendary! Bring $12,000", Mythic = "a Mythic! Bring $40,000" } do
 			workspace:SetAttribute("Special", level)
 			t.equal(goal(p), "Tonight: " .. text); t.equal({ Progress.goal(p).have, Progress.goal(p).need }, { 799, Config.LEVELS[level].price * 2 })
@@ -268,6 +273,12 @@ return function(t)
 		workspace:SetAttribute("Special", "Rare"); Stock.hold(p, "auction", 700); t.equal(Progress.goal(p).have, 799, "with the held coins")
 		Stock.earn(p, 1); t.equal(goal(p), "Next Eye Rank: Spotter")
 		workspace:SetAttribute("Special", "nonsense"); t.equal(goal(p), "Next Eye Rank: Spotter")
+		workspace:SetAttribute("Special", nil)
+		-- as long as there is a bigger shop: only when he has half of it already. In the small stall never
+		local q = comes("Saver", { daily = { day = TODAY }, tools = ALL, shop = 2, coins = 1499 }); local data = Profiles.get(q)
+		workspace:SetAttribute("Special", "Epic"); t.equal(goal(q), "Build the Boutique!"); Stock.earn(q, 1); t.equal(goal(q), "Tonight: an Epic! Bring $3,000")
+		data.shop = 1; t.equal(goal(q), "Build the Corner Shop!"); data.shop = 2
+		Stock.earn(q, 1499); t.equal(goal(q), "Tonight: an Epic! Bring $3,000"); Stock.earn(q, 1); t.equal(goal(q), "Build the Boutique!", "he has enough for tonight")
 		workspace:SetAttribute("Special", nil)
 	end)
 	t.test("goal: which thing he should sell", function()
@@ -324,7 +335,7 @@ return function(t)
 		data.tools.scale = true
 		local hello = Bus.helloFor(p).me.goal
 		t.equal(hello, Progress.goal(p)); t.equal(hello.text, "Buy the Serial Book!"); go(3); t.equal(#Net.log, 0, "hello has told it already")
-		data.tools, data.shop, data.eye = ALL, 2, 5000
+		data.tools, data.shop, data.eye = ALL, #Config.SHOP, 5000
 		go(4); t.equal(Fake.sent(Net, p, "me"), { { goal = false } }, "nothing left, told once"); t.equal(Bus.helloFor(p).me.goal, nil)
 	end)
 

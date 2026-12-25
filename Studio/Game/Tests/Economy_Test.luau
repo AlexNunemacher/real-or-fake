@@ -1,14 +1,14 @@
--- SCRATCH, can be deleted: coins per market day for different kinds of player. Plain numbers with the real Config, Catalog and Rules. For the economy review
+-- A calculator for tuning prices, not a check: coins per market day for different kinds of player, with the real Config, Catalog and Rules.
+-- To try other numbers, write them into N (the names are explained by the lines that use N) or into Config. The answer is in the log:  bash Tools/lab.sh run Economy_Test 100
 local Game = game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Config, Catalog, Rules = require(Game.Config), require(Game.Catalog), require(Game.Rules)
 	local ids = {}
 	for _, id in Catalog.launch do local l = Catalog.items[id].level; ids[l] = ids[l] or {}; table.insert(ids[l], id) end
 	local TOOL, HUGE = Config.TOOL_OF, 1e18
-	local NOW = {}
-	local NEW = { hidden = { Lazy = 0.2, Decent = 0.3, Good = 0.2, Perfect = 0.34 }, sureUv = true, night = 0.2, every = { 30, 44 }, more = 0.3, deal = 0 } -- the proposal
+	local N = { sureUv = true, more = Config.SHOPPERS.more } -- what you want to try. These two are how the game does it today, the calculator does not know them by itself
 
-	local function make(rng, level, tools, rank, N, noOdd)
+	local function make(rng, level, tools, rank, noOdd)
 		local id = Rules.one(rng, ids[level])
 		local q = { id = id, V = Rules.price(id), seen = 0, hid = {}, k = 1, level = level }
 		if rng:NextNumber() < Config.WEAR.chance then local kinds = { "dirty", "scratched" }; q.k = Rules.between(rng, Config.WEAR.kinds[Rules.one(rng, kinds)]) end
@@ -39,23 +39,28 @@ return function(t)
 	end
 
 	-- one player who stays in his shop. who = { finds = 0..1 or "tools", look = seconds, haggle = bool, odd = bool }. Returns coins a day, part of the fakes found, things on the shelves
-	local function play(who, level, tools, N, days, seed, f)
+	local function play(who, level, tools, days, seed, f)
 		local rng, info, L, day = Random.new(seed), Config.SHOP[level], Config.DAY.LENGTH, 1
 		local coins, rep, eye, rank, now = 0, Config.REP.start, 0, 1, 0
 		local shelf, back, returns, line = {}, {}, {}, {}
-		local tCustomer, tShopper, busy, done = 3, HUGE, HUGE, nil
+		local tCustomer, wait, busy, done = 3, 0, HUGE, nil
 		local fakes, found, onShelf = 0, 0, 0
 		f = f or 1
 		local function reputation(k) rep = math.clamp(rep + (k == "deal" and N.deal or Config.REP[k]), 0, Config.REP.most) end
 		local function pull() return Config.REP.pull[1] + (Config.REP.pull[2] - Config.REP.pull[1]) * rep / 100 end
 		local function eyes(n) local a = eye; eye += n; rank = Rules.rank(eye); for _, r in Config.RANKS do if a < r.at and r.at <= eye then coins += r.gift end end end
-		local function pause() return Rules.between(rng, N.every or Config.SHOPPERS.every) / pull() / (1 + (N.more or 0) * math.max(#shelf - 1, 0)) end
+		local function wish(q) return level < Config.SHOPPERS.patient and 1 or Config.SHOPPERS.wanted[q.level] end
+		local function pace() -- how fast the shoppers come, the same sum as in Shoppers
+			local n = 0
+			for _, q in shelf do n += wish(q) end
+			return pull() * (n <= 1 and n or 1 + N.more * (n - 1))
+		end
+		wait = Rules.between(rng, Config.SHOPPERS.every)
 		local function refill()
 			while #shelf < info.slots and #back > 0 do
 				local best = 1
 				for i, q in back do if q.worth > back[best].worth then best = i end end
 				local q = table.remove(back, best)
-				if #shelf == 0 and tShopper >= HUGE then tShopper = now + pause() end
 				table.insert(shelf, q)
 			end
 		end
@@ -101,8 +106,11 @@ return function(t)
 			for i, r in returns do if r.at < tBack then tBack, iBack = r.at, i end end
 			local tNew = #line < Config.CUSTOMERS.line and math.max(tCustomer, now) or HUGE
 			local mark = (day - 1) * L + marks[m]
+			local speed = pace()
+			local tShopper = speed > 0 and now + wait / speed or HUGE
 			local nxt = math.min(mark, busy, tNew, tShopper, tBack)
 			onShelf += #shelf * (nxt - now)
+			wait -= (nxt - now) * speed
 			now = nxt
 			if now == mark then
 				m += 1
@@ -111,11 +119,13 @@ return function(t)
 			elseif now == tNew then
 				local rich, w = Config.REP.rich[1] + (Config.REP.rich[2] - Config.REP.rich[1]) * rep / 100, {}
 				for l, d in Config.LEVELS do w[l] = d.bring[level] * (l == "Common" and 1 or rich) end
-				table.insert(line, { q = make(rng, Rules.pick(rng, w), tools, rank, N), ready = now + Config.CUSTOMERS.walk })
+				table.insert(line, { q = make(rng, Rules.pick(rng, w), tools, rank), ready = now + Config.CUSTOMERS.walk })
 				tCustomer = now + Rules.between(rng, Config.CUSTOMERS.every) / pull() / (m == 2 and (N.night or Config.CUSTOMERS.night) or 1)
 			elseif now == tShopper then
 				if #shelf > 0 then
-					local i = rng:NextInteger(1, #shelf)
+					local w = {}
+					for k, q in shelf do w[k] = wish(q) end
+					local i = Rules.pick(rng, w)
 					local q = shelf[i]
 					if rng:NextNumber() < chance(f) then
 						table.remove(shelf, i)
@@ -125,12 +135,12 @@ return function(t)
 						refill()
 					end
 				end
-				tShopper = #shelf > 0 and now + pause() or HUGE
+				wait = Rules.between(rng, Config.SHOPPERS.every)
 			else
 				local r = table.remove(returns, iBack)
 				reputation("angry"); coins += Rules.round(r.q.V * Config.FAKE_WORTH)
 			end
-			if tShopper >= HUGE and #shelf > 0 then tShopper = now + pause() end
+
 		end
 		return coins / days, found / math.max(fakes, 1), onShelf / (days * L)
 	end
@@ -147,12 +157,11 @@ return function(t)
 		}
 		for _, r in rows do
 			local out = r[1] .. ":"
-			for n, N in { NOW, NEW } do
-				for level = 1, 2 do
-					local c, d, s = 0, 0, 0
-					for i = 1, 3 do local a, b, e = play(r[2], level, r[3], N, 250, 100 * i + level); c += a / 3; d += b / 3; s += e / 3; t.breathe() end
-					out ..= string.format("  %s L%d %5.0f (finds %2.0f%%, %.1f on the shelves)", n == 1 and "NOW" or "NEW", level, c, 100 * d, s)
-				end
+			for level, shop in Config.SHOP do
+				local c, d, s = 0, 0, 0
+				for i = 1, 3 do local a, b, e = play(r[2], level, r[3], 250, 100 * i + level); c += a / 3; d += b / 3; s += e / 3; t.breathe() end
+				local new = Config.SHOP[level + 1]
+				out ..= string.format("  L%d %5.0f (finds %2.0f%%, %.1f on the shelves%s)", level, c, 100 * d, s, new and string.format(", the next shop after %.0f days", new.price / c) or "")
 			end
 			t.log(out)
 		end

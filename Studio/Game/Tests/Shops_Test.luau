@@ -61,6 +61,18 @@ return function(t)
 		return new
 	end
 	local before, short = market(), market(true)
+	local LEVELS = {} -- the levels that stand on the map or in the store room for every shop. An older copy of the place has only the first two
+	for level in Config.SHOP do
+		local n = 0
+		for _, q in houses do if q[1]:GetAttribute("Level") == level then n += 1 end end
+		if n == Config.PLOTS then LEVELS[level] = level end
+	end
+	local function goods(level) -- something on the first, the last and other places of this shop
+		local info, out = Config.SHOP[level], { [1] = "boltbot", [3] = "winklo" }
+		out[info.slots], out[info.slots - 2] = "rubaduck", "mustank"
+		for i = 1, info.stands do out[STAND + i] = i % 2 == 0 and "grimjaw" or "manxter" end
+		return out
+	end
 
 	local function each(list, fn, i) -- no loop: when the bench stops this run it stops every loop, but the map has to be put back all the same
 		i = i or 1
@@ -206,11 +218,17 @@ return function(t)
 		t.no((Stock.move(ann, thing(ann, 4).uid, 8))); table.clear(Net.log)
 		local answers = {}
 		for i = 1, 3 do task.spawn(function() answers[i] = { Net.call("upgrade", ann) } end) end -- pressed three times in the same moment
-		t.equal(answers, { { true }, { false, "You have the biggest shop already!" }, { false, "You have the biggest shop already!" } })
+		t.equal(answers, { { true }, { false, "Not enough coins!" }, { false, "Not enough coins!" } })
 		t.equal(Stock.coins(ann), BIG, "paid once"); t.equal(paid, { { ann, -BIG } }); t.equal(heard, { { ann, 2, 2, BIG } }, "the level is new and paid when the others hear of it")
 		local told = {}; for _, q in Fake.sent(Net, ann, "me") do table.insert(told, q.shop) end; t.equal(told, { 2 })
 		t.equal({ Shops.level(ann), Shops.info(ann), live(Shops.plot(ann)).Level }, { 2, Config.SHOP[2], 2 })
 		t.ok((Stock.move(ann, thing(ann, 4).uid, 8))); Stock.add(ann, Forge.make(rng, { id = "winklo" })); t.ok((Stock.move(ann, thing(ann, "back").uid, STAND + 2))); check(Shops.plot(ann))
+		-- and on until there is nothing bigger
+		for level = 3, #Config.SHOP do
+			Stock.earn(ann, Config.SHOP[level].price - Stock.coins(ann) - 1, "gift"); t.equal({ Net.call("upgrade", ann) }, { false, "Not enough coins!" })
+			Stock.earn(ann, 1, "gift"); t.equal({ Net.call("upgrade", ann) }, { true }); t.equal({ Shops.level(ann), Stock.coins(ann), live(Shops.plot(ann)).Level }, { level, 0, level })
+		end
+		Stock.earn(ann, 1e9, "gift"); t.equal({ Net.call("upgrade", ann) }, { false, "You have the biggest shop already!" }); t.equal(Stock.coins(ann), 1e9)
 		stop(); stop2(); away(ann); t.equal(Shops.level(new("Ann")), 1, "somebody new")
 	end)
 
@@ -349,11 +367,11 @@ return function(t)
 		if not ok then error(err, 0) end
 		t.equal(own, {}, "Shops did not put everything back")
 	end
-	for round, name in { "small and big shops", "the other way round" } do test("all sixteen buildings: " .. name, function() onMap(function()
+	for round in LEVELS do test("all buildings, round " .. round, function() onMap(function()
 		checkAll(true)
 		for i = 1, 8 do
-			local level = (i + round) % 2 + 1
-			new("P" .. i, { shop = level, items = { [1] = "boltbot", [3] = "winklo", [4] = "rubaduck", [6] = level == 2 and "mustank" or nil, [8] = level == 2 and "yeti350" or nil, [101] = level == 2 and "manxter" or nil, [102] = level == 2 and "grimjaw" or nil }, body = true })
+			local level = LEVELS[(i + round) % #LEVELS + 1]
+			new("P" .. i, { shop = level, items = goods(level), body = true })
 			checkAll(true)
 		end
 		for i, p in here do
@@ -361,7 +379,7 @@ return function(t)
 			t.equal(workspace:GetAttribute("Shop" .. Shops.plot(p)) or 2, Profiles.get(p).shop, "the camera of the devices"); t.equal(STREET["Shop " .. Shops.plot(p)]:GetAttribute("BuiltAt"), nil, "he only came back, nothing is built")
 		end
 		for _, i in { 3, 7, 1 } do away(here[i]); checkAll(true) end
-		for i = 1, 3 do new("Q" .. i, { shop = i % 2 + 1, items = { [2] = "splashtle" } }); checkAll(true) end
+		for i = 1, 3 do new("Q" .. i, { shop = LEVELS[i % #LEVELS + 1], items = { [2] = "splashtle" } }); checkAll(true) end
 	end) end) end
 	test("the bigger shop falls into place around its owner", function() onMap(function()
 		local ann, ben, t0 = new("Ann", { coins = BIG, items = { [2] = "boltbot", [4] = "winklo" }, body = true }), new("Ben", { coins = BIG, body = true }), workspace:GetServerTimeNow()
@@ -373,13 +391,19 @@ return function(t)
 		t.ok(math.abs(big:GetAttribute("BuiltAt") - t0) < 5); t.ok(Shops.spot(plot, "ShelfSlot_2") ~= old, "a new building, new places"); t.equal(Shops.spot(plot, "PedestalSlot_1"), big.PedestalSlot_1.CFrame)
 		stands(ann, "Ann"); t.near((ann.Character:GetPivot().Position - Shops.spot(plot, "OwnerSpot").Position).Magnitude, 3.5, 1, "or a wall of it would stand in him"); t.equal(ben.Character:GetPivot(), far, "he was not at home")
 		Shops.build(plot, 1); t.equal(STREET["Shop " .. plot], small); t.ok(small:GetAttribute("BuiltAt")); Shops.build(plot, 2); checkAll(true); Shops.build(plot, 7); checkAll(true)
+		for level = 3, #LEVELS do -- and on until the biggest one, his things move along
+			Stock.earn(ann, Config.SHOP[level].price, "gift"); t.ok((Net.call("upgrade", ann))); checkAll(true); stands(ann, "level " .. level)
+			t.equal({ STREET["Shop " .. plot]:GetAttribute("Level"), workspace:GetAttribute("Shop" .. plot) }, { level, level }); t.ok(Shops.spot(plot, "ShelfSlot_" .. Config.SHOP[level].slots)); t.ok(Shops.spot(plot, "PedestalSlot_" .. Config.SHOP[level].stands))
+		end
 	end) end)
 	test("a busy day: the shelves always show what Stock says", function() onMap(function()
-		local seats, did, to = {}, {}, { 1, 2, 3, 4, 5, 6, 7, 8, 101, 102, "back", "auction" }
+		local seats, did, to = {}, {}, { "back", "auction" }
+		for i = 1, Config.SHOP[#LEVELS].slots do table.insert(to, i) end
+		for i = 1, Config.SHOP[#LEVELS].stands do table.insert(to, STAND + i) end
 		for turn = 1, 260 do
 			local seat = rng:NextInteger(1, 5)
 			local p, what = seats[seat], rng:NextNumber()
-			if not p then seats[seat] = new("T" .. turn, { shop = rng:NextInteger(1, 2), coins = 9000, items = { [1] = "boltbot", [4] = "winklo", back = "rubaduck" } }); what = "come"
+			if not p then seats[seat] = new("T" .. turn, { shop = LEVELS[rng:NextInteger(1, #LEVELS)], coins = Config.SHOP[#LEVELS].price + 5000, items = { [1] = "boltbot", [4] = "winklo", back = "rubaduck" } }); what = "come"
 			else
 				local mine = {}
 				for _, item in Stock.items(p) do table.insert(mine, item) end

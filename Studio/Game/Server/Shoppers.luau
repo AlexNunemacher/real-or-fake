@@ -36,6 +36,14 @@ local function onSale(player, not_)
 	for uid, item in Stock.items(player) do if item.price and not not_[uid] then table.insert(list, item) end end -- only what stands on the shelf has a price
 	return list
 end
+local function wishes(player, list) -- how many people want these things and can pay for them: { for each }, together
+	local out, sum = {}, 0
+	for i, item in list do
+		out[i] = Shops.level(player) < Config.SHOPPERS.patient and 1 or Config.SHOPPERS.wanted[Catalog.items[item.id].level]
+		sum += out[i]
+	end
+	return out, sum
+end
 local function name(item) return Catalog.items[item.id].name end
 local function proven(player, item) -- now everybody knows that it is a fake
 	item.state = "fake"
@@ -137,16 +145,16 @@ function Shoppers.step(now)
 		end
 		-- the next one. A fuller shelf brings them faster, an empty one nobody
 		if player:GetAttribute("Learning") then continue end
-		local all = #onSale(player, {})
+		local _, all = wishes(player, onSale(player, {}))
 		if all == 0 then continue end
-		shop.wait -= dt * Progress.pull(player) * (1 + Config.SHOPPERS.more * (all - 1))
+		shop.wait -= dt * Progress.pull(player) * (all <= 1 and all or 1 + Config.SHOPPERS.more * (all - 1))
 		if shop.wait <= 0 and #shop.people + #shop.angry < MOST then
 			local wanted = {} -- two people never want the same thing
 			for _, q in shop.people do wanted[q.uid] = true end
 			local list = onSale(player, wanted)
 			if list[1] then
 				shop.wait = Rules.between(Shoppers.rng, Config.SHOPPERS.every)
-				come(player, shop, Rules.one(Shoppers.rng, list))
+				come(player, shop, list[Rules.pick(Shoppers.rng, (wishes(player, list)))])
 			end
 		end
 	end
@@ -165,7 +173,9 @@ local function offline(player, data)
 	for _ = 1, math.clamp(seconds // Config.SHOPPERS.away, 0, Config.SHOPPERS.awayMost) do
 		local list = onSale(player, {})
 		if not list[1] then break end
-		local answer, item = decide(player, Rules.one(Shoppers.rng, list).uid)
+		local each, all = wishes(player, list)
+		if Shoppers.rng:NextNumber() >= all then continue end -- only precious things: today nobody came who can pay for them
+		local answer, item = decide(player, list[Rules.pick(Shoppers.rng, each)].uid)
 		if answer == "takes" and not item.fake then
 			news.coins += item.price
 			table.insert(news.sold, { id = item.id, price = item.price })

@@ -10,7 +10,7 @@
 
 	Moves: light and sky, lamps, the fake moon on its ropes, market clock, sign bulbs, floor arrows to the auction, waterfall,
 	balloons, pigeons, the cat's tail, the robots of the "not a" fake factory, countdown on the stage screen, and shops that
-	build themselves brick by brick when they reach a new level (see the server script ShopLevels).
+	build themselves brick by brick when they reach a new level (Server/Shops of the game code).
 	Shopkeepers and visitors have their own script: MarketFolk.
 	Everything is found by its tag, so new copies work by themselves.
 ]]
@@ -333,7 +333,7 @@ end
 local sites = {}
 local FALL, HIGH = 0.34, 9 -- seconds one brick needs, studs it falls
 each("ShopBuilding", function(m)
-	local at = m:GetAttribute("BuiltAt") -- written by ShopLevels. A shop that only loads late has none, or an old one
+	local at = m:GetAttribute("BuiltAt") -- written by Server/Shops. A shop that only loads late has none, or an old one
 	if not at or workspace:GetServerTimeNow() - at > 6 then return end
 	local signs = {}
 	local function hide(d)

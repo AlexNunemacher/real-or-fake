@@ -121,10 +121,12 @@ function Progress.goal(player)
 		if not data.tools[tool.id] then return save(player, tool.price, "Buy the " .. tool.name .. "!", tool.id, "tools") end
 	end
 	local shop = Config.SHOP[data.shop + 1]
-	if shop then return save(player, shop.price, "Build the " .. shop.name .. "!", "shop", "upgrade") end
 	local level = workspace:GetAttribute("Special") -- what comes last in the auction of tonight
 	local need = Config.LEVELS[level] and Config.LEVELS[level].price * Config.AUCTION.most or 0 -- nobody can bid more than this
-	if Stock.all(player) < need then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
+	local all = Stock.all(player)
+	-- saving for the next shop takes many days. In between the special thing of tonight is the goal, but only when he can really have so much until then
+	if data.shop > 1 and all < need and (not shop or all >= need / 2) then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
+	if shop then return save(player, shop.price, "Build the " .. shop.name .. "!", "shop", "upgrade") end
 	local _, _, rank = Rules.rank(data.eye)
 	return rank and { text = "Next Eye Rank: " .. rank.name, icon = "eye", have = data.eye, need = rank.at, go = "book" } or nil
 end
