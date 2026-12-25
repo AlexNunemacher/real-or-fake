@@ -2,7 +2,7 @@
 tags: [design, plan]
 game: "Real or Fake"
 date: 2026-12-23
-status: map built, game code not started
+status: map and items built, game code in progress
 ---
 # Real or Fake: Game Plan
 Back to [[Inbox]] · Why this game → [[2026-12-23 Market Research - New Game]] · **The built map → [[Map]]** · Look → [[Style Guide]] · Money → [[Monetization Plan]] · **Done and left → [[Change Log - Real or Fake]]**
