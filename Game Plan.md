@@ -77,15 +77,15 @@ The **Guidebook** shows what a real one looks like and its **normal price** (the
 ### Rare items
 Every item has one of five levels. **The tag shows what the item claims to be, not if it is real.** A fake golden robot says Legendary too. That is the bait.
 
-| Level | Tag | Normal price | Fakes | How good the fakes are | Stall | Corner Shop |
-|---|---|---|---|---|---|---|
-| Common | gray | 100 | 35% | mostly Lazy and Decent | 80% | 60% |
-| Rare | blue | 400 | 35% | mostly Decent and Good | 18% | 30% |
-| Epic | purple | 1,500 | 40% | mostly Good | 2% | 9% |
-| Legendary | gold | 6,000 | 50% | Good and Perfect | never | 1% |
-| **Mythic** | pink | 20,000 | 50% | Good and Perfect | never | never |
+| Level | Tag | Normal price | Fakes | How good the fakes are | Stall | Corner Shop | Boutique | Gallery |
+|---|---|---|---|---|---|---|---|---|
+| Common | gray | 100 | 35% | mostly Lazy and Decent | 80% | 60% | 45% | 32% |
+| Rare | blue | 400 | 35% | mostly Decent and Good | 18% | 30% | 36% | 37% |
+| Epic | purple | 1,500 | 40% | mostly Good | 2% | 9% | 16% | 24% |
+| Legendary | gold | 6,000 | 50% | Good and Perfect | never | 1% | 3% | 7% |
+| **Mythic** | pink | 20,000 | 50% | Good and Perfect | never | never | never | never |
 
-The last two columns show how often a customer brings one to a shop of that size.
+The last four columns show how often a customer brings one to a shop of that size.
 
 - **Where they come from:** customers (a better shop gets rarer items), and **one special place at the market stalls each day**, a different one every time. First come, first served: do you check it slowly or grab it fast?
 - **What you do with one:** sell it for a lot, send it to the auction, or keep it on your favorites shelf, where everybody sees it.
@@ -196,7 +196,7 @@ Each lot, 36 seconds:
 | Goal | What it is |
 |---|---|
 | **Eye Rank** | Rookie → Spotter → Appraiser → Expert → Master. Comes only from right calls. Unlocks a few looks for free |
-| **Shop level** | Stall → Corner Shop → Boutique → Gallery. More shelves, richer customers and rarer items |
+| **Shop level** | Stall → Corner Shop (3,500 coins) → Boutique (15,000) → Gallery (60,000). 4, 8, 12, 16 places on the shelves, 0, 2, 3, 4 show stands, rarer items. **Precious things stand longer** on the shelf (from the Corner Shop on): not everybody can pay for them, and the auction is the fast way. So a big shop fills up |
 | **Collection** | Finish a family (every item real, a Mythic is extra) for a shop bonus |
 | **Fake Files** | A second book, one page for every kind of fake you have caught |
 | **Fake of the Day** | One item, the same for every player in the world, one guess. "81% were fooled today" |
@@ -305,7 +305,7 @@ So a sharp player earns about 4 times more than a guesser. These are paper numbe
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction
 - 30 items in 6 families and 5 levels, Common to Mythic ([[Item List]]). 5 tools, all 7 checks
-- Haggling, shelves, 2 shop levels, Eye Rank, Collection
+- Haggling, shelves, 4 shop levels, Eye Rank, Collection
 - Fake of the Day
 - Launch shop: Crowd Throws, Grand Opening Kit, Seller Lines, Host the Next Auction, 3 Reveal Effects, Gold Card
 

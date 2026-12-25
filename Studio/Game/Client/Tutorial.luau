@@ -77,15 +77,15 @@ local STEPS = {
 	buy = function()
 		local d, p = talk("counter"), Counter.parts
 		if d and p.buy then return "buy", "All like in the book? Then it is real. Buy it!", { ui = p.buy.gui, side = "left", wait = 4 } end
+		local back
 		for _, item in State.items do
 			if item.id == "winklo" and item.from == "customer" then
 				if type(item.at) == "number" then return "watch", "Somebody wants your card! Watch the shelf." end
-				if item.at == "back" then
-					if Screens.now == "Stock" then return "choose", "Tap your card and choose a price." end
-					return "shelf", "Put your card on the shelf!", { world = marker("ShelfSlot_2"), up = 3.4 }
-				end
+				back = back or item.at == "back"
 			end
 		end
+		if back and Screens.now == "Stock" then return "choose", "Tap your card and choose a price." end
+		if back then return "shelf", "Put your card on the shelf!", { world = marker("ShelfSlot_2"), up = 3.4 } end
 		return customer("The next one! Tap SERVE!")
 	end,
 	worn = function()

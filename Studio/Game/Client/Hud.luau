@@ -150,7 +150,10 @@ function Hud.home(plot) -- the middle of a shop
 end
 function Hud.auction() -- from the bell on: go there. Before that, or when nothing is sent in yet: choose your item for tonight
 	local something = false
-	for _, it in State.items do if it.at ~= "auction" and it.at ~= 101 and it.at ~= 102 and not it.trophy then something = true end end
+	for _, it in State.items do
+		local shown = type(it.at) == "number" and it.at > Config.STAND
+		if it.at ~= "auction" and not shown and not it.trophy then something = true end
+	end
 	if State.stage() and (State.phase ~= "Bell" or State.me.send or not something) then State.ask("stand") else Screens.toggle("Tonight") end
 end
 function Hud.only(list)

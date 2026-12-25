@@ -3,7 +3,8 @@
 
 	local walls = Walls.new(d)                  d = Device.new(...). Before the first window opens
 	walls.screen(Walls.PHONE)                   so big is the screen from now on. Also SQUARE and COMPUTER. It begins as a small phone
-	walls.tidy("Book", "book empty", bad)       looks at the whole window as it stands there now, and writes everything that is not good into the list bad
+	walls.tidy("Book", "book empty", bad, { letter = 21, finger = 66 })       looks at the whole window as it stands there now, and writes everything that is not good into the list bad.
+	                                            letter, finger = the smallest letters and buttons, in units. These are the ones of a window. The narrow sides around an item may be smaller
 	walls.area(gui) -> { left, top, right, bottom } in pixels      walls.inside(a, b, by), walls.touch(a, b, by) -> bool
 	Before you measure: Ui.show without its little jump (function Ui.show(x, is) x.Visible = is end), and one task.wait(), the engine counts the sizes once in every frame
 ]]
@@ -51,26 +52,27 @@ function Walls.new(d)
 	end
 	local function inside(a, b, by) return a[1] >= b[1] - by and a[2] >= b[2] - by and a[3] <= b[3] + by and a[4] <= b[4] + by end
 	local function touch(a, b, by) return math.min(a[3], b[3]) - math.max(a[1], b[1]) > by and math.min(a[4], b[4]) - math.max(a[2], b[2]) > by end
-	local function readable(x) -- is it all there, with 21 units or more? What shrinks until it fits is measured as it stands there now
-		if x.TextScaled then return x.TextBounds.Y > 21 * math.min(Ui.scale, 1) - 1 end
-		return x.TextSize >= 21 and x.TextFits
+	local function readable(x, letter) -- is it all there, and big enough? What shrinks until it fits is measured as it stands there now
+		if x.TextScaled then return x.TextBounds.Y > letter * math.min(Ui.scale, 1) - 1 end
+		return x.TextSize >= letter and x.TextFits
 	end
 	local SOLID = { Icon = true, Lock = true, Level = true, Family = true, Done = true, Bar = true, Sign = true, Mark = true, Clock = true, Have = true } -- nothing may be written under these, and nothing under a button
-	local function tidy(name, note, bad) -- looks at the whole window as it stands there now, and writes everything that is not good into bad
+	local function tidy(name, note, bad, o) -- looks at the whole window as it stands there now, and writes everything that is not good into bad
+		local letter, finger = o and o.letter or 21, o and o.finger or 66
 		local root = home[name .. "Screen"].Root
 		local all, panel, k, texts, solids = area(root), root:FindFirstChild("Panel"), unit(root), {}, {}
 		local function wrong(...) table.insert(bad, note .. ": " .. table.concat({ ... }, " ")) end
 		if panel and not inside(area(panel.Back), all, 0) then wrong("the window is bigger than the screen") end
 		for _, x in root:GetDescendants() do
-			local text, button = x:IsA("TextLabel") and x.Text ~= "" and x.Parent.Name ~= "Key", x:IsA("TextButton")
+			local text, button = x:IsA("TextLabel") and x.Text ~= "" and x.Parent.Name ~= "Key", x:IsA("TextButton") and x.Name ~= "Glass" -- Glass = the whole screen behind everything, to turn the item
 			if not text and not button and not (x:IsA("GuiObject") and SOLID[x.Name]) or not Ui.seen(x) or x:FindFirstAncestorWhichIsA("ViewportFrame") then continue end
 			local a, scroll = text and letters(x) or area(x), x:FindFirstAncestorWhichIsA("ScrollingFrame")
-			if button and (x.AbsoluteSize.X < 66 * k - 0.6 or x.AbsoluteSize.Y < 66 * k - 0.6) then wrong(x.Name, "is too small for a finger:", tostring(x.AbsoluteSize / k)) end
+			if button and (x.AbsoluteSize.X < finger * k - 0.6 or x.AbsoluteSize.Y < finger * k - 0.6) then wrong(x.Name, "is too small for a finger:", tostring(x.AbsoluteSize / k)) end
 			if scroll and not inside(a, area(scroll), 1) then continue end -- only a part of it can be seen, he has to scroll
 			if not inside(a, all, 0) then wrong(text and x.Text or x.Name, "is outside of the screen") end
 			if not text then table.insert(solids, { x, a, button }) continue end
 			if x.Parent.Name == "Stand" then wrong("a picture is missing:", x.Text) end
-			if not readable(x) then wrong("too small or cut off:", x.Text) end
+			if not readable(x, letter) then wrong("too small or cut off:", x.Text) end
 			if not inside(a, area(x.Parent), 3 * k) then wrong("sticks out:", x.Text, tostring(x.TextBounds / k), "in", tostring(x.Parent.AbsoluteSize / k)) end
 			for _, q in texts do if touch(a, q[2], 1.5 * k) then wrong("in one place:", x.Text, "and", q[1].Text) end end
 			table.insert(texts, { x, a })

@@ -8,7 +8,8 @@
 	    3 worn      a real shoe with scratches: point at them and it gets cheaper
 	    4 stall     now he is the customer himself: look at one thing on a stall and decide
 	    5 auction   a small auction only for him. The second thing is his own, and it is a fake: now he fools the others
-	data.tut = how many steps are done, Config.LEARNED = all of them, or skipped. Who leaves in the middle goes on with the step he was in.
+	data.tut = how many steps are done, Config.LEARNED = all of them, or skipped. Who leaves in the middle goes on with the step he was in,
+	also with the card that he has already. Only the small auction is over when he leaves: it pays coins, so everybody gets it once.
 ]]
 
 local Game = game:GetService("ReplicatedStorage").Game
@@ -39,6 +40,13 @@ local begin = {
 		customer(player, q, "bear_2", { id = "boltbot", fake = true, tier = "Lazy", seen = { "count" }, wear = false, eyes = true }, { ask = 75, low = 55, book = { count = "2 eyes" }, only = { "count", "fake", "send" } })
 	end,
 	buy = function(player, q)
+		local mine -- he has bought it already, and then he left: it goes on with this one. The device looks for it in the same way
+		for _, item in Stock.items(player) do if item.id == "winklo" and item.from == "customer" and (not mine or item.price) then mine = item end end
+		if mine then
+			q.uid, q.had = mine.uid, true
+			if mine.price then Shoppers.comeNow(player, mine.uid) end
+			return
+		end
 		customer(player, q, "cat_1", { id = "winklo", fake = false, wear = false }, { ask = 70, low = 55, only = { "buy" } })
 	end,
 	worn = function(player, q)
@@ -101,11 +109,11 @@ function Tutorial.start()
 		player:SetAttribute("Learning", true)
 		Counter.pause(player, true)
 	end)
-	Bus.on("leaving", function(player)
+	Bus.on("leaving", function(player, data)
 		local q = students[player]
 		if not q then return end
 		students[player] = nil
-		if q.stop then q.stop() end
+		if q.stop then q.stop(); data.tut = Config.LEARNED end
 	end)
 	Bus.on("over", function(player, deal)
 		local q = students[player]

@@ -18,6 +18,10 @@ local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
 local gui = {}
 local bench, view, busy = nil, nil, false
 local offer = 0
+local CALM = 0.6 -- seconds: so long a new page does not listen. BUY lies where NEXT was, and an impatient second tap would buy something that nobody has seen
+local BLIND = 6 -- seconds: before he can see the thing he cannot buy it. After this time he may, whatever keeps it away
+local calm = 0 -- until then no button listens
+local seen = false -- the thing is there
 local away = nil -- { folder with the light copies on my mat, where it belongs }. While the big one floats there nobody needs them
 
 local later -- a button that is not there yet (tutorial)
@@ -43,6 +47,10 @@ end
 
 ---------------------------------------------------------------- building
 local function button(page, name, o)
+	for _, key in { "click", "refused" } do
+		local fn = o[key]
+		o[key] = fn and function(me) if os.clock() >= calm then fn(me) end end
+	end
 	parts[name] = Ui.button(page, o)
 	return parts[name]
 end
@@ -62,7 +70,9 @@ function Counter.build(root)
 	Ui.list(low, { side = "x", gap = 12 })
 	gui.time = Ui.bar(low, { box = { 120, 20 }, color = "yellow", order = 2 })
 	-- the bell rings while you talk: he waits, you go
-	button(mid, "auction", { text = "AUCTION", small = "he will wait for you", icon = "hammer", isize = 52, size = 25, color = "royal", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 300, 70 }, key = Enum.KeyCode.T, click = function() State.ask("stand") end })
+	button(mid, "auction", { text = "AUCTION", small = "he will wait for you", icon = "hammer", isize = 52, size = 25, color = "royal", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 300, 70 }, key = Enum.KeyCode.T, click = function()
+		if State.ask("stand") and view and view.over then Screens.close("Counter") end -- an open talk is closed by the server, but this page would stay
+	end })
 	parts.auction.gui.Visible = false
 
 	-- what you can do
@@ -84,9 +94,12 @@ function Counter.build(root)
 	button(gui.offers, "offer", { text = "", small = "OFFER", size = 27, color = "blue", at = { 53, 0 }, box = UDim2.new(1, -106, 1, 0), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, hint = false, click = function()
 		local hearts = view and view.hearts
 		if act("offer", { price = offer }) and view and not view.over and view.hearts < (hearts or 0) then Ui.sound("heart") end
-	end })
+	end, refused = function() State.say("One moment! Here it comes.", "info", "glass") end })
 	button(gui.offers, "more", { text = "+", size = 36, color = "blue", at = UDim2.new(1, 0, 0, 0), pin = { 1, 0 }, box = UDim2.new(0, 48, 1, 0), hint = false, click = function() Counter.step(1) end })
-	local function poor() State.say(view and view.full and "Your back room is full!" or "Not enough coins!", "bad", view and view.full and "box" or "coin") end
+	local function poor()
+		if not seen then State.say("One moment! Here it comes.", "info", "glass") return end
+		State.say(view and view.full and "Your back room is full!" or "Not enough coins!", "bad", view and view.full and "box" or "coin")
+	end
 	button(talk, "buy", { text = "BUY", size = 34, color = "green", icon = "coin", isize = 50, at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, click = function() act("buy") end, refused = poor })
 
 	-- page 2: he is caught
@@ -157,8 +170,9 @@ local function place() -- where the item floats, seen from behind the counter
 	if not (mat and mine and his) then return nil end
 	return CFrame.lookAlong(mat.Position + Vector3.new(0, 2.3, 0), (mine.Position - his.Position) * Vector3.new(1, 0, 1))
 end
+local render
 local function bring() -- the model of this talk. It can take a moment until it is here
-	local key = view.key
+	local key, late = view.key, os.clock() + BLIND
 	local function mine() return view ~= nil and view.key == key and Screens.now == "Counter" end
 	while mine() do
 		local gui = Players.LocalPlayer and Players.LocalPlayer.PlayerGui
@@ -167,8 +181,11 @@ local function bring() -- the model of this talk. It can take a moment until it 
 		if model and Inspector.ready(model) and mine() then
 			mat(true)
 			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0, low = bench.low })
+			seen = true
+			render()
 			return
 		end
+		if not seen and os.clock() > late then seen = true; render() end
 		task.wait(0.1)
 	end
 end
@@ -209,17 +226,19 @@ end
 
 local function page(name)
 	if gui.page == name then return end
-	gui.page = name
+	gui.page, calm = name, os.clock() + CALM
 	for _, n in { "talk", "caught", "over" } do gui[n].Visible = false end
 	Ui.show(gui[name], true)
 	bench:tools(name == "talk" and may("tools"))
-	Ui.choose(name == "talk" and parts.buy or name == "caught" and parts.send or parts.next)
+	for _, n in name == "talk" and { "buy", "fake", "no" } or name == "caught" and { "send", "cheap" } or { "next" } do -- in the tutorial some of them are not there
+		if parts[n].gui.Visible then Ui.choose(parts[n]) break end
+	end
 end
 
-local function render()
+function render()
 	local v = view
 	if bench.key ~= v.key then
-		gui.page, gui.stamped, gui.finished, gui.lastask, offer = nil, false, false, nil, 0
+		gui.page, gui.stamped, gui.finished, gui.lastask, offer, seen = nil, false, false, nil, 0, false
 		stamp(nil)
 		bench:open({ key = v.key, id = v.id }) -- the Guidebook is there at once
 		task.spawn(bring)
@@ -260,7 +279,8 @@ local function render()
 		if offer == 0 or offer > most then offer = math.clamp(Rules.round(v.ask * 0.85), least, most) end
 		Counter.step(0)
 	end
-	parts.buy:set({ on = (State.me.coins or 0) >= v.ask and not v.full })
+	parts.buy:set({ on = seen and (State.me.coins or 0) >= v.ask and not v.full })
+	parts.offer:set({ on = seen })
 	gui.offers.Visible = not v.fixed and may("offer")
 	parts.no.gui.Position = UDim2.new(0, 0, 1, v.fixed and -80 or -154)
 	parts.fake.gui.Position = UDim2.new(0, 0, 1, v.fixed and -142 or -216)
@@ -327,6 +347,7 @@ function Counter.next() -- the next customer comes up while you stay at the coun
 end
 
 function Counter.start()
+	State.on("coins", function() if Screens.now == "Counter" and view and not view.over then render() end end) -- something was sold while he talks: now he can pay
 	State.on("deal", function(v)
 		if not v then if Screens.now == "Counter" and view and not view.over then Screens.close("Counter") end return end
 		view = v

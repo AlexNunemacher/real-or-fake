@@ -26,6 +26,7 @@ local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Spots = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Spots)
 local MapBuilder = ServerStorage.MapBuilder
 local Items, Kit, Shapes, Bake = require(MapBuilder.Collection), require(MapBuilder.Kit), require(MapBuilder.Shapes), require(MapBuilder.Bake)
+local Bus = require(script.Parent.Bus)
 local Models = { off = not game:GetService("RunService"):IsRunning() } -- the bench works in the real place, and that is saved later: a forgotten line in a test must not change the map
 
 local BUDGET = 0.008 -- seconds: so long one step builds. With more the whole server would stand still for a moment
@@ -91,6 +92,7 @@ function Models.ready(id)
 end
 function Models.start()
 	if Models.off then return end
+	Bus.on("drop", function() for _, id in Catalog.launch do want(id) end end) -- a weekly drop while people play: nobody can bring a thing whose shapes are not here
 	for _, id in FIRST do want(id) end
 	for _, level in Config.LEVEL_ORDER do -- the cheap ones come to a new shop first
 		for _, id in Catalog.launch do if Catalog.items[id].level == level then want(id) end end
