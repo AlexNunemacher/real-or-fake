@@ -12,7 +12,9 @@
 
 	A free shop is a Corner Shop with example goods and "$?" on its price tags. As soon as somebody lives there only his own things stand in it.
 	The shelves are always drawn from what Stock says, nobody has to tell this file what to show.
+	Everybody arrives at the gate, only the first day (as long as he is learning) begins at his own counter.
 	Wishes: upgrade, go, look, lookTest, lookDone. It writes Owner, Name, Level and Stars into Live and the attribute Plot onto the player.
+	The sign over the door is written by every device from Live (Client/World), so nothing has to be cleared there when somebody leaves.
 ]]
 local ServerStorage = game:GetService("ServerStorage")
 local Game = game:GetService("ReplicatedStorage").Game
@@ -30,10 +32,11 @@ local TRIPS = { -- so many studs in front of this marker he stands and looks at 
 	tools = { 6, "Stalls", "Stall Tools", "PickSlot_2" },
 	daily = { 20, "FakeOfDay", "Fake of the Day", "DailyItem" },
 }
-local SIDE, ROW = 3, 4 -- studs between two people there. Two rows of four, everybody has the spot with the number of his shop
+local SIDE, ROW = 5, 4 -- studs between two people there, an avatar is about 4 wide. Two rows of four, everybody has the spot with the number of his shop
 local LIFT = 3.5 -- studs from the floor to the middle of a character, and a little more
 local PATIENCE = 2 -- seconds to wait for the place he goes to. With an old phone he would fall through a floor that is not there yet
 local SETTLE = 0.1 -- seconds: Roblox puts a new character onto the arrival a moment after it has come into the world
+local DRESSING = 300 -- so many times we look (every 0.1 seconds) whether it has come. Its clothes are loaded first, and that can take a while
 
 local plots, owners = {}, {} -- [player] = plot, [plot] = player
 local samples = {} -- [plot] = the example goods of both buildings
@@ -152,13 +155,22 @@ function Shops.go(player, where)
 	if cf then Shops.put(player, cf) end
 	return cf ~= nil
 end
-local function arrive(player, body) -- a new character always starts in his own shop
-	while player.Character == body and not body:IsDescendantOf(workspace) do task.wait() end
+local function arrive(player, body) -- a new character of somebody who is learning: his lessons happen at his own counter
+	local data = Profiles.get(player)
+	if not data or data.tut >= Config.LEARNED then return end
+	for _ = 1, DRESSING do
+		if player.Character ~= body or body:IsDescendantOf(workspace) then break end
+		task.wait(SETTLE)
+	end
 	task.wait(SETTLE)
 	if player.Character == body then Shops.go(player, "shop") end
 end
 
 ---------------------------------------------------------------- coming and leaving
+local function putBack(player) -- what he looks at
+	if looks[player] then Models.drop(player, looks[player]) end
+	looks[player] = nil
+end
 local function come(player, data)
 	local plot
 	for _, n in ORDER do plot = plot or not owners[n] and n or nil end
@@ -167,18 +179,20 @@ local function come(player, data)
 	player:SetAttribute("Plot", plot)
 	Live.set(Live.shop(plot), { Owner = player.UserId, Name = player.DisplayName, Level = data.shop, Stars = Rules.stars(data.rep) })
 	settle(plot, data.shop)
-	if typeof(player) == "Instance" then wires[player] = player.CharacterAdded:Connect(function(body) arrive(player, body) end) end -- not for the stand-ins of the tests
+	local added = player.CharacterAdded -- most stand-ins of the tests have none
+	if added then wires[player] = added:Connect(function(body) arrive(player, body) end) end
 	if player.Character then task.spawn(arrive, player, player.Character) end
 end
 local function leave(player)
-	Models.drop(player, looks[player])
+	putBack(player)
 	if wires[player] then wires[player]:Disconnect() end
 	local plot = plots[player]
-	looks[player], trips[player], wires[player], plots[player] = nil, nil, nil, nil
+	trips[player], wires[player], plots[player] = nil, nil, nil
 	if not plot then return end
 	owners[plot] = nil
 	player:SetAttribute("Plot", nil)
 	Live.set(Live.shop(plot), { Owner = 0, Name = false, Level = false, Stars = false })
+	Live.shop(plot).Folk:ClearAllChildren() -- his last customers are still walking away, the next owner must not find them in his shop
 	settle(plot, FREE)
 end
 
@@ -227,7 +241,7 @@ function Shops.start()
 		if not Profiles.get(player) then return false, "loading" end
 		local item = Stock.get(player, q.uid)
 		if not item then return false, "gone" end
-		Models.drop(player, looks[player])
+		putBack(player)
 		looks[player] = Models.give(player, item)
 		return true, { key = looks[player], item = Stock.view(item) }
 	end)
@@ -243,8 +257,7 @@ function Shops.start()
 		return true, Stock.view(item)
 	end)
 	Net.handle("lookDone", {}, function(player)
-		Models.drop(player, looks[player])
-		looks[player] = nil
+		putBack(player)
 		return true
 	end)
 end

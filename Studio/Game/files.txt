@@ -1,7 +1,9 @@
 Game/Client/Arrow.luau
 Game/Client/AuctionScreen.luau
 Game/Client/Bench.luau
+Game/Client/BookScreen.luau
 Game/Client/CounterScreen.luau
+Game/Client/DailyScreen.luau
 Game/Client/Folk.luau
 Game/Client/Guide.luau
 Game/Client/Hud.luau
@@ -11,7 +13,9 @@ Game/Client/ItemScreen.luau
 Game/Client/LookScreen.luau
 Game/Client/Main.client.luau
 Game/Client/Prompts.luau
+Game/Client/ResultsScreen.luau
 Game/Client/Screens.luau
+Game/Client/SettingsScreen.luau
 Game/Client/SoundList.luau
 Game/Client/Sounds.luau
 Game/Client/Stage.luau
@@ -19,6 +23,8 @@ Game/Client/State.luau
 Game/Client/StockScreen.luau
 Game/Client/Toasts.luau
 Game/Client/TonightScreen.luau
+Game/Client/ToolsScreen.luau
+Game/Client/TravelScreen.luau
 Game/Client/Tutorial.luau
 Game/Client/Ui.luau
 Game/Client/UpgradeScreen.luau

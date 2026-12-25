@@ -10,7 +10,8 @@
 	Models.tag(part, 120)                                writes a price tag of the map. Also a word: "SOLD". nil = nothing on it
 	Models.ready("boltbot") -> bool                      are all shapes of this item here?
 	Models.start()   Models.step()
-	Models.off = true                                    tests: all of this answers, but the models stay empty and the map stays as it is
+	Models.off = true                                    tests: all of this answers, but the models stay empty and the map stays as it is.
+	                                                     On the test bench it begins like that. A test that wants real models says Models.off = false
 
 	HOW A MODEL COMES   You get an empty one at once. It waits in a line until the shapes of its item are loaded, then one of the next steps fills it.
 	Destroy it whenever you like, also before that. A model without a parent counts as given up.
@@ -25,11 +26,12 @@ local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Spots = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Spots)
 local MapBuilder = ServerStorage.MapBuilder
 local Items, Kit, Shapes, Bake = require(MapBuilder.Collection), require(MapBuilder.Kit), require(MapBuilder.Shapes), require(MapBuilder.Bake)
-local Models = { off = false }
+local Models = { off = not game:GetService("RunService"):IsRunning() } -- the bench works in the real place, and that is saved later: a forgotten line in a test must not change the map
 
 local BUDGET = 0.008 -- seconds: so long one step builds. With more the whole server would stand still for a moment
 local LOADERS = 24 -- so many shapes are fetched at the same time
 local AGAIN = 5 -- seconds until a shape that did not come is asked for again
+local HANGS = 900 -- so many frames we wait for a free loader. When all of them hang, one more is better than never going on
 local FIRST = { "boltbot", "winklo", "skyhoopster1", "rubaduck" } -- the tutorial needs them, so they are loaded before all others
 local TURN = CFrame.Angles(0, math.pi, 0) -- a marker looks to -Z, the map builder draws the front to +Z
 
@@ -42,6 +44,7 @@ local MUD, DUST = Color3.fromRGB(84, 56, 32), Color3.fromRGB(126, 92, 56)
 local line, loading = {}, false -- items that wait for their shapes
 local needs = {} -- [id] = { [name of a shape] = true }: all that this item can ever need, also as a fake. false = we are just finding out
 local asked, loaded = {}, {} -- [name of a shape] = true
+local complete = {} -- [id] = true: all its shapes are here. They never go away again, and in every step many models ask
 local busy, since = 0, 0 -- so many shapes are on their way, since when we calculate without a break
 
 local function names(id)
@@ -73,9 +76,10 @@ local function names(id)
 end
 local function fetch(name)
 	busy += 1
-	Shapes.get(name)
+	Shapes.failed[name] = nil -- from the time before. Shapes forgets to do that when another name has brought the same shape meanwhile
+	local ok = pcall(Shapes.get, name) -- an error in there would keep this loader busy for ever
 	busy -= 1
-	if Shapes.failed[name] then task.delay(AGAIN, fetch, name) else loaded[name] = true end -- the builder would put a plain block there, and that looks like a mistake
+	if ok and not Shapes.failed[name] then loaded[name] = true else task.delay(AGAIN, fetch, name) end -- the builder would put a plain block there, and that looks like a mistake
 end
 local function load(id)
 	needs[id] = false
@@ -85,7 +89,7 @@ local function load(id)
 		if asked[name] then continue end
 		if not Shapes.known(name) then error("the shape " .. name .. " is not uploaded") end
 		asked[name] = true
-		while busy >= LOADERS do task.wait() end
+		for _ = 1, HANGS do if busy < LOADERS then break end task.wait() end
 		task.spawn(fetch, name)
 	end
 end
@@ -106,9 +110,10 @@ local function want(id, now) -- now = somebody waits for it, so it comes before 
 	if not loading then task.spawn(loader) end
 end
 function Models.ready(id)
-	if Models.off then return true end
+	if Models.off or complete[id] then return true end
 	if not needs[id] then return false end
 	for name in needs[id] do if not loaded[name] then return false end end
+	complete[id] = true
 	return true
 end
 function Models.start()
@@ -188,6 +193,7 @@ local function build(job)
 	bench.model:Destroy()
 end
 function Models.step()
+	if Models.off then return end
 	local t0, n = os.clock(), 0
 	for _, jobs in { first, later } do
 		local i = 1
