@@ -35,7 +35,7 @@ local HANGS = 900 -- so many frames we wait for a free loader. When all of them 
 local FIRST = { "boltbot", "winklo", "skyhoopster1", "rubaduck" } -- the tutorial needs them, so they are loaded before all others
 local TURN = CFrame.Angles(0, math.pi, 0) -- a marker looks to -Z, the map builder draws the front to +Z
 
-local GROUPS, SPOTS = 5, 14 -- so many groups of 2 or 3 scratches, so many spots of dirt. Both end at 14 parts
+local GROUPS, SPOTS = 5, 10 -- so many groups of 2 or 3 scratches = 14 parts, so many spots of dirt = 20 parts
 local LINE, SPOT = 0.12, 0.12 -- how long the longest scratch and how wide the biggest spot can be, as part of the radius of the item
 local SCRATCH, SHADE = Color3.fromRGB(240, 236, 226), Color3.fromRGB(60, 56, 60) -- the dark line in the middle is for white things
 local MUD, DUST = Color3.fromRGB(84, 56, 32), Color3.fromRGB(126, 92, 56)
@@ -124,8 +124,9 @@ local function wear(model, id, kind, seed) -- the same seed always gives the sam
 				piece(parent, Enum.PartType.Block, Vector3.new(0.015, LINE * (1.25 - 0.25 * nr), 0.012) * r, at, nr == 2 and SHADE or SCRATCH)
 			end
 		else
-			local wide = SPOT * chance:NextNumber(0.35, 1)
-			piece(parent, Enum.PartType.Cylinder, Vector3.new(0.01, wide, wide) * r, cf * CFrame.Angles(0, math.pi / 2, 0), i % 3 == 0 and DUST or MUD)
+			local wide, flat, color = SPOT * chance:NextNumber(0.45, 1), cf * CFrame.Angles(0, math.pi / 2, 0), i % 3 == 0 and DUST or MUD
+			piece(parent, Enum.PartType.Cylinder, Vector3.new(0.01, wide, wide) * r, flat, color)
+			piece(parent, Enum.PartType.Block, Vector3.new(0.026, wide * 0.52, wide * 0.52) * r, flat, color) -- its stud: even the dirt is made of the same stuff as the market
 		end
 	end
 end

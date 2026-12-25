@@ -51,13 +51,13 @@ function Counter.build(root)
 	gui.root = root
 	-- what he says
 	local mid = Ui.box(root, { name = "Middle", at = { LEFT, 0 }, box = UDim2.new(1, -LEFT - RIGHT, 1, 0), z = 2 })
-	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 18, at = { 14, 12 }, box = UDim2.new(1, -106, 0, 66), name = "Bubble", ink = 3.5 })
+	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 18, at = { 14, 8 }, box = UDim2.new(1, -106, 0, 66), name = "Bubble", ink = 3.5 })
 	gui.say = Ui.text(gui.bubble, { text = "", size = 24, color = "ink", ink = false, wrap = true, at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), line = 0.9, fit = true })
 	-- the way out, always. Made before NO THANKS, so the key X means that one as long as it is there
-	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 12), pin = { 1, 0 }, box = { 72, 66 }, key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, hint = false, click = function()
+	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 8), pin = { 1, 0 }, box = { 72, 66 }, key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, hint = false, click = function()
 		if view and view.over then Screens.close("Counter") else act("aside") end
 	end })
-	local low = Ui.box(mid, { at = UDim2.new(0.5, 0, 0, 86), pin = { 0.5, 0 }, box = { 300, 34 }, name = "Low" })
+	local low = Ui.box(mid, { at = UDim2.new(0.5, 0, 0, 79), pin = { 0.5, 0 }, box = { 300, 30 }, name = "Low" })
 	gui.low = low
 	Ui.list(low, { side = "x", gap = 12 })
 	gui.time = Ui.bar(low, { box = { 120, 20 }, color = "yellow", order = 2 })
@@ -166,7 +166,7 @@ local function bring() -- the model of this talk. It can take a moment until it 
 		local model = drawer and drawer:FindFirstChild(key)
 		if model and Inspector.ready(model) and mine() then
 			mat(true)
-			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 70 or 0, low = bench.low })
+			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0, low = bench.low })
 			return
 		end
 		task.wait(0.1)
@@ -229,7 +229,7 @@ local function render()
 	-- hearts and time
 	if not gui.hearts or gui.hearts.n ~= v.most then
 		if gui.hearts then gui.hearts.gui:Destroy() end
-		gui.hearts = Ui.row(gui.low, { n = v.most, icon = "heart", empty = "heartempty", size = 32, order = 1 })
+		gui.hearts = Ui.row(gui.low, { n = v.most, icon = "heart", empty = "heartempty", size = 30, order = 1 })
 		gui.hearts.n = v.most
 	end
 	gui.hearts:set(v.hearts)

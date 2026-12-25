@@ -27,7 +27,7 @@ function Guide.new(parent, o)
 	self.price = Ui.text(gui, { text = "", size = 25, color = "ink", ink = false, align = "right", at = UDim2.new(0, 150, 0, 46), box = UDim2.new(1, -166, 0, 30), fit = true })
 	for i, q in ROWS do
 		local what = q[1]
-		local row = Ui.plate(gui, { color = "cream", round = 10, ink = 2, inkcolor = "paperdark", studs = 0, shine = false, name = what,
+		local row = Ui.plate(gui, { color = "cream", round = 10, ink = 2, inkcolor = "paperdark", studs = 0.12, stud = 16, shine = false, name = what,
 			at = UDim2.new(0, 9, (i - 1) / #ROWS, HEAD - (i - 1) * (HEAD + 4) / #ROWS), box = UDim2.new(1, -18, 1 / #ROWS, -(HEAD + 4) / #ROWS - GAP) })
 		local line = row:FindFirstChildOfClass("UIStroke")
 		local tap = Ui.make("TextButton", row, { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = o.wrong and UDim2.new(1, -110, 1, 0) or UDim2.fromScale(1, 1), AutoButtonColor = false })

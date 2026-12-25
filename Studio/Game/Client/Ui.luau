@@ -11,6 +11,7 @@
 
 	local root = Ui.layer("Hud", 5)                                    a new screen layer. "core" (default) stays below the Roblox buttons, "device" avoids only
 	                                                                   the camera hole, "top" is the free part of the bar with the Roblox buttons, "none" covers everything
+	Ui.layer("CounterScreen", 20, "device", true)                      small: the windows around an item. A bit smaller than everything else, on a phone not. Their screen is Ui.size / Ui.small big
 	local root, gui = Ui.board("Prompt", part, { box = { w, h }, lift = 2, far = 60 })      a small screen that floats over a thing in the world
 	Ui.text(p, { text, size = 21, color, ink = 3 or false, font = "ui" / "sign", align = "left" / "center" / "right", wrap = true })   -> TextLabel
 	Ui.icon(p, "coin", { box = { 40, 40 } })                                                                                          -> ImageLabel
@@ -55,6 +56,7 @@ Ui.FONT = {
 Ui.PICTURES = { stud = "rbxassetid://113942572941408", rays = "rbxassetid://90120523748204", glow = "rbxassetid://127844260038113", stripes = "rbxassetid://130523700868152" }
 Ui.ICONS = require(script.Parent.Icons)
 Ui.scale, Ui.size, Ui.phone = 1, Vector2.new(960, 540), false
+Ui.small = 1 -- the windows around an item are drawn this much smaller than all others, so there is more room for it. Not on a phone, there nobody could read them any more
 Ui.sound = function(_) end
 
 local C = Ui.C
@@ -64,26 +66,39 @@ local function shade(c, k) return k >= 0 and c:Lerp(rgb(255, 255, 250), k) or c:
 Ui.shade = shade
 
 ---------------------------------------------------------------- one scale for everything
-local WEAK = { __mode = "k" }
-local layers, strokes, limits, scaled = {}, setmetatable({}, WEAK), setmetatable({}, WEAK), {}
-local function most(size) return math.max(math.round(size * Ui.scale), 8) end -- Roblox does not scale the limit of a text by itself
+local layers, scaled = {}, {} -- [UIScale of a layer] = is it a small one
+local THICK, MOST = "Thick", "Most" -- Roblox does not scale outlines and the limit of a text by itself. How big they should be is written on them
+	-- (attributes, no list: a weak table forgets an Instance as soon as no script holds it, also when it is still on the screen)
+local function scale(x) -- of the layer in which x lies
+	if Ui.small < 1 then
+		while x and x:IsA("GuiObject") do if x:GetAttribute("Small") then return Ui.scale * Ui.small end; x = x.Parent end
+	end
+	return Ui.scale
+end
+local function most(size, k) return math.max(math.round(size * k), 8) end
 local function measure(all) -- all = size of the screen in pixels. Only previews and tests say it, otherwise the camera knows
 	local cam = workspace.CurrentCamera
 	all = all or cam and cam.ViewportSize or Vector2.new(960, 540)
 	if all.X < 10 then return end
 	local fit = math.min(all.X / 960, all.Y / 560)
 	Ui.scale = fit <= 1 and fit or 1 + (fit - 1) * 0.42
+	Ui.small = math.clamp(0.87 / Ui.scale, 0.85, 1)
 	Ui.size = all / Ui.scale
 	Ui.phone = all.Y < 520
-	for s in layers do s.Scale = Ui.scale end
-	for s, thick in strokes do s.Thickness = thick * Ui.scale end
-	for q, size in limits do q.MaxTextSize = most(size) end
+	for s, small in layers do
+		local k = Ui.scale * (small and Ui.small or 1)
+		s.Scale = k
+		for _, x in s.Parent:GetDescendants() do
+			local thick, size = x:GetAttribute(THICK), x:GetAttribute(MOST)
+			if thick then x.Thickness = thick * k elseif size then x.MaxTextSize = most(size, k) end
+		end
+	end
 	for fn in scaled do task.spawn(fn) end
 end
 Ui.measure = measure
-function Ui.top() -- height of the bar with the buttons of Roblox, in design units
+function Ui.top(small) -- height of the bar with the buttons of Roblox, in design units (of a small layer)
 	local bar = GuiService.TopbarInset
-	return math.max(bar.Max.Y, 44) / Ui.scale + 6
+	return (math.max(bar.Max.Y, 44) / Ui.scale + 6) / (small and Ui.small or 1)
 end
 function Ui.resized(fn) scaled[fn] = true; return function() scaled[fn] = nil end end -- fn runs whenever the size of the screen changes
 do
@@ -99,19 +114,21 @@ do
 end
 
 Ui.home = nil -- where the layers go. Nothing = the player's PlayerGui
-function Ui.layer(name, order, edge)
+function Ui.layer(name, order, edge, small) -- small = one of the windows around an item: its screen is Ui.size / Ui.small big
 	local g = Instance.new("ScreenGui")
 	g.Name, g.DisplayOrder, g.ResetOnSpawn, g.ZIndexBehavior = name, order or 0, false, Enum.ZIndexBehavior.Sibling
 	g.ScreenInsets = Enum.ScreenInsets[edge == "none" and "None" or edge == "device" and "DeviceSafeInsets" or edge == "top" and "TopbarSafeInsets" or "CoreUISafeInsets"]
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.Size = "Root", 1, UDim2.fromScale(1, 1)
 	local s = Instance.new("UIScale")
-	s.Scale = Ui.scale
+	small = small == true
+	if small then root:SetAttribute("Small", true) end
+	s.Scale = Ui.scale * (small and Ui.small or 1)
 	s.Parent = root
 	-- the scale makes the frame smaller, so the frame itself has to be bigger by the same amount
-	local function fit() root.Size = UDim2.fromScale(1 / Ui.scale, 1 / Ui.scale) end
+	local function fit() root.Size = UDim2.fromScale(1 / s.Scale, 1 / s.Scale) end
 	fit()
-	layers[s] = true
+	layers[s] = small
 	local stop = Ui.resized(fit)
 	g.Destroying:Once(function() layers[s] = nil; stop() end)
 	root.Parent = g
@@ -133,7 +150,7 @@ function Ui.board(name, adornee, o)
 		root.Size = UDim2.fromScale(1 / Ui.scale, 1 / Ui.scale)
 	end
 	fit()
-	layers[s] = true
+	layers[s] = false
 	local stop = Ui.resized(fit)
 	g.Destroying:Once(function() layers[s] = nil; stop() end)
 	root.Parent = g
@@ -168,8 +185,8 @@ function Ui.round(x, r) return make("UICorner", x, { CornerRadius = type(r) == "
 function Ui.ink(x, thick, color, clear) -- outline around a plate or around letters. Grows with the screen
 	local s = make("UIStroke", nil, { Color = color and col(color) or C.ink, Transparency = clear or 0, LineJoinMode = Enum.LineJoinMode.Round,
 		ApplyStrokeMode = x:IsA("TextLabel") and Enum.ApplyStrokeMode.Contextual or Enum.ApplyStrokeMode.Border })
-	strokes[s] = thick or 3
-	s.Thickness = (thick or 3) * Ui.scale
+	s:SetAttribute(THICK, thick or 3)
+	s.Thickness = (thick or 3) * scale(x)
 	s.Parent = x
 	return s
 end
@@ -194,7 +211,7 @@ function Ui.text(p, o)
 	})
 	if o.fit then -- shrinks when the word is too long
 		t.TextScaled = true
-		limits[make("UITextSizeConstraint", t, { MaxTextSize = most(o.size or 21), MinTextSize = 8 })] = o.size or 21
+		make("UITextSizeConstraint", t, { MaxTextSize = most(o.size or 21, scale(p)), MinTextSize = 8 }):SetAttribute(MOST, o.size or 21)
 	end
 	if o.ink ~= false and (o.ink or col(o.color or "white").R * 0.3 + col(o.color or "white").G * 0.6 > 0.45) then Ui.ink(t, o.ink or 3, o.inkcolor) end
 	return place(t, o)

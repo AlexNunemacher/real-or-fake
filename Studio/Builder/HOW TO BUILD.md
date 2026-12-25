@@ -9,7 +9,8 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Layout` | Where everything stands, and the ways the visitors walk (`WALK`) |
 | `Items<Family>` (12 files, three for the cars) | The 47 collectibles. How to build one: `HOW TO BUILD ITEMS.md` |
 | `ItemKit`, `Shapes` | The builder for collectibles, and the curved shapes they are made of |
-| `Bake`, `Thin`, `Hidden` | Make the light copy of an item for shelves (fewer parts, fewer triangles, looks the same) and the one-part copy for players who are far away. `Hidden` finds the triangles that nobody can ever see. A full build also writes down what every light copy is made of (`ServerStorage.Collectibles.Recipes`), so the running game can build them in a thousandth of a second |
+| `Studs` | Lays the studs on a collectible: it finds the faces of a shape and gives each one its own row of whole studs (one picture for all items) |
+| `Bake`, `Thin`, `Hidden` | Melt a finished item into three copies: big (hand, stage, roofs), light (shelves) and one single piece for players who are far away. `Hidden` finds the triangles that nobody can ever see, `Thin` takes some away on the light copy. A full build also writes down what the copies are made of (`ServerStorage.Collectibles.Recipes`), so the running game can build them in a thousandth of a second |
 | `Collection` | Loads all collectibles, puts them on shelves and stands, and fills `ServerStorage.Collectibles` with a finished copy of each |
 | `Publish`, `ShapeIds` | Upload the curved shapes to Roblox, and the list of their numbers. See "Shapes" below |
 | `Shop`, `ShopStall` | The player shop at level 2 (Corner Shop) and level 1 (Stall). Same plot and same marker names, but level 1 has fewer: only `ShelfSlot_1..4`, and no `BrowseSpot`, `PedestalSlot` or `DoorBack` |

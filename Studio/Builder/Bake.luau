@@ -30,6 +30,7 @@ local WHITE = Color3.new(1, 1, 1)
 Bake.OFF = { small = 0.22, big = 0.09 } -- how far the thinned surface may be off (design units, see Thin.luau): pieces under 2 units, pieces over 6 units
 local LIMIT = 18000 -- triangles in one shape, Roblox refuses more than 20000
 local TINY = 0.45 -- parts smaller than this (design units) are left out
+Bake.trace = false -- true: every face remembers the part it comes from (piece.s), for Tools/ItemAudit.luau
 Bake.ROW = 13 -- so many studs lie along the longest side of an item. More for things with many small panels, fewer for big plain ones: row = in the head of the item (Items.add)
 function Bake.bump(id) local s = Items.size(id); return math.max(s.X, s.Y, s.Z) / (Items.info[id].row or Bake.ROW) end -- size of one stud in design units
 -- ready shapes that are round about their y axis: the studs run around them
@@ -149,19 +150,19 @@ local function surface(q, big)
 	else v, tri = box(q.size) end
 	return q.cf, v, tri, nil, false
 end
-local function plate(q) -- where raised letters stand and how big they are. The plate behind them gets no studs
+local function plate(q) -- where raised letters stand and how big they are. The studs behind them are left out
 	local s, cf = q.size, q.cf
 	if s.Y < s.X and s.Y < s.Z then return cf * CFrame.Angles(pi / 2, 0, 0), s.X, s.Z elseif s.X < s.Z then return cf * CFrame.Angles(0, pi / 2, 0), s.Z, s.Y end
 	return cf, s.X, s.Y
 end
 local function wordList(texts, parts) -- texts = { { cf, w, h } }, parts = { q }, everything in the world of the drawing
 	local words = {}
-	for _, w in texts do table.insert(words, { cf = w.cf, look = -1, w = w.w, h = w.h }) end
+	for _, w in texts do table.insert(words, { at = w.cf, w = w.w, h = w.h }) end
 	for _, q in parts do
 		if q.data and lettered(q.name) then
 			local cf, w, h = plate(q)
-			table.insert(words, { cf = cf, look = 1, w = w, h = h })
-			table.insert(words, { cf = cf, look = -1, w = w, h = h })
+			table.insert(words, { at = cf, w = w, h = h })
+			table.insert(words, { at = cf * CFrame.Angles(0, pi, 0), w = w, h = h })
 		end
 	end
 	return words
@@ -172,8 +173,8 @@ local function pour(b, q, big, bump, home, words, rel)
 	local laid
 	if b.u then
 		local near = {}
-		for i, w in words do near[i] = { at = cf:PointToObjectSpace(w.cf.Position), n = cf:VectorToObjectSpace(w.cf.LookVector * w.look), w = w.w, h = w.h } end
-		v, tri, own, laid = Studs.lay(v, tri, own, { bump = bump, turn = home:ToObjectSpace(cf), round = round, plain = PLAIN[q.mat] or q.data and lettered(q.name), words = near })
+		for i, w in words do near[i] = { at = cf:ToObjectSpace(w.at), w = w.w, h = w.h } end
+		v, tri, own, laid = Studs.lay(v, tri, own, { bump = bump, turn = home:ToObjectSpace(cf), round = round, plain = PLAIN[q.mat] or q.data and lettered(q.name), words = near, clear = q.t > 0.02 })
 	end
 	local k, col = #b.v, q.color
 	for _, p in v do table.insert(b.v, rel * p) end
@@ -183,13 +184,18 @@ local function pour(b, q, big, bump, home, words, rel)
 		local tone = own and own[i]
 		table.insert(b.c, tone and Color3.new(col.R * tone.R, col.G * tone.G, col.B * tone.B) or col)
 		if laid then table.insert(b.u, laid[i]) end
+		if b.s then table.insert(b.s, q) end
 	end
 end
 
 ---------------------------------------------------------------- which shape a part melts into
 local function class(q)
 	local mat, t = q.mat, q.t
-	if t > 0.02 then return "Clear" .. math.floor(t * 100 + 0.5) .. q.color:ToHex(), "Smooth", q.color, t end
+	if t > 0.02 then -- clear plastic has studs like everything else, only window glass (Flat, Glossy) stays plain
+		local n = math.floor(t * 100 + 0.5)
+		if PLAIN[mat] then return "Glass" .. n .. q.color:ToHex(), mat, q.color, t end
+		return "Clear" .. n, "LaidShine", nil, t
+	end
 	if mat == "Neon" then return "Neon" .. q.color:ToHex(), "Neon", q.color end
 	if mat == "Paint" or mat == "Gloss" or mat == "Chrome" or mat == "Glossy" then return "Shine", "LaidShine" end
 	return "Dull", "Laid"
@@ -212,7 +218,7 @@ local function strip(list, only)
 	local seen, at = Hidden.faces(v, f), 0
 	for _, b in list do
 		if only and b ~= only then at += #b.f; continue end
-		local new, P, F, N, C, U = {}, {}, {}, {}, b.c and {}, b.u and {}
+		local new, P, F, N, C, U, S = {}, {}, {}, {}, b.c and {}, b.u and {}, b.s and {}
 		local function keep(i) if not new[i] then table.insert(P, b.v[i]); new[i] = #P end return new[i] end
 		for i, t in b.f do
 			if seen[at + i] then
@@ -220,10 +226,11 @@ local function strip(list, only)
 				table.insert(N, b.n[i])
 				if C then table.insert(C, b.c[i]) end
 				if U then table.insert(U, b.u[i]) end
+				if S then table.insert(S, b.s[i]) end
 			end
 		end
 		at += #b.f
-		b.v, b.f, b.n, b.c, b.u = P, F, N, C, U
+		b.v, b.f, b.n, b.c, b.u, b.s = P, F, N, C, U, S
 	end
 end
 
@@ -272,34 +279,32 @@ local function open(v)
 	for i, w in v do v[i] = open(w) end
 	return v
 end
-function Bake.write(folder) -- one text per light copy. Gives back how many
+function Bake.write(id, folder) -- one text per copy of this item. Gives back how many
 	local n = 0
-	for _, id in Items.names do
-		for _, fake in Bake.versions(id) do
-			local r = Bake.recipe(id, fake, true)
-			local limbs, pieces, texts = {}, {}, {}
-			for i, l in r.limbs do limbs[i] = { name = l.name, up = l.up, rel = l.rel, idle = l.idle } end
-			for i, b in r.pieces do pieces[i] = { name = b.name, limb = b.limb, mat = b.mat, color = b.color, t = b.t } end
-			for i, t in r.texts do texts[i] = { limb = t.limb, at = t.at, w = t.w, h = t.h, str = t.str, o = t.o } end
-			local v = Instance.new("StringValue")
-			v.Name = fullName(id, letters(fake))
-			v.Value = HttpService:JSONEncode(pack({ fake = fake, limbs = limbs, pieces = pieces, texts = texts }))
-			v.Parent = folder
-			n += 1
-		end
-		task.wait()
-		local r = Bake.big(id, true)
+	for _, fake in Bake.versions(id) do
+		local r = Bake.recipe(id, fake, true)
 		local limbs, pieces, texts = {}, {}, {}
-		for i, l in r.limbs do limbs[i] = { name = l.name, up = l.up, rel = l.rel, idle = l.idle, T = l.T } end
-		for i, b in r.pieces do pieces[i] = { name = b.name, limb = b.limb, mat = b.mat, color = b.color, t = b.t, T = b.T } end
-		for i, t in r.texts do texts[i] = { limb = t.limb, at = t.at, w = t.w, h = t.h, str = t.str, o = t.o, T = t.T } end
+		for i, l in r.limbs do limbs[i] = { name = l.name, up = l.up, rel = l.rel, idle = l.idle } end
+		for i, b in r.pieces do pieces[i] = { name = b.name, limb = b.limb, mat = b.mat, color = b.color, t = b.t } end
+		for i, t in r.texts do texts[i] = { limb = t.limb, at = t.at, w = t.w, h = t.h, str = t.str, o = t.o } end
 		local v = Instance.new("StringValue")
-		v.Name = id .. "=big"
-		v.Value = HttpService:JSONEncode(pack({ limbs = limbs, pieces = pieces, texts = texts, kinds = r.kinds, triangles = r.triangles, size = r.size, low = r.low, mid = r.mid }))
+		v.Name = fullName(id, letters(fake))
+		v.Value = HttpService:JSONEncode(pack({ fake = fake, limbs = limbs, pieces = pieces, texts = texts }))
 		v.Parent = folder
-		task.wait()
+		n += 1
 	end
-	return n
+	task.wait()
+	local r = Bake.big(id, true)
+	local limbs, pieces, texts = {}, {}, {}
+	for i, l in r.limbs do limbs[i] = { name = l.name, up = l.up, rel = l.rel, idle = l.idle, T = l.T } end
+	for i, b in r.pieces do pieces[i] = { name = b.name, limb = b.limb, mat = b.mat, color = b.color, t = b.t, T = b.T } end
+	for i, t in r.texts do texts[i] = { limb = t.limb, at = t.at, w = t.w, h = t.h, str = t.str, o = t.o, T = t.T } end
+	local v = Instance.new("StringValue")
+	v.Name = id .. "=big"
+	v.Value = HttpService:JSONEncode(pack({ limbs = limbs, pieces = pieces, texts = texts, kinds = r.kinds, triangles = r.triangles, size = r.size, low = r.low, mid = r.mid }))
+	v.Parent = folder
+	task.wait()
+	return n + 1
 end
 local finished = {}
 local function read(id, fake)
@@ -320,7 +325,7 @@ function Bake.recipe(id, fake, draw) -- draw = true: really melts it, also in th
 	if written then return written end
 	local mark = letters(fake)
 	local full = fullName(id, mark)
-	if recipes[full] then return recipes[full] end
+	if recipes[full] and not (draw and recipes[full].bare) then return recipes[full] end
 	local real = mark ~= "" and Bake.recipe(id, nil, true) or nil
 	local f, rec, names = Instance.new("Folder"), Items.recorder(), {}
 	rec.light = true -- the items may draw small things simpler now (s.rec)
@@ -342,7 +347,7 @@ function Bake.recipe(id, fake, draw) -- draw = true: really melts it, also in th
 			local b = buckets[place]
 			if b and #b.f > LIMIT * 0.6 then b = nil end
 			if not b then
-				b = { limb = q.limb, key = key, mat = mat, color = color, t = t, v = {}, f = {}, n = {}, c = {}, u = not t and mat ~= "Neon" and {} or nil, raw = true }
+				b = { limb = q.limb, key = key, mat = mat, color = color, t = t, v = {}, f = {}, n = {}, c = {}, u = Items.MATS[mat][3] and {} or nil, s = Bake.trace and {} or nil, raw = true }
 				buckets[place] = b
 				table.insert(order, b)
 			end
@@ -366,7 +371,7 @@ function Bake.recipe(id, fake, draw) -- draw = true: really melts it, also in th
 	end
 	f:Destroy()
 	for _, t in rec.texts do t.at = joint[t.limb]:ToObjectSpace(t.cf) end
-	recipes[full] = { limbs = rec.limbs, pieces = order, texts = rec.texts, triangles = tris }
+	recipes[full] = { limbs = rec.limbs, pieces = order, texts = rec.texts, triangles = tris, fake = fake }
 	return recipes[full]
 end
 
@@ -396,7 +401,7 @@ Bake.written = readBig -- also has the size of the item, so the running game doe
 function Bake.big(id, draw)
 	local written = Shapes.quick and not draw and readBig(id)
 	if written then return written end
-	if bigs[id] then return bigs[id] end
+	if bigs[id] and not (draw and bigs[id].bare) then return bigs[id] end
 	local info = Items.info[id]
 	local f, base = Instance.new("Folder"), nil
 	local drawn, names = {}, {} -- one drawing for all versions
@@ -455,7 +460,7 @@ function Bake.big(id, draw)
 			local b = buckets[spot]
 			if b and #b.f > LIMIT * 0.6 then b = nil end
 			if not b then
-				b = { limb = q.limb, key = key, mat = mat, color = color, t = t, T = q.T, v = {}, f = {}, n = {}, c = {}, u = not t and mat ~= "Neon" and {} or nil, raw = true }
+				b = { limb = q.limb, key = key, mat = mat, color = color, t = t, T = q.T, v = {}, f = {}, n = {}, c = {}, u = Items.MATS[mat][3] and {} or nil, s = Bake.trace and {} or nil, raw = true }
 				buckets[spot] = b
 				table.insert(order, b)
 			end
@@ -486,6 +491,19 @@ function Bake.big(id, draw)
 	local size, more = Items.size(id)
 	bigs[id] = { limbs = limbs, pieces = order, texts = texts, kinds = kinds, triangles = tris, size = size, low = more.low, mid = more.mid }
 	return bigs[id]
+end
+-- The points of all finished copies together fill more than a gigabyte. A full build throws them away as soon as an item is done. What a copy is made of stays, and if anybody asks for a drawing again, the item is melted again
+function Bake.release(id)
+	local function bare(r)
+		r.bare, r.far = true, nil
+		for _, b in r.pieces do
+			b.v, b.f, b.n, b.c, b.u, b.s = nil, nil, nil, nil, nil, nil
+			local u = Shapes.used[b.name]
+			if u and u.uploaded then u.data = nil end
+		end
+	end
+	if bigs[id] then bare(bigs[id]) end
+	for full, r in recipes do if full == id or string.sub(full, 1, #id + 1) == id .. "-" then bare(r) end end
 end
 function Bake.names(id) -- the shapes that any version of this item can need
 	local list = {}

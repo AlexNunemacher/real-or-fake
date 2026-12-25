@@ -45,31 +45,28 @@ end
 
 function Items.library()
 	local store = game:GetService("ServerStorage")
-	local root, n = Instance.new("Folder"), 0
+	local Bake = require(dir.Bake)
+	local root, n, written = Instance.new("Folder"), 0, 0
 	root.Name = "Collectibles"
-	for _, kind in { "Full", "Shelf" } do
-		local top = Instance.new("Folder")
-		top.Name, top.Parent = kind, root
-		for family, ids in Items.families do
-			local f = Instance.new("Folder")
-			f.Name, f.Parent = family, top
-			local b = Kit.new("Workbench", f, CFrame.new())
-			for _, id in ids do
-				local low = kind == "Shelf"
-				Items.build(id, b, CFrame.new(), low and Items.fit(id, 3.4, 3.2, 2.9) or 0.3, { low = low, far = true }).model.Parent = f
-				n += 1
-			end
-			b.model:Destroy()
+	local function folder(name, parent) local f = Instance.new("Folder"); f.Name, f.Parent = name, parent return f end
+	local full, shelf, list = folder("Full", root), folder("Shelf", root), folder("Recipes", root)
+	for family, ids in Items.families do
+		local b = Kit.new("Workbench", root, CFrame.new())
+		local f, s = folder(family, full), folder(family, shelf)
+		for _, id in ids do
+			Items.build(id, b, CFrame.new(), 0.3, { far = true }).model.Parent = f
+			Items.build(id, b, CFrame.new(), Items.fit(id, 3.4, 3.2, 2.9), { low = true, far = true }).model.Parent = s
+			n += 2
+			written += Bake.write(id, list)
+			Bake.release(id)
 			task.wait()
 		end
+		b.model:Destroy()
 	end
-	local list = Instance.new("Folder")
-	list.Name, list.Parent = "Recipes", root
-	local light = require(dir.Bake).write(list)
 	local old = store:FindFirstChild("Collectibles")
 	if old then old:Destroy() end
 	root.Parent = store
-	return string.format("Collectibles: %d models of %d items in ServerStorage, %d copies written down", n, #Items.names, light)
+	return string.format("Collectibles: %d models of %d items in ServerStorage, %d copies written down", n, #Items.names, written)
 end
 
 return Items

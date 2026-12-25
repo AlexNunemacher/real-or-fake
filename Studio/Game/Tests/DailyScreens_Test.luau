@@ -25,7 +25,7 @@ return function(t)
 	function Models.drop(_, key) local m = d.drawer:FindFirstChild(key); if m then m:Destroy() end end
 
 	---------------------------------------------------------------- the device: a small phone. The bar of the Roblox buttons takes 58 off for a window
-	Ui.scale, Ui.size, Ui.phone = 1, Vector2.new(960, 540), true
+	Ui.scale, Ui.size, Ui.small, Ui.phone = 1, Vector2.new(960, 540), 1, true
 	local layer = Ui.layer
 	function Ui.layer(name, order, edge)
 		local root, g = layer(name, order, edge)

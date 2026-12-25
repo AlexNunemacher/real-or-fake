@@ -38,7 +38,7 @@ end
 
 local function root(screen)
 	if not built[screen.name] then
-		local r, g = Ui.layer(screen.name .. "Screen", screen.mode and 20 or 40, screen.mode and "device" or nil)
+		local r, g = Ui.layer(screen.name .. "Screen", screen.mode and 20 or 40, screen.mode and "device" or nil, screen.mode) -- a mode stands around an item, so it is drawn a little smaller
 		g.Enabled = false
 		built[screen.name] = { root = r, gui = g }
 		screen.build(r)

@@ -16,8 +16,9 @@
 		o.turn          CFrame, how the part lies in the item. Down in the item has to be down in the picture
 		o.round         1, 2, 3 = round about its x, y or z axis. "ball" = round all over. false = only flat sides. nil = finds out by itself
 		o.plain         true = no studs at all
-		o.words         list of { at = Vector3, n = Vector3, w =, h = } in the space of the part: a flat face with words on it stays plain
-	There may be more faces than before, because round surfaces are cut where one field ends.
+		o.words         list of { at = CFrame, w =, h = } in the space of the part, the words look to +Z of the CFrame: the studs under words are left out, whole studs only
+		o.clear         true = one can look through it, so words BEHIND it count too
+	There may be more faces than before, because round surfaces are cut where one field ends and flat ones around words.
 ]]
 local Studs = {}
 local V2, V3 = Vector2.new, Vector3.new
@@ -31,6 +32,21 @@ local AXES = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
 local BELT = 0.79 -- a round surface turns into its end where it looks 38 degrees out of the belt
 
 local function xyz(p) return { p.X, p.Y, p.Z } end
+local function split(poly, k, at) -- cuts a polygon at x = at (k = 1) or y = at (k = 2). point = { x, y, position, normal, number }. Gives the piece below and the piece above
+	local low, high, n = {}, {}, #poly
+	for i, p in poly do
+		local r = poly[i % n + 1]
+		local d, e = p[k] - at, r[k] - at
+		if d <= 1e-6 then table.insert(low, p) end
+		if d >= -1e-6 then table.insert(high, p) end
+		if (d < -1e-6 and e > 1e-6) or (d > 1e-6 and e < -1e-6) then
+			local t = d / (d - e)
+			local q = { p[1] + (r[1] - p[1]) * t, p[2] + (r[2] - p[2]) * t, p[3]:Lerp(r[3], t), p[4]:Lerp(r[4], t).Unit }
+			table.insert(low, q); table.insert(high, q)
+		end
+	end
+	return #low > 2 and low or nil, #high > 2 and high or nil
+end
 local function whole(length, bump) return max(1, floor(length / bump + 0.5)) end
 local function key(p) return string.format("%d,%d,%d", floor(p.X * 500 + 0.5), floor(p.Y * 500 + 0.5), floor(p.Z * 500 + 0.5)) end
 local function pair(a, b) return a < b and a .. "|" .. b or b .. "|" .. a end
@@ -294,15 +310,6 @@ function Studs.lay(v, f, c, o)
 						local x, y = p:Dot(A), p:Dot(B)
 						a0, a1, b0, b1 = min(a0, x), max(a1, x), min(b0, y), max(b1, y)
 					end end
-					-- are there words on it?
-					local center = A * (a0 + a1) / 2 + B * (b0 + b1) / 2 + N * N:Dot(out[w.faces[1]][1][3])
-					local covered = 0
-					for _, r in o.words or {} do
-						local d = r.at - center
-						local off = d:Dot(N)
-						if r.n:Dot(N) > 0.9 and off > -0.15 and off < 1.2 and abs(d:Dot(A)) < (a1 - a0) / 2 and abs(d:Dot(B)) < (b1 - b0) / 2 then covered += r.w * r.h end
-					end
-					if covered > 0.16 * w.area then plain(w) continue end
 					local share = w.area / max((a1 - a0) * (b1 - b0), 1e-6)
 					if share > 0.72 and share < 0.81 and max(a1 - a0, b1 - b0) < 1.15 * min(a1 - a0, b1 - b0) and min(a1 - a0, b1 - b0) > 1.5 * bump then -- a round plate: a bit smaller, so the studs at the corners stay inside
 						local e = min(a1 - a0, b1 - b0) < 2.5 * bump and 0.06 or 0.04
@@ -318,13 +325,76 @@ function Studs.lay(v, f, c, o)
 			stud = fit(la, lb, bump)
 			if not stud then plain(w) continue end
 			local na, nb = whole(la, stud), whole(lb, stud)
-			for _, i in w.faces do
-				local t, uv = out[i], {}
-				for j = 1, 3 do
-					local x, y = place(t[j])
-					uv[j] = V2((sa > 0 and x or 1 - x) * na, (sb > 0 and y or 1 - y) * nb) / CELLS
+			local function picture(x, y) return V2(sa > 0 and x or na - x, sb > 0 and y or nb - y) / CELLS end -- x, y in studs
+			-- words on it: the studs under them are left out
+			local zones, cells, covered = {}, {}, 0
+			for _, r in o.words or {} do
+				local look = r.at.LookVector * -1
+				if look:Dot(N) < (flat and 0.9 or 0.6) then continue end
+				local hit = false -- does the middle of the word lie on this side?
+				for _, i in w.faces do
+					local t = out[i]
+					local p, e1, e2 = t[1][3], t[2][3] - t[1][3], t[3][3] - t[1][3]
+					local n = e1:Cross(e2)
+					local d = n:Dot(look)
+					if d > 1e-9 then
+						local far = (p - r.at.Position):Dot(n) / d -- so far in front of the word is the surface
+						if far < 0.15 and far > -1.2 or o.clear and far > 0 and far < 1.5 then
+							local q = r.at.Position + look * far - p
+							local u, v2 = q:Cross(e2):Dot(n), e1:Cross(q):Dot(n)
+							local m = n:Dot(n)
+							if u >= -0.01 * m and v2 >= -0.01 * m and u + v2 <= 1.01 * m then hit = true break end
+						end
+					end
 				end
-				put(t[1], t[2], t[3], t.color, uv)
+				if not hit then continue end
+				local x0, x1, y0, y1 = 1e9, -1e9, 1e9, -1e9
+				for i = -1, 1 do for j = -1, 1 do
+					local p = (r.at * CFrame.new(i * r.w / 2, j * r.h / 2, 0)).Position
+					local e = p - mid
+					local x, y = place({ 0, N, p, { e.X / H[1], e.Y / H[2], e.Z / H[3] } })
+					x0, x1, y0, y1 = min(x0, x * na), max(x1, x * na), min(y0, y * nb), max(y1, y * nb)
+				end end
+				local i0, i1, j0, j1 = max(floor(x0 + 0.25), 0), min(math.ceil(x1 - 0.25), na), max(floor(y0 + 0.25), 0), min(math.ceil(y1 - 0.25), nb)
+				if i1 > i0 and j1 > j0 then
+					table.insert(zones, { i0, i1, j0, j1 })
+					for i = i0, i1 - 1 do for j = j0, j1 - 1 do if not cells[i * 1000 + j] then cells[i * 1000 + j] = true; covered += 1 end end end
+				end
+			end
+			if covered > 0.7 * na * nb then plain(w) continue end
+			for _, i in w.faces do
+				local t = out[i]
+				if #zones == 0 then
+					local uv = {}
+					for j = 1, 3 do local x, y = place(t[j]); uv[j] = picture(x * na, y * nb) end
+					put(t[1], t[2], t[3], t.color, uv)
+					continue
+				end
+				local first = {}
+				for j = 1, 3 do local x, y = place(t[j]); first[j] = { x * na, y * nb, t[j][3], t[j][2], t[j][1] } end
+				local rest = { first }
+				local function lay(poly, bare)
+					for _, p in poly do if not p[5] then table.insert(V, p[3]); p[5] = #V end end
+					for j = 2, #poly - 1 do
+						local p, q, r = poly[1], poly[j], poly[j + 1]
+						if (q[3] - p[3]):Cross(r[3] - p[3]).Magnitude > 1e-6 then
+							put({ p[5], p[4] }, { q[5], q[4] }, { r[5], r[4] }, t.color, bare and Studs.PLAIN or { picture(p[1], p[2]), picture(q[1], q[2]), picture(r[1], r[2]) })
+						end
+					end
+				end
+				for _, z in zones do
+					local new = {}
+					for _, poly in rest do
+						local left, right, inner = nil, nil, nil
+						left, inner = split(poly, 1, z[1]); if left then table.insert(new, left) end
+						if inner then inner, right = split(inner, 1, z[2]); if right then table.insert(new, right) end end
+						if inner then left, inner = split(inner, 2, z[3]); if left then table.insert(new, left) end end
+						if inner then inner, right = split(inner, 2, z[4]); if right then table.insert(new, right) end end
+						if inner then lay(inner, true) end
+					end
+					rest = new
+				end
+				for _, poly in rest do lay(poly, false) end
 			end
 		end
 	end

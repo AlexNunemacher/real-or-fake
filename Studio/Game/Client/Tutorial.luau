@@ -155,13 +155,15 @@ local function look()
 	end
 	-- the sentence: at the bottom in the middle, in the big screens between the two sides
 	local inside = mode == "Counter" or mode == "Auction"
-	local free = Ui.size.X - Bench.LEFT - Bench.RIGHT
+	local small = Ui.small -- the screens around an item are drawn smaller than this sentence
+	local left, free = Bench.LEFT * small, Ui.size.X - (Bench.LEFT + Bench.RIGHT) * small
 	hint.Visible = words ~= nil and (mode == nil or inside or key == "choose")
 	hint.Size = inside and UDim2.fromOffset(math.min(free - 30, 560), 78) or UDim2.fromOffset(520, 74)
-	hint.Position = inside and UDim2.new(0, Bench.LEFT + free / 2, 1, mode == "Auction" and -104 or -12) or UDim2.new(0.5, 0, 1, -14)
+	local under = mode == "Auction" and 94 * small + 10 or 12 -- there lies the highest bid
+	hint.Position = inside and UDim2.new(0, left + free / 2, 1, -under) or UDim2.new(0.5, 0, 1, -14)
 	if hint.Visible and inside then
 		local bench = mode == "Counter" and Counter.bench or Auction.bench
-		if bench then bench.low = mode == "Auction" and 188 or 96 end -- the item makes room for it
+		if bench then bench.low = (under + 78 + 6) / small end -- the item makes room for it
 	end
 	local x = hint.Visible and o.side == "left" and o.ui -- a button beside the sentence: the hand lies over the end of the card, so the words stop before it
 	local beside = x and x.AbsolutePosition.Y < hint.AbsolutePosition.Y + hint.AbsoluteSize.Y and x.AbsolutePosition.Y + x.AbsoluteSize.Y > hint.AbsolutePosition.Y

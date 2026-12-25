@@ -88,7 +88,7 @@ end
 function Look.build(root)
 	gui.root = root
 	local mid = Ui.box(root, { name = "Middle", at = { LEFT, 0 }, box = UDim2.new(1, -LEFT - RIGHT, 1, 0), z = 3 })
-	gui.bubble = Ui.plate(mid, { name = "Bubble", color = "cream", studs = 0.1, round = 18, ink = 3.5, at = UDim2.new(0.5, 0, 0, 12), pin = { 0.5, 0 }, box = UDim2.new(1, -28, 0, 70) })
+	gui.bubble = Ui.plate(mid, { name = "Bubble", color = "cream", studs = 0.1, round = 18, ink = 3.5, at = UDim2.new(0.5, 0, 0, 8), pin = { 0.5, 0 }, box = UDim2.new(1, -28, 0, 70) })
 	gui.say = Ui.text(gui.bubble, { size = 25, color = "ink", ink = false, wrap = true, line = 0.95, at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), fit = true })
 
 	local side = Ui.box(root, { name = "Side", at = UDim2.new(1, -12, 0, 12), pin = { 1, 0 }, box = UDim2.new(0, RIGHT - 14, 1, -24), z = 4 })
@@ -151,7 +151,7 @@ local function bring(key) -- the model from the server. It can take a moment unt
 		local drawer = my and my:FindFirstChild("Looks") or Look.drawer
 		local model = drawer and drawer:FindFirstChild(key)
 		if model and Inspector.ready(model) and run == mine then
-			bench:open({ key = uid, id = State.items[uid].id, model = model, color = "teal" })
+			bench:open({ key = uid, id = State.items[uid].id, model = model, color = "teal", top = 88 })
 			render()
 			return
 		end

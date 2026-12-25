@@ -14,7 +14,7 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 ## 1. The ten rules
 1. **1 stud = 1 bump.** Build on a 1-stud grid. Whole-number sizes always show whole studs. Use 0.5 only for thin trims.
 2. **Studs are the material, not an add-on.** One family of stud materials, colored with `Part.Color`. No loose stud pictures on parts.
-3. **Smooth parts are the frame.** Trims, edges, glass, cloth tips and small details stay smooth. About 70% studded, 30% smooth. All studs = noise, no studs = plain.
+3. **Everything has studs** (your wish, 2026-12-25): walls, trims, small things, pigeons, collectibles, even dirt. On a small part the studs are smaller, and only whole ones are shown. Smooth are only things that are no material: glass, eyes, lenses, clock faces, screens, lamps and printed words. They must stay easy to read.
 4. **Layer everything.** Base, body, trim, cap. Each layer steps out 0.5 to 1 stud. A flat wall is never finished.
 5. **Three tones per object:** main color, a darker one (x0.72) and one accent (gold or white).
 6. **Thick and chunky.** Nothing structural thinner than 1 stud. Thin pieces only as trims.
@@ -37,8 +37,9 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 | `Snow` | White studs for a Christmas version. Not used yet |
 | `PlainMid` | `Plain` at 1.5 size, for letters built from big blocks (REAL and FAKE at the gate) |
 | `PlainBig`, `BrickBig`, `RoofBig`, `StoneBig`, `LeafBig`, `TileBig` | Same pictures at double size, only for far-away or very large things |
-| `Smooth` | Trims, cloth tips, small details |
-| `StudItem...`, `StudShine...` | Only for collectibles: small studs, dull or shiny. The number at the end is the item size they belong to. `ItemKit.luau` makes them |
+| `Fit` (old name `Smooth`) | Trims, cloth tips, small and odd sizes. The kit picks the stud size of which only whole studs fit on the part |
+| `StudItem...`, `StudExact...` | Made by the kit for `Fit` parts and for words made of blocks: the same stud in other sizes |
+| `Flat` | Really smooth. Only for the shadow behind a word or a glint on a window |
 | `Neon` | Lamps and screens only |
 | `Glass` | Windows, used sparingly |
 
@@ -67,8 +68,8 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 
 **The collectibles** are half realistic, but still studded:
 - **Each one is built from photos of a real collectible:** its proportions, its colors, and the details people know it by. Then it gets its own name, its own signs, and four places where a fake can be wrong.
-- **Real curves, covered with studs.** Studs on 60 to 75% of the surface. Glass, chrome, edges and small parts stay smooth.
-- **1 stud bump = 1 step on the item,** at every size. An item is 14 to 29 bumps long, so you always see the shape and the studs.
+- **Real curves, covered with studs.** The same clean stud as on the market lies on every face, also on chrome and on the backs. Smooth stay only glass, eyes, lenses, clock faces, screens and printed words.
+- **Only whole studs.** About 13 fit on the longest side of an item (22 on a car). They follow the curve, and under a word they are left out.
 - **Darker colors than on the photo.** The game shows them brighter, and silver or white would burn out.
 - Every item must be recognizable as a black silhouette.
 - **Something always moves a little:** watch hands, gears, a head, a light. One slow main movement and one small one, never hectic.
@@ -112,8 +113,8 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 
 ## 8. Check list for every new place
 Score each from 0 to 10. Under 8 means: fix it.
-1. **Studs:** on every surface, 1 per stud.
-2. **Clean studs:** none cut, stretched or flickering.
+1. **Studs:** on every surface, 1 per stud. Smaller ones on small parts.
+2. **Clean studs:** none cut, stretched or flickering. `Check.studs` counts them.
 3. **Floor:** you can count the 4x4 tiles, paths have edges.
 4. **Depth:** 4 or more steps on every front.
 5. **Joints:** every post has a foot and a cap, every roof an edge.

@@ -8,16 +8,16 @@
 		has = fn(tool) -> bool or nil,       may he? nothing = only tools that he owns
 		missing = fn(tool) or nil,           he may not: say why
 	})
-	bench:open({ key, id, model, at = CFrame or nil, room = 70, low = 8 })    a new item. nothing happens when the key is the same as before. room, low = more space on the right and below
+	bench:open({ key, id, model, at = CFrame or nil, room = 40, low = 8, top = 90 })    a new item. nothing happens when the key is the same as before. room, low, top = more space on the right, below, above
 	                                                                 without a model: only the Guidebook, so the player can read already. Call it again as soon as Inspector.ready(model)
-	bench.low = 80                                                   the space below can change at any time
+	bench.low, bench.top = 80, 90                                    the space below and above can change at any time
 	bench:set({ found, tried, tests, book, flaws, off, only })       what is known now. only = { "count" }: no other WRONG! buttons (tutorial)
 	bench:tool("scale" or nil)                                       shows the card of this tool, nil puts it away
 	bench:tools(bool)                                                shows or hides the tools
 	bench:ring(what)                                                 a red ring around this mistake
 	bench:close()
 	bench.look (Inspector), bench.guide (Guide), bench.buttons[tool], bench.shown
-	Bench.LEFT, Bench.RIGHT        how much room the two sides take
+	Bench.LEFT, Bench.RIGHT        how much room the two sides take. Like every number here in the units of a small layer (Ui.layer): Ui.size / Ui.small is the whole screen
 	Bench.slam(root, "FAKE", bench)    the big stamp comes down in the middle   -> CanvasGroup
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
@@ -25,6 +25,7 @@ local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Ga
 local Spots, Marks = require(Game:WaitForChild("Spots")), require(Game:WaitForChild("Marks"))
 local Ui, State, Guide, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Guide), require(script.Parent.Inspector)
 local Bench = { LEFT = 342, RIGHT = 232 }
+local TOP = 110 -- the speech bubble and the hearts
 Bench.__index = Bench
 local TOOLS = {} -- scale -> its data
 for _, q in Config.TOOLS do TOOLS[q.id] = q end
@@ -35,8 +36,8 @@ function Bench.new(root, side, o)
 	self.glass = Ui.make("TextButton", root, { Name = "Glass", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, ZIndex = 0, Selectable = false })
 	self.guide = Guide.new(root, { at = { 12, 12 }, box = UDim2.new(0, Bench.LEFT - 12, 1, -24), wrong = o.wrong, look = function(what) self:show(what) end, z = 2 })
 	local function below() -- the buttons of Roblox lie in the top left corner
-		local top = Ui.top()
-		self.guide.gui.Position, self.guide.gui.Size = UDim2.new(0, 12, 0, top), UDim2.new(0, Bench.LEFT - 12, 0, math.min(Ui.size.Y - top - 12, 540))
+		local top = Ui.top(true)
+		self.guide.gui.Position, self.guide.gui.Size = UDim2.new(0, 12, 0, top), UDim2.new(0, Bench.LEFT - 12, 0, math.min(Ui.size.Y / Ui.small - top - 12, 540))
 	end
 	below()
 	local stop = Ui.resized(below)
@@ -99,10 +100,10 @@ function Bench:open(o)
 	end
 	if not o.model then return end
 	local room = o.room or 0
-	self.low = o.low or 8
+	self.low, self.top = o.low or 8, o.top or TOP
 	self.look = Inspector.open({ model = o.model, at = o.at, glass = self.glass, up = 0.26, color = o.color, free = function()
-		local w, h = Ui.size.X, Ui.size.Y
-		return (Bench.LEFT + 8) / w, 124 / h, (w - Bench.RIGHT - 6 - room) / w, 1 - self.low / h
+		local all = Ui.size / Ui.small
+		return (Bench.LEFT + 8) / all.X, self.top / all.Y, (all.X - Bench.RIGHT - 6 - room) / all.X, 1 - self.low / all.Y
 	end })
 	rings(self)
 	if self.shown then self:tool(self.shown) end
@@ -170,7 +171,7 @@ end
 
 ---------------------------------------------------------------- the stamp comes down
 function Bench.slam(root, word, bench)
-	local s = Ui.stamp(root, word, { at = UDim2.new((Bench.LEFT + (Ui.size.X - Bench.RIGHT)) / 2 / Ui.size.X, 0, 0.56, 0), pin = { 0.5, 0.5 }, box = { 320, 128 }, z = 6 })
+	local s = Ui.stamp(root, word, { at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0), pin = { 0.5, 0.5 }, box = { 320, 128 }, z = 6 })
 	local k = Ui.make("UIScale", s, { Name = "Move", Scale = 2.6 })
 	s.GroupTransparency = 1
 	Ui.tween(s, 0.1, { GroupTransparency = 0 })

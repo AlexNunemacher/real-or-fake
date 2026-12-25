@@ -3,7 +3,7 @@
 	local Check = require(ServerStorage.MapBuilder.Check)
 	print(Check.flicker(workspace.Map))   faces that lie in exactly the same plane (they flicker)
 	print(Check.repair(workspace.Map))    fixes them: the smaller part of each pair grows a hair (0.06 to 0.12 studs) out of the plane
-	print(Check.studs(workspace.Map))     studded parts with sizes that cut studs in half
+	print(Check.studs(workspace.Map))     what has no studs, and parts that cut a row of studs in half
 	print(Check.count(workspace.Map))     parts, shadows, texts per piece
 	print(Check.leaks())                  can a player get out of the market, or get stuck in a hole? Walks, jumps and falls everywhere from the spawn (3 seconds)
 	print(Check.ways())                   can players walk to every marked place, and how long does it take?  (needs a running playtest, server side)
@@ -15,7 +15,17 @@
 	A test copy of the market needs its offset: Check.leaks(copy, Vector3.new(1400, 0, 900)), Check.views(copy, Vector3.new(1400, 0, 900))
 ]]
 local Check = {}
+local MaterialService = game:GetService("MaterialService")
 local function studded(p) return p.MaterialVariant ~= "" end
+local steps = {}
+local function step(p) -- the size of one stud on this part
+	local name = p.MaterialVariant
+	if not steps[name] then
+		local v = MaterialService:FindFirstChild(name)
+		steps[name] = v and v.StudsPerTile / 8 or 1
+	end
+	return steps[name]
+end
 local function path(p, root)
 	local t, x = {}, p.Parent
 	while x and x ~= root and x ~= workspace do table.insert(t, 1, x.Name); x = x.Parent end
@@ -35,7 +45,7 @@ local function inside(q, pt, eps) -- is a world point inside this part?
 end
 
 -- the scan is shared by flicker (report) and repair
--- twins = also report pairs of the same colour when they carry studs (two stud patterns can lie across each other)
+-- twins = also report pairs of the same colour when they carry studs (two stud patterns can lie across each other). Not the strokes of one word: there every stud lies exactly on another one
 -- The collectibles on shelves and stages are left out: they are checked one by one in the lab (Tools/ItemLab.luau), and their parts must stay exactly where they are
 local function scan(root, minArea, twins)
 	local list, cells, big, skip = {}, {}, {}, {}
@@ -104,6 +114,7 @@ local function scan(root, minArea, twins)
 					work += 1
 					if work % 20000 == 0 then task.wait() end
 					local pa, pb = a.q.p, b.q.p
+					local twins = twins and not (pa.Parent == pb.Parent and pa.Parent:GetAttribute("Word"))
 					if (a.n.Y > -0.9 or a.c.Y > 4) and math.abs(a.d - b.d) < 0.012 and a.q ~= b.q and (a.c - b.c).Magnitude < a.r + b.r and (pa.Color ~= pb.Color or pa.MaterialVariant ~= pb.MaterialVariant or twins and studded(pa)) then
 						local x, y = a, b
 						if a.hu * a.hv > b.hu * b.hv then x, y = b, a end
@@ -166,28 +177,32 @@ function Check.repair(root, passes)
 	return "repair: " .. table.concat(report, " | ")
 end
 
--- studded boxes whose sides are not whole studs. big = only sides this long matter
+-- What has no studs, and studded boxes whose sides cut a row of studs in half. A stud covers the middle 57 % of its square, so up to 22 % of a square may be left over or missing.
+-- The strokes of a word and thin edges do not count
 function Check.studs(root, limit)
-	local n, groups = 0, {}
+	local n, all, plain, groups = 0, 0, 0, {}
+	local function note(p, text, k)
+		local key = path(p, root) .. " [" .. p.Name .. "] " .. text
+		groups[key] = (groups[key] or 0) + k
+	end
 	for _, p in root:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.95 and studded(p) and kind(p) == "box" then
-			local step = p.MaterialVariant:find("Big") and 2 or p.MaterialVariant:find("Mid") and 1.5 or 1
-			local s, bad = p.Size, {}
+		if not p:IsA("BasePart") or p.Transparency >= 0.95 or p:IsA("MeshPart") then continue end
+		all += 1
+		if not studded(p) then
+			if p.Material == Enum.Material.Plastic or p.Material == Enum.Material.SmoothPlastic then plain += 1; note(p, "NO STUDS", 1) end
+		elseif kind(p) == "box" and not p.Parent:GetAttribute("Word") then
+			local one, s, bad = step(p), p.Size, {}
 			for _, a in { "X", "Y", "Z" } do
-				local v = s[a] / step
-				if s[a] > 0.8 and math.abs(v - math.floor(v + 0.5)) > 0.13 then table.insert(bad, a .. "=" .. math.floor(s[a] * 100 + 0.5) / 100) end
+				local r = s[a] / one
+				if r > 0.78 and r % 1 > 0.22 and r % 1 < 0.78 then table.insert(bad, a .. "=" .. math.floor(s[a] * 100 + 0.5) / 100) end
 			end
-			if #bad > 0 then
-				n += 1
-				local key = path(p, root) .. " [" .. p.Name .. "] " .. p.MaterialVariant .. " " .. table.concat(bad, " ")
-				groups[key] = (groups[key] or 0) + 1
-			end
+			if #bad > 0 then n += 1; note(p, p.MaterialVariant .. " " .. table.concat(bad, " "), 1) end
 		end
 	end
 	local rows = {}
 	for k, v in groups do table.insert(rows, { v, k }) end
 	table.sort(rows, function(a, b) return a[1] > b[1] end)
-	local out = { n .. " studded parts with cut studs" }
+	local out = { string.format("%d parts: %d without studs, %d with a row of cut studs", all, plain, n) }
 	for i = 1, math.min(#rows, limit or 60) do table.insert(out, rows[i][1] .. "x " .. rows[i][2]) end
 	return table.concat(out, "\n")
 end

@@ -53,7 +53,7 @@ return function(t)
 		wall.Anchored, wall.CFrame, wall.Size, wall.Transparency, wall.Parent = true, CFrame.new(0, 3000, 0), Vector3.new(16, 9, 1), 1, workspace.GameTest
 		face.Name, face.SizingMode, face.ZIndexBehavior, face.Adornee = name, Enum.SurfaceGuiSizingMode.FixedSize, Enum.ZIndexBehavior.Sibling, wall
 		root.Parent = face
-		gui:Destroy()
+		gui.Parent = nil -- not destroyed: Ui.measure still knows the layer
 		face.Parent = home
 		walls[root] = face
 		fit(root, face)

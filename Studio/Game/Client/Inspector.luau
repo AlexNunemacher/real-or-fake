@@ -5,10 +5,11 @@
 		model = model,                 a full item (from PlayerGui.Looks). A copy of it is used, the original stays where it is
 		at = CFrame,                   where the middle of the item floats. Its -Z looks to the camera. nothing = a photo box of our own, far away from the market
 		up = 0.3,                      how far the camera looks down, as part of its distance
-		free = function() return x0, y0, x1, y1 end       the part of the screen that no panel covers, 0..1. The item stays in its middle
+		free = function() return x0, y0, x1, y1 end       the part of the screen that no panel covers, 0..1. All of the item stays in there, however it is turned
 		glass = GuiObject,             catches the finger, the mouse and the wheel. Has to lie under the buttons
 		fill = 0.8,                    how much of the free part the item fills
 	})
+	Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill)      how far away the camera has to stand for that -> distance, and where the middle of the item is seen then (Look:step)
 	look:spot(point, normal, zoom)     turns this place of the item to the player and comes closer. point, normal = in the space of the item (Shared/Spots)
 	look:home()                        the whole item again
 	look:turn(yaw, pitch, zoom)        degrees
@@ -31,6 +32,8 @@ local Inspector = { now = nil }
 local Look = {}
 Look.__index = Look
 local FOV, NEAREST, SMOOTH = 40, 3.6, 13 -- degrees, biggest zoom, how fast everything follows
+local FILL = 0.92
+Inspector.FOV = FOV
 local PLACE = "LookingAt" -- folder in workspace
 local BOX = CFrame.new(0, 900, 0) -- the photo box stands high above the market
 local SUN, MOON = 2.4, 1 -- Lighting.Brightness by day and during the auction (Builder/Light)
@@ -58,6 +61,25 @@ local function box(parent, color)
 		floor.CFrame = BOX * CFrame.new(0, y - 2.1, 10)
 		back.CFrame = BOX * CFrame.new(0, 0, 13)
 	end, evening
+end
+
+---------------------------------------------------------------- how far away
+--[[
+	The item spins around its middle, so its corners run along the two rims of a round tin. The camera has to be so far away that both rims stay inside of the free part.
+	Things in front look bigger and the free part is not in the middle of the screen, so every border is counted on its own: a slope as seen from the camera (0 = straight ahead).
+	A point x to the right, y up and z in front of the middle is seen at the slope (x + u * D) / (D - z). u, v = the slope of the middle of the item, D = the distance.
+	The furthest point of a rim comes from sqrt(a * a + b * b), nothing has to be tried out.
+]]
+function Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill)
+	local t, s, c = math.tan(rad(FOV / 2)), math.sin(pitch), math.cos(pitch)
+	local r, h = Vector2.new(size.X, size.Z).Magnitude / 2, size.Y / 2
+	local u, v = (x0 + x1 - 1) * t * aspect, (1 - y0 - y1) * t -- the middle of the free part
+	local w, q = (x1 - x0) * t * aspect * (fill or FILL), (y1 - y0) * t * (fill or FILL) -- half of it
+	local function side(a) return r * math.sqrt(1 + (a * c) ^ 2) + h * math.abs(a * s) end
+	local function top(b) return h * math.abs(c - b * s) + r * math.abs(s + b * c) end
+	local right, left, up, down = side(u + w), side(u - w), top(v + q), top(v - q) -- so much room it needs on every side
+	local D = math.max((right + left) / (2 * w), (up + down) / (2 * q))
+	return D, u + (left - right) / (2 * D), v + (down - up) / (2 * D)
 end
 
 ---------------------------------------------------------------- one look
@@ -170,14 +192,20 @@ function Look:step(dt)
 
 	local cam = workspace.CurrentCamera
 	local view = cam.ViewportSize
-	local x0, y0, x1, y1 = 0, 0, 1, 1
-	if self.o.free then x0, y0, x1, y1 = self.o.free() end
-	-- how far away: the item fills the free part of the screen
-	local aspect = view.X / view.Y
-	local tall, wide = (y1 - y0), (x1 - x0) * aspect
-	local t0 = math.tan(rad(FOV / 2))
-	local flat = Vector2.new(self.size.X, self.size.Z).Magnitude / 2 -- it turns, so its corners need room
-	local D = math.max(self.size.Y / 2 / tall, flat * 0.92 / wide) / (t0 * (self.o.fill or 0.92)) + flat * 0.4
+	local goal = self.o.free and { self.o.free() } or { 0, 0, 1, 1 }
+	self.free = self.free or goal
+	for i, a in self.free do self.free[i] = a + (goal[i] - a) * k end -- when a button comes, the item moves aside, it does not jump
+	local x0, y0, x1, y1 = table.unpack(self.free)
+	-- how far away: the whole item fits into the free part of the screen
+	local aspect, t0 = view.X / view.Y, math.tan(rad(FOV / 2))
+	local D, u, v = Inspector.fit(self.size, is.pitch, x0, y0, x1, y1, aspect, self.o.fill)
+	local near = clamp((is.zoom - 1) / 0.6, 0, 1)
+	if near > 0 then -- he looks at one place of it: that one belongs into the middle, seen from the distance that Tools/MakeSpots has made the zoom numbers for
+		local flat = Vector2.new(self.size.X, self.size.Z).Magnitude / 2
+		D += (math.max(self.size.Y / 2 / (y1 - y0), flat * 0.92 / (x1 - x0) / aspect) / (t0 * 0.92) + flat * 0.4 - D) * near
+		u += ((x0 + x1 - 1) * t0 * aspect - u) * near
+		v += ((1 - y0 - y1) * t0 - v) * near
+	end
 	local t = t0 / is.zoom
 	cam.FieldOfView = clamp(math.deg(math.atan(t)) * 2, 5, 90)
 
@@ -191,8 +219,7 @@ function Look:step(dt)
 	local focus = rot * is.focus
 	focus -= self.eye * focus:Dot(self.eye)
 	local look = CFrame.lookAt(middle + focus + self.eye * D, middle + focus)
-	local u, v = (x0 + x1) / 2 - 0.5, (y0 + y1) / 2 - 0.5
-	local place = look * CFrame.new(-u * 2 * D * t * aspect, v * 2 * D * t, 0)
+	local place = look * CFrame.new(-u * D / is.zoom, -v * D / is.zoom, 0)
 	if self.arrive == nil then self.arrive = 0; self.from = self.before[2] end
 	if self.arrive < 1 then -- the camera glides over from where it was
 		self.arrive = math.min(self.arrive + dt / 0.35, 1)

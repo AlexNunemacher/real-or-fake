@@ -222,7 +222,7 @@ return function(t)
 				local function worn(seed, fake) return read(build("full", item(id, fake, { wear = { kind = kind, k = 0.8, seed = seed } }))) end
 				local a = worn(5)
 				local marks = only(a, good)
-				t.equal({ #marks, #only(good, a) }, { 14, 0 }, "14 small parts more, nothing is gone")
+				t.equal({ #marks, #only(good, a) }, { kind == "dirty" and 20 or 14, 0 }, "some small parts more, nothing is gone")
 				same(a, worn(5), "the same seed, the same place"); t.ok(#only(a, worn(6)) > 0)
 				same(worn(5, {}), a, "they say nothing about a fake")
 				same(read(build("light", item(id, nil, { wear = { kind = kind, k = 0.8, seed = 5 } }))), read(build("light", item(id))))

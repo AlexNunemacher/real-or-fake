@@ -31,9 +31,9 @@ function Auction.build(root)
 	local mid = Ui.box(root, { name = "Middle", at = { LEFT, 0 }, box = UDim2.new(1, -LEFT - RIGHT, 1, 0), z = 3 })
 	gui.mid = mid
 	-- which item, how much time is left
-	local head = Ui.plate(mid, { color = "royal", studs = 0.16, round = 16, at = { 14, 12 }, box = UDim2.new(1, -106, 0, 66), name = "Head" })
+	local head = Ui.plate(mid, { color = "royal", studs = 0.16, round = 16, at = { 14, 8 }, box = UDim2.new(1, -106, 0, 66), name = "Head" })
 	gui.head = head
-	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 12), pin = { 1, 0 }, box = { 72, 66 }, click = function() -- back to my shop. The first tap only asks
+	button(mid, "exit", { icon = "cross", isize = 40, color = "gray", at = UDim2.new(1, -14, 0, 8), pin = { 1, 0 }, box = { 72, 66 }, click = function() -- back to my shop. The first tap only asks
 		if os.clock() < (gui.sure or 0) then gui.sure = nil; State.ask("leave") return end
 		gui.sure = os.clock() + 3
 		parts.exit:set({ text = "LEAVE?", icon = false, color = "red" })
@@ -42,7 +42,7 @@ function Auction.build(root)
 	gui.title = Ui.text(head, { text = "", size = 27, font = "sign", color = "cream", at = { 14, 3 }, box = UDim2.new(1, -28, 0, 36), fit = true })
 	gui.time = Ui.bar(head, { at = UDim2.new(0, 16, 1, -10), pin = { 0, 1 }, box = UDim2.new(1, -32, 0, 16), color = "yellow", stud = 14 })
 	-- what the seller says
-	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 16, at = UDim2.new(0.5, 0, 0, 86), pin = { 0.5, 0 }, box = UDim2.new(1, -28, 0, 50), name = "Bubble", ink = 3 })
+	gui.bubble = Ui.plate(mid, { color = "cream", studs = 0.1, round = 16, at = UDim2.new(0.5, 0, 0, 80), pin = { 0.5, 0 }, box = UDim2.new(1, -28, 0, 50), name = "Bubble", ink = 3 })
 	gui.say = Ui.text(gui.bubble, { text = "", size = 21, color = "ink", ink = false, wrap = true, at = { 12, 3 }, box = UDim2.new(1, -24, 1, -6), line = 0.88, fit = true })
 	-- the highest bid, or how many have called
 	gui.low = Ui.plate(mid, { color = "navy", clear = 0.08, round = 16, studs = 0.12, at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 330, 82 }, name = "Low" })
@@ -134,7 +134,7 @@ local function bring() -- it can take a moment until all of it is here
 		for _, name in { "Stage", "Auction stage", "AuctionCam" } do cam = cam and cam:FindFirstChild(name) end
 		if cam then at = CFrame.lookAlong(cam.Position + cam.CFrame.LookVector * 9, -cam.CFrame.LookVector * Vector3.new(1, 0, 1)) end
 	end
-	bench:open({ key = key, id = lot.id, model = model, at = at, low = 100, color = "royal" })
+	bench:open({ key = key, id = lot.id, model = model, at = at, low = 100, top = bench.top, color = "royal" })
 end
 
 ---------------------------------------------------------------- what is shown
@@ -224,6 +224,7 @@ function Auction.render()
 	gui.title.Text = lot.special and "SPECIAL: " .. string.upper(lot.level) .. "!" or "ITEM " .. lot.n .. " OF " .. lot.of
 	gui.head.BackgroundColor3 = Ui.color(lot.special and "gold" or "royal")
 	gui.bubble.Visible = lot.line ~= nil and looking
+	bench.top = gui.bubble.Visible and 138 or 84 -- the item makes room for what the seller says
 	if lot.line then gui.say.Text = (lot.seller and lot.seller .. ": " or "") .. lot.line end
 	if stage == "bid" then
 		gui.lowtitle.Text = lot.top and (mine.lead and "YOU LEAD!" or "TOP BID: " .. (lot.topName or "")) or "FIRST BID"
