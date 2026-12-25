@@ -175,8 +175,8 @@ Config.OFFERS = {
 	-- asset = its number at Roblox. 0 = not for sale yet: it is shown, but nobody can buy it.   robux = the planned price. What people see is the live price of Roblox
 	-- kind: a pass is his for ever, Roblox itself knows who has it. A product can be bought again and again, what it gives lies in the saved game (once = only one time)
 	-- after = when he sees it first: "auction" = he was at one auction, "sale" = he has sold something there. Nothing = from the first day on
-	-- wear = what he can put on: his stamp or the effect when his item is revealed
-	{ id = "kit", kind = "product", asset = 0, robux = 49, page = "looks", icon = "shop", once = true, throws = 5, wear = "stamp", name = "Grand Opening Kit", text = "A glowing OPEN sign, a star stamp and 5 throws!" },
+	-- wear = what he can put on: his stamp or the effect when his item is revealed      again = so many throws when he buys a "once" a second time (our window does not sell it twice, the shop of Roblox may)
+	{ id = "kit", kind = "product", asset = 0, robux = 49, page = "looks", icon = "shop", once = true, throws = 5, again = 10, wear = "stamp", name = "Grand Opening Kit", text = "A glowing OPEN sign, a star stamp and 5 throws!" },
 	{ id = "throws5", kind = "product", asset = 0, robux = 29, page = "show", icon = "rose", after = "auction", throws = 5, name = "5 Throws", text = "Roses, confetti or tomatoes! Throw them at the auction." },
 	{ id = "throws25", kind = "product", asset = 0, robux = 119, page = "show", icon = "confetti", after = "auction", throws = 25, name = "25 Throws", text = "A big box full of roses, confetti and tomatoes!" },
 	{ id = "host", kind = "product", asset = 0, robux = 59, page = "show", icon = "mic", after = "auction", name = "Host a Show", text = "Your name over the stage! You pick the music and the lights." },

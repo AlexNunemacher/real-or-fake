@@ -15,7 +15,8 @@ return function(t)
 	local Progress, Models, Shops, Desk, Extras, Auction = require(Server.Progress), require(Server.Models), require(Server.Shops), require(Server.Desk), require(Server.Extras), require(Server.Auction)
 	local Fake, Offers = require(script.Parent.Fake), require(Server.Offers)
 	local LOT, DAY, AUCTION, ROW = Config.LOT, Config.DAY, Config.AUCTION, Config.AUCTION.row
-	function Offers.policy(player) return { IsPaidItemTradingAllowed = player.Name ~= "Jon" } end -- what Roblox says about him
+	function Offers.policy(player) if player.Name == "Kim" then error("no answer") end return { IsPaidItemTradingAllowed = player.Name ~= "Jon" } end -- what Roblox says about him
+	Offers.wait = function() coroutine.yield() end -- and whoever got no answer never asks again
 	local UNSAFE, LEARN = "Your saved game is not here right now. Please join again later.", "Finish your first day first!"
 	local LATE, BELL, STAGE, OPEN, WAITS = "Too late for tonight!", "Wait for the bell!", "It was on this stage already!", "Your last sale is not finished yet!", "It waits for the auction."
 	local OWN, TOP, POOR, PURSE = "This is your own item!", "You are the highest bidder!", "Not enough coins!", "That is more than you can spend!"
@@ -668,6 +669,19 @@ return function(t)
 		t.equal({ Auction.run.stage, workspace:GetAttribute("Host") }, { "wait", nil })
 		yes(ann, "stand"); t.equal({ trips[#trips][2], spotOf(Auction.run, ann), workspace:GetAttribute("Host") }, { desk(), 9, "Ann" })
 	end)
+	scene("nobody was there when the bell stopped. The second one in the line comes first: he hosts, and she keeps her show", function()
+		local ann, ben, cat = come("Ann", nil, { extra = { hosts = 1, nights = 1 } }), come("Ben", nil, { extra = { hosts = 1, nights = 1 } }), come("Cat")
+		yes(ann, "offer", { act = "host" }, 1); yes(ben, "offer", { act = "host" }, 2)
+		phase("Auction"); step(); t.equal(Auction.run.stage, "wait")
+		yes(ben, "stand"); t.equal({ trips[#trips][2], spotOf(Auction.run, ben), workspace:GetAttribute("Host") }, { desk(), 9, "Ben" })
+		yes(ann, "stand"); yes(cat, "stand"); t.equal({ spotOf(Auction.run, ann), Profiles.get(ann).extra.hosts, box[ann].me.extra.turn, workspace:GetAttribute("Host") }, { Shops.plot(ann), 1, 1, "Ben" })
+	end)
+	scene("the host loses the connection and comes back: it is still her evening", function()
+		local ann, ben = come("Ann", nil, { extra = { hosts = 1, nights = 1 } }), come("Ben")
+		yes(ann, "offer", { act = "host" }, 1); evening(ann, ben); t.equal(spotOf(Auction.run, ann), 9)
+		quit(ann); step(); ann = back(ann); yes(ann, "stand")
+		t.equal({ trips[#trips], spotOf(Auction.run, ann), Profiles.get(ann).extra.hosts }, { { ann, desk() }, 9, 0 })
+	end)
 	scene("throws: when the stamp has come down, tomatoes only at a busted fake, three for one thing", function()
 		local ann, ben, cat = come("Ann", nil, { extra = { throws = 5, nights = 1 } }), come("Ben"), come("Cat", nil, { extra = { throws = 5, nights = 1 } })
 		houses = { thing({ fake = "Good" }), thing(), thing({ fake = "Good" }) }
@@ -714,6 +728,12 @@ return function(t)
 		say(jon, "real"); stage("bid")
 		refuse(jon, "bid", { price = Auction.run:next(jon.UserId) }, "Roblox does not let you trade here. But your calls count!")
 		bid(ann, (Auction.run:next(ann.UserId)))
+	end)
+	scene("Roblox has not said yet whether she may trade: not now", function()
+		local kim, ann = come("Kim"), come("Ann")
+		refuse(kim, "send", { uid = put(kim).uid }, "One moment, please! Try again.")
+		evening(kim, ann); say(kim, "real"); stage("bid")
+		refuse(kim, "bid", { price = Auction.run:next(kim.UserId) }, "One moment, please! Try again.")
 	end)
 
 	---------------------------------------------------------------- what a stamp brings. Ann, Ben, Cat and Dan are there with 1,000 coins each, and two computer bidders (1 and 2)

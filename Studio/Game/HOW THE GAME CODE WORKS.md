@@ -88,7 +88,7 @@ Bus.helloFor(player) -> table
 | `rank` | player, number | new Eye Rank |
 | `coins` | player, by, why | his coins have changed (`by` is negative when he paid). Only Stock fires it |
 | `night` | player | he was at an auction until the end (Auction) |
-| `offer` | player, id, what | something about an offer for Robux. what: `asked` (he wants to buy it), `bought`, `used` (his show has begun), `card` (he has seen its card), and `list, "open"`: he has opened the window. Only for counting (Stats), nothing is given because of it |
+| `offer` | player, id, what | something about an offer for Robux. what: `asked` (he wants to buy it), `bought`, `trial` (a free trial of a pass begins), `used` (his show has begun), `card` (he has seen its card), and `list, "open"`: he has opened the window. Only for counting (Stats), nothing is given because of it |
 | `drop` | family | a weekly drop has come right now, while people play (Drops) |
 | `closing` | | the server closes. Right after it `leaving` comes for everybody who is still here |
 
@@ -242,15 +242,16 @@ Extras.start()    Extras.has(player, "cup") -> bool                             
 Offers.start()    Offers.step(now)
 Offers.has(player, "gold") -> bool               -- does he have it now? Ask again every time: a pass can be a free trial or be paid back
 Offers.look(player, "stamp") -> id or nil        -- what he wears: "stamp" -> "kit" or "gold", "fx" -> "stars", "thunder", "fireworks"
-Offers.throw(player) -> bool                     -- takes one of his throws          Offers.trades(player) -> bool    -- may he trade paid things? (Roblox decides that by country)
+Offers.throw(player) -> bool                     -- takes one of his throws          Offers.trades(player) -> true, false or nil    -- may he trade paid things? (Roblox decides that by country.) nil = no answer yet, so not now
 Offers.first(player) -> bool                     -- he hosts the next auction         Offers.begin(here) -> { player, music, lights } or nil    -- the auction begins, who is the host?
-Offers.receipt(info) -> bool                     -- Main gives it every receipt of Roblox. true only when the gift is saved
+Offers.receipt(info) -> bool                     -- every receipt of Roblox comes here (Offers.start connects it). true only when the gift is saved
 ```
 The list is `Config.OFFERS`, the numbers of the show `Config.SHOW`, the why `Monetization Plan.md`. **It sells looks and show, never coins, things, answers, tools, luck or shelves.** An offer with `asset = 0` has no number at Roblox yet: everybody sees it with SOON!, nobody can buy it.
 - **Exactly once.** Roblox repeats a receipt until we say "Processed". The gift and the number of the receipt (`extra.paid`) go into the saved game together, and only when that is saved we say yes. So nothing is lost and nothing comes twice. The device never says that something was paid, it only opens the window of Roblox.
-- **A pass is never saved as his.** Only Roblox knows (`UserOwnsGamePassAsync`). We ask when he comes, when he opens the window and after a purchase. A trial can end at any time, so a pass never gives something that stays.
+- **A pass is never saved as his.** Only Roblox knows (`UserOwnsGamePassAsync`). We ask when he comes, when he opens the window, when a new part of the day begins and after a purchase. A trial can end at any time, so a pass never gives something that stays. During a trial (`GetPassOwnershipAsync`: not `Owned`) the price stays on the button, so he can keep it.
+- **Roblox has a shop of its own** in the menu of every game. It may sell what our window would refuse. A second Kit brings 10 throws, and whoever has a show always sees the row where he takes his turn.
 - **Nobody is asked for Robux during the auction.** Who has no throws sees no buttons there. A card comes at most once per offer (`Config.SHOW.cards`), in a quiet moment.
-- **The host.** Everybody who has a show stands in a line. When the auction begins, the first one in line who stands at the stage is the host: his name, his music and his lights are on, his place is the desk (`spot = 9`). He calls and bids like everybody else. A show that was not used stays his.
+- **The host.** Everybody who has a show stands in a line. When the auction begins, the first one in line who stands at the stage is the host: his name, his music and his lights are on, his place is the desk (`spot = 9`). He calls and bids like everybody else. A show that was not used stays his. Everybody hears about every change of the line, so the place beside the price is always the real one. A turn that is not paid yet is kept for 2 minutes (once), and when the bell rings it goes behind the paid ones. Who hosts is remembered by `UserId`: after a lost connection it is still his evening. While he hosts, `extra.on` stands in his saved game: when the server closes or dies in the middle of his show, he gets it back.
 ### Day and auction
 ```lua
 Clock.start(now)  Clock.step(now)        Clock.phase, Clock.ends, Clock.day
@@ -375,10 +376,10 @@ Folders with attributes in `ReplicatedStorage.Live`. They describe a state, not 
   daily = { day = 20812, fake = true, right = true }, tut = 0, snacks = { day = "server/day", cup = true }, joined = os.time(), left = os.time(),
   auction = nil or { item = item, sale = nil or id }, buys = { [sale] = true }, news = { { text, kind, icon } }, lost = {},
   extra = { throws = 3, hosts = 0 (shows he has not used yet), visits = 2, nights = 5 (auctions he saw to the end), sales = 1 (things he sold there), kit = true or nil,
-    look = { stamp = "kit", fx = "stars" }, seen = { gold = true } (cards), paid = { [receipt] = time }, week = 2952 or nil (week of his last free show) } }
+    look = { stamp = "kit", fx = "stars" }, seen = { gold = true } (cards), paid = { [receipt] = time }, week = 2952 or nil (week of his last free show), on = "hosts", "week" or nil (he hosts right now, with a show he has bought or with the free one) } }
 ```
 "server/day" = `game.JobId .. "/" .. Clock.day`: every server starts with day 1.
-**`me`** (what the screens get): `coins` (`Stock.all`), `rep, eye, shop, tools, found, stats, settings, tut, snacks, safe` (Profiles), `plot` (Shops), `goal` (Progress), `send` = uid for tonight (Auction), `extra` = `{ throws, hosts, owns = { [id] = true }, show = { the offers he sees }, look = { stamp, fx }, turn = his place in the line of hosts, waits = how many stand in it, card = the offer whose card he should see }` (Offers makes this from the saved `extra`, that itself is never sent). For `hello` Profiles gives all fields that stand in the profile. **Afterwards whoever changes a field sends it in the same moment** with `Profiles.tell`: `coins` Stock, `rep, eye, found, stats, settings` Progress, `shop` Shops, `tools, snacks` Extras, `tut` Tutorial, `safe` Profiles, `extra` Offers.
+**`me`** (what the screens get): `coins` (`Stock.all`), `rep, eye, shop, tools, found, stats, settings, tut, snacks, safe` (Profiles), `plot` (Shops), `goal` (Progress), `send` = uid for tonight (Auction), `extra` = `{ throws, hosts, owns = { [id] = true }, show = { the offers he sees }, look = { stamp, fx }, turn = his place in the line of hosts, waits = how many stand in it before him, trial = { [id] = true }: passes he only tries out, card = the offer whose card he should see }` (Offers makes this from the saved `extra`, that itself is never sent). For `hello` Profiles gives all fields that stand in the profile. **Afterwards whoever changes a field sends it in the same moment** with `Profiles.tell`: `coins` Stock, `rep, eye, found, stats, settings` Progress, `shop` Shops, `tools, snacks` Extras, `tut` Tutorial, `safe` Profiles, `extra` Offers.
 **Who writes what everybody sees of a player:** `leaderstats` and `Rank` Progress, `Plot` Shops, `Learning` Tutorial. **`stats`:** `days` = market days he was there, `sold` = things sold, `caught` = fakes caught, `fooled` = people fooled at auctions, `calls` and `right` = REAL/FAKE calls, `best` = the highest price he ever got for one thing.
 **`news`**: what the player could not see because he was away or in a talk (a refund while he left, how his sale ended). Comes once with `hello`, then it is emptied. At most 6.
 

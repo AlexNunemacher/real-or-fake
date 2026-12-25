@@ -36,7 +36,7 @@ local small = {} -- [player] = his practice auction
 		view, count = what the screens know and how often it has changed          told = { [player] = count }          mine = { [player] = his last lotMe }
 		news = something is new          over = all lots are done          close = what happens then          key = of the model in his drawer (practice)
 		model = on the stage          fall = when the stamp hits the table (big)          stop = ends it at once (practice)
-		host = the player who has bought this evening          thrown = { [UserId] = how many throws at this item } (big) }
+		host = UserId of the player who has bought this evening          thrown = { [UserId] = how many throws at this item } (big) }
 ]]
 
 local function called(item) return Catalog.items[item.id].name end
@@ -194,7 +194,7 @@ end
 ---------------------------------------------------------------- shows
 local function person(player) -- how AuctionRun knows him. Everybody has the stand with the number of his shop
 	return {
-		id = player.UserId, name = player.DisplayName, spot = big and big.host == player and DESK or Shops.plot(player), purse = math.floor(Stock.coins(player) * AUCTION.half),
+		id = player.UserId, name = player.DisplayName, spot = big and big.host == player.UserId and DESK or Shops.plot(player), purse = math.floor(Stock.coins(player) * AUCTION.half),
 		tests = AUCTION.tests + (Extras.has(player, "popcorn") and 1 or 0), gold = Offers.has(player, "gold") or nil,
 	}
 end
@@ -295,7 +295,7 @@ local function finish() -- the evening is over: what had no turn goes back
 end
 local function seat(player) -- where he stands during the show: at his bid stand, or at the big desk when it is his evening
 	local n = Shops.plot(player)
-	local spot = (big and big.host == player or not big and Offers.first(player)) and map("Stage", "Auction stage", "Host desk", "HostSpot") or map("Yard", "Auction yard", "Bid stand " .. n, "BidSpot_" .. n)
+	local spot = (big and big.host == player.UserId or not big and Offers.first(player)) and map("Stage", "Auction stage", "Host desk", "HostSpot") or map("Yard", "Auction yard", "Bid stand " .. n, "BidSpot_" .. n)
 	if spot then Shops.put(player, spot.CFrame) end
 end
 local function join(player)
@@ -321,7 +321,7 @@ local function phases(phase)
 		big = open("big", LOT.COUNT, {}, bring, finish)
 		Auction.run = big.run
 		local show = Offers.begin(crowd)
-		big.host = show and show.player
+		big.host = show and show.player.UserId -- when his connection breaks he comes back as another player object, and it is still his evening
 		if show then seat(show.player) end -- the first one in the line has not come? Then the next one hosts, and he stands at his bid stand
 		for player in crowd do join(player) end
 		crowd = {}
@@ -386,7 +386,11 @@ local function may(fn) -- only for somebody who has learned everything and whose
 		return fn(player, data)
 	end
 end
-local NO_TRADE = "Roblox does not let you trade here. But your calls count!"
+local NO_TRADE, NOT_YET = "Roblox does not let you trade here. But your calls count!", "One moment, please! Try again."
+local function trades(player, no) -- Roblox decides who may trade with others. No answer yet: not now
+	local yes = Offers.trades(player)
+	return yes == true, yes == nil and NOT_YET or no
+end
 local function playing(fn) -- in the show where he is
 	return function(player, data)
 		local show = small[player] or big
@@ -425,7 +429,8 @@ function Auction.start(now)
 
 	Net.handle("send", { uid = "word?" }, may(function(player, data)
 		if Clock.phase ~= "Shop" and Clock.phase ~= "Bell" then return false, "Too late for tonight!" end
-		if data.uid and not Offers.trades(player) then return false, "Roblox does not let you trade here." end
+		local free, why = trades(player, "Roblox does not let you trade here.")
+		if data.uid and not free then return false, why end
 		if Profiles.get(player).auction then return false, "Your last sale is not finished yet!" end
 		local old, new = waiting(player), data.uid and Stock.get(player, data.uid) or nil
 		if data.uid and not new then return false, "gone" end
@@ -449,7 +454,7 @@ function Auction.start(now)
 		if Clock.phase == "Shop" then return false, "Wait for the bell!" end
 		if Clock.phase ~= "Bell" and not (run and (run.stage == "wait" or run.stage ~= "over" and run.n < run.of)) then return false, "Too late for tonight!" end
 		Desk.close(player)
-		if run and run.stage == "wait" and not big.host and Offers.first(player) then big.host = Offers.begin({ [player] = true }) and player or nil end -- nobody was here in time, and now the host comes
+		if run and run.stage == "wait" and not big.host then big.host = Offers.begin({ [player] = true }) and player.UserId or nil end -- nobody was here in time. The first one who comes and has a show hosts
 		seat(player)
 		if run then
 			join(player)
@@ -486,7 +491,8 @@ function Auction.start(now)
 	end)
 	Net.handle("bid", { price = "int" }, playing(function(run, player, data)
 		if not Profiles.safe(player) then return false, "Your saved game is not here right now. Please join again later." end
-		if not Offers.trades(player) and not small[player] then return false, NO_TRADE end
+		local free, why = trades(player, NO_TRADE)
+		if not free and not small[player] then return false, why end
 		local old = Stock.held(player, BIDS)
 		if not Stock.hold(player, BIDS, data.price) then return false, Stock.why(player, data.price) end
 		local ok, answer = run:bid(player.UserId, data.price)

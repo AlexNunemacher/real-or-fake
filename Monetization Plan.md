@@ -159,6 +159,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 - [x] Trials and refunds are handled: the game checks who owns a pass right now (2026-12-25)
 - [x] Calm wording. No countdowns, no fake discounts (2026-12-25)
 - [ ] **The offers exist at Roblox:** 5 passes (Seller Lines, Star Shower, Thunder Slam, Fireworks, Gold Card) and 4 products (Grand Opening Kit, 5 Throws, 25 Throws, Host a Show). They can never be deleted, so this waits for your yes. Then their numbers go into `Config.OFFERS`
+- [ ] The 4 products stay **unlisted** in the Creator Hub, so only our own window sells them. Roblox's own shop would sell the Kit a second time (if that ever happens, it brings 10 throws instead)
 - [ ] One test purchase of a pass and of a product in the private game (in Studio they cost nothing)
 - [ ] Nothing people paid for gets weaker later without telling them
 - [ ] Content questionnaire answered truthfully. A 16+ launch only asks one question. The full form comes before younger players or rewarded video

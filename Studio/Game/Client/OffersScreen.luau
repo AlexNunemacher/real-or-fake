@@ -70,11 +70,17 @@ function Offers.closed(asset, bought) -- whether he has it now the server says, 
 	if not bought and q.id == "host" then State.tell("offer", { act = "stop" }) end -- somebody else can have his turn
 	render()
 end
+local function place(v) return v.turn or (v.waits or 0) + 1 end -- when I would host
 local function buy(q)
 	if busy or os.clock() - since < EARLY then return end
 	busy = q.id
 	render()
-	local ok = State.ask("offer", { act = "buy", id = q.id, music = picks.music, lights = picks.lights })
+	local read = place(me())
+	local ok, real = State.ask("offer", { act = "buy", id = q.id, music = picks.music, lights = picks.lights })
+	if ok and q.id == "host" and real > read then -- he has to know that before he pays
+		ok = false
+		State.say("Somebody was faster! Look at your turn again.", "info", "mic")
+	end
 	if ok then ok = pcall(Offers.prompt, q) end
 	if not ok then Offers.closed(q.asset, false) end
 end
@@ -87,10 +93,11 @@ local function wear(q) -- on or off
 	busy = nil
 	render()
 end
+local function tries(v, q) return v.trial ~= nil and v.trial[q.id] == true end -- a free trial: his until he leaves. The price stays, so he can keep it
 local function press(q)
 	local v = me()
 	if q.id == "host" then hosting = true; Ui.choose(nil); render(); return end
-	if v.owns[q.id] then if q.wear then wear(q) end return end
+	if v.owns[q.id] and not tries(v, q) then if q.wear then wear(q) end return end
 	buy(q)
 end
 local function buildRow(q, i)
@@ -109,9 +116,10 @@ local function buildRow(q, i)
 end
 local function drawRow(q, v)
 	local row, b, p = gui.rows[q.id], parts[q.id], prices[q.asset]
-	local owns, plan = v.owns[q.id] == true, ROBUX .. " " .. q.robux
+	local trial, plan = tries(v, q), ROBUX .. " " .. q.robux
+	local owns = v.owns[q.id] == true and not trial
 	row.gui.Visible = table.find(v.show, q.id) ~= nil
-	row.does.Text = q.throws and not q.once and v.throws > 0 and q.text .. " You have " .. v.throws .. "." or q.text
+	row.does.Text = trial and "You try it until you leave. Do you want to keep it?" or q.throws and not q.once and v.throws > 0 and q.text .. " You have " .. v.throws .. "." or q.text
 	row.have.Visible = owns and not q.wear
 	b.gui.Visible = not row.have.Visible
 	if owns then
@@ -169,10 +177,10 @@ local function drawHost(v)
 	for _, what in { "music", "lights" } do
 		for _, q in SHOW[what] do parts[what .. "_" .. q.id]:set({ glow = picks[what] == q.id }) end
 	end
-	local p, place = prices[list.host.asset], v.turn or (v.waits or 0) + 1
+	local p, n = prices[list.host.asset], place(v)
 	local few = Offers.people() < SHOW.least
-	gui.turn.Text = v.turn and (place == 1 and "You host the next auction!" or "You host in " .. place .. " auctions!")
-		or v.hosts == 0 and few and "It needs " .. SHOW.least .. " players here." or place == 1 and "Your turn: the next auction!" or "Your turn: in " .. place .. " auctions."
+	gui.turn.Text = v.turn and (n == 1 and "You host the next auction!" or "You host in " .. n .. " auctions!")
+		or v.hosts == 0 and few and "It needs " .. SHOW.least .. " players here." or n == 1 and "Your turn: the next auction!" or "Your turn: in " .. n .. " auctions."
 	if v.turn then parts.turn:set({ text = "IN LINE!", small = "", on = false })
 	elseif v.hosts > 0 then parts.turn:set({ text = "TAKE MY TURN", small = "", on = busy == nil })
 	elseif list.host.asset == 0 or p and p[1] == false then parts.turn:set({ text = "SOON!", small = ROBUX .. " " .. list.host.robux, on = false })

@@ -9,12 +9,14 @@ return function(t)
 	local Config, Fake = require(Game.Config), require(script.Parent.Fake)
 	local SHOW, list, asset = Config.SHOW, {}, {}
 	for i, q in Config.OFFERS do list[q.id], asset[q.id], q.asset = q, 900 + i, 900 + i end
+	local Net = require(Game.Net)
 	local Bus, Live, Stock, Shops, Profiles = require(Server.Bus), require(Server.Live), require(Server.Stock), require(Server.Shops), require(Server.Profiles)
 	require(Server.Store).memory()
 	require(Server.Models).off = true
 	local Offers = require(Server.Offers) -- the server. The window is called Extras here
-	local owns, day, bills = {}, 20000 * 86400, 0
+	local owns, tried, day, bills = {}, {}, 20000 * 86400, 0
 	function Offers.owns(_, id) return owns[id] == true end
+	function Offers.paid(_, id) return not tried[id] end
 	function Offers.policy() return { IsPaidItemTradingAllowed = true } end
 	Offers.wait = function() task.wait() end
 	Profiles.time = function() return day end
@@ -106,6 +108,14 @@ return function(t)
 		open("Offers", "show"); owns[asset.lines] = true; State.tell("offer", { act = "open" })
 		soon(function() return reads("YOURS!") end); t.no(Ui.seen(parts.lines.gui), "there is nothing to put on")
 	end)
+	t.test("a free trial: he sees the price and can keep it", function()
+		quiet(); table.clear(prompts)
+		open("Offers", "looks"); owns[asset.gold], tried[asset.gold] = true, true; Offers.bought(me, list.gold)
+		soon(function() return reads("You try it until you leave") end); t.ok(string.find(word("gold"), " " .. list.gold.robux + 1, 1, true), word("gold")); t.equal(extra().look.stamp, "kit", "he wears what he had on")
+		press(parts.gold); t.equal(prompts, { "gold" }); tried[asset.gold] = nil; Offers.bought(me, list.gold); Extras.closed(asset.gold, true)
+		soon(function() return word("gold") == "OFF" end); t.no(reads("You try it until you leave")); quiet(); press(parts.gold); t.equal(wishes(), { { act = "wear", id = "gold" } })
+		owns[asset.gold] = nil; State.tell("offer", { act = "open" }); soon(function() return not extra().owns.gold end); State.tell("offer", { act = "wear", id = "kit" })
+	end)
 	t.test("host a show: his music, his lights, his turn", function()
 		quiet(); table.clear(prompts); table.clear(heard)
 		open("Offers", "show"); press(parts.host); t.ok(reads("HOST A SHOW")); t.equal(rows(), {}); t.ok(reads("needs " .. SHOW.least .. " players"))
@@ -114,6 +124,11 @@ return function(t)
 		people = SHOW.least
 		press(parts.music_jazz); press(parts.music_jazz); t.equal(heard, { "music_jazz" }); press(parts.lights_party)
 		t.ok(reads("Your turn: the next auction!"))
+		local real = State.me.extra; Offers.step(1e6) -- somebody else gets the place in the moment when he presses, and his screen does not know it yet
+		local other = nil; for p in Profiles.all() do if p ~= me then other = other or p end end
+		Bus.fire("night", other, 4); t.ok((Net.call("offer", other, { act = "buy", id = "host" }))); State.me.extra = real
+		press(parts.turn); t.equal(prompts, {}, "he has read another place, so he does not pay"); t.ok(said("Somebody was faster!")); t.equal(wishes()[2], { act = "stop" }); t.ok(reads("Your turn: in 2 auctions."))
+		Net.call("offer", other, { act = "stop" }); soon(function() return reads("Your turn: the next auction!") end); quiet()
 		press(parts.turn); t.equal(prompts, { "host" }); t.equal(wishes(), { { act = "buy", id = "host", music = "jazz", lights = "party" } })
 		Extras.closed(asset.host, false); t.equal(wishes()[2], { act = "stop" }, "somebody else can have his turn"); t.equal(extra().waits, 0)
 		press(parts.turn); pay("host"); Extras.closed(asset.host, true)
@@ -158,7 +173,7 @@ return function(t)
 			local bad = {}
 			walls.screen(size)
 			for note, q in { ["first day"] = { off, 1, true }, ["for sale"] = { with(off, { show = all }), 1, true }, ["soon"] = { with(off, { show = all, throws = 3 }), 1, false }, ["everything"] = { rich, 8, true },
-				["in line"] = { with(rich, { turn = 1 }), 8, true }, ["far in line"] = { with(off, { show = all, turn = 12, waits = 12 }), 8, true }, ["a long line"] = { with(off, { show = all, waits = 12 }), 8, true } } do
+				["in line"] = { with(rich, { turn = 1 }), 8, true }, ["a trial"] = { with(rich, { trial = { gold = true, stars = true, lines = true } }), 8, true }, ["far in line"] = { with(off, { show = all, turn = 12, waits = 12 }), 8, true }, ["a long line"] = { with(off, { show = all, waits = 12 }), 8, true } } do
 				people = q[2]
 				sell(q[3])
 				Profiles.tell(me, { extra = q[1] })

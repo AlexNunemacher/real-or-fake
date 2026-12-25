@@ -11,9 +11,10 @@ return function(t)
 	require(Server.Models).off = true
 	local now, day = 1000, 20000 * 86400
 	Profiles.time = function() return day end
-	local owns, policy, asked, people = {}, {}, 0, {} -- what Roblox knows: owns[name] = { [asset] = true }
-	function Offers.owns(player, id) asked += 1; if owns.broken then error("no answer") end return owns[player.Name] ~= nil and owns[player.Name][id] == true end
-	function Offers.policy(player) return { IsPaidItemTradingAllowed = policy[player.Name] ~= false } end
+	local owns, tried, policy, asked, people = {}, {}, {}, 0, {} -- what Roblox knows: owns[name] = { [asset] = true }, tried = the same, but it is only a free trial
+	function Offers.owns(player, id) asked += 1; while owns.slow do task.wait() end; if owns.broken then error("no answer") end return owns[player.Name] ~= nil and owns[player.Name][id] == true end
+	function Offers.paid(player, id) return not (tried[player.Name] and tried[player.Name][id]) end
+	function Offers.policy(player) if policy.broken then error("no answer") end return { IsPaidItemTradingAllowed = policy[player.Name] ~= false } end
 	function Offers.find(id) for _, p in people do if p.UserId == id and p.Parent then return p end end return nil end
 	Offers.wait = function() task.wait() end
 	require(Server.Stock).start(); Live.start(); Shops.start(); Offers.start(now); Profiles.start()
@@ -21,7 +22,13 @@ return function(t)
 	local function new(name, id) local p = Fake.player(name, id); table.insert(people, p); Profiles.enter(p); task.wait() return p end
 	local function back(p, later) Profiles.leave(p); p.Parent = nil; day += later or 0 return new(p.Name, p.UserId) end
 	local function out(...) for _, p in { ... } do Profiles.leave(p); p.Parent = nil end end
+	local function frames(n) for _ = 1, n do task.wait() end end
 	local function me(p) return Bus.helloFor(p).me.extra end
+	local function sees(p) -- the last news on his screen: the place he would get now
+		local v = Fake.sent(Net, p, "me")
+		for i = #v, 1, -1 do if v[i].extra then return v[i].extra.waits + 1 end end
+		return nil
+	end
 	local function wish(p, act, id, o) o = o or {}; o.act, o.id = act, id return Net.call("offer", p, o) end
 	local function told(p) local v = Fake.sent(Net, p, "toast") return v[#v] and v[#v].text or "" end
 	local bills = 0
@@ -57,6 +64,7 @@ return function(t)
 		t.ok(pay(ben, "kit", "A"), "asked again: yes, he has it"); t.equal(me(ben).throws, 5)
 		t.equal({ wish(ben, "buy", "kit") }, { false, "You have it already!" })
 		t.ok(pay(ben, "throws25", "B")); t.equal(me(ben).throws, 30)
+		t.ok(pay(ben, "kit", "A2"), "the shop of Roblox has sold it a second time"); t.equal(me(ben).throws, 40); t.equal(told(ben), "You have the Grand Opening Kit already, so you get 10 throws!"); Profiles.get(ben).extra.throws = 30
 		ben = back(ben); t.equal(me(ben).throws, 30); t.ok(pay(ben, "throws25", "B"), "another visit, the same receipt"); t.equal(me(ben).throws, 30); t.ok(Offers.has(ben, "kit"))
 		t.no(pay(ben, "gold", "C"), "a pass is not paid here"); t.no(Offers.receipt({ PlayerId = ben.UserId, ProductId = 5, PurchaseId = "D" })); t.no(Offers.receipt({ PlayerId = 1, ProductId = asset.kit, PurchaseId = "E" }))
 		out(ben); t.no(Offers.has(ben, "kit")); t.no(pay(ben, "throws5", "F"), "he is gone")
@@ -78,6 +86,19 @@ return function(t)
 		t.equal(answer, true); t.equal(me(dan).throws, 5)
 		out(dan)
 	end)
+	t.test("the receipt waits until the lock of a server that died is old enough", function()
+		local una, old = Fake.player("Una"), Profiles.new(); table.insert(people, una)
+		old.lock = { id = "a visit on a server that died", at = day - 10 }; Store.open("Players_v1"):update("User_" .. una.UserId, function() return old end)
+		local first, second = Offers.wait, Profiles.wait
+		local function sleep(s) local till = day + s; repeat task.wait() until day >= till end
+		Offers.wait, Profiles.wait = sleep, sleep
+		local answer, n = nil, 0
+		task.spawn(function() answer = pay(una, "throws25", "A") end); task.spawn(Profiles.enter, una)
+		while answer == nil and n < 400 do day += 5; n += 5; task.wait() end
+		Offers.wait, Profiles.wait = first, second
+		t.equal(answer, true); t.equal(me(una).throws, 25); t.ok(n > 70 and n < 130, "after " .. n .. " seconds")
+		out(una)
+	end)
 	t.test("only the newest receipts are kept", function()
 		local eva = new("Eva")
 		for i = 1, 70 do day += 1; t.ok(pay(eva, "throws5", "R" .. i)) end
@@ -96,6 +117,33 @@ return function(t)
 		owns.broken = true; Bus.fire("phase", "Shop", 0, 1); for _ = 1, 40 do task.wait() end; t.ok(Offers.has(fay, "gold"), "no answer changes nothing"); owns.broken = nil
 		owns.Fay = {}; Bus.fire("phase", "Shop", 0, 1); for _ = 1, 40 do task.wait() end; t.no(Offers.has(fay, "gold"), "the trial is over"); t.no(folder:GetAttribute("Gold")); t.equal(me(fay).look, {}); t.equal(me(fay).hosts, 0)
 		local plot = Shops.plot(fay); out(fay); t.no(Live.shop(plot):GetAttribute("Open"), "the next owner has no sign")
+	end)
+	t.test("a free trial of a pass", function()
+		local ned, gold = new("Ned"), nil; Bus.fire("night", ned, 1)
+		for _, q in Config.OFFERS do if q.id == "gold" then gold = q end end
+		local news = {}; local stop = Bus.on("offer", function(p, id, what) if p == ned then table.insert(news, id .. " " .. what) end end)
+		owns.Ned, tried.Ned = { [asset.gold] = true }, { [asset.gold] = true }; Offers.bought(ned, gold)
+		t.equal(told(ned), "The Gold Card is yours until you leave. Try it!"); t.equal(me(ned).trial, { gold = true }); t.ok(Offers.has(ned, "gold")); t.ok((wish(ned, "buy", "gold")), "he may buy what he tries")
+		tried.Ned = nil; Offers.bought(ned, gold); t.equal(told(ned), "Yours! Gold Card!"); t.equal(me(ned).trial, {}); t.equal({ wish(ned, "buy", "gold") }, { false, "You have it already!" })
+		t.equal(news, { "gold trial", "gold asked", "gold bought" }); stop()
+		tried.Ned = { [asset.gold] = true }; ned = back(ned); t.equal(me(ned).trial, { gold = true }, "the server was broken, and he is back in the same trial")
+		owns.Ned = {}; Bus.fire("phase", "Shop", 0, 1); frames(40); t.no(Offers.has(ned, "gold")); t.equal(me(ned).trial, {})
+		out(ned)
+	end)
+	t.test("the small auction of the first five minutes is no sale", function()
+		local zoe = new("Zoe"); Bus.fire("night", zoe, 1); zoe:SetAttribute("Learning", true)
+		Bus.fire("sold", zoe, { id = "boltbot" }, 90, "auction"); t.equal(Profiles.get(zoe).extra.sales, 0); t.no(table.find(me(zoe).show, "stars"))
+		zoe:SetAttribute("Learning", nil); Bus.fire("sold", zoe, { id = "boltbot" }, 90, "auction"); t.ok(table.find(me(zoe).show, "stars"))
+		out(zoe)
+	end)
+	t.test("nobody can flood the statistics, or ask Roblox again and again", function()
+		local kai, n = new("Kai"), 0; Bus.fire("night", kai, 1); frames(10)
+		local stop = Bus.on("offer", function(p) if p == kai then n += 1 end end)
+		owns.slow = true; local before = asked
+		for _ = 1, 30 do t.ok((wish(kai, "open"))); t.ok((wish(kai, "buy", "gold"))) end
+		t.equal(n, 2, "once opened, once asked"); t.equal(asked, before + 1, "the first question has no answer yet"); owns.slow = nil; frames(20)
+		Offers.step(now + 59); wish(kai, "open"); t.equal(n, 2); Offers.step(now + 60); wish(kai, "open"); t.equal(n, 3); Offers.step(now); frames(20); stop()
+		out(kai)
 	end)
 	t.test("cards", function()
 		local gus = new("Gus"); t.equal(me(gus).card, nil); Bus.fire("night", gus, 1)
@@ -121,6 +169,28 @@ return function(t)
 		t.equal(Live.shop(1).Parent.Parent.Boards:GetAttribute("Host"), nil)
 		out(b, c, d)
 	end)
+	t.test("he sees his real place before he pays", function()
+		Offers.step(now); local a, b, c, d, e = new("Amy"), new("Bea"), new("Cal"), new("Dan2"), new("Eli")
+		for _, p in { a, b, c, d } do Bus.fire("night", p, 5) end
+		t.equal({ sees(a), sees(d) }, { 1, 1 })
+		t.equal({ wish(a, "buy", "host") }, { true, 1 }); t.equal({ sees(a), sees(b), sees(d) }, { 1, 2, 2 }, "my own place does not count")
+		t.equal({ wish(b, "buy", "host") }, { true, 2 }); t.equal({ sees(a), sees(b), sees(c) }, { 1, 2, 3 }); wish(a, "stop"); t.equal({ sees(b), sees(c) }, { 1, 2 })
+		t.ok(pay(b, "host")); Offers.step(now + SHOW.hold); t.equal({ me(b).turn, sees(c) }, { 1, 2 }); out(b); t.equal(sees(c), 1)
+		Offers.step(now); wish(c, "buy", "host"); t.equal(sees(d), 2); Offers.step(now + SHOW.hold); t.equal(sees(d), 1, "he has not paid in time")
+		out(a, c, d, e)
+	end)
+	t.test("a turn that is not paid is kept once, and who has paid goes first", function()
+		Offers.step(now); local a, b, c, d = new("Abe"), new("Bob2"), new("Cleo"), new("Dee")
+		for _, p in { a, b, c, d } do Bus.fire("night", p, 4) end
+		wish(a, "buy", "host"); Offers.step(now + SHOW.hold - 1); t.equal({ wish(a, "buy", "host") }, { true, 1 }); Offers.step(now + SHOW.hold)
+		t.equal({ wish(b, "buy", "host") }, { true, 1 }, "asking again does not keep it longer"); t.equal({ wish(c, "buy", "host") }, { true, 2 }); t.ok(pay(c, "host"))
+		Bus.fire("phase", "Bell", 0, 1); t.equal(workspace:GetAttribute("Host"), "Cleo"); t.equal(me(c).turn, 1)
+		t.ok(pay(b, "host"), "he pays while the bell rings"); t.equal(me(b).turn, 2); t.equal(Offers.begin({ [b] = true, [c] = true }).player, c, "she was told that she hosts")
+		Bus.fire("phase", "Shop", 0, 2); Offers.step(now); out(a, b, c, d)
+	end)
+	t.test("who has a show always finds the way to take his turn", function()
+		local uma = new("Uma"); t.ok(pay(uma, "host"), "bought in the shop of Roblox, on his first day"); t.equal(me(uma).show, { "kit", "host" }); t.equal({ wish(uma, "host") }, { true, 1 }); out(uma)
+	end)
 	t.test("a gold card brings one show a week", function()
 		owns.Hal = { [asset.gold] = true }
 		local hal = new("Hal"); Bus.fire("night", hal, 1); t.equal(me(hal).hosts, 1); t.equal({ wish(hal, "host") }, { true, 1 }); t.ok(Offers.begin({ [hal] = true })); t.equal(me(hal).hosts, 0); t.equal({ wish(hal, "host") }, { false, "You have no show yet!" })
@@ -135,16 +205,29 @@ return function(t)
 	end)
 	t.test("who may not trade", function()
 		policy.Jon = false
-		local jon, kim = new("Jon"), new("Kim"); t.no(Offers.trades(jon)); t.ok(Offers.trades(kim)); out(jon, kim)
+		local jon, kim = new("Jon"), new("Kim"); t.equal(Offers.trades(jon), false); t.equal(Offers.trades(kim), true); out(jon, kim); t.equal(Offers.trades(kim), nil)
+		policy.broken = true; kim = new("Kim"); t.equal(Offers.trades(kim), nil, "no answer yet: not now"); frames(20); t.equal(Offers.trades(kim), nil)
+		policy.broken = nil; frames(20); t.equal(Offers.trades(kim), true); out(kim)
 	end)
 	t.test("a game that is not saved takes nothing", function()
 		local lea = Fake.player("Lea"); table.insert(people, lea)
 		Store.trouble = function() return "no answer" end; Profiles.enter(lea); Store.trouble = nil
-		t.no(Profiles.safe(lea)); t.no(pay(lea, "throws5")); t.equal(me(lea).throws, 0); t.no((wish(lea, "buy", "kit")))
+		local waits = Offers.wait; Offers.wait = function() end -- nobody wants to look on while it waits
+		t.no(Profiles.safe(lea)); t.no(pay(lea, "throws5")); t.equal(me(lea).throws, 0); t.no((wish(lea, "buy", "kit"))); Offers.wait = waits
 		out(lea)
 	end)
 	t.test("the door for testing", function()
 		local max = new("Max"); t.ok(Offers.gift(max, "gold")); t.ok(Offers.has(max, "gold")); t.ok(Offers.gift(max, "throws5")); t.equal(me(max).throws, 5); t.no(Offers.gift(max, "coins")); out(max)
+	end)
+	t.test("a show that the server broke off comes back", function() -- the last one, because this server closes
+		owns.Wes = { [asset.gold] = true }
+		local vic, wes = new("Vic"), new("Wes"); for _ = 1, 3 do pay(vic, "host") end
+		local function host(p) t.equal({ wish(p, "host") }, { true, 1 }); t.equal(Offers.begin({ [p] = true }).player, p); Profiles.save(p) end
+		host(vic); vic = back(vic); t.equal(me(vic).hosts, 2, "he went home himself"); t.equal(#Bus.helloFor(vic).news, 0)
+		host(vic); Bus.fire("phase", "Results", 0, 1); Profiles.save(vic); Profiles.crash(); vic = back(vic, 100); t.equal(me(vic).hosts, 1, "it was over when the server died")
+		host(vic); t.equal(me(vic).hosts, 0); Profiles.crash(); vic = back(vic, 100); t.equal(Bus.helloFor(vic).news[1].text, "Your last show was broken off. You have it back!"); t.equal(me(vic).hosts, 1, "the server died in the middle of it")
+		wes = back(wes, 100); host(wes); t.equal(me(wes).hosts, 0); vic = back(vic); t.equal(me(vic).hosts, 1, "only once")
+		Bus.fire("closing"); wes = back(wes); t.equal(me(wes).hosts, 1, "the free show of this week too"); out(vic, wes)
 	end)
 	t.test("nothing is told too much", function() for _, q in Net.log do t.equal(Fake.secret(q[3]), nil, tostring(q[2])) end end)
 	t.equal(Bus.errors, 0)
