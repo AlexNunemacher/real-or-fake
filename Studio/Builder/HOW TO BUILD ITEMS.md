@@ -15,6 +15,7 @@ Every item is one Luau function that builds the thing from studded parts, after 
 | `../Tools/ItemAudit.luau` | Measures the studs of an item, the lab prints its answer. Read the header |
 | `../Tools/ItemHoles.luau` | Looks for places where one can see right through an item, and for spots of a wrong color. See section 7 |
 | `../Tools/ItemSink.luau` | Finds moving pieces that sink into something at one end of their movement. See section 7 |
+| `../Tools/MakeSpots.luau` | Finds the places where a player taps on a mistake, where the marks of the UV lamp lie and where dirt can sit. Needed after **every** change of a shape. The header says how, `merge_spots.pl` puts them into the game |
 | `Film.luau` | Films finished items while they move and counts which moving pieces really move (running game, lead only) |
 | `../../References/Item Photos/<Item>/` | Photos and `brief.md` with proportions, colors, movement and the four checks. Not on GitHub |
 

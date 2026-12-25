@@ -87,6 +87,8 @@ return function(t)
 		Rules.drops(FRIDAY + 20)
 		for d = 25, 60 do t.equal(Forge.daily(FRIDAY - 5 + d).id, first[d], "day " .. d) end
 		for d = 0, 4 do t.ok(table.find(begin, first[d]), "too early: " .. first[d]) end
+		fresh({ "2027-01-15" })
+		for d = 5, 60 do t.equal(Forge.daily(FRIDAY - 5 + d).id, first[d], "Daily was quicker than Drops, day " .. d) end
 		local rng = Random.new(5)
 		for _ = 1, 3000 do came[Forge.customer(rng, { level = 1, rank = 1, tools = {} }).id] = true end
 		t.ok(came.theodore1902 and came.farnelflyer, "nobody brings a teddy")

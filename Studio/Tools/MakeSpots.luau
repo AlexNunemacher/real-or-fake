@@ -14,7 +14,9 @@
 		local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/MakeSpots.luau", true)
 		shared.spots = require(m)(game.ServerStorage.MapBuilder)        or a loose copy of the MapBuilder with changed files
 		return shared.spots.run("Cars")            a family or one item ("mustank"). Writes Studio/Export/spots/cars.txt
-	The text has one block for every item (it begins with its name). Put it into Shared/Spots.luau instead of the old block of this item. Then
+	The text has one block for every item (it begins with its name). Put them into Shared/Spots.luau with
+		perl Studio/Tools/merge_spots.pl            says which places have moved and how far
+	Then
 		bash Tools/lab.sh run Spots_Test 60        compares the places of ten items with their shapes. Write yours into its list CLOSE when it is not there
 	and look at it with your own eyes:
 		shared.spots.look("mustank", workspace, CFrame.new(0, 60, 0), 1)        builds the item with what is in Shared/Spots.luau now: a red ball with an arrow at
@@ -48,18 +50,18 @@ return function(MapBuilder)
 		machinoman = { count = { part = "machino.cog machino.shoulderwheel" }, color = { part = "machino.ear" }, label = { part = "words" }, uv = { 0, 14, 2.6, 0, 0 }, uvwrong = { 0, 9, 4, 0, 5 } },
 		-- cards. The letters on the case are easier to read than the ones on the card
 		winklo = { count = { part = "winklo.goldstar" }, label = { part = "card.name", from = { 0, 6 } }, seams = { fake = true }, uv = { -3.9, 17.5, 0, 0, 6 }, uvwrong = { 3.9, 17.5, 0, 0, 6 } },
-		splashtle = { count = { part = "splash.signdrops" }, label = { part = "card.name", from = { 0, 6 } }, seams = { part = "card.card", box = "x 4 7 y 8 15", from = { 0, 6 } }, uv = { -3.9, 5.2, 0, 0, 6 }, uvwrong = { 3.9, 5.2, 0, 0, 6 } },
-		blazard = { count = { part = "blaze.signflame" }, label = { part = "card.name", from = { 0, 6 } }, seams = { part = "blaze.signfoil" }, uv = { 0, 11.4, -2, 180, -6 }, uvwrong = { 0, 11.4, 0, 0, 6 } },
+		splashtle = { count = { part = "splash.drops" }, label = { part = "card.name", from = { 0, 6 } }, seams = { part = "card.card", box = "x 4 7 y 8 15", from = { 0, 6 } }, uv = { -3.9, 5.2, 0, 0, 6 }, uvwrong = { 3.9, 5.2, 0, 0, 6 } },
+		blazard = { count = { part = "blaze.flame" }, label = { part = "card.name", from = { 0, 6 } }, seams = { part = "blaze.foil" }, uv = { 0, 11.4, -2, 180, -6 }, uvwrong = { 0, 11.4, 0, 0, 6 } },
 		midnightlotus = { count = { part = "lotus.petal" }, label = { part = "card.name", from = { 0, 6 } }, seams = { part = "card.card", box = "x 4.6 7 y 18.6 21" }, uv = { 0, 11.4, -2, 180, -6 } },
 		winklopainter = { count = { part = "painter.screws4" }, label = { part = "painter.sign", box = "y 5.2 8", from = { 0, 6 } }, seams = { part = "painter.brush$", box = "y 14.6 17", from = { 0, 6 } }, uv = { 0, 11.4, -2, 180, -6 } },
 		-- sneakers, the toe looks to the left
 		skyhoopster1 = { count = { part = "hoop.laces" }, label = { part = "words" }, uv = { 1.9, 12.9, 0, -90, 41 }, uvwrong = { 13, 5, 0, 90, 5 } },
 		yeti350 = { count = { part = "yeti.flake" }, color = { part = "yeti.sole", from = { 0, 0 } }, label = { part = "yeti.name" }, seams = { part = "yeti.seams", box = "x -13 -3.5" }, uv = { -5, 0, 0.3, 0, -80 }, uvwrong = { 0.5, 11.9, 0, -90, 41 } },
 		timberlog = { count = { part = "timber.ring", box = "z 0 9" }, color = { from = { 0, 0 } }, label = { part = "timber.name" }, seams = { part = "timber.ring", box = "y 11.5 16 z 0 9" }, uv = { 12.4, 8, 0.2, 90, 0 }, uvwrong = { -10.5, 5.2, 0.5, -50, 40 } },
-		dasherwings = { count = { part = "dasher.bladesA" }, color = { box = "z 0 9" }, label = { part = "dasher.name" }, seams = { box = "z 0 9" }, uv = { -4, 0, 0, 0, -80 } },
+		dasherwings = { count = { part = "dasher.blade%.%d+A" }, color = { box = "z 0 9" }, label = { part = "dasher.name" }, seams = { box = "z 0 9" }, uv = { -4, 0, 0, 0, -80 } },
 		nitemag = { count = { part = "mag.lamp mag.shine" }, color = { box = "y 0 3.2 z 0 9" }, label = { part = "mag.oneof mag.hundred" }, seams = { box = "x -13 -3 y 0 3.5 z 0 9" }, uv = { 3, 1.9, 4, 0, 0 }, uvwrong = { 3, 16.5, 0, -90, 20 } },
 		-- cars, the nose looks to the left
-		mustank = { count = { box = "z 0 9" }, color = { part = "mustank.stripes.hood" }, uv = { -8.7, 5.4, 0, -40, 50 }, uvwrong = { 1.5, 8, 0, -40, 50 } },
+		mustank = { count = { box = "z 0 9" }, color = { part = "mustank.stripes.front" }, uv = { -8.7, 5.4, 0, -40, 50 }, uvwrong = { 1.5, 8, 0, -40, 50 } },
 		manxter = { count = { box = "x -12 -6 z 0 9" }, color = { box = "z 0 9" }, seams = { box = "x -12 -6 z 0 9" }, uv = { -1.5, 2, 0, 0, -80 }, uvwrong = { 1.6, 5.2, 2.2, 0, 8, tilt = 15 } },
 		velocari250 = { count = { box = "x -15 -12 y 2.6 3.9" }, color = { box = "x -11 -5 z 0 9" }, seams = { box = "z 0 9" }, uv = { 10.5, 5.7, 0, 57, 50 }, uvwrong = { -7, 5.2, 0, -40, 50 } },
 		bugnottinoir = { count = { part = "noir2.pipes", from = { 75, 0 } }, color = { box = "x 8 11 z 0 9" }, seams = { part = "noir2.band" }, uv = { 1.5, 6.7, 0, 40, 50 }, uvwrong = { -0.5, 3, 5.5, 0, 0 } },
@@ -77,7 +79,7 @@ return function(MapBuilder)
 		builditbear = { count = { part = "buildit.square" }, label = { part = "buildit.name", box = "z 4 9" }, seams = { part = "buildit.cross" }, uv = { -4.1, 16.8, -1.5, 0, 0 }, uvwrong = { 3.6, 17.2, -1.5, 0, 0 } },
 		beanyprincess = { count = { part = "beany.leaves" }, label = { part = "beany.name" }, seams = { part = "beany.tagedge" }, uv = { 0, 6, -5.5, 180, 5 } },
 		-- cameras
-		snappo = { count = { part = "snappo.step" }, label = { part = "snappo.print", box = "x 2 8 y 10.3 11.7" }, seams = { part = "snappo.squares" }, uv = { 0, 0, 0.3, 0, -80 }, uvwrong = { 0, 4.75, 7, 0, 0 } },
+		snappo = { count = { part = "snappo.step" }, label = { part = "snappo.words", box = "x 2 8 y 10.3 11.7" }, seams = { part = "snappo.squares" }, uv = { 0, 0, 0.3, 0, -80 }, uvwrong = { 0, 4.75, 7, 0, 0 } },
 		nikonaut = { count = { part = "nikonaut.screws" }, color = { box = "x 6 12 z 0 9" }, label = { part = "nikonaut.name" }, seams = { box = "x 6 12 y 6.8 12 z 0 9" }, uv = { 0, 0, -3, 0, -80 }, uvwrong = { -12.4, 9, -1.6, -70, 5 } },
 		rolliflip = { count = { part = "rolliflip.ridges" }, label = { part = "rolliflip.name", box = "y 21.6 23.3 x -4.3 4.3" }, uv = { 0, 6, -8.2, 180, 5 } },
 		hasselblast = { count = { part = "hasselblast.arrows", box = "y 13 14", from = { 60, 60 } }, color = { box = "y 13 14" }, label = { part = "hasselblast.name", box = "x -3.4 2.4 y 10.4 11.6 z 3 9" }, seams = { part = "hasselblast.crosses" }, uv = { -1.5, 10.1, -4.4, 180, 0 }, uvwrong = { 0, 0, 0, 0, -80 } },
@@ -566,10 +568,12 @@ return function(MapBuilder)
 			local place = { what = what, it = w.fake and fake or real, set = {}, box = w.box, words = what == "label" }
 			place.lo, place.hi = limits(w.box)
 			if w.part then
-				for _, p in place.it.parts do
-					for name in string.gmatch(w.part, "%S+") do
-						if string.find(p.name, name) then for k = p.first, p.last do place.set[k] = true end end
+				for name in string.gmatch(w.part, "%S+") do
+					local there = false
+					for _, p in place.it.parts do
+						if string.find(p.name, name) then there = true; for k = p.first, p.last do place.set[k] = true end end
 					end
+					if not there then error(id .. " " .. what .. ": it has no part " .. name .. " any more, change the table WHERE") end
 				end
 			else place.set = Make.only(place.it, w.fake and real or fake) end
 			lists[place.it] = lists[place.it] or {}

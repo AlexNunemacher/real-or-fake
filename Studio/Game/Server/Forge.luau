@@ -132,6 +132,7 @@ function Forge.stall(rng, special, taken) return Forge.make(rng, { id = choose(r
 function Forge.house(rng) return Forge.make(rng, { id = choose(rng, Config.AUCTION.house) }) end
 function Forge.special(rng, taken) return Forge.make(rng, { id = choose(rng, Config.AUCTION.special, taken) }) end
 function Forge.daily(day)
+	Rules.drops(day) -- at midnight a new family has to be here first, or this server picks another thing than the others
 	local rng = Random.new(day)
 	return Forge.make(rng, { id = Rules.one(rng, Catalog.launch), tools = {}, wear = false })
 end
