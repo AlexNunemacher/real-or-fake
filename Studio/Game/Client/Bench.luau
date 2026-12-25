@@ -49,9 +49,9 @@ function Bench.new(root, side, o)
 	end
 	local card = Ui.paper(side, { name = "Test", at = { 0, 76 }, box = UDim2.new(1, 0, 0, 122), hide = true })
 	self.card = card
-	self.title = Ui.text(card, { text = "", size = 17, color = "brown", ink = false, at = { 8, 4 }, box = UDim2.new(1, -16, 0, 18) })
-	self.value = Ui.text(card, { text = "", size = 27, color = "ink", ink = false, at = { 8, 21 }, box = UDim2.new(1, -16, 0, 28), fit = true })
-	self.should = Ui.text(card, { text = "", size = 18, color = "ink", ink = false, at = { 8, 48 }, box = UDim2.new(1, -16, 0, 22), fit = true })
+	self.title = Ui.text(card, { text = "", size = 20, color = "brown", ink = false, at = { 8, 3 }, box = UDim2.new(1, -16, 0, 22), fit = true })
+	self.value = Ui.text(card, { text = "", size = 27, color = "ink", ink = false, at = { 8, 23 }, box = UDim2.new(1, -16, 0, 28), fit = true })
+	self.should = Ui.text(card, { text = "", size = 20, color = "ink", ink = false, at = { 8, 49 }, box = UDim2.new(1, -16, 0, 23), fit = true })
 	if o.wrong then
 		self.wrong = Ui.button(card, { text = "WRONG!", color = "orange", size = 22, at = UDim2.new(0, 8, 1, -6), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, 44), click = function() if self.shown then o.wrong(TOOLS[self.shown].finds) end end })
 	else card.Size = UDim2.new(1, 0, 0, 78) end

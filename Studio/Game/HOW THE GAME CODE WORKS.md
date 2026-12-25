@@ -173,11 +173,16 @@ Models.give(player, item) -> key                    -- full copy that only this 
 Models.drop(player, key)
 Models.world("Shelves", 3) -> Folder                -- workspace.GameWorld.Shelves.3, made when it is missing
 Models.hide(thing, bool)                            -- takes something of the map away (example goods) or puts it back
-Models.tag(part, price or nil)                      -- writes a price tag of the map, nil = nothing on it
+Models.tag(part, price or word or nil)              -- writes a price tag of the map: 120, "SOLD", nil = nothing on it
 Models.ready(id) -> bool                            -- all shapes of this item are loaded. In the first 15 seconds of a server Counter brings only such items, as long as there are some (looks at up to 20 before it takes one that is not ready)
-Models.off = true                                   -- tests: all of this answers, but nothing is built or changed
+Models.step()                                       -- builds what waits, a little in every frame
+Models.off = true                                   -- tests: all of this answers, but nothing is built or changed. Outside of the running game it starts like that
 ```
 **All of them answer at once.** While the shapes of an item are still loading its model is empty and fills itself later; destroying it before is fine. When the last part is in, the model gets the attribute `Parts` = number of its BaseParts. **A screen shows a model only when `Parts` is there and so many BaseParts have arrived:** a rivet that is still on its way looks exactly like a fake. `PlayerGui.Looks` is a ScreenGui (Enabled = false, ResetOnSpawn = false), so it survives a new character. Models in the world get `ModelStreamingMode = Atomic`. Every part of a finished item is called `Part`, only `Root` and `Far` keep their names (`ItemIdle` needs them): the builder's own names give fakes away.
+### Sales: one player buys from another. Safe, also when the server dies in the middle (section 7)
+```lua
+Sales.start(seller, buyer, { item =, pays =, gets =, refund = bool }, done)      -- the thing lies in data.auction.item of the seller. done(sold, item) when it is decided
+```
 ### Shops: who owns which shop, and how it looks
 ```lua
 Shops.start()                        Shops.step(now)
@@ -189,6 +194,7 @@ Shops.go(player, where) -> bool      -- brings him to "shop", "auction", "stalls
 Shops.build(plot, level)             -- swaps the building at once (writes BuiltAt). Nothing happens when Models.off is set. All markers are new ones afterwards
 Shops.put(player, cf)                -- brings him exactly there. Loads the place first (RequestStreamAroundAsync in a task.spawn)
 ```
+Everybody arrives at the gate. Only who is still learning (`data.tut` below `Config.LEARNED`) starts at his own counter.
 No free shop at `ready` (a ninth player): `Profiles.kick(player, "This market is full. Please join another one!")`.
 Listens to `stock`, `price`, `level`, `ready`, `leaving`. Wishes `upgrade`, `go`, `look`, `lookTest`, `lookDone`. Writes `Owner, Name, Level, Stars` into `Live`.
 
@@ -464,6 +470,8 @@ The heads of the files explain how to use them. `Ui` = the kit everything is mad
 - **A window** has `name`, `mode = false`, `build(root)`, `open(args)`, `close()` and builds `Ui.panel(root, { name = "Panel" ... })`. A **mode** (`mode = true`) fills the screen, nobody walks around meanwhile, and it gives the camera back when it closes.
 - A phone shows about 960 x 540 design units, a computer more (`Ui.size`). In the game the bar with the Roblox buttons pushes every window down by 58 pixels, in Edit it does not: `Tests/Screens_Look.luau` calculates with it.
 - Listeners (`State.on`) of a screen are made once in `build`, and draw only while the screen is open.
+- `State.stage()` = may I go to the auction now. `Rules.uv(uv)` = the hidden mark in words. `Ui.measure(size)` = as if the screen were so big, only for previews and tests.
+- With a controller, A presses the button that is chosen (`Ui.choose`). So no button has `pad = ButtonA`: both would be pressed.
 
 | Screen | `open(args)` | Opened by | Wishes |
 |---|---|---|---|

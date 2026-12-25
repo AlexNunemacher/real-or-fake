@@ -31,14 +31,14 @@ function Guide.new(parent, o)
 			at = UDim2.new(0, 9, (i - 1) / #ROWS, HEAD - (i - 1) * (HEAD + 4) / #ROWS), box = UDim2.new(1, -18, 1 / #ROWS, -(HEAD + 4) / #ROWS - GAP) })
 		local line = row:FindFirstChildOfClass("UIStroke")
 		local tap = Ui.make("TextButton", row, { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = o.wrong and UDim2.new(1, -110, 1, 0) or UDim2.fromScale(1, 1), AutoButtonColor = false })
-		if o.look then Ui.icon(tap, "glass", { at = { 8, 1 }, box = { 22, 22 }, name = "Look" }) end -- says: tap here, I show you the place
-		local title = Ui.text(tap, { text = q[2], size = 15, color = "brown", ink = false, align = "left", at = { o.look and 33 or 12, 3 }, box = UDim2.new(1, o.look and -39 or -18, 0, 18) })
-		local text = Ui.text(tap, { text = "", size = 21, color = "ink", ink = false, align = "left", at = { 12, 20 }, box = UDim2.new(1, -16, 1, -22), wrap = true, line = 0.86, fit = true })
+		if o.look then Ui.icon(tap, "glass", { at = { 8, 1 }, box = { 26, 26 }, name = "Look" }) end -- says: tap here, I show you the place
+		local title = Ui.text(tap, { text = q[2], size = 19, color = "brown", ink = false, align = "left", at = { o.look and 38 or 12, 3 }, box = UDim2.new(1, o.look and -44 or -18, 0, 22), fit = true })
+		local text = Ui.text(tap, { text = "", size = 21, color = "ink", ink = false, align = "left", at = { 12, 25 }, box = UDim2.new(1, -16, 1, -28), wrap = true, line = 0.86, fit = true })
 		local button
 		if o.wrong then
 			button = Ui.button(row, { text = "WRONG!", color = "orange", size = 20, at = UDim2.new(1, -4, 0, 4), pin = { 1, 0 }, box = UDim2.new(0, 104, 1, -8), sound = "tap", click = function() o.wrong(what) end })
 		end
-		local sign = Ui.icon(row, "check", { at = UDim2.new(1, -56, 0.5, 0), pin = { 0.5, 0.5 }, box = { 46, 46 }, z = 5, hide = true })
+		local sign = Ui.icon(row, "check", { at = UDim2.new(1, o.wrong and -56 or -32, 0.5, 0), pin = { 0.5, 0.5 }, box = { 46, 46 }, z = 5, hide = true })
 		tap.Activated:Connect(function()
 			if o.look then Ui.sound("page"); Ui.pop(row, 1.04); o.look(what) end
 		end)
@@ -74,6 +74,10 @@ function Guide:set(id, s)
 			if before then Ui.pop(row.gui, state == "open" and 1 or 1.08) end
 		end
 		row.sign.Visible = state ~= "open"
+		if not self.o.wrong then -- the words end before the sign. With buttons they do that anyway
+			local free = state == "open" and 0 or 48
+			row.text.Size, row.title.Size = UDim2.new(1, -16 - free, 1, -28), UDim2.new(1, (self.o.look and -44 or -18) - free, 0, 22)
+		end
 		row.sign.Image = Ui.ICONS[state == "bad" and "cross" or "check"] or ""
 		if row.button then row.button.gui.Visible = state == "open" and not s.off and (not s.only or table.find(s.only, what) ~= nil) end
 	end
