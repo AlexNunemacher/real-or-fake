@@ -125,9 +125,6 @@ return function(Items)
 		for _, m in { ... } do local k = #r.v; for _, p in m.v do table.insert(r.v, p) end; for _, t in m.f do table.insert(r.f, { t[1] + k, t[2] + k, t[3] + k }) end end
 		return r
 	end
-	local function specks(z) -- two specks, too small to see. They hold the boxes of a studded body open from -z to z: the studs start in the middle of a box, so this chooses where their rows lie
-		return { v = { V(0, 3, z), V(0.004, 3, z), V(0, 3.004, z), V(0, 3, -z), V(0, 3.004, -z), V(0.004, 3, -z) }, f = { { 1, 2, 3 }, { 4, 5, 6 } } }
-	end
 	local function twice(m) -- an open drawing and its mirror image on the other side of the car
 		local r = { v = {}, f = {} }
 		for i, p in m.v do r.v[i] = V(p.X, p.Y, -p.Z) end
@@ -433,12 +430,10 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- BUGNOTTI NOIR: long black one-off. One red light band over the whole round back, six pipes, glowing letters, thin silver spine, dark visor from door to door, swirled wheels.
 	-- Measured on six photos: front axle 21 % of the length, rear axle 80 %, windshield 29 to 47 %, highest roof 58 %, side window ends at 64 %
-	Items.add("bugnottinoir", { name = "Bugnotti Noir", family = "Cars", level = "Legendary", yaw = -38 }, function(s)
+	Items.add("bugnottinoir", { name = "Bugnotti Noir", family = "Cars", level = "Legendary", yaw = -38, row = 22 }, function(s)
 		local PAINT, LINE, STEEL, SHINE = c(46, 43, 43), c(92, 90, 91), c(140, 141, 145), c(184, 185, 190)
 		local HOLE, NET, SATIN = c(13, 13, 16), c(40, 40, 44), c(28, 28, 32)
 		local FX, RX, FR, RR, TAIL = -8.1, 8.4, 1.98, 2.06, 13.6
-		local ROOM = { V(-14.1, 0.02, -6), V(14.6, 6.85, 6) }
-		local GRID = { V(-14.1, 0.1, -6), V(14.6, 6.1, 6) } -- the studs of the body: a gap lies in the middle of every box. So gaps fall on the round edge of the doors (y 4.6, z 5.25), over the sill (0.85) and on the front corner (x -12.6)
 		local arches = { { FX, FR, FR + 0.25 }, { RX, RR, RR + 0.26 } }
 		local body = shell({ -- the first section is the grille: narrow, high and round on top
 			from = -14, to = TAIL, low = { { -14, 0.76 }, { -13.75, 0.76 }, { -13.2, 0.78 }, { -11, 0.82 }, { -9, 0.9 }, { 10.6, 0.9 }, { 12, 1.08 }, { TAIL, 1.25 } },
@@ -509,9 +504,9 @@ return function(Items)
 		s:studded("noir2.body", function()
 			local m = draw()
 			local whole = dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.05, -0.05 }, { 0.17, -0.05 }, { 0.22, 0.22 } }, function(p) return V(TAIL - bow(p.Z) + p.X, p.Y, p.Z) end)
-			return shaded(sum(whole, specks(6)))
-		end, PAINT, "Paint", { room = GRID, bump = 0.75, most = 7.5 })
-		s:studded("noir2.roof", function() return shaded(drawRoof()[1]) end, PAINT, "Paint", { room = ROOM, bump = 0.75 })
+			return shaded(whole)
+		end, PAINT, "Paint")
+		s:studded("noir2.roof", function() return shaded(drawRoof()[1]) end, PAINT, "Paint")
 		s:mesh("noir2.under", function() return shaded(sum(draw()[5], wells({ { FX, FR, FR + 0.23, 3.99 }, { RX, RR, RR + 0.24, 3.74 } }))) end, BLACK, "Smooth")
 		s:box(0.2, 0.86, 0, 24.4, 1.9, 7.2, BLACK, "Smooth") -- floor
 
@@ -617,7 +612,7 @@ return function(Items)
 			table.insert(list, { bare(pair(body, function(p, t) local x = lerp(-9.5 + 0.9 * (2 * t - 1) ^ 2, -6.4 + 0.3 * t, p); return body.top(x, lerp(0.42, lerp(1.7, 2.7, p), t)) end, { nu = 7, nv = 5, out = 0.035 })), c(34, 33, 35) })
 			table.insert(list, { bare(pair(cabin, function(p, t) local x = lerp(4, 10.8, p); return cabin.top(x, lerp(0.42, lerp(2.05, 1.45, p), t)) end, { nu = 10, nv = 4, out = 0.035 })), c(34, 33, 35) })
 			return G.tint(list)
-		end, ALL, "Stud", { bump = 0.3 })
+		end, ALL, "Stud")
 		s:mesh("noir2.shine", function() -- silver: spine over hood, glass, roof and tail, owls, rings of the caps
 			local list = {}
 			for _, q in { { body, -12.9, -6.1, 10 }, { cabin, -6.15, 11.6, 24 } } do
@@ -750,7 +745,7 @@ return function(Items)
 				rows[i + 1] = { p(11.5, 0.05), p(12.6, 0.16), p(13.75, 0.3), p(13.75, 0.02), p(12.6, 0), p(11.5, -0.02) }
 			end
 			return G.loft(rows)
-		end, PAINT, "Paint", { bump = 0.75, at = CF(V(12, 5.3, 0) - hinge) })
+		end, PAINT, "Paint", { at = CF(V(12, 5.3, 0) - hinge) })
 
 		------------------------------ wheels: thin tires, big gray rims with five swirled double arms, behind them a dark disc and a round brake. The front wheels steer a little
 		local BRAKE = s:check("color", c(14, 68, 120), c(150, 20, 26))
@@ -791,11 +786,10 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- VELOCARI 250: red race car of 1962. Long low nose with three half-moon openings, lamps under clear drop-shaped covers, slanted side slots, duck tail, wire wheels.
 	-- Measured on six photos, one exactly from the side and one from above: front axle 21.5 % of the length, rear axle 77 %, windshield 43 to 55 %, highest roof 60 %
-	Items.add("velocari250", { name = "Velocari 250", family = "Cars", level = "Legendary", yaw = 34 }, function(all)
+	Items.add("velocari250", { name = "Velocari 250", family = "Cars", level = "Legendary", yaw = 34, row = 22 }, function(all)
 		local RED, DARK, SHADE, HOLE = c(176, 20, 26), c(150, 14, 20), c(104, 10, 14), c(18, 18, 23)
 		local SILVER, BRIGHT, CREAM, GLASS = c(126, 123, 118), c(186, 188, 192), c(236, 232, 222), c(22, 26, 34)
 		local FX, RX, R = -7.95, 7.6, 2.2
-		local ROOM = { V(-14.05, 0.02, -5.3), V(14.1, 7.9, 5.3) }
 		local s = all:limb("Body", CF(), "turn x 0.7 4") -- rocks a little on its springs, the wheels stay on the ground
 		local arches = { { FX, R, R + 0.28 }, { RX, R, R + 0.3 } }
 		local body = shell({
@@ -881,13 +875,13 @@ return function(Items)
 		s:studded(moons == 3 and "velo.body" or "velo.bodyfake", function()
 			local m = draw()
 			return shaded(dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.07, -0.05 }, { 0.22, -0.06 }, { 0.33, 0.03 }, { 0.4, 0.36 } })) -- the tail is hollow behind its lip
-		end, RED, "Paint", { room = ROOM, bump = 0.75 })
-		s:studded("velo.roof", function() return shaded(drawRoof()[1]) end, RED, "Paint", { room = ROOM, bump = 0.75 })
+		end, RED, "Paint")
+		s:studded("velo.roof", function() return shaded(drawRoof()[1]) end, RED, "Paint")
 		s:studded("velo.bulge", function() return bare(G.skin(function(p, t) -- hump over the engine
 			local x, k = lerp(-9.5, -5.5, p), 2 * t - 1
 			local w = 1.2 * sin(math.pi * clamp(p, 0.02, 0.98)) ^ 0.5 * lerp(1.1, 0.75, p)
 			return body.top(x, k * w) + V(0, 0.32 * (1 - k * k) * sin(math.pi * p ^ 0.8), 0)
-		end, { nu = 14, nv = 8, out = 0.02, mid = body.mid })) end, RED, "Paint", { room = ROOM, bump = 0.75 })
+		end, { nu = 14, nv = 8, out = 0.02, mid = body.mid })) end, RED, "Paint")
 		s:mesh("velo.under", function() -- everything dark below: the bottom, discs behind the wheels
 			return shaded(sum(draw()[5], wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } }, body)))
 		end, BLACK, "Smooth")
@@ -1131,7 +1125,7 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- ROLLS-CHOICE ZERO: an open car that exists only once. Long smooth sides, upright grille with 12 bars, dark middle of the hood, wooden deck like on a boat.
 	-- The deck opens like two wings, below it lies the silver for a picnic. The paint is mother of pearl: rose at the nose, violet in the middle, light blue at the tail
-	Items.add("rollschoicezero", { name = "Rolls-Choice Zero", family = "Cars", level = "Mythic", yaw = 32 }, function(s)
+	Items.add("rollschoicezero", { name = "Rolls-Choice Zero", family = "Cars", level = "Mythic", yaw = 32, row = 22 }, function(s)
 		local shimmer = s:check("seams", true, false) -- a fake is plain white
 		local real = s:check("color", true, false) -- a fake has blue seats
 		local tag, dye = shimmer and "" or ".white", real and "" or ".blue"
@@ -1141,7 +1135,6 @@ return function(Items)
 		local function wood(k) return c(100, 86, 76):Lerp(k < 0 and c(62, 53, 48) or c(134, 118, 104), abs(k)) end -- k = -1 dark grain, 1 light grain
 		local GRAIN = { -0.35, 0.2, -0.6, 0.45, -0.1, 0.25, -0.55, 0, -0.4, 0.3, 0.55, -0.2, -0.5, 0.1, -0.25, 0.4 }
 		local FX, RX, R = -9.8, 6.45, 2.1
-		local ROOM = { V(-14.5, 0.02, -5.7), V(14.7, 7.6, 5.7) }
 		local arches = { { FX, R, R + 0.3 }, { RX, R, R + 0.3 } }
 		local body = shell({ -- the first section is the dark block of the grille, the painted face beside it bends back a little
 			from = -14, to = 14, bulge = 1.6, low = { { -14, 0.62 }, { -13, 0.6 }, { -11.5, 0.62 }, { -7, 0.7 }, { 4, 0.7 }, { 9, 0.8 }, { 11, 1.05 }, { 12.6, 1.5 }, { 14, 2.05 } },
@@ -1222,8 +1215,8 @@ return function(Items)
 		paint:studded("rolls2.body" .. tag, function()
 			local m = draw()
 			m = dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.5, 0 } }) -- closed at the back
-			return shaded(sum(m, G.join(G.skin(function(p, t) local a = t * 100 - 10; return rail(p, 0.55 * cos(rad(a)) - 0.05, 2.12 - 1.05 * sin(rad(a))) end, { nu = 26, nv = 5, out = 0.03, deep = 0.3, mid = V(8, 1.8, 0) })), specks(5.25)))
-		end, ALL, "Paint", { room = ROOM, bump = 0.75, most = 6.5, paint = pearl }) -- gaps at z 4.125 and 4.875, x -13.1: only whole studs on the front corner
+			return shaded(sum(m, G.join(G.skin(function(p, t) local a = t * 100 - 10; return rail(p, 0.55 * cos(rad(a)) - 0.05, 2.12 - 1.05 * sin(rad(a))) end, { nu = 26, nv = 5, out = 0.03, deep = 0.3, mid = V(8, 1.8, 0) }))))
+		end, ALL, "Paint", { paint = pearl }) -- gaps at z 4.125 and 4.875, x -13.1: only whole studs on the front corner
 		s:mesh("rolls2.under", function() return shaded(sum(draw()[5], wells({ { FX, R, R + 0.28, 3.41 }, { RX, R, R + 0.28, 3.29 } }))) end, BLACK, "Smooth")
 		s:box(-1.7, 0.62, 0, 21.5, 1.5, 6.6, BLACK, "Smooth") -- floor
 

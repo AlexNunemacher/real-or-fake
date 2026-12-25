@@ -200,7 +200,7 @@ return function(Items)
 		local blue = s:check("color", true, false)
 		local LAKE = blue and c(107, 117, 145) or c(40, 172, 158) -- the crests of the waves, all other tones are darker steps of it
 		local NIGHT, SHORE = blue and c(12, 28, 58) or c(6, 62, 68), blue and c(50, 64, 94) or c(14, 100, 100) -- the depth, the ring with the minutes
-		base:studded("sekai.foot", function() return G.move(G.scale(G.super(6, 6, { n = 20 }), 9, 1.6, 13), CF(0, 0.8, 0)) end, WALNUT, "Stud", { room = { V(-6.9, 0, -8), V(6.9, 22, 8) } }) -- the wooden stand
+		base:studded("sekai.foot", function() return G.move(G.scale(G.super(6, 6, { n = 20 }), 9, 1.6, 13), CF(0, 0.8, 0)) end, WALNUT, "Stud") -- the wooden stand
 
 		-- case, measured in the photo: slim round middle, long lugs that bend down to the wrist and end in a cut corner, a polished edge along the whole side
 		local wide = G.curve({ { 0, 6.94 }, { 1.5, 6.9 }, { 2.8, 6.62 }, { 4.2, 6.1 }, { 5.6, 5.52 }, { 7, 4.96 }, { 7.8, 4.62 }, { 8.2, 4.12 } })
@@ -469,11 +469,10 @@ return function(Items)
 			return mix(list)
 		end, FRAME, "Chrome", { reflect = 0.04 })
 		s:mesh("sekai.band", function() return band(A, B, ZC, 6.7, function(k) return 7.2 - 1.1 * min(1, k / 0.38) end, 0.7, -0.08) end, SHADE, "Smooth")
-		local BUMP = 0.75 -- the studs of the bracelet are a little smaller, so every one of them stays whole: 4 x 2 on a middle link, 2 x 2 on a side link
-		for _, q in mids do s:mesh("sekai.mid", function() return G.extrude({ { -1.5, -0.8 }, { 1.5, -0.8 }, { 1.5, 0.8 }, { -1.5, 0.8 } }, 0.3, { bevel = 0.04 }) end, LINK_M, "Paint", { at = standing(q[1] * CF(0, 0, 0.53)), bump = BUMP }) end
+		for _, q in mids do s:mesh("sekai.mid", function() return G.extrude({ { -1.5, -0.8 }, { 1.5, -0.8 }, { 1.5, 0.8 }, { -1.5, 0.8 } }, 0.3, { bevel = 0.04 }) end, LINK_M, "Paint", { at = standing(q[1] * CF(0, 0, 0.53)) }) end
 		for _, q in sides do
 			local a, b = inner(q[2] - 0.5) + 0.13, outer(q[2] - 0.5) - 0.15
-			for _, x in { -1, 1 } do s:mesh("sekai.side", function() return G.extrude({ { -0.75, -0.79 }, { 0.75, -0.79 }, { 0.75, 0.79 }, { -0.75, 0.79 } }, 0.3, { bevel = 0.04 }) end, LINK, "Paint", { at = standing(q[1] * CF(x * (a + b) / 2, 0, 0.44)), size = V((b - a) / 1.5, 1, 1), bump = BUMP }) end
+			for _, x in { -1, 1 } do s:mesh("sekai.side", function() return G.extrude({ { -0.75, -0.79 }, { 0.75, -0.79 }, { 0.75, 0.79 }, { -0.75, 0.79 } }, 0.3, { bevel = 0.04 }) end, LINK, "Paint", { at = standing(q[1] * CF(x * (a + b) / 2, 0, 0.44)), size = V((b - a) / 1.5, 1, 1) }) end
 		end
 		-- the studded plates of the fixed link, drawn as seen from its middle. Their studs are counted from the lower end
 		for i, up in { 1, -1 } do
@@ -491,10 +490,10 @@ return function(Items)
 				end
 				table.insert(list, speck(0, y1 - 4.49, -1.6)) -- inside the case: moves the middle of the box
 				return G.scale(G.join(table.unpack(list)), 1, up, 1)
-			end, c(166, 151, 126), "Paint", { at = up == 1 and E or CF(0, -E.Position.Y, E.Position.Z) * rx(math.deg(math.asin(-E.UpVector.Z))), bump = BUMP })
+			end, c(166, 151, 126), "Paint", { at = up == 1 and E or CF(0, -E.Position.Y, E.Position.Z) * rx(math.deg(math.asin(-E.UpVector.Z))) })
 		end
 		-- the clasp at the back: studded cover, polished plate with an engraved frame and our sign
-		s:mesh("sekai.clasp", function() return G.extrude({ { -3, -3.75 }, { 3, -3.75 }, { 3, 3.75 }, { -3, 3.75 } }, 0.3, { bevel = 0.05 }) end, c(172, 156, 130), "Paint", { at = clasp * CF(0, 0, 0.78), bump = BUMP })
+		s:mesh("sekai.clasp", function() return G.extrude({ { -3, -3.75 }, { 3, -3.75 }, { 3, 3.75 }, { -3, 3.75 } }, 0.3, { bevel = 0.05 }) end, c(172, 156, 130), "Paint", { at = clasp * CF(0, 0, 0.78) })
 		s:mesh("sekai.locksign", function()
 			local function rect(w, h) return { { -w, -h }, { w, -h }, { w, h }, { -w, h } } end
 			return mix({
@@ -502,7 +501,7 @@ return function(Items)
 				{ G.move(G.frame(rect(1.27, 2.02), rect(1.2, 1.95), 0.06), CF(0, 0, 0.25)), 0.5 }, { G.move(G.scale(sign(0.1), 1.35, 1.35, 1), CF(0, -0.08, 0.27)), 0.4 },
 			})
 		end, c(178, 164, 140), "Chrome", { at = clasp * CF(0, 0, 0.98), reflect = 0.03 })
-		s:studded("sekai.cushion", function() return G.move(G.scale(G.super(3, 3, { n = 18 }), 8.6, 17.6, 9.6), CF(0, 0, -4.4)) end, CREAM, "Stud", { room = { V(-6.9, -10.4, -10.8), V(6.9, 10.4, 2.6) } }) -- cushion inside the strap
+		s:studded("sekai.cushion", function() return G.move(G.scale(G.super(3, 3, { n = 18 }), 8.6, 17.6, 9.6), CF(0, 0, -4.4)) end, CREAM, "Stud") -- cushion inside the strap
 	end)
 
 	------------------------------------------------------------------------------------------------
@@ -1271,7 +1270,7 @@ return function(Items)
 		local function radial(n, p) return (n.X * p.X + n.Y * p.Y) / 6.5 end -- 1 = looks away from the middle, -1 = looks to the middle
 		case:cylZ(0, 0, 0, 12.96, 3.4, DEEP, "Smooth")
 		case:cylZ(0, 0, 0, 13.1, 2, STUDS, "Paint")
-		for _, z in { -1.26, 1.26 } do case:cylZ(0, 0, z, 13.26, 0.5, STUDS_L, "Paint", { bump = 0.5 }) end
+		for _, z in { -1.26, 1.26 } do case:cylZ(0, 0, z, 13.26, 0.5, STUDS_L, "Paint") end
 		case:cylZ(0, 0, 0.9, 10.96, 1.76, ENAMEL, "Gloss"); case:cylZ(0, 0, -0.9, 10.96, 1.76, c(240, 230, 208), "Gloss") -- the second face looks into the shade, so its enamel is lighter and warmer
 		case:mesh("patrick.rims", function() -- polished rings, pearls of the wreath, cap of the crown
 			local outer = drop(ringZ({ { 6.44, 1.5 }, { 6.68, 1.5 }, { 6.68, 2.1 }, { 6.62, 2.16 }, { 6.48, 2.1 } }, 60), function(n) return n.Z < -0.9 end)

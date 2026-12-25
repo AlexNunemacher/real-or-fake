@@ -22,6 +22,8 @@ public class StudTex {
   public void Preset(string pat){
     Half=0.285; Corner=0.085; Bevel=0.06; Height=0.085; Base=0.885; Top=0.955; Dark=0.50; Cast=0.20; Grid=0.94;
     LeanR=1.10; LeanG=1.0; LeanB=0.80; AltR=0.91; AltG=0.93; AltB=0.93;
+    // for the collectibles: no normal map helps there, so the light is painted a little stronger than on the map
+    if(pat=="Item"){ Half=0.30; Corner=0.085; Bevel=0.07; Base=0.89; Top=0.97; Dark=0.47; Cast=0.22; Grid=0.93; LeanR=1.0; LeanG=1.0; LeanB=0.9; }
     if(pat=="Plank"){ LeanR=0.80; LeanG=1.02; LeanB=1.22; }
     if(pat=="Brick"||pat=="Roof"){ LeanR=0.98; LeanG=1.0; LeanB=0.95; }
     if(pat=="Plaza"){ Height=0.05; Bevel=0.05; Base=0.925; Top=0.985; Dark=0.60; Cast=0.12; Grid=0.955; LeanR=0.62; LeanG=1.05; LeanB=1.45; AltR=0.985; AltG=0.925; AltB=0.83; }

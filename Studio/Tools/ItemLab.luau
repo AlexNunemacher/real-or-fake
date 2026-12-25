@@ -82,13 +82,13 @@ return function(o)
 		m.Parent = lab
 		return m
 	end
-	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Check" } do local ok, err = pcall(load, "Builder/" .. n, n); if not ok and n ~= "ShapeIds" then error(n .. ": " .. err) end end
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Studs", "Hidden", "Bake", "Check" } do local ok, err = pcall(load, "Builder/" .. n, n); if not ok and n ~= "ShapeIds" then error(n .. ": " .. err) end end
 	load("Scripts/ItemMotion", "ItemMotion")
 	if not lab:FindFirstChild("Layout") then pcall(load, "Builder/Layout", "Layout") end
 	for _, n in o.files or {} do load("Builder/" .. n, n) end
 	local Kit, Items, Motion, Check, Shapes = require(lab.Kit), require(lab.ItemKit), require(lab.ItemMotion), require(lab.Check), require(lab.Shapes)
 	shared.rofLab[key] = Shapes.live
-	Items.installMaterials()
+	Kit.installMaterials()
 	Shapes.strict = true
 	for _, n in o.files or {} do require(lab[n])(Items) end
 	plot = Instance.new("Folder"); plot.Name = "Plot_" .. key; plot.Parent = workspace

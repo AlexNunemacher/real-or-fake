@@ -473,7 +473,7 @@ return function(Items)
 			})
 		end, ALL, "Gloss")
 		-- the name: a little tin plate on a slanted block in front
-		s:mesh("tin.nameblock", function() return G.move(G.extrude({ { -0.85, 0 }, { 0.85, 0 }, { 0.85, 0.3 }, { -0.85, 2.3 } }, 8.6), ry(-90) * CF(10.5, 0, 0)) end, c(74, 40, 26), "Stud", { bump = 0.5 })
+		s:mesh("tin.nameblock", function() return G.move(G.extrude({ { -0.85, 0 }, { 0.85, 0 }, { 0.85, 0.3 }, { -0.85, 2.3 } }, 8.6), ry(-90) * CF(10.5, 0, 0)) end, c(74, 40, 26), "Stud")
 		local slope = CF(0, 1.3, 10.5) * rx(-deg(atan2(1.7, 2)))
 		s:mesh("tin.nameplate", function()
 			local list = { { G.extrude(G.roundRect(7.9, 2.06, 0.16, 3), 0.18, { bevel = 0.05 }), function(_, _, n) return n.Z > 0.9 and 0.92 or 0.62 + 0.38 * n.Y end, 30 } }
@@ -602,7 +602,7 @@ return function(Items)
 			local plateAt, special = crown:turn(ry(i * 60)), i == 0
 			plateAt:mesh("tin.enamel", function()
 				return G.join(G.skin(function(u, t) return on(R, deg((LEFT + (RIGHT - LEFT) * u) / R), M - UP + 2 * UP * t) end, { nu = 10, nv = 2, out = 0.05, deep = 0.1, mid = V(0, M, 0) }), speck(V(0, M, 2.63)))
-			end, GREEN, "Paint", { bump = 0.5 })
+			end, GREEN, "Paint")
 			plateAt:mesh("tin.plate" .. (special and "front" or "") .. flowers .. (copied and "same" or ""), function() return ornaments(special) end, ALL, "Gloss")
 			plateAt:limb("Stone" .. i, nil, "glow 0.62 6 up " .. i / 6):mesh("tin.redstone", function()
 				return tint({ { G.move(cabochon(1.66, 1.16, 0.62, 14), CF(0, M, 0.34)), jewel(0.55, 1), 88, flat } })

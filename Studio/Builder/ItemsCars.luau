@@ -345,7 +345,7 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- MUSTANK: red muscle car with two white stripes, straight fastback, wide dark grille, three upright red bars in every tail light
 	-- The studs of all red and white panels lie in one grid (studs at x = .75, z = .5, on the sides at y = .9), so that lines and gaps run between them: see steady
-	Items.add("mustank", { name = "Mustank", family = "Cars", level = "Epic", yaw = 35 }, function(all)
+	Items.add("mustank", { name = "Mustank", family = "Cars", level = "Epic", yaw = 35, row = 22 }, function(all)
 		local RED, WHITE = c(172, 17, 29), all:check("color", c(236, 233, 226), c(238, 212, 150))
 		local LACK = c(160, 8, 16) -- the same red for smooth parts, which come out lighter
 		local DARK, NIGHT, SEAT = Items.shade(RED, 0.3), c(26, 27, 32), c(46, 47, 55)
@@ -718,7 +718,7 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- MANXTER: orange beach buggy. Fenders like waves, no doors, fat tires outside the body, white soft roof, bare engine with a silver exhaust
 	-- Studs stand in rows between the lines: two fields on the hood, one row along every fender, in the dip beside the seats and on the edge at the back. Everything that bends two ways is smooth
-	Items.add("manxter", { name = "Manxter", family = "Cars", level = "Epic", yaw = 35 }, function(all)
+	Items.add("manxter", { name = "Manxter", family = "Cars", level = "Epic", yaw = 35, row = 22 }, function(all)
 		local GOLD, LACK, LINE = c(228, 144, 30), c(202, 120, 22), c(150, 84, 12) -- LACK = the same colour for smooth parts, which come out lighter
 		local NIGHT, SEAT, TRIM, WHITE, METAL, SPUN = c(24, 25, 30), c(36, 38, 45), c(186, 189, 195), c(255, 255, 255), polish(1, false, 0.36), polish(1, true)
 		local spokes, top, label, deep = all:check("count", 5, 6), all:check("color", c(240, 132, 30), c(196, 18, 28)), all:check("label", "MANXTER", "MANXTOR"), all:check("seams", true, false)
@@ -1127,7 +1127,7 @@ return function(Items)
 	------------------------------------------------------------------------------------------------ SEAGULL 300: silver coupe from the fifties, its doors open upwards like wings
 	-- All lines are measured on five photos. In these numbers the front wheels stand at x = -7.84 and the middle of the car at 1, that is why everything is moved by -1 at the start.
 	-- Studs only where the body bends one way. Nose corners, tail, posts and the edges of the doors bend two ways, there they would be cut: these parts are smooth
-	Items.add("seagull300", { name = "Seagull 300", family = "Cars", level = "Legendary", yaw = 35 }, function(all)
+	Items.add("seagull300", { name = "Seagull 300", family = "Cars", level = "Legendary", yaw = 35, row = 22 }, function(all)
 		local s = all:turn(CF(-1, 0, 0))
 		local SILVER, SATIN, DARK, NIGHT = c(176, 176, 175), c(144, 147, 152), c(50, 52, 60), c(24, 25, 30)
 		local TRIM, METAL = c(186, 189, 195), polish(1) -- thin chrome lines, polished bigger pieces

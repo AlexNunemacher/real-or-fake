@@ -9,8 +9,10 @@
 	b:box(cx, y0, cz,  sx, sy, sz,  color, mat, opts)      centre x/z, BOTTOM y
 	b:span(x0,y0,z0, x1,y1,z1, color, mat, opts)           from corner to corner
 	b:part(localCFrame, size, color, mat, opts)            any rotation, cframe = centre
-	mats: Plain Plaza Tile Snow Brick Plank Roof Stone Leaf  PlainBig BrickBig StoneBig LeafBig  Smooth Neon Glass
-	opts: { solid=bool, shadow=bool, name=string, tag=string, turn=bool (pattern 90 deg), t=transparency, keep=bool (keep rotation) }
+	mats: Plain Plaza Tile Snow Brick Plank Roof Stone Leaf  PlainBig BrickBig StoneBig LeafBig  Fit Flat Neon Glass
+		EVERYTHING carries studs. Fit (its old name Smooth works too) = the studs shrink until only whole ones are on this part: for trims, small things and odd sizes.
+		Flat = really smooth. Only for things that are no material: the shadow behind a word, a glint on a window
+	opts: { solid=bool, shadow=bool, name=string, tag=string, turn=bool (pattern 90 deg), t=transparency, keep=bool (keep rotation), bump=size of one stud with Fit }
 ]]
 local Kit = {}
 
@@ -39,6 +41,10 @@ local MAPS = {
 	StudRoofBig = { 128811044295805, 120213746040832, 118673338769329, 16 },
 	StudLeafBig = { 92400401246911, 86996428152745, 71473797053623, 16 },
 }
+-- the same studs in other sizes, for parts that are not as long as a row of whole studs. The numbers are the size of one stud
+local BUMPS = { 1.25, 1, 0.9, 0.8, 0.75, 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2 }
+local function bumpName(b) return b == 1 and "StudPlain" or string.format("StudItem%03d", b * 1000 + 0.5) end
+for _, b in BUMPS do if b ~= 1 then local q = table.clone(MAPS.StudPlain); q[4] = 8 * b; MAPS[bumpName(b)] = q end end
 function Kit.installMaterials()
 	for name, m in MAPS do
 		local v = MaterialService:FindFirstChild(name) or Instance.new("MaterialVariant")
@@ -83,11 +89,68 @@ end
 local shade = Kit.shade
 
 ---------------------------------------------------------------- one part
-local MAT = { Smooth = { Enum.Material.SmoothPlastic, "" }, Neon = { Enum.Material.Neon, "" }, Glass = { Enum.Material.Glass, "" } }
+local MAT = { Flat = { Enum.Material.SmoothPlastic, "" }, Neon = { Enum.Material.Neon, "" }, Glass = { Enum.Material.Glass, "" } }
 for name in MAPS do MAT[string.sub(name, 5)] = { Enum.Material.Plastic, name } end
 
+-- Which studs fit? Their pattern starts at one corner of a face, and at the other end it may be cut through a stud. A stud covers the middle 57 % of its square,
+-- so an end is clean when up to 22 % of a square are left over or missing. Every stud size is tried, and the one with the least cut studs wins. Of two equal ones, the one closer to the normal size
+local function cut(d, b) local r = d / b % 1; if r <= 0.22 or r >= 0.78 then return 0 end return 1 - math.abs(r - 0.5) / 0.28 * 0.8 end
+local function faces(class, s, shape)
+	if shape == Enum.PartType.Cylinder then return { { s.Y, s.Z, 0.785 }, { s.X, math.pi * s.Y, 0.5 } } end
+	if shape == Enum.PartType.Ball then return { { s.X, s.X, 1 } } end
+	if class == "WedgePart" then return { { s.X, s.Y, 1 }, { s.X, s.Z, 1 }, { s.X, math.sqrt(s.Y ^ 2 + s.Z ^ 2), 1 }, { s.Y, s.Z, 0.5 } } end
+	return { { s.X, s.Y, 1 }, { s.X, s.Z, 1 }, { s.Y, s.Z, 1 } }
+end
+local fits = {}
+function Kit.fit(size, class, shape) -- size of one stud for this part. nil = the part is too small for any
+	local key = string.format("%.2f %.2f %.2f %s", size.X, size.Y, size.Z, shape and shape.Name or class or "Part")
+	if fits[key] == nil then
+		local best, least = nil, 0.5
+		for _, b in BUMPS do
+			local bad, all = 0, 0
+			for _, f in faces(class, size, shape) do
+				local w, h = f[1], f[2]
+				local thin = math.min(w, h)
+				local a = w * h * f[3] * math.clamp(thin / 0.5, 0.15, 1) -- narrow edges are hardly seen
+				all += a
+				bad += a * (thin < b * 0.78 and 1 or math.min(cut(w, b) * math.min(1, b / w) + cut(h, b) * math.min(1, b / h), 1))
+			end
+			local s = bad / all + 0.08 * math.abs(math.log(b, 2))
+			if s < least then best, least = b, s end
+		end
+		fits[key] = best or false
+	end
+	return fits[key] or nil
+end
+function Kit.exact(b) -- the name of a stud picture in exactly this size, for words and pictures made of blocks. While building it is made when it is missing
+	for _, q in BUMPS do if math.abs(q / b - 1) < 0.004 then return bumpName(q) end end
+	local name = string.format("StudExact%04d", b * 10000 + 0.5)
+	if MaterialService:FindFirstChild(name) then return name end
+	local base = MaterialService:FindFirstChild("StudPlain")
+	if base and not game:GetService("RunService"):IsRunning() then
+		local v = base:Clone()
+		v.Name, v.StudsPerTile = name, 8 * b
+		v.Parent = MaterialService
+		return name
+	end
+	local near = BUMPS[1]
+	for _, q in BUMPS do if math.abs(math.log(q / b)) < math.abs(math.log(near / b)) then near = q end end
+	return bumpName(near)
+end
+-- at the end of a full build: stud pictures of exact sizes that no part uses any more are thrown away
+function Kit.tidyMaterials()
+	local used, n = {}, 0
+	for _, where in { workspace, game:GetService("ServerStorage"), game:GetService("ReplicatedStorage") } do
+		for _, p in where:GetDescendants() do if p:IsA("BasePart") then used[p.MaterialVariant] = true end end
+	end
+	for _, v in MaterialService:GetChildren() do
+		if used[v.Name] then n += 1 elseif not MAPS[v.Name] and string.find(v.Name, "^%a+%d+$") then v:Destroy() end
+	end
+	return n
+end
+
 Kit.made = 0
-local function raw(class, parent, cf, size, col, mat, o)
+local function raw(class, parent, cf, size, col, mat, o, shape)
 	local p = Instance.new(class)
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -95,10 +158,17 @@ local function raw(class, parent, cf, size, col, mat, o)
 	p.Size = size
 	p.CFrame = cf
 	p.Color = mat == "Neon" and col == C.lamp and C.lampGlow or col -- Neon shines about twice as bright as its colour
-	local m = MAT[mat or "Plain"]
-	if not m then error("unknown material " .. tostring(mat)) end
-	p.Material = m[1]
-	if m[2] ~= "" then p.MaterialVariant = m[2] end
+	if shape then p.Shape = shape end
+	if mat == "Smooth" or mat == "Fit" then
+		local b = o and o.bump or Kit.fit(size, class, shape)
+		p.Material = b and Enum.Material.Plastic or Enum.Material.SmoothPlastic
+		if b then p.MaterialVariant = Kit.exact(b) end
+	else
+		local m = MAT[mat or "Plain"]
+		if not m then error("unknown material " .. tostring(mat)) end
+		p.Material = m[1]
+		if m[2] ~= "" then p.MaterialVariant = m[2] end
+	end
 	local vol, big = size.X * size.Y * size.Z, math.max(size.X, size.Y, size.Z)
 	local solid = vol >= 6
 	if o and o.solid ~= nil then solid = o.solid end
@@ -168,9 +238,7 @@ function B:corner(cx, y0, cz, sx, sy, sz, yawDeg, col, mat, o)
 	return raw("CornerWedgePart", self.model, cf, Vector3.new(sx, sy, sz), col, mat, o)
 end
 local function cyl(self, cf, d, len, col, mat, o)
-	local p = raw("Part", self.model, self.origin * cf, Vector3.new(len, d, d), col, mat, o)
-	p.Shape = Enum.PartType.Cylinder
-	return p
+	return raw("Part", self.model, self.origin * cf, Vector3.new(len, d, d), col, mat, o, Enum.PartType.Cylinder)
 end
 -- upright. A round thing may turn freely, so its studs always lie like those of the boxes: their painted shadow falls the same way (turned the other way they look pressed in)
 local UPRIGHT = CFrame.Angles(0, math.rad(270), 0) * CFrame.Angles(0, 0, math.pi / 2)
@@ -183,9 +251,7 @@ function B:cylZ(cx, cy, cz, d, len, col, mat, o) return cyl(self, CFrame.new(cx,
 function B:cylX(cx, cy, cz, d, len, col, mat, o) return cyl(self, CFrame.new(cx, cy, cz), d, len, col, mat, o) end
 function B:cylCF(cf, d, len, col, mat, o) return cyl(self, cf, d, len, col, mat, o) end -- long axis = local X
 function B:ball(cx, cy, cz, d, col, mat, o)
-	local p = raw("Part", self.model, self.origin * CFrame.new(cx, cy, cz), Vector3.new(d, d, d), col, mat, o)
-	p.Shape = Enum.PartType.Ball
-	return p
+	return raw("Part", self.model, self.origin * CFrame.new(cx, cy, cz), Vector3.new(d, d, d), col, mat, o, Enum.PartType.Ball)
 end
 -- a sloped slab from its top edge to its bottom edge, studs and roof tiles run down the slope. yaw 0 = slopes down towards the viewer
 function B:slope(cx, yTop, zTop, w, run, drop, thick, yawDeg, col, mat, o)
@@ -385,19 +451,21 @@ function B:letters(str, cf, px, depth, col, mat, o)
 	local total = Kit.textWidth(str, px, gap)
 	local x, n = -total / 2, 0
 	local s = self:sub(o.name or ("Word " .. str), cf)
+	local fit = mat == "Smooth" or mat == "Fit" -- one stud on every block of the letters
+	if fit then s.model:SetAttribute("Word", true) end -- its strokes cross each other, but their studs lie exactly on each other: that does not flicker
 	for i = 1, #str do
 		local ch = string.sub(str, i, i)
 		if ch == " " then x += (2 + gap) * px else
 			n += 1
 			local rows = string.split(FONT[ch] or FONT["?"], "/")
-			local list, W, H = (mat == "Smooth" and strokes or boxes)(rows)
+			local list, W, H = ((fit or mat == "Flat") and strokes or boxes)(rows)
 			local colr = o.colors and o.colors[(n - 1) % #o.colors + 1] or col
 			local lift = (o.wave or 0) * (n % 2 == 0 and 1 or -1) * px
 			for _, r in list do
 				local x0, x1 = x + (r[1] - 1) * px, x + r[3] * px
 				local y1, y0 = (H / 2 - (r[2] - 1)) * px + lift, (H / 2 - r[4]) * px + lift
-				s:span(x0, y0, 0, x1, y1, depth, colr, mat or "Plain", { solid = false, shadow = o.shadow })
-				if o.back then s:span(x0 - e, y0 - e, -depth * 0.6, x1 + e, y1 + e, depth * 0.35, o.back, "Smooth", { solid = false, shadow = false }) end
+				s:span(x0, y0, 0, x1, y1, depth, colr, mat or "Plain", { solid = false, shadow = o.shadow, bump = fit and px or nil })
+				if o.back then s:span(x0 - e, y0 - e, -depth * 0.6, x1 + e, y1 + e, depth * 0.35, o.back, "Flat", { solid = false, shadow = false }) end
 			end
 			x += (W + gap) * px
 		end
@@ -413,8 +481,8 @@ function B:pixels(rows, colours, cf, px, depth, mat, o)
 		local x0, x1 = (r[1] - 1 - W / 2) * px, (r[3] - W / 2) * px
 		local y1, y0 = (H / 2 - (r[2] - 1)) * px, (H / 2 - r[4]) * px
 		local d = depth * ((o.depths and o.depths[r[5]]) or 1)
-		s:span(x0, y0, 0, x1, y1, d, colours[r[5]] or C.white, mat or "Plain", { solid = false, shadow = o.shadow })
-		if o.back then local e = (o.edge or 0.35) * px; s:span(x0 - e, y0 - e, -depth * 0.5, x1 + e, y1 + e, depth * 0.3, o.back, "Smooth", { solid = false, shadow = false }) end
+		s:span(x0, y0, 0, x1, y1, d, colours[r[5]] or C.white, mat or "Plain", { solid = false, shadow = o.shadow, bump = (mat == "Smooth" or mat == "Fit") and px or nil })
+		if o.back then local e = (o.edge or 0.35) * px; s:span(x0 - e, y0 - e, -depth * 0.5, x1 + e, y1 + e, depth * 0.3, o.back, "Flat", { solid = false, shadow = false }) end
 	end
 	return s
 end

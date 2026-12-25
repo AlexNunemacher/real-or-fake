@@ -275,99 +275,9 @@ return function(Items)
 		end
 		return at
 	end
-	--[[ STUDS ON ROUND BODIES. The game looks at the BOX around a shape to decide from which side it lays the studs on. In the long flat box of a shoe every round place gets smeared studs.
-		So a studded body is cut into cells that all have the same box, nearly a cube, and sit a whole number of studs apart. Every slope now gets its studs from the right side,
-		and the pattern runs on from cell to cell, so nobody sees the cuts (the normals are made before the cut). Two tiny specks (0.004) in the corners hold each box open.
-		m = mesh, bump = size of the studs, room = { lowest, highest corner }: no box goes beyond that. most = biggest cell, thin plates may stay in one ]]
-	local function cells(m, bump, room, crease, most)
-		local v, f, corner, tone = m.v, m.f, m.n, m.c -- a drawing made by tint keeps its colors
-		if not m.raw then v, f, corner = prepare(m, crease or 38) end
-		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
-		for _, p in v do lo = lo:Min(p); hi = hi:Max(p) end
-		local AXES, n, step, c0, half, big = { "X", "Y", "Z" }, {}, {}, {}, {}, 0
-		for _, a in AXES do
-			local l = hi[a] - lo[a]
-			n[a] = max(1, math.ceil(l / (most or 11.5)))
-			step[a] = n[a] > 1 and floor(l / n[a] / bump + 1e-6) * bump or 0
-			half[a] = (l - (n[a] - 1) * step[a]) / 2
-			c0[a] = lo[a] + half[a]
-			big = max(big, half[a])
-		end
-		for _, a in AXES do -- every box as big as the biggest side, if there is room
-			local r0, r1 = room[1][a], room[2][a]
-			if n[a] == 1 then
-				if r1 - r0 > 2 * big then c0[a] = clamp(c0[a], r0 + big, r1 - big) else c0[a] = (r0 + r1) / 2 end
-				c0[a] = clamp(c0[a], hi[a] - big, lo[a] + big)
-			end
-			local last = c0[a] + (n[a] - 1) * step[a]
-			half[a] = max(c0[a] - lo[a], hi[a] - last, min(big, c0[a] - r0, r1 - last))
-		end
-		local list, at = {}, {}
-		local function cell(i, j, k)
-			local id = i * 100 + j * 10 + k
-			if not at[id] then at[id] = { mid = V(c0.X + i * step.X, c0.Y + j * step.Y, c0.Z + k * step.Z), key = {}, v = {}, f = {}, n = {}, c = tone and {} or nil, raw = true }; table.insert(list, at[id]) end
-			return at[id]
-		end
-		local function cut(poly, a, x, side) -- keeps the part of a polygon with side * p[a] <= side * x
-			local out = {}
-			for i, p in poly do
-				local q = poly[i % #poly + 1]
-				local dp, dq = side * (p[1][a] - x), side * (q[1][a] - x)
-				if dp <= 0 then table.insert(out, p) end
-				if (dp < 0 and dq > 0) or (dp > 0 and dq < 0) then local t = dp / (dp - dq); table.insert(out, { p[1]:Lerp(q[1], t), p[2]:Lerp(q[2], t) }) end
-			end
-			return out
-		end
-		for i, t in f do
-			local tri, a0, a1 = {}, V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
-			for k = 1, 3 do tri[k] = { v[t[k]], corner[i][k] }; a0, a1 = a0:Min(v[t[k]]), a1:Max(v[t[k]]) end
-			local function range(a) if n[a] == 1 then return 0, 0 end return clamp(floor((a0[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1), clamp(floor((a1[a] - c0[a]) / step[a] + 0.5), 0, n[a] - 1) end
-			local x0, x1 = range("X"); local y0, y1 = range("Y"); local z0, z1 = range("Z")
-			for x = x0, x1 do for y = y0, y1 do for z = z0, z1 do
-				local poly = tri
-				for _, q in { { "X", x, x0, x1 }, { "Y", y, y0, y1 }, { "Z", z, z0, z1 } } do
-					local a = q[1]
-					if q[2] > q[3] then poly = cut(poly, a, c0[a] + (q[2] - 0.5) * step[a], -1) end
-					if q[2] < q[4] then poly = cut(poly, a, c0[a] + (q[2] + 0.5) * step[a], 1) end
-				end
-				if #poly >= 3 then
-					local p, ids = cell(x, y, z), {}
-					for k, q in poly do
-						local w = q[1]
-						local key = floor(w.X * 5000 + 0.5) .. "," .. floor(w.Y * 5000 + 0.5) .. "," .. floor(w.Z * 5000 + 0.5)
-						if not p.key[key] then table.insert(p.v, w); p.key[key] = #p.v end
-						ids[k] = p.key[key]
-					end
-					for k = 2, #poly - 1 do
-						local d, e, g = ids[1], ids[k], ids[k + 1]
-						if d ~= e and e ~= g and d ~= g and (p.v[e] - p.v[d]):Cross(p.v[g] - p.v[d]).Magnitude > 1e-7 then table.insert(p.f, { d, e, g }); table.insert(p.n, { poly[1][2].Unit, poly[k][2].Unit, poly[k + 1][2].Unit }); if tone then table.insert(p.c, tone[i]) end end
-					end
-				end
-			end end end
-		end
-		for _, p in list do
-			for _, q in { -1, 1 } do
-				local w, k = p.mid + V(half.X, half.Y, half.Z) * q, #p.v
-				for _, d in { V(0, 0, 0), V(0.004, 0, 0), V(0, 0.004, 0) } do table.insert(p.v, w - d * q) end
-				table.insert(p.f, { k + 1, k + 2, k + 3 }); table.insert(p.n, { V(0, 0, 1), V(0, 0, 1), V(0, 0, 1) })
-				if tone then table.insert(p.c, ALL) end
-			end
-			p.key, p.mid = nil, nil
-		end
-		return list
-	end
-	local drawn = Items.memory() -- the cells of every body, by name
-	-- a studded body: like s:mesh, but cut into cells. o.room is needed. o.paint = function(point) -> color paints it (then col = ALL)
+	-- a painted body: like s:mesh. o.paint = function(point) -> color paints it (then col = ALL)
 	local function studded(s, name, draw, col, mat, o)
-		if many(100) < 100 then return s:mesh(name, o.paint and function() return tint({ { draw(), o.paint } }, o.crease) end or draw, col, mat, o) end -- the shelf copy melts everything into one piece anyway
-		local function all()
-			if not drawn[name] then
-				drawn[name] = cells(draw(), o.bump or 1, o.room, o.crease, o.most)
-				if o.paint then for _, m in drawn[name] do m.c = {}; for i, t in m.f do m.c[i] = o.paint((m.v[t[1]] + m.v[t[2]] + m.v[t[3]]) / 3) end end end
-			end
-			return drawn[name]
-		end
-		for i = 1, require(script.Parent.Shapes).pieces(name) or #all() do s:mesh(name .. i, function() return all()[i] end, col, mat, o) end
+		return s:mesh(name, o and o.paint and function() return tint({ { draw(), o.paint } }, o.crease) end or draw, col, mat, o)
 	end
 	------------------------------------------------------------------------------------------------ the shoe
 	--[[ px     function(px, py) -> x, y   pixels of the side photo to design units, toe at -X
@@ -911,7 +821,6 @@ return function(Items)
 			},
 		})
 		local W, X, Y = S.W, S.X, S.Y
-		local ROOM = { V(-13.2, 0, -4.8), V(13.2, 16, 4.8) }
 
 		-- sole: cream slab with a stitched line, below it red rubber, cut into blocks from the ball to the heel
 		local top, line = S.base, S.over({ { 0, 640 }, { 25, 655 }, { 50, 667 }, { 100, 680 }, { 150, 689 }, { 200, 696 }, { 250, 701 }, { 310, 704 }, { 600, 703 }, { 800, 706 }, { 900, 708 }, { 1000, 706 }, { 1050, 702 }, { 1100, 694 }, { 1150, 682 }, { 1190, 672 } })
@@ -920,7 +829,7 @@ return function(Items)
 		local function over(f, d) return function(x) return f(x) + d end end
 		studded(s, "hoop.cream", function() -- the slab, a little yellow and worn at its lower edge
 			return W(S.slab({ { 0.1, line }, { 0.42, line }, { 0.5, over(line, 0.12) }, { 0.52, function(x) return lerp(line(x), groove(x), 0.5) end }, { 0.5, over(groove, -0.08) }, { 0.2, over(groove, -0.08) } }))
-		end, ALL, "Stud", { bump = 0.75, room = ROOM, paint = function(p) return mix(CREAM, 0.24 + 0.4 * clamp((p.Y - line(p.X)) / 0.6, 0, 1) + 0.06 * sin(p.X * 0.9)) end })
+		end, ALL, "Stud", { paint = function(p) return mix(CREAM, 0.24 + 0.4 * clamp((p.Y - line(p.X)) / 0.6, 0, 1) + 0.06 * sin(p.X * 0.9)) end })
 		s:mesh("hoop.lip", function() -- the smooth upper lip and the stitched groove below it
 			local m = W(S.slab({ { 0.2, over(groove, -0.09) }, { 0.38, over(groove, -0.09) }, { 0.38, over(groove, 0.06) }, { 0.54, over(groove, 0.08) }, { 0.56, function(x) return lerp(groove(x), top(x), 0.6) end }, { 0.5, over(top, -0.06) }, { 0.38, over(top, 0.02) }, { -0.5, over(top, 0.02) } }))
 			local P, N = S.belt(0.415, groove, 90)
@@ -1002,7 +911,7 @@ return function(Items)
 				{ W(cloth), INK },
 				{ W(strap), function(_, _, t) return mix(RED, 0.4 + 0.24 * sin(pi * t)) end },
 			})
-		end, ALL, "Stud", { bump = 0.75, room = ROOM })
+		end, ALL, "Stud")
 		s:mesh("hoop.toebox", function() -- the smooth white top of the toe with its air holes
 			local list, m = {}, S.patch(S.line(FRAME), S.edge("rim", 0, { 334, 473 }), { both = true, nu = 26, nv = 5, out = 0.07, deep = 0.1 })
 			for _, q in { { 113, 519 }, { 146, 525 }, { 182, 527 }, { 219, 526 }, { 260, 525 }, { 302, 526 }, { 134, 516 }, { 168, 516 }, { 200, 516 }, { 231, 513 }, { 262, 512 }, { 296, 514 }, { 164, 511.5 }, { 193, 508 }, { 218, 506.5 }, { 249, 504 }, { 285, 501 } } do local u, v = S.uv(q[1], q[2]); table.insert(list, { u, v }) end
@@ -1024,7 +933,7 @@ return function(Items)
 		studded(s, s:check("color", true, false) and "hoop.collar" or "hoop.collar.fake", function()
 			local a = S.line({ { 806, 106 }, { 850, 137 }, { 900, 157 }, { 950, 177 }, { 1000, 195 }, { 1050, 210 }, { 1100, 219 }, { 1140, 224, "heel" } })
 			return W(S.patch(a, S.edge("rim", { 832, 74 }, 1), { around = "heel", nu = 40, nv = 6, out = function(_, t) return 0.1 + 0.36 * sqrt(max(0, 1 - (1.7 * t - 0.75) ^ 2)) end, deep = 0.3 }))
-		end, s:check("color", INK, c(30, 66, 176)), "Stud", { bump = 0.75, room = ROOM })
+		end, s:check("color", INK, c(30, 66, 176)), "Stud")
 		s:mesh("hoop.roll", function()
 			local u0 = S.edge("rim", { 775, 62 }, 1)(0)
 			local P, R, n = {}, {}, many(40)
@@ -1141,7 +1050,7 @@ return function(Items)
 		local TN = {}
 		for i, p in TP do local t = ((TP[i + 1] or p) - (TP[i - 1] or p)).Unit; TN[i] = V(-t.Y, t.X, 0) end
 		local TW, TT, TC = { 1.8, 2.1, 2.3, 2.5, 2.75, 2.95, 3.3, 3.8, 4.3, 4.7, 5, 4.9, 4.4, 3.4 }, { 0.4, 0.55, 0.65, 0.8, 0.9, 0.95, 0.95, 0.95, 0.95, 1, 1.05, 1.1, 1, 0.5 }, { 0.2, 0.3, 0.5, 0.75, 0.9, 1, 1, 0.8, 0.4, 0.08, 0.04, 0.06, 0.15, 0.2 } -- width, thickness, bend
-		tongue("hoop.tongue", function() return W(band(TP, TN, TW, TT, { n = 16, sq = 2.7, crown = TC })) end, c(228, 226, 220), "Stud", { bump = 0.75 })
+		tongue("hoop.tongue", function() return W(band(TP, TN, TW, TT, { n = 16, sq = 2.7, crown = TC })) end, c(228, 226, 220), "Stud")
 		local a, b = TP[10] + TN[10] * 0.5, TP[12] + TN[12] * 0.55
 		local mid, dir = a:Lerp(b, 0.5) + TN[11] * 0.05, (b - a).Unit
 		local tag = CFrame.fromMatrix(mid + V(0, 0, S.bent(mid).Z), Vector3.zAxis, dir)
@@ -1232,7 +1141,6 @@ return function(Items)
 		})
 		local W, X, Y = S.W, S.X, S.Y
 		local TIP = 0.6
-		local ROOM = { V(-13.4, 0, -5.6), V(13.4, 13.7, 5.6) }
 
 		-- the sole: a fat ribbed cushion that swells out at the heel, with a lip that climbs up the toe
 		local ground = S.over({ { 2, 590 }, { 50, 592 }, { 100, 600 }, { 200, 608 }, { 300, 610 }, { 800, 610 }, { 900, 602 }, { 1000, 590 }, { 1100, 572 }, { 1150, 556 }, { 1198, 538 } })
@@ -1274,7 +1182,7 @@ return function(Items)
 
 		-- everything above the sole breathes a little
 		local up = s:limb("Upper", CF(0, 0, 0), "slide y 0.1 4")
-		studded(up, "yeti.body", function() return W(S.body({ thick = 0.34, deep = 3.4, n = 112 })) end, ICE, "Stud", { bump = 0.75, room = ROOM })
+		studded(up, "yeti.body", function() return W(S.body({ thick = 0.34, deep = 3.4, n = 112 })) end, ICE, "Stud")
 		up:mesh("yeti.edge", function() -- soft line where the cloth meets the sole
 			local P, r = {}, {}
 			local n = many(90)
@@ -1481,7 +1389,6 @@ return function(Items)
 		})
 		local W, X, Y = S.W, S.X, S.Y
 		local function toe(u) return abs((u + 1) % 2 - 1) end
-		local ROOM = { V(-12.8, 0, -4.9), V(12.8, 20, 4.9) }
 		local function photo(p) return 598.5 - p.X / K, 908 - p.Y / K end -- back to the pixel of the photo
 
 		---- the sole: red-brown rubber with square teeth, a light strip, a notched line and a dark roll beside the leather
@@ -1518,7 +1425,7 @@ return function(Items)
 				rows[i] = row
 			end
 			return W(G.join(G.loft(rows)))
-		end, fresh and c(124, 74, 58) or GUM, "Stud", { crease = 50, bump = 0.75, room = ROOM, most = 16 })
+		end, fresh and c(124, 74, 58) or GUM, "Stud", { crease = 50 })
 		s:mesh("timber.teeth", function()
 			local list, GAP = {}, 0.16
 			local function row(a, b, n, deep, top) -- n teeth from a to b
@@ -1554,7 +1461,7 @@ return function(Items)
 			local function line(a, k) return S.line({ { a[1], a[2] }, { k[1], k[2], "heel" } }, st) end
 			local heel = S.patch(S.line({ { 133, 742, "foot" }, { 28, 727, "heel" } }), line({ 81, 283 }, { 45, 290 }), { nu = 20, nv = 12, out = 0.12, deep = 0.2, around = "heel", mid = { { 0.2, line({ 105, 690 }, { 26, 680 }) }, { 0.35, line({ 84, 636 }, { 26, 628 }) }, { 0.55, line({ 66, 560 }, { 32, 560 }) }, { 0.7, line({ 61, 490 }, { 37, 490 }) }, { 0.85, line({ 70, 390 }, { 43, 390 }) } } })
 			return W(G.join(S.body({ thick = 0.42, deep = 6, n = 120 }), heel))
-		end, ALL, "Stud", { bump = 0.75, room = ROOM, paint = leather })
+		end, ALL, "Stud", { paint = leather })
 		s:mesh("timber.vamp", function() -- the lower piece lies on the upper one and is sewn on. The upper one ends in front with a free corner
 			local function line(t) -- straight along the side, round at the corner
 				local r = {}
@@ -1617,10 +1524,10 @@ return function(Items)
 		-- tongue: the lower piece lies still, the flap on top nods
 		s:mesh("timber.tongue", function()
 			return W(S.flap({ { 790, 577, 0.9, 0.5 }, { 772, 571, 1.15, 0.45 }, { 754, 561, 1.35, 0.45 }, { 742, 543, 1.5, 0.5 }, { 731, 514, 1.55, 0.6 }, { 714, 486, 1.6, 0.7 }, { 688, 457, 1.65, 0.8 }, { 643, 423, 1.7, 0.9 }, { 590, 381, 1.8, 0.95 }, { 532, 328, 1.85, 1 }, { 493, 276, 1.9, 1 }, { 476, 221, 1.95, 1.05 }, { 468, 177, 2, 1.1 }, { 456, 130, 2, 1.1 } }, 0.35))
-		end, TONGUE, "Stud", { bump = 0.75 })
+		end, TONGUE, "Stud")
 		local flap = moving(s, "Flap", CF(X(458), Y(138), 0), "turn z 4 5")
 		local FLAP = { { 466, 178, 1.9, 1.12 }, { 460, 140, 2.02, 1.12 }, { 444, 104, 2.1, 1.15 }, { 420, 74, 2.12, 1.2 }, { 393, 44, 2.1, 1.2 }, { 368, 16, 1.95, 1.15 }, { 348, -6, 1.6, 0.9 }, { 335, -21, 1.1, 0.5 }, { 326, -31, 0.45, 0.15 } }
-		flap("timber.flap", function() return W(S.flap(FLAP, 0.38)) end, TONGUE, "Stud", { bump = 0.75 })
+		flap("timber.flap", function() return W(S.flap(FLAP, 0.38)) end, TONGUE, "Stud")
 		flap("timber.flapedge", function() -- its smooth cut edge and a row of stitches beside it
 			local P, N, Q, M = {}, {}, {}, {}
 			local function put(i, z)
@@ -1823,7 +1730,6 @@ return function(Items)
 		})
 		local W, X, Y = S.W, S.X, S.Y
 		local function toe(u) return abs((u + 1) % 2 - 1) end
-		local ROOM = { V(-14.3, 0, -5.3), V(14.6, 15, 5.3) }
 		local function photo(p) return 336.5 - p.X / K, 347 - p.Y / K end -- back to the pixel of the photo
 
 		---- the sole: a thick flat slab with a lip, a higher block around the heel with our name
@@ -1832,7 +1738,7 @@ return function(Items)
 		studded(s, "dasher.sole", function()
 			local function deep(x) return ground(x) + 0.42 end
 			return W(glue({ S.plate(0.8, function(x) return ground(x) + 0.3 end, 0.2, 30), S.slab({ { -1.1, deep }, { -0.95, deep }, { -0.85, ground }, { 0.24, ground }, { 0.36, function(x) return ground(x) + 0.14 end }, { 0.36, top(-0.62) }, { 0.26, top(-0.56) }, { 0.26, top(-0.48) }, { 0.38, top(-0.42) }, { 0.38, top(-0.06) }, { 0.28, top(0.04) }, { -0.4, top(0.06) } }, 80) }))
-		end, SOLE, "Stud", { crease = 45, bump = 0.75, room = ROOM })
+		end, SOLE, "Stud", { crease = 45 })
 		local uh = (S.uv(458, 290))
 		s:mesh("dasher.block", function()
 			local lo, hi = function() return Y(341) end, function() return Y(301) end
@@ -1853,7 +1759,7 @@ return function(Items)
 		end, c(58, 54, 66), "Smooth")
 
 		---- the leather
-		studded(s, "dasher.body", function() return W(S.body({ thick = 0.4, deep = 5, n = 96 })) end, ALL, "Paint", { bump = 0.75, room = ROOM, paint = function(p) -- shade above the sole and in front of the wing, two reflections across the side
+		studded(s, "dasher.body", function() return W(S.body({ thick = 0.4, deep = 5, n = 96 })) end, ALL, "Paint", { paint = function(p) -- shade above the sole and in front of the wing, two reflections across the side
 			local x, y = photo(p)
 			local d = x + 0.8 * (y - 246)
 			return metal(GOLD, 0.52 - 0.34 * clamp((y - 262) / 30, 0, 1) - 0.4 * hump(x - 318, 20) + 0.46 * hump(d - 440, 22) - 0.4 * hump(d - 386, 20) + 0.4 * hump(d - 540, 16) - 0.24 * hump(d - 492, 18))
@@ -2140,14 +2046,13 @@ return function(Items)
 		-- how the light lies on the metal: dark at the root, bright at the tips
 		local function bladeLight(p) local x, y = photo(p); return metal(WING, 0.28 + 0.6 * clamp((240 - x) / 190, 0, 1) - 0.2 * clamp((y - 225) / 30, 0, 1)) end
 		local function rootLight(p) local x, y = photo(p); return metal(WING, 0.82 - 0.56 * hump(x - 276 + (y - 60) * 0.12, 30) - 0.2 * clamp((y - 180) / 40, 0, 1)) end
-		local WINGROOM = { V(-1, 0, -5.3), V(14.8, 15, 5.3) }
 		for _, z in { 1, -1 } do
 			local side = z == 1 and "A" or "B"
 			local function both(draw) return function() local m = draw(); return W(z == 1 and m or G.mirrorZ(m)) end end
 			local j1 = CF(S.bent(V(X(302), Y(150), z * 2.4)))
 			local wing = s:limb("Wing" .. side, j1, "turn y " .. -8 * z .. " 2.5 up; glow 0.84 5 up")
 			local o = { at = j1:Inverse() }
-			studded(wing, "dasher.root" .. (real and "" or "silver") .. side, both(root), ALL, "Paint", { at = o.at, crease = 45, bump = 0.75, room = WINGROOM, most = 16, paint = rootLight })
+			studded(wing, "dasher.root" .. (real and "" or "silver") .. side, both(root), ALL, "Paint", { at = o.at, crease = 45, paint = rootLight })
 			wing:mesh("dasher.scales" .. (real and "" or "silver") .. side, function()
 				local list = {}
 				for i, q in SCALES do list[i] = { both(function() return scale(q) end)(), function(p) -- a bright raised rim, dark mirror inside
@@ -2159,7 +2064,7 @@ return function(Items)
 			wing:mesh("dasher.rootlines" .. side, both(rootlines), LINE, "Smooth", { at = o.at })
 			local j2 = CF(S.bent(V(X(232), Y(130), z * 2.7)))
 			local long = wing:limb("Long" .. side, j1:Inverse() * j2, "turn y " .. 3 * z .. " 2.5 up 0.86; glow 0.84 5 up 0.86") -- the long feathers trail behind. When they ran ahead, they went through the short ones
-			studded(long, "dasher.blades" .. suffix .. side, both(blades), ALL, "Paint", { at = j2:Inverse(), crease = 45, bump = 0.75, room = WINGROOM, most = 16, paint = bladeLight })
+			studded(long, "dasher.blades" .. suffix .. side, both(blades), ALL, "Paint", { at = j2:Inverse(), crease = 45, paint = bladeLight })
 			long:mesh("dasher.lines" .. (feathers == 5 and "" or "4") .. (whole and "" or "gaps") .. side, both(lines), LINE, "Smooth", { at = j2:Inverse() })
 		end
 	end)
@@ -2169,7 +2074,6 @@ return function(Items)
 		local FABRIC, WHITE, FOAM, TEAL, MIST, CLEAR, BLOCK, DARK = c(158, 153, 145), c(222, 222, 226), c(168, 170, 170), c(20, 88, 104), c(92, 134, 142), c(98, 120, 128), c(120, 142, 150), c(16, 40, 48)
 		local aqua = s:check("color", true, false)
 		local GLOW, HALO, GRID = aqua and c(88, 170, 170) or c(136, 104, 190), aqua and c(58, 112, 118) or c(84, 66, 122), aqua and c(60, 178, 184) or c(122, 92, 190)
-		local ROOM = { V(-13, 0, -4.6), V(13, 20.6, 4.6) } -- no box may be bigger than the shoe
 		local K = 26 / 1196
 		local S = shoe({
 			px = function(x, y) return (x - 600) * K, (943 - y) * K end, pc = 0.26, sink = 0.2,
@@ -2215,7 +2119,7 @@ return function(Items)
 				end
 			end
 			return W(G.join(G.loft(rows)))
-		end, c(180, 183, 184), "Stud", { crease = 60, room = ROOM, bump = 0.5 })
+		end, c(180, 183, 184), "Stud", { crease = 60 })
 		local low = S.over({ { 400, 926 }, { 430, 937 }, { 500, 943 }, { 1000, 943 }, { 1060, 934 }, { 1108, 910 } }, 0.07) -- the clear part stands on its ribs
 		local xa, xb = X(402), X(1108)
 		local function cd(u) return wide(toe(u)) - 0.05 end
@@ -2296,7 +2200,7 @@ return function(Items)
 		end, BLOCK, "Smooth", { crease = 20 })
 
 		---- the sock
-		studded(s, "mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud", { room = ROOM })
+		studded(s, "mag.body", function() return W(S.body({ thick = 0.3, deep = 6, n = 130 })) end, FABRIC, "Stud")
 		s:mesh("mag.lines", function() -- soft folds from the laces down to the sole
 			local list = {}
 			for _, q in { { { 508, 630 }, { 512, 700 }, { 520, 782 } }, { { 568, 602 }, { 574, 680 }, { 584, 762 } }, { { 629, 554 }, { 638, 650 }, { 650, 750 } }, { { 690, 499 }, { 702, 620 }, { 716, 745 } } } do

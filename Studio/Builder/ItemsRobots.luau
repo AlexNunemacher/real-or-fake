@@ -198,12 +198,20 @@ return function(Items)
 		local function eye(q) return CF(0, 2.62, 0) * ry(q * 35) * CF(0, 0, HR - 0.03) end
 		local function ear(q) return CF(q * 1.9, 2.55, 0) * rz(q * 6) end
 		head:mesh("walker.rims", function() local r = out(G.lathe({ { 0.5, -0.25 }, { 0.74, -0.25 }, { 0.74, 0.02 }, { 0.69, 0.1 }, { 0.57, 0.12 }, { 0.5, 0.06 } }, { n = 28, closed = true })); return copies(r, { eye(-1), eye(1) }) end, o.rim, o.rimMat or "Chrome")
+		local function glass(at, col)
+			head:shCF("dome", at * CF(0, 0, 0.13) * rx(90), 1.06, 0.4, 1.06, col, "Glossy")
+			head:shCF("egg", at * CF(-0.17, 0.19, 0.25) * rz(35), 0.28, 0.18, 0.12, c(255, 236, 226), "Flat")
+		end
+		if s.fake.eyes then -- the first robot of the tutorial has a third one in the middle of his face. A little in front of the two others, there is no room between them
+			local at = CF(0, 0.28, 0.35) * eye(0)
+			head:cylCF(at * CF(0, 0, -0.09) * ry(90), 1.48, 0.34, o.rim, o.rimMat or "Chrome")
+			glass(at, o.eyeLeft)
+		end
 		if o.spark then for _, i in { 3, 5 } do -- two quick flashes, then a long rest
 			head:limb("Spark" .. i, nil, "frame " .. i .. " 20 4"):mesh("walker.sparks", function() return copies(G.extrude(G.star(4, 0.3, 0.09), 0.05), { eye(-1) * CF(0, 0, 0.335) * rz(12), eye(1) * CF(0, 0, 0.335) * rz(12) }) end, o.spark, "Neon")
 		end end
 		for _, q in { -1, 1 } do
-			head:shCF("dome", eye(q) * CF(0, 0, 0.13) * rx(90), 1.06, 0.4, 1.06, q < 0 and o.eyeLeft or o.eyeRight, "Smooth", { name = q < 0 and "EyeLeft" or "EyeRight" })
-			head:shCF("egg", eye(q) * CF(-0.17, 0.19, 0.25) * rz(35), 0.28, 0.18, 0.12, c(255, 236, 226), "Smooth")
+			glass(eye(q), q < 0 and o.eyeLeft or o.eyeRight)
 			head:cylCF(ear(q) * CF(q * 0.75, 0, 0), 0.72, 1.7, o.ear, o.smooth or "Smooth")
 		end
 		head:mesh("walker.earDiscs", function() local t = {}; for _, q in { -1, 1 } do table.insert(t, G.move(G.lathe({ { 0.5, -0.04 }, { 0.72, 0 }, { 0.74, 0.07 }, { 0.64, 0.17 }, { 0.4, 0.23 }, { 0, 0.24 } }, { n = 24 }), ear(q) * CF(q * 1.42, 0, 0) * rz(-90 * q))) end; return G.join(unpack(t)) end, o.disc, o.discMat or "Chrome")
@@ -239,7 +247,7 @@ return function(Items)
 
 	------------------------------------------------------------------------------------------------
 	-- BOLTBOT: the mascot. Teal tin walker with a red pan hat, red glass eyes, a clock and gauges on the folded chest, a key in the side
-	Items.add("boltbot", { name = "Boltbot", family = "Robots", level = "Common", yaw = 18 }, function(s)
+	Items.add("boltbot", { name = "Boltbot", family = "Robots", level = "Common", yaw = 18, eyes = true }, function(s) -- eyes = one more mistake, only for the tutorial
 		local TEAL, DARK, DEEP, RED = c(22, 154, 148), c(10, 98, 100), c(8, 62, 68), c(168, 22, 2)
 		local GLASS = c(186, 8, 12)
 		walker(s, {

@@ -7,16 +7,17 @@
 		cframe  BOTTOM CENTRE, the front faces +Z
 		unit    studs per design unit. 1 = big enough to look at every detail, on a shelf about 0.2
 		opts    { fake = { count = true, color = true, label = true, seams = true } } builds the mistakes in
-		        { low = true } the light copy for shelves: the same item melted into a few pieces (Bake.luau)
+		        { low = true } the light copy for shelves (Bake.luau). Without it: the big copy with every detail, for the table, the stage and the roofs
+		        { raw = true } every part by itself, as it is drawn and without studs. Only to look for mistakes in a drawing
+		        { record = Items.recorder() } makes nothing, only writes down every part as it is drawn. With melted = true the pieces of the finished big copy
 		        { far = true } with one more, invisible part "Far" that takes the place of all others when the player is far away (ItemIdle)
 	Items.fit("mustank", w, h, d)   -> the unit that makes it fit into this box
 
 	SPACE  x = right, y = up, z = towards the viewer. y = 0 is where it stands. LEFT and RIGHT are what the viewer sees.
-	1 design unit = 1 stud bump on the item, so an item about 14 to 28 units long shows its studs nicely.
+	An item is about 14 to 28 design units long. Its studs come by themselves: 13 along the longest side, or row = 22 in the head of an item with many narrow panels.
 ]]
 local Kit = require(script.Parent.Kit)
 local Shapes = require(script.Parent.Shapes)
-local MaterialService = game:GetService("MaterialService")
 local CollectionService = game:GetService("CollectionService")
 
 local Items = { names = {}, info = {}, C = Kit.C, c = Kit.c, shade = Kit.shade, G = Shapes.G, families = {} }
@@ -35,64 +36,19 @@ local memories = {}
 function Items.memory() local t = {}; table.insert(memories, t); return t end
 function Items.forget() for _, t in memories do table.clear(t) end end
 
----------------------------------------------------------------- small studs: the same stud pictures as on the map, scaled down with the item
--- The light copies take the nearest of these sizes. A full model gets a picture of exactly its own size (exact): it is drawn so that every stud is whole, and with a picture that is only 5 % too big the studs at its edges would be cut
-local SIZES = { 0.04, 0.05, 0.06, 0.08, 0.1, 0.125, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1 }
-local function variant(bump, shiny, exact) -- bump = size of one bump in studs. shiny = metal and lacquer
-	local best = SIZES[1]
-	for _, s in SIZES do if math.abs(math.log(s / bump)) < math.abs(math.log(best / bump)) then best = s end end
-	local near = best == 1 and not shiny and "StudPlain" or string.format("%s%03d", shiny and "StudShine" or "StudItem", best * 1000 + 0.5)
-	if not exact or math.abs(best / bump - 1) < 0.002 then return near end
-	local size = math.floor(bump * 10000 + 0.5) / 10000
-	local name = string.format("%s%04d", shiny and "ShineExact" or "StudExact", size * 10000 + 0.5)
-	if not MaterialService:FindFirstChild(name) then -- a copy of the nearest one: only the size is different, so it takes no more memory
-		local v = MaterialService:FindFirstChild(near)
-		if not v then return near end
-		v = v:Clone()
-		v.Name, v.StudsPerTile = name, 8 * size
-		v.Parent = MaterialService
-	end
-	return name
-end
--- at the end of a build: exact pictures that no part uses any more are thrown away
-function Items.tidyMaterials()
-	local used, n = {}, 0
-	for _, where in { workspace, game:GetService("ServerStorage"), game:GetService("ReplicatedStorage") } do
-		for _, p in where:GetDescendants() do if p:IsA("BasePart") then used[p.MaterialVariant] = true end end
-	end
-	for _, v in MaterialService:GetChildren() do
-		if string.find(v.Name, "Exact%d+$") then if used[v.Name] then n += 1 else v:Destroy() end end
-	end
-	return n
-end
--- a full model is made a hair smaller than its room, to the next round size, so that few different pictures are needed
-function Items.step(unit) local n = unit < 0.25 and 200 or 100; return math.max(math.floor(unit * n + 1e-6), 1) / n end
-local METAL, POLISHED = "rbxassetid://81667879713868", "rbxassetid://139377792378141" -- plain grey pictures (Art/Stud Textures/Shine_160 and Shine_40): how much metal, how rough
-Items.variant = variant
-function Items.installMaterials()
-	if game:GetService("RunService"):IsRunning() then return end -- they are saved in the place. Game code may not read or change the pictures of a material, only Studio may
-	local base = MaterialService:FindFirstChild("StudPlain")
-	if not base then Kit.installMaterials(); base = MaterialService.StudPlain end
-	for _, s in SIZES do for _, shiny in { false, true } do
-		local name = variant(s, shiny)
-		if name ~= "StudPlain" then
-			local v = MaterialService:FindFirstChild(name) or base:Clone()
-			v.Name, v.ColorMap, v.NormalMap, v.BaseMaterial = name, base.ColorMap, base.NormalMap, base.BaseMaterial
-			v.RoughnessMap, v.MetalnessMap = shiny and POLISHED or base.RoughnessMap, shiny and METAL or ""
-			v.StudsPerTile = 8 * s
-			v.Parent = MaterialService
-		end
-	end end
-end
--- material names for items: { real material, studded?, mirror }. The mirror shows the sky: above 0.15 every colour turns light blue. Studded surfaces ignore it
-local MATS = {
-	Stud = { Enum.Material.Plastic, true, 0 }, -- normal
-	Paint = { Enum.Material.Plastic, true, 0, true }, -- studded and shiny: car paint, lacquer, gold, steel
-	Smooth = { Enum.Material.SmoothPlastic, false, 0 },
-	Gloss = { Enum.Material.SmoothPlastic, false, 0.04 }, -- smooth and glossy: glass eyes, car windows, enamel
-	Chrome = { Enum.Material.SmoothPlastic, false, 0.1 }, -- polished metal, take a colour that is darker than you think
-	Neon = { Enum.Material.Neon, false, 0 },
-	Glass = { Enum.Material.Glass, false, 0 },
+---------------------------------------------------------------- materials
+--[[ Every item is melted into a few pieces (Bake.luau), and the studs are laid on them face by face (Studs.luau): one picture, whole studs on every face, however big the item is.
+	So a drawing only says what a part is made of. The mirror shows the sky: above 0.15 every colour turns light blue ]]
+local PICTURE = "rbxassetid://98859936164806" -- the studs of the map once more, painted a little stronger (Art/Stud Textures/StudItem_color.png)
+local MATS = { -- { real material, mirror, with the picture }
+	-- for a drawing. All of them get studs, words and very narrow parts stay plain by themselves
+	Stud = { Enum.Material.Plastic, 0 }, Smooth = { Enum.Material.Plastic, 0 }, -- dull
+	Paint = { Enum.Material.SmoothPlastic, 0.05 }, Gloss = { Enum.Material.SmoothPlastic, 0.05 }, Chrome = { Enum.Material.SmoothPlastic, 0.1 }, -- shiny: car paint, enamel, metal
+	Neon = { Enum.Material.Neon, 0 },
+	-- never studded: only for things that would not be readable any more. Words made of blocks, faces of clocks, screens, eyes
+	Flat = { Enum.Material.SmoothPlastic, 0 }, Glossy = { Enum.Material.SmoothPlastic, 0.04 },
+	-- the finished pieces
+	Laid = { Enum.Material.Plastic, 0, true }, LaidShine = { Enum.Material.SmoothPlastic, 0.05, true },
 }
 Items.MATS = MATS
 
@@ -103,17 +59,17 @@ local function grow(cf, u) return cf.Rotation + cf.Position * u end
 function S:finish(p, mat, o)
 	local m = MATS[mat or "Stud"] or error("unknown material " .. tostring(mat))
 	p.Material = m[1]
-	p.MaterialVariant = m[2] and variant(self.u * (o and o.bump or 1), m[4], self.exact) or ""
-	p.Reflectance = o and o.reflect or m[3]
+	p.Reflectance = o and o.reflect or m[2]
+	if m[3] then p.TextureID = PICTURE end
 	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
-	p.CastShadow = self.shadow and mat ~= "Neon" and mat ~= "Glass" and not (o and o.t and o.t > 0.3) and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 1.6
+	p.CastShadow = self.shadow and mat ~= "Neon" and not (o and o.t and o.t > 0.3) and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 1.6
 	if o and o.t then p.Transparency = o.t end
-	if o and o.name then p.Name = o.name elseif p.Name == "" or p.Name == "Smooth" then p.Name = mat or "Stud" end
+	if o and o.name then p.Name = o.name elseif p.Name == "" or p.Name == "Flat" then p.Name = mat or "Stud" end
 	if self.log then table.insert(self.log.parts, { part = p, mat = mat or "Stud", o = o, limb = self.li }) end
 	return p
 end
 -- log = a recorder (Items.recorder) writes down what is drawn. rec = the same, but only while the light copy for the shelves is drawn: then an item may draw small things simpler
-local function derive(self, b, li) return setmetatable({ b = b, u = self.u, exact = self.exact, fake = self.fake, shadow = self.shadow, id = self.id, checks = self.checks, home = self.home, log = self.log, rec = self.rec, li = li or self.li }, S) end
+local function derive(self, b, li) return setmetatable({ b = b, u = self.u, fake = self.fake, shadow = self.shadow, id = self.id, checks = self.checks, home = self.home, log = self.log, rec = self.rec, li = li or self.li }, S) end
 local RAW = { solid = false, shadow = false }
 local KEEP = { solid = false, shadow = false, keep = true }
 function S:turn(cf) -- the same item, turned or moved working space
@@ -148,20 +104,20 @@ function S:check(kind, real, fake)
 end
 function S:box(cx, y0, cz, sx, sy, sz, col, mat, o) return self:part(CF(cx, y0 + sy / 2, cz), sx, sy, sz, col, mat, o) end
 function S:part(cf, sx, sy, sz, col, mat, o)
-	local p = self.b:part(grow(cf, self.u), V(sx, sy, sz) * self.u, col, "Smooth", KEEP)
+	local p = self.b:part(grow(cf, self.u), V(sx, sy, sz) * self.u, col, "Flat", KEEP)
 	p.CFrame = self:upright(p.CFrame)
 	return self:finish(p, mat, o)
 end
-function S:wedge(cx, y0, cz, sx, sy, sz, yaw, col, mat, o) local u = self.u; return self:finish(self.b:wedge(cx * u, y0 * u, cz * u, sx * u, sy * u, sz * u, yaw, col, "Smooth", RAW), mat, o) end
-function S:wedgeCF(cf, sx, sy, sz, col, mat, o) return self:finish(self.b:wedgeCF(grow(cf, self.u), V(sx, sy, sz) * self.u, col, "Smooth", RAW), mat, o) end
-function S:cyl(cx, y0, cz, d, h, col, mat, o) local u = self.u; return self:finish(self.b:cyl(cx * u, y0 * u, cz * u, d * u, h * u, col, "Smooth", RAW), mat, o) end
-function S:cylZ(cx, cy, cz, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylZ(cx * u, cy * u, cz * u, d * u, len * u, col, "Smooth", RAW), mat, o) end
-function S:cylX(cx, cy, cz, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylX(cx * u, cy * u, cz * u, d * u, len * u, col, "Smooth", RAW), mat, o) end
-function S:cylCF(cf, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylCF(grow(cf, u), d * u, len * u, col, "Smooth", RAW), mat, o) end -- long axis = X of cf
-function S:ball(cx, cy, cz, d, col, mat, o) local u = self.u; return self:finish(self.b:ball(cx * u, cy * u, cz * u, d * u, col, "Smooth", RAW), mat, o) end
+function S:wedge(cx, y0, cz, sx, sy, sz, yaw, col, mat, o) local u = self.u; return self:finish(self.b:wedge(cx * u, y0 * u, cz * u, sx * u, sy * u, sz * u, yaw, col, "Flat", RAW), mat, o) end
+function S:wedgeCF(cf, sx, sy, sz, col, mat, o) return self:finish(self.b:wedgeCF(grow(cf, self.u), V(sx, sy, sz) * self.u, col, "Flat", RAW), mat, o) end
+function S:cyl(cx, y0, cz, d, h, col, mat, o) local u = self.u; return self:finish(self.b:cyl(cx * u, y0 * u, cz * u, d * u, h * u, col, "Flat", RAW), mat, o) end
+function S:cylZ(cx, cy, cz, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylZ(cx * u, cy * u, cz * u, d * u, len * u, col, "Flat", RAW), mat, o) end
+function S:cylX(cx, cy, cz, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylX(cx * u, cy * u, cz * u, d * u, len * u, col, "Flat", RAW), mat, o) end
+function S:cylCF(cf, d, len, col, mat, o) local u = self.u; return self:finish(self.b:cylCF(grow(cf, u), d * u, len * u, col, "Flat", RAW), mat, o) end -- long axis = X of cf
+function S:ball(cx, cy, cz, d, col, mat, o) local u = self.u; return self:finish(self.b:ball(cx * u, cy * u, cz * u, d * u, col, "Flat", RAW), mat, o) end
 function S:beam(p0, p1, w, h, col, mat, o)
 	local u = self.u
-	local p = self.b:beam(p0 * u, p1 * u, w * u, h * u, col, "Smooth", RAW)
+	local p = self.b:beam(p0 * u, p1 * u, w * u, h * u, col, "Flat", RAW)
 	p.CFrame = self:upright(p.CFrame)
 	return self:finish(p, mat, o)
 end -- straight bar between two points
@@ -194,17 +150,10 @@ function S:mesh(name, draw, col, mat, o)
 	local k = o and o.size or V(1, 1, 1)
 	return (meshed(self, name, draw, (o and o.at or CF()) * CF(e.mid * k), e.size * k, col, mat, o))
 end
--- a studded body: like s:mesh, but cut into cells, so round and sloping places get clean studs (G.cells in Shapes.luau). o.room = { lowest, highest corner } of the item is needed
--- o.paint = function(point) -> color paints it (then col = white, also for drawings made with G.tint). o.bump = size of the studs. The parts are called name1, name2 ...
-local celled = Items.memory()
+-- a painted body: like s:mesh, and o.paint = function(point) -> color paints it (then col = white, also for drawings made with G.tint)
 function S:studded(name, draw, col, mat, o)
-	local function painted(g) local m = draw(g); return o.paint and g.tint({ { m, o.paint } }, o.crease) or m end
-	if self.rec then return self:mesh(name, painted, col, mat, o) end -- the light copy melts everything into one piece anyway
-	local function all()
-		if not celled[name] then celled[name] = Shapes.G.cells(painted(Shapes.G), o.bump or 1, o.room, o.crease, o.most) end
-		return celled[name]
-	end
-	for i = 1, Shapes.pieces(name) or #all() do self:mesh(name .. i, function() return all()[i] end, col, mat, o) end
+	local function painted(g) local m = draw(g); return o and o.paint and g.tint({ { m, o.paint } }, o.crease) or m end
+	return self:mesh(name, painted, col, mat, o)
 end
 -- painted words. cf = middle, faces +Z of cf. o: color, stroke (color or false), align, pad, font
 function S:text(cf, w, h, str, o)
@@ -219,7 +168,7 @@ end
 function S:pixels(rows, colours, cf, px, depth, mat, o)
 	local u = self.u
 	local before = #self.b.model:GetChildren()
-	local s = self.b:pixels(rows, colours, grow(cf, u), px * u, depth * u, "Smooth", { shadow = false, depths = o and o.depths, name = o and o.name })
+	local s = self.b:pixels(rows, colours, grow(cf, u), px * u, depth * u, "Flat", { shadow = false, depths = o and o.depths, name = o and o.name })
 	for _, p in s.model:GetChildren() do self:finish(p, mat or "Smooth", o and { bump = o.bump, reflect = o.reflect, t = o.t }) end
 	return s, before
 end
@@ -260,9 +209,9 @@ function Items.build(id, parent, cf, unit, o)
 	root.Parent = b.model
 	b.model.PrimaryPart = root
 	root.PivotOffset = A(0, math.pi, 0) -- so PivotTo(marker.CFrame) shows the front to where the marker looks
-	local s = setmetatable({ b = b, u = unit, exact = not o.low and not o.record, fake = o.fake or {}, shadow = unit >= 0.45, id = id, checks = {}, home = b.origin, log = o.record, rec = o.record and o.record.light and o.record or nil, li = o.record and 0 }, S)
+	local s = setmetatable({ b = b, u = unit, fake = o.fake or {}, shadow = unit >= 0.45, id = id, checks = {}, home = b.origin, log = o.record, rec = o.record and o.record.light and o.record or nil, li = o.record and 0 }, S)
 	if o.low then require(script.Parent.Bake).draw(id, s) else
-		info.fn(s)
+		if o.raw or o.record and not o.melted then info.fn(s) else require(script.Parent.Bake).drawBig(id, s) end
 		info.checks = s.checks
 	end
 	if not o.record then -- a little film shows its first picture until ItemMotion takes over. The others wait hidden, otherwise all lie on top of each other
@@ -275,7 +224,7 @@ function Items.build(id, parent, cf, unit, o)
 	end
 	if o.far and not o.record then -- one single part for looking at it from far away. It waits invisible until ItemIdle swaps it in
 		local Bake = require(script.Parent.Bake)
-		local p = s:mesh(Bake.farName(id, s.fake), function() return Bake.far(id, s.fake) end, Color3.new(1, 1, 1), "Smooth", { name = "Far" })
+		local p = s:mesh(Bake.farName(id, s.fake), function() return Bake.far(id, s.fake) end, Color3.new(1, 1, 1), "Laid", { name = "Far" })
 		p.Transparency, p.CastShadow = 1, s.shadow
 	end
 	b.model:SetAttribute("Unit", unit)
@@ -288,8 +237,9 @@ function Items.build(id, parent, cf, unit, o)
 	return b, s
 end
 
-function Items.recorder(sizes) -- writes down what an item is made of, without making its shapes. sizes = true: only size and middle of the shapes are needed, the running game finds them in its list
-	local rec, known = { parts = {}, texts = {}, limbs = {}, at = {} }, {}
+function Items.recorder(sizes, known) -- writes down what an item is made of, without making its shapes. sizes = true: only size and middle of the shapes are needed, the running game finds them in its list. known = shapes that are drawn already
+	local rec = { parts = {}, texts = {}, limbs = {}, at = {} }
+	known = known or {}
 	function rec.shape(name, make, crease)
 		if not known[name] then known[name] = sizes and Shapes.known(name) or Shapes.data(name, make, crease) end
 		return known[name]
@@ -298,6 +248,8 @@ function Items.recorder(sizes) -- writes down what an item is made of, without m
 end
 local measured = {}
 function Items.size(id) -- width, height, depth in design units
+	local w = not measured[id] and Shapes.quick and require(script.Parent.Bake).written(id)
+	if w then measured[id] = { size = w.size, low = w.low, mid = w.mid } end
 	if not measured[id] then
 		local f = Instance.new("Folder")
 		local b = Items.build(id, Kit.new("Measure", f, CF()), CF(), 1, { still = true, record = Items.recorder(true) })

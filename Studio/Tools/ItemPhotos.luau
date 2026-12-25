@@ -32,11 +32,11 @@ return function(o)
 		m.Name, m.Source, m.Parent = name, src, lab
 		return true
 	end
-	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Hidden", "Bake", "Check", "Layout" } do load("Builder/" .. n, n) end
+	for _, n in { "Kit", "Shapes", "ShapeIds", "ItemKit", "Thin", "Studs", "Hidden", "Bake", "Check", "Layout" } do load("Builder/" .. n, n) end
 	load("Scripts/ItemMotion", "ItemMotion")
 	local Kit, Items, Motion, Shapes = require(lab.Kit), require(lab.ItemKit), require(lab.ItemMotion), require(lab.Shapes)
 	shared.rofLab[key] = Shapes.live
-	Items.installMaterials()
+	Kit.installMaterials()
 	for _, n in ALL do if load("Builder/" .. n, n) then require(lab[n])(Items) end end
 	local list = {}
 	if o.families then for _, f in o.families do for _, id in Items.families[f] or {} do table.insert(list, id) end end else list = o.items or Items.names end

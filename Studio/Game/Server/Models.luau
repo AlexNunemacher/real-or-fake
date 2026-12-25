@@ -45,35 +45,8 @@ local line, loading = {}, false -- items that wait for their shapes
 local needs = {} -- [id] = { [name of a shape] = true }: all that this item can ever need, also as a fake. false = we are just finding out
 local asked, loaded = {}, {} -- [name of a shape] = true
 local complete = {} -- [id] = true: all its shapes are here. They never go away again, and in every step many models ask
-local busy, since = 0, 0 -- so many shapes are on their way, since when we calculate without a break
+local busy = 0 -- so many shapes are on their way
 
-local function names(id)
-	local list, bench = {}, Kit.new("Bench", nil, CFrame.new())
-	local function look(fake, low)
-		local rec = Items.recorder(true) -- such a build only writes down what it would need
-		local shape = rec.shape
-		function rec.shape(name, ...)
-			list[name] = true
-			return shape(name, ...)
-		end
-		Items.build(id, bench, CFrame.new(), 1, { still = true, record = rec, fake = fake, low = low })
-		bench.model:ClearAllChildren()
-		if os.clock() - since > BUDGET then
-			task.wait()
-			since = os.clock()
-		end
-	end
-	for mix = 0, 15 do -- some shapes only exist when two mistakes come together
-		local fake = {}
-		for i, what in Config.SEEN do fake[what] = bit32.btest(mix, 2 ^ (i - 1)) end
-		look(fake)
-	end
-	for _, fake in { {}, { color = true } } do
-		look(fake, true)
-		list[Bake.farName(id, fake)] = true
-	end
-	return list
-end
 local function fetch(name)
 	busy += 1
 	Shapes.failed[name] = nil -- from the time before. Shapes forgets to do that when another name has brought the same shape meanwhile
@@ -83,7 +56,7 @@ local function fetch(name)
 end
 local function load(id)
 	needs[id] = false
-	local list = names(id)
+	local list = Bake.names(id) -- also what only a fake needs
 	needs[id] = list
 	for name in list do
 		if asked[name] then continue end
@@ -94,7 +67,7 @@ local function load(id)
 	end
 end
 local function loader()
-	loading, since = true, os.clock()
+	loading = true
 	while line[1] do
 		local id = table.remove(line, 1)
 		local ok, err = pcall(load, id) -- one broken item must not stop the others
@@ -128,7 +101,7 @@ end
 local function mistakes(item, full) -- only what this copy may show, never item.fake itself
 	local fake = {}
 	for _, what in full and Config.SEEN or { "color" } do fake[what] = item.odd == what or item.fake ~= nil and item.fake[what] == true end
-	if item.fake and item.fake.eyes then fake.count = false end -- his third eye is the wrong number
+	if item.fake and item.fake.eyes then fake.count, fake.eyes = false, full end -- the first robot of the tutorial: his third eye is the wrong number
 	return fake
 end
 local function piece(parent, shape, size, cf, color)
@@ -137,21 +110,6 @@ local function piece(parent, shape, size, cf, color)
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	p.Parent = parent
 	return p
-end
-local function thirdEye(model) -- the first robot of the tutorial: in the middle of the face, the same as his left one
-	local head, unit = model.Head, model:GetAttribute("Unit")
-	local neck, left = head:GetPivot(), head.EyeLeft
-	local middle = neck * CFrame.new(0, 0.28 * unit, 0.35 * unit) -- a little in front of the two others, there is no room between them
-	for _, p in head:GetChildren() do
-		if p == left or p.Name == "egg" and (p.Position - left.Position).Magnitude < 0.6 * unit then -- the egg is the light in his eye
-			local copy = p:Clone()
-			copy.CFrame = middle * CFrame.Angles(0, math.rad(35), 0) * neck:ToObjectSpace(p.CFrame)
-			copy.Parent = head
-		end
-	end
-	local rims = head["walker.rims"]
-	local rim = piece(head, Enum.PartType.Cylinder, Vector3.new(0.34, 1.48, 1.48) * unit, middle * CFrame.new(0, 2.62 * unit, 1.98 * unit) * CFrame.Angles(0, math.pi / 2, 0), rims.Color)
-	rim.Material, rim.MaterialVariant = rims.Material, rims.MaterialVariant
 end
 local function wear(model, id, kind, seed) -- the same seed always gives the same scratches
 	local chance, scratched = Random.new(seed), kind == "scratched"
@@ -178,7 +136,6 @@ local function build(job)
 	local model, item, full = job.model, job.item, job.full
 	local bench = Kit.new("Bench", nil, CFrame.new()) -- outside of the world: nobody may see it half finished
 	local made = Items.place(bench, item.id, job.cf * TURN, job.w, job.h, job.d, { full = full, fake = mistakes(item, full) })
-	if full and item.fake and item.fake.eyes then thirdEye(made) end
 	if full and item.wear then wear(made, item.id, item.wear.kind, item.wear.seed) end
 	local root, far, n = made.PrimaryPart, made:FindFirstChild("Far"), 0
 	for _, x in made:GetDescendants() do

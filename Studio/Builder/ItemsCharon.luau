@@ -9,7 +9,7 @@ return function(Items)
 	------------------------------------------------------------------------------------------------
 	-- BUGNOTTI CHARON: two-tone blue hypercar, big silver C on both sides, horseshoe nose, four square lamps on each side, one red light over the whole back.
 	-- Measured on five photos: front axle at 24 % of the length, rear axle at 84 %, windshield 18 to 43 %, highest roof 51 %, C furthest back at 71 %
-	Items.add("bugnotticharon", { name = "Bugnotti Charon", family = "Cars", level = "Legendary", yaw = 35 }, function(s)
+	Items.add("bugnotticharon", { name = "Bugnotti Charon", family = "Cars", level = "Legendary", yaw = 35, row = 22 }, function(s)
 		local SKY, NAVY, LINE = c(12, 142, 206), c(14, 22, 66), s:check("color", CHROME, c(206, 146, 44))
 		local WHITE, EDGE = c(255, 255, 255), c(196, 202, 212)
 		local FX, RX, FR, RR = -7.3, 9.4, 2.16, 2.24
@@ -138,7 +138,7 @@ return function(Items)
 				local list = draw()
 				table.insert(list, { speck(lo, 0.004), NAVY }); table.insert(list, { speck(hi, -0.004), NAVY })
 				return G.tint(list)
-			end, WHITE, "Paint", { room = { lo, hi }, bump = 0.75 })
+			end, WHITE, "Paint")
 		end
 		piece("charon.nose", V(-14, 0.31, -6.375), V(-4.25, 7.06, 6.375), function()
 			local tip, hood = G.split(body3().tip, function(p) return -9.4 - p.X end)

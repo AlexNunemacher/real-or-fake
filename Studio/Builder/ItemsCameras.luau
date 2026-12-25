@@ -505,7 +505,7 @@ return function(Items)
 			ring:mesh("nikonaut.ring", function() local t = {}; for _, p in soften({ { 0, 0.42 }, { 1.05, -1.45 }, { -1.05, -1.45 } }, { 0.5, 0.7, 0.7 }, 5) do t[#t + 1] = V(0, p[2], p[1]) end; return G.tube(t, 0.12, { n = 8, closed = true }) end, RIM, "Chrome")
 		end
 		-- back: rubber field on the latch, our sign: a fish with a diving mask
-		s:mesh("nikonaut.rubber", function() return G.join(G.extrude(soften({ { -4.6, 8.3 }, { -5.65, 2 }, { -8.6, 2 }, { -8.6, 8.3 } }, 0.3, 3), 0.3, { bevel = 0.05 }), speck(-4.4, 7.7, 0.1), speck(-7, 1.7, 0.1)) end, BLACK, "Stud", { at = CF(0, 0, -7.6), bump = 0.5 })
+		s:mesh("nikonaut.rubber", function() return G.join(G.extrude(soften({ { -4.6, 8.3 }, { -5.65, 2 }, { -8.6, 2 }, { -8.6, 8.3 } }, 0.3, 3), 0.3, { bevel = 0.05 }), speck(-4.4, 7.7, 0.1), speck(-7, 1.7, 0.1)) end, BLACK, "Stud", { at = CF(0, 0, -7.6) })
 		local sign = s:turn(CF(3.7, 6.5, -7.36) * ry(180))
 		sign:mesh("nikonaut.fish", function()
 			local t = {}
@@ -527,7 +527,7 @@ return function(Items)
 		local BLUE = { c(22, 23, 36), c(28, 32, 54), c(40, 47, 84), c(96, 104, 146) } -- glass, two colors deep inside, window in it
 		local glassB = s:check("color", BLUE, { c(18, 34, 22), c(25, 62, 33), c(42, 100, 50), c(112, 154, 114) })
 		local grain = s:check("seams", "Stud", "Smooth") -- real leather has a fine grain, a fake is plain
-		local function leather(b, name, draw, at) b:mesh(name, draw, HIDE, grain, { bump = 0.5, at = at }) end
+		local function leather(b, name, draw, at) b:mesh(name, draw, HIDE, grain, { at = at }) end
 		-- outline with round top and bottom edges. hw = half width, bt, bb = how much they bulge, r = corners
 		local function barrel(hw, y0, y1, bt, bb, r)
 			local t, n = {}, 22
@@ -893,7 +893,7 @@ return function(Items)
 		s:mesh("hasselblast.cloth", function()
 			return G.join(at(slab(3, 2, 0.2, 0.08, 0.05), -0.5, 7.6, 4.22), right(G.move(G.extrude({ { -1.3, -1 }, { 0.6, -1.3 }, { 1.3, -0.6 }, { 1.3, 1.3 }, { -1.3, 1.3 } }, 0.24, { bevel = 0.05 }), rz(-4)), -1.5, 10.1, 4.45),
 				right(slab(2.5, 1, 0.12, 0.05, 0.03), 7.3, 11.1, 4.9))
-		end, c(186, 178, 156), "Stud", { bump = 0.5 })
+		end, c(186, 178, 156), "Stud")
 
 		-- orange stickers: on top with the sun and the arrows, a small one at the back
 		s:mesh("hasselblast.sticker", function() return G.join(G.move(slab(6, 4.2, 0.14, 0.15, 0.03), TOP * CF(0, -0.1, -0.07)), behind(slab(2.3, 1.3, 0.2, 0.12, 0.04), 1, 10.75, 12.46), behind(slab(3.4, 1, 0.2, 0.12, 0.04), 0, 5.4, 12.46), G.move(G.extrude(G.circle(0.12, 10), 0.06), TOP * CF(2.3, 1.36, 0.05))) end, STICKER, "Gloss", { reflect = 0.03 })
@@ -987,7 +987,7 @@ return function(Items)
 				rows[k] = { V(p[1] - u.X, p[2] - u.Y, -1), V(p[1] + u.X, p[2] + u.Y, -1), V(p[1] + u.X, p[2] + u.Y, 1), V(p[1] - u.X, p[2] - u.Y, 1) }
 			end
 			return G.loft(rows)
-		end, CLOTH, "Stud", { crease = 60, bump = 0.5 })
+		end, CLOTH, "Stud", { crease = 60 })
 		local dial = s:limb("Dial", CF(9.5, 8.1, -4.42) * ry(180), "tick z 10 40")
 		dial:mesh("hasselblast.hand", function() return G.extrude({ { -0.08, -0.2 }, { 0.08, -0.2 }, { 0.08, 0.3 }, { 0, 0.44 }, { -0.08, 0.3 } }, 0.08) end, c(206, 60, 40), "Smooth")
 	end)

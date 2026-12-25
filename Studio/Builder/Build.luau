@@ -76,7 +76,7 @@ function Build.run(names)
 	end
 	if not names and dir:FindFirstChild("Collection") then
 		table.insert(report, mod("Collection").library())
-		table.insert(report, mod("Collection").tidyMaterials() .. " stud pictures of exact sizes")
+		table.insert(report, Kit.tidyMaterials() .. " stud pictures are used")
 	end
 	for _, l in CollectionService:GetTagged("LampLight") do l.Enabled = false end
 	local open = Shapes.open()

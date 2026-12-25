@@ -3,7 +3,7 @@
 	Works only in the private place on Roblox (a local file is not allowed to upload). How to do it, step by step: HOW TO BUILD.md, "Shapes".
 
 	local Publish = require(ServerStorage.MapBuilder.Publish)
-	Publish.collect()        looks through every item, real, fake and light copy, and writes down which shapes it needs. Makes nothing in the place
+	Publish.collect()        looks through every item, big and light, real and fake, and writes down which shapes it needs. Makes nothing in the place
 	Publish.run(600)         uploads what has no number yet, for at most 600 seconds, four at a time. Call it again until nothing is left
 	Publish.text(1)          the finished ShapeIds.luau in pages of 90000 letters: 1, 2 ... Between the marks <<<PAGE and PAGE>>> stands the text itself
 	Every 25 uploads the list is kept in the text value ShapeIdsNow, and at the end in the module ShapeIds. So nothing is lost when something breaks.
@@ -26,7 +26,7 @@ if backup then for n, q in Shapes.readList(backup.Value) do if not Shapes.IDS[n]
 
 local function keep(name, d, who, rank)
 	if string.find(name, "%s") then error("shape " .. name .. ": no spaces in names, please") end
-	-- rank: 1 = light copy on the shelves, 2 = the full real one, 3 = only in a fake. The lowest go up first, in case Roblox stops us half way
+	-- rank: 1 = light copy on the shelves, 2 = the big real one, 3 = only in a big fake. The lowest go up first, in case Roblox stops us half way
 	local h = Shapes.hash(d)
 	if list[name] then
 		if list[name].hash ~= h then clash[name] = list[name].who .. " and " .. who end -- one name for two different drawings: only the first one would be uploaded
@@ -38,30 +38,34 @@ end
 function Publish.collect()
 	list, order, clash = {}, {}, {}
 	local f = Instance.new("Folder")
-	local function look(id, mask) -- mask = which of the four mistakes: 1 count, 2 color, 4 label, 8 seams
-		Items.forget() -- every version is really drawn again
-		local fake = {}
-		for i, kind in { "count", "color", "label", "seams" } do if bit32.btest(mask, 2 ^ (i - 1)) then fake[kind] = true end end
-		local rec = Items.recorder()
-		local inner = rec.shape
-		function rec.shape(name, make, crease)
-			local d = inner(name, make, crease)
-			keep(name, d, id, (mask == 0 or id == Layout.DAILY.item or id == "goldenboltbot") and 2 or 3) -- the fakes of these two stand on the map: Fake of the Day and the fountain
-			return d
-		end
-		Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
-		f:ClearAllChildren()
-		task.wait() -- so Studio stays awake
-	end
 	for _, id in Items.names do
-		for _, mask in { 0, 1, 2, 4, 8 } do look(id, mask) end
-		local before = #order
-		look(id, 15)
-		if #order > before then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(id, mask) end end -- a shape that hangs on two mistakes at once: look at every mixture
-		local function melted(p, who) keep(p.name, Shapes.data(p.name, function() return p end), id .. who, 1) end
-		for _, fake in Bake.versions(id) do for _, p in Bake.recipe(id, fake, true).pieces do melted(p, next(fake) and " (light fake)" or " (light)") end end
-		melted(Bake.far(id), " (far)")
-		melted(Bake.far(id, { color = true }), " (far fake)") -- from far away only a wrong color can be seen
+		local first, more = {}, false
+		local function look(mask) -- draws one version again, with no memory of the others: does every name still stand for the same drawing? Bake draws it only once. mask = which of the four mistakes: 1 count, 2 color, 4 label, 8 seams
+			Items.forget()
+			local fake = {}
+			for i, kind in Bake.KINDS do if bit32.btest(mask, 2 ^ (i - 1)) then fake[kind] = true end end
+			local rec = Items.recorder()
+			local inner = rec.shape
+			function rec.shape(name, make, crease)
+				local d = inner(name, make, crease)
+				local h = Shapes.hash(d)
+				if not first[name] then first[name] = h; more = true elseif first[name] ~= h then clash[name] = id end
+				return d
+			end
+			Items.build(id, Kit.new("Collect", f, CFrame.new()), CFrame.new(), 1, { still = true, record = rec, fake = fake })
+			f:ClearAllChildren()
+			task.wait() -- so Studio stays awake
+		end
+		for _, mask in { 0, 1, 2, 4, 8 } do look(mask) end
+		more = false
+		look(15)
+		if more then for _, mask in { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14 } do look(mask) end end -- a drawing that hangs on two mistakes at once: look at every mixture
+		Items.forget()
+		local function melted(p, who, rank) keep(p.name, Shapes.data(p.name, function() return p end), id .. who, rank) end
+		for _, fake in Bake.versions(id) do for _, p in Bake.recipe(id, fake, true).pieces do melted(p, next(fake) and " (light fake)" or " (light)", 1) end end
+		melted(Bake.far(id), " (far)", 1)
+		melted(Bake.far(id, { color = true }), " (far fake)", 1) -- from far away only a wrong color can be seen
+		for _, p in Bake.big(id, true).pieces do melted(p, " (big)", (bit32.btest(p.T, 1) or id == Layout.DAILY.item or id == "goldenboltbot") and 2 or 3) end -- the fakes of these two stand on the map: Fake of the Day and the fountain
 		task.wait()
 	end
 	-- shapes that belong to the map and not to an item: paint flakes and wires of the statue on the fountain

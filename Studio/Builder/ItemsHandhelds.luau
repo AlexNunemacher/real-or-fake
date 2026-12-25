@@ -227,10 +227,10 @@ return function(Items)
 	local function stand(s, depth, lean, high, tone)
 		local w = 10.4
 		s:mesh("hand.foot", function() return G.move(slab(function(d) return outline(10.4, 8.1, 1.1, d) end, { { 0, 0.12 }, { 0.14, 0 }, { 0.86, 0 }, { 1.05, 0.18 } }), rx(-90)) end, tone, "Stud", { crease = 50 })
-		s:box(0, 0.9, depth / 2 + 0.62, w - 2.2, 1.0, 0.62, tone, "Stud", { bump = 0.5 })
+		s:box(0, 0.9, depth / 2 + 0.62, w - 2.2, 1.0, 0.62, tone, "Stud")
 		local back = CF(0, 1.1, 0) * rx(-lean) * CF(0, 0, -depth / 2)
-		s:part(back * CF(0, high * 0.35, -0.32), w * 0.2, high * 0.7 + 0.6, 0.56, tone, "Stud", { bump = 0.5 })
-		s:wedgeCF(CF(0, 0.95 + high * 0.4, -depth / 2 - 1.05) * ry(180), w * 0.2, high * 0.8, 1.7, tone, "Stud", { bump = 0.5 })
+		s:part(back * CF(0, high * 0.35, -0.32), w * 0.2, high * 0.7 + 0.6, 0.56, tone, "Stud")
+		s:wedgeCF(CF(0, 0.95 + high * 0.4, -depth / 2 - 1.05) * ry(180), w * 0.2, high * 0.8, 1.7, tone, "Stud")
 		return s:turn(CF(0, 1.1, 0) * rx(-lean))
 	end
 
@@ -1061,7 +1061,7 @@ return function(Items)
 		local X0, X1 = 5.4, off > 0 and 6.53 or 5.4 -- lines between the middle and the side fields. The wrong screen pushes the right one away
 		-- slim stand: a foot, a ridge under the front edge, a post under the hinge. The underside stays free
 		s:mesh("clock.foot", function() return G.move(slab(function(d) return outline(12, 9.2, 1.1, d) end, { { 0, 0.12 }, { 0.14, 0 }, { 0.5, 0 }, { 0.66, 0.16 } }), CF(0, 0, 0.2) * rx(-90)) end, NIGHT, "Stud", { crease = 50 })
-		s:box(0, 0.6, 4.2, 9.4, 0.62, 0.5, NIGHT, "Stud", { bump = 0.5 })
+		s:box(0, 0.6, 4.2, 9.4, 0.62, 0.5, NIGHT, "Stud")
 		s:mesh("clock.post", function()
 			local function under(z) return 8.78 - 0.5 * (z + 5.65) / 0.866 - 1.8 end -- height of the underside
 			return G.move(G.extrude({ { -4.1, 0.6 }, { -4.1, under(-4.1) }, { -2.3, under(-2.3) }, { -1.5, 0.6 } }, 4.6, { bevel = 0.1 }), ry(-90))
