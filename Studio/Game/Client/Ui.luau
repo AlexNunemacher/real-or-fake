@@ -24,7 +24,7 @@
 	Ui.level(p, "Epic", { })                                     the coloured word tag of a level       -> Frame
 	Ui.row(p, { n = 5, icon = "star", empty = "starempty", step = 26, size = 30 })     stars, hearts    -> { gui, set = function(self, 3.5) }
 	Ui.thumb(p, "boltbot", { spin = true, dark = true })         a small 3D picture of an item          -> { gui, set = function(self, id) }
-	Ui.stamp(p, "FAKE", { box })                                 the big stamp                          -> CanvasGroup
+	Ui.stamp(p, "FAKE", { box, look })                           the big stamp                          -> CanvasGroup      look = "kit" (a star, needs a high box) or "gold"
 	Ui.list(p, { gap = 8, side = "x" / "y", align, wrap = true })   Ui.grid(p, { cell = { w, h }, gap })   Ui.scroll(p, { })          -> ScrollingFrame
 	Ui.pad(p, { left, top, right, bottom } or n)
 
@@ -53,7 +53,7 @@ Ui.FONT = {
 	ui = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy),
 	sign = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold),
 }
-Ui.PICTURES = { stud = "rbxassetid://113942572941408", rays = "rbxassetid://90120523748204", glow = "rbxassetid://127844260038113", stripes = "rbxassetid://130523700868152" }
+Ui.PICTURES = { stud = "rbxassetid://113942572941408", rays = "rbxassetid://90120523748204", glow = "rbxassetid://127844260038113", stripes = "rbxassetid://130523700868152", star = "rbxassetid://92122313670759" }
 Ui.ICONS = require(script.Parent.Icons)
 Ui.scale, Ui.size, Ui.phone = 1, Vector2.new(960, 540), false
 Ui.small = 1 -- the windows around an item are drawn this much smaller than all others, so there is more room for it. Not on a phone, there nobody could read them any more
@@ -516,6 +516,21 @@ function Ui.stamp(p, word, o)
 	o = o or {}
 	local c = col(o.color or (word == "REAL" and "real") or "fake")
 	local g = place(make("CanvasGroup", p, { Name = "Stamp", BackgroundTransparency = 1, Size = UDim2.fromOffset(300, 120), Rotation = o.turn or -8 }), o)
+	if o.look == "kit" then -- a big star, the word on a band across it
+		make("ImageLabel", g, { Name = "Star", BackgroundTransparency = 1, Image = Ui.PICTURES.star, ImageColor3 = c, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit })
+		local band = make("Frame", g, { Name = "Band", BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.new(1, -24, 0.34, 0), ZIndex = 2 })
+		Ui.round(band, 14); Ui.ink(band, 5, "white")
+		Ui.text(band, { text = word, size = o.size or 66, ink = 4, font = "sign", fit = true, at = { 10, 0 }, box = UDim2.new(1, -20, 1, 0), z = 3 })
+		return g
+	elseif o.look == "gold" then -- the usual one in a golden frame, with a star at both ends
+		local frame = make("Frame", g, { Name = "Gold", BackgroundColor3 = col("gold"), BackgroundTransparency = 0.45, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24) })
+		Ui.round(frame, 16); Ui.ink(frame, 11, "gold")
+		local inner = make("Frame", frame, { BackgroundTransparency = 1, Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14) })
+		Ui.round(inner, 10); Ui.ink(inner, 3, "cream")
+		Ui.text(inner, { text = word, size = o.size or 68, color = c, ink = 5, inkcolor = "cream", font = "sign", fit = true, at = { 40, 0 }, box = UDim2.new(1, -80, 1, 0), z = 3 })
+		for x = 0, 1 do Ui.icon(inner, "star", { at = UDim2.new(x, x == 0 and 22 or -22, 0.5, 0), pin = { 0.5, 0.5 }, box = { 42, 42 }, z = 3 }) end
+		return g
+	end
 	local inner = make("Frame", g, { BackgroundColor3 = c, BackgroundTransparency = 0.82, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 1, -16) })
 	Ui.round(inner, 14); Ui.ink(inner, 8, c)
 	Ui.text(inner, { text = word, size = o.size or 72, color = c, ink = false, font = "sign", fit = true, at = { 10, 0 }, box = UDim2.new(1, -20, 1, 0) })

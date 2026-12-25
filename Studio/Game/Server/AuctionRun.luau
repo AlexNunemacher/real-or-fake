@@ -4,15 +4,16 @@
 	Auction is built on top of it, Bots are the computer bidders. The rules in words: HOW THE GAME CODE WORKS.md, section 8.
 
 	local run = AuctionRun.new({ id = "big" or "practice", of = 5, people = { person, ... }, rng = rng, now = now, finish = Bots.finish,
-		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real" } end, on = function(what, data) end })
+		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real", more = { "..." }, fx = "stars" } end, on = function(what, data) end })
 	    of        so many lots
 	    finish    makes all calls and bids that the computer bidders still want to make. Called before "inspect" ends and before "bid" ends early
 	    next      asked right before lot n begins.  seller = id of the person who has sent it in, nil = a thing of the game.  sellerName is only needed for somebody who is not here.
 	              line = what the host says about a thing of the game.  bots = "real" or "fake": what all computer bidders call (tutorial), nil = everybody what he thinks
+	              more = sentences that the seller can choose besides his three.  fx = the effect that everybody sees when the stamp has come down
 	    on        "lot" a lot begins   "change" something in view or mine is different   "stamp" the result is there (data = result, see below)   "over" all lots are done, or nobody came.
 	              Always exactly one of them, and view and mine are new after each. new itself tells nothing, the first lot begins with the first step
-	person = { id = UserId or "bot1", name = "Ann", bot = true, look = "bear_2", spot = 1..8, purse = 450, tests = 2 }
-	    bot, look  only computer bidders      spot  his bid stand, may be changed at any time (nil = none)      tests  so many in every lot
+	person = { id = UserId or "bot1", name = "Ann", bot = true, look = "bear_2", spot = 1..8, purse = 450, tests = 2, gold = true }
+	    bot, look  only computer bidders      spot  his bid stand, may be changed at any time (nil = none)      tests  so many in every lot      gold  his signs are golden
 	    purse      what he may spend in all lots together. The run takes what he pays off it. It also keeps row, rights and gone in this table
 
 	run:step(now)
@@ -58,7 +59,7 @@ local function enter(lot, p) lot.who[p.id] = lot.who[p.id] or { bot = p.bot, tes
 
 local function add(self, person)
 	local p = find(self.all, person.id)
-	if p then p.name, p.look, p.spot, p.gone = person.name, person.look, person.spot, nil
+	if p then p.name, p.look, p.spot, p.gold, p.gone = person.name, person.look, person.spot, person.gold, nil
 	else
 		p = person
 		p.row, p.rights = 0, 0 -- right calls: in a row, and all of tonight
@@ -135,11 +136,12 @@ end
 local function begin(self) -- the next lot
 	local q = self.bring(self.n + 1)
 	local seller = q.seller and find(self.all, q.seller)
+	local lines = q.seller and Lines.three(self.rng, "pitch", { name = Catalog.items[q.item.id].name }) or nil
+	if lines then table.move(q.more or {}, 1, #(q.more or {}), #lines + 1, lines) end
 	self.n += 1
 	self.lot = {
 		n = self.n, item = q.item, seller = q.seller, sellerName = q.sellerName or seller and seller.name, special = q.special or nil, bots = q.bots,
-		line = q.line, lines = q.seller and Lines.three(self.rng, "pitch", { name = Catalog.items[q.item.id].name }) or nil,
-		bids = 0, late = 0, who = {},
+		line = q.line, lines = lines, fx = q.fx, bids = 0, late = 0, who = {},
 	}
 	for _, p in self.people do enter(self.lot, p) end
 	go(self, "inspect", self.id == "practice" and LOT.PRACTICE or LOT.INSPECT)
@@ -303,7 +305,7 @@ function Run:view()
 	for _, p in self.all do
 		local here, me = find(self.people, p.id), lot and lot.who[p.id]
 		if here and (me or not lot) or me and me.call then -- who has gone away after his call still counts, but nobody stands at his place
-			table.insert(out.people, { id = p.id, name = p.name, look = p.look, spot = here and p.spot or nil })
+			table.insert(out.people, { id = p.id, name = p.name, look = p.look, spot = here and p.spot or nil, gold = p.gold })
 			if me and p.id ~= lot.seller then out.callers += 1 end
 			if me and me.call then out.calls += 1 end
 		end
@@ -319,7 +321,7 @@ function Run:view()
 	if r.ran then out.ran = r.ran return out end
 	out.truth, out.tier, out.flaws = r.truth, item.fake and item.fake.tier, Forge.flaws(item)
 	out.busted, out.fooled, out.caught, out.price, out.winnerId = r.busted, r.fooled, r.caught, r.price, r.winner
-	out.winner = r.winner and out.topName
+	out.winner, out.fx = r.winner and out.topName, lot.fx
 	out.said = {}
 	for id, me in lot.who do out.said[id] = me.call end
 	return out

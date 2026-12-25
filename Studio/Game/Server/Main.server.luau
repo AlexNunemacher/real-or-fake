@@ -7,7 +7,7 @@ local RunService = game:GetService("RunService")
 local Net = require(game:GetService("ReplicatedStorage"):WaitForChild("Game"):WaitForChild("Net"))
 local Folder = script.Parent
 -- who stands later may use who stands earlier. Clock and Profiles come last, because everybody has to hear the first "phase" and the first "ready"
-local ORDER = { "Live", "Stock", "Progress", "Models", "Shops", "Desk", "Extras", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Boards", "Stats", "Tutorial", "Door", "Clock", "Profiles" }
+local ORDER = { "Live", "Stock", "Progress", "Models", "Shops", "Desk", "Extras", "Offers", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Boards", "Stats", "Tutorial", "Door", "Clock", "Profiles" }
 local STEP = 0.2 -- seconds between two steps
 local QUIET = 30 -- seconds: the same trouble is written only once in this time
 local CLOSE = 25 -- seconds: Roblox gives a closing server 30

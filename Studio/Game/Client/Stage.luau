@@ -1,6 +1,6 @@
 --[[
 	REAL OR FAKE - the auction stage, alive on this device: both screens, the two giant stamps, the computer bidders at their stands,
-	the camera while the stamp falls, and the signs with everybody's call. Shows State.lot of the big auction. Decides nothing.
+	the camera while the stamp falls, the bought effect of the seller, and the signs with everybody's call. Shows State.lot of the big auction. Decides nothing.
 
 	Stage.start()
 	The truth comes from the server, then it takes Config.LOT.FALL seconds until the stamp hits the table. AuctionScreen waits just as long with its words.
@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Game = ReplicatedStorage:WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Tools = require(ReplicatedStorage:WaitForChild("MarketTools"))
-local Ui, State, Inspector, View = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Inspector), require(script.Parent.View)
+local Ui, State, Inspector, View, Fx = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Inspector), require(script.Parent.View), require(script.Parent.Fx)
 local Stage = {}
 
 local FALL = Config.LOT.FALL
@@ -113,6 +113,7 @@ local function hit()
 	if not near() then return end
 	local real = lot.truth ~= "fake"
 	burst(real)
+	if lot.fx then Fx.play(lot.fx, TABLE + Vector3.new(0, 3, 0)) end -- the seller has bought this show
 	Ui.sound("stamp")
 	task.delay(0.2, Ui.sound, real and "cheer" or "aww")
 	screens()
@@ -176,7 +177,8 @@ end
 
 ---------------------------------------------------------------- computer bidders, and what everybody called
 local folk, signs = {}, {}
-local function spotOf(p) return p.spot and at("Yard", "Auction yard", "Bid stand " .. p.spot, "BidSpot_" .. p.spot) end
+local DESK = 9 -- the place of the host, up on the stage (Server/Auction)
+local function spotOf(p) return p.spot == DESK and stage("Host desk", "HostSpot") or p.spot and at("Yard", "Auction yard", "Bid stand " .. p.spot, "BidSpot_" .. p.spot) end
 local function crowd()
 	local want = {}
 	if lot and near() then
@@ -241,7 +243,7 @@ local function calls()
 	local want = {}
 	for _, p in lot and lot.people or {} do
 		local spot = spotOf(p)
-		if spot and lot.stage == "bid" and lot.topId == p.id then want[p.id] = true; sign(p.id, spot, "crown", Rules.money(lot.top), "purple")
+		if spot and lot.stage == "bid" and lot.topId == p.id then want[p.id] = true; sign(p.id, spot, "crown", Rules.money(lot.top), p.gold and "gold" or "purple") -- golden bids: Gold Card
 		elseif spot and felt and lot.said and lot.said[p.id] then
 			local fake = lot.said[p.id] == "fake"
 			want[p.id] = true

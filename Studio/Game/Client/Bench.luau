@@ -18,12 +18,12 @@
 	bench:close()
 	bench.look (Inspector), bench.guide (Guide), bench.buttons[tool], bench.shown
 	Bench.LEFT, Bench.RIGHT        how much room the two sides take. Like every number here in the units of a small layer (Ui.layer): Ui.size / Ui.small is the whole screen
-	Bench.slam(root, "FAKE", bench)    the big stamp comes down in the middle   -> CanvasGroup
+	Bench.slam(root, "FAKE", bench)    my big stamp comes down in the middle, with the look and the effect that I wear (State.me.extra.look)   -> CanvasGroup
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Spots, Marks = require(Game:WaitForChild("Spots")), require(Game:WaitForChild("Marks"))
-local Ui, State, Guide, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Guide), require(script.Parent.Inspector)
+local Ui, State, Guide, Inspector, Fx = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Guide), require(script.Parent.Inspector), require(script.Parent.Fx)
 local Bench = { LEFT = 342, RIGHT = 232 }
 local TOP = 110 -- the speech bubble and the hearts
 Bench.__index = Bench
@@ -171,14 +171,19 @@ end
 
 ---------------------------------------------------------------- the stamp comes down
 function Bench.slam(root, word, bench)
-	local s = Ui.stamp(root, word, { at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0), pin = { 0.5, 0.5 }, box = { 320, 128 }, z = 6 })
+	local look = State.me.extra and State.me.extra.look or {}
+	local at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0)
+	local s = Ui.stamp(root, word, { look = look.stamp, at = at, pin = { 0.5, 0.5 }, box = look.stamp == "kit" and { 330, 256 } or { 320, 128 }, z = 6 })
 	local k = Ui.make("UIScale", s, { Name = "Move", Scale = 2.6 })
 	s.GroupTransparency = 1
 	Ui.tween(s, 0.1, { GroupTransparency = 0 })
 	Ui.tween(k, 0.16, { Scale = 1 }, "Quad", "In").Completed:Once(function()
 		Ui.sound("stamp")
 		if bench and bench.look then bench.look:shake() end
-		if s.Parent then Ui.shake(s) end
+		if s.Parent then
+			Ui.shake(s)
+			if look.fx then Fx.screen(root, look.fx, at) end
+		end
 	end)
 	return s
 end

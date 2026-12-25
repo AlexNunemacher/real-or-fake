@@ -105,7 +105,7 @@ local function form(v, f, q, mid, H) -- what kind of body is this piece? "ball",
 		end
 	end
 	if total <= 0 then return false end
-	if agree / total > 0.88 and bad / total < 0.05 and round / total > 0.8 then return "ball" end
+	if agree / total > 0.88 and bad / total < 0.05 and round / total > 0.8 and min(H[1], H[2], H[3]) > 0.4 * max(H[1], H[2], H[3]) then return "ball" end -- something flatter is a cushion: its top is one field
 	local best, axis = 0.93, false
 	for k = 1, 3 do
 		local x, y = k % 3 + 1, (k + 1) % 3 + 1
@@ -147,6 +147,7 @@ function Studs.lay(v, f, c, o)
 			for _, i in q.faces do local t = f[i]; put({ t[1], t[4] }, { t[2], t[5] }, { t[3], t[6] }, c and c[i], Studs.PLAIN) end
 			continue
 		end
+		local points, laid = #V, #F -- so many were there before this piece
 		local mid, half = (q.lo + q.hi) / 2, (q.hi - q.lo) / 2
 		local H = { max(half.X, 1e-3), max(half.Y, 1e-3), max(half.Z, 1e-3) }
 		local kind = o.round
@@ -396,6 +397,14 @@ function Studs.lay(v, f, c, o)
 				end
 				for _, poly in rest do lay(poly, false) end
 			end
+		end
+
+		local some = false
+		for i = laid + 1, #U do if U[i] ~= Studs.PLAIN then some = true break end end
+		if not some then -- no stud has found room on this piece: it gets its own faces back, without the cuts
+			for i = #F, laid + 1, -1 do F[i], U[i] = nil, nil; if C then C[i] = nil end end
+			for i = #V, points + 1, -1 do V[i] = nil end
+			for _, i in q.faces do local t = f[i]; put({ t[1], t[4] }, { t[2], t[5] }, { t[3], t[6] }, c and c[i], Studs.PLAIN) end
 		end
 	end
 	return V, F, C, U

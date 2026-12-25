@@ -9,6 +9,7 @@
 	shop                   everybody gets the next bigger shop
 	learned                the first five minutes are skipped
 	next                   the part of the day that runs now ends
+	offer throws5          the same as if everybody had bought it (Config.OFFERS). For passes only until he leaves
 	wish serve             the same as if the player had pressed it. With fields:  wish deal {"act":"buy"}
 	The answer stands in the attribute Done.
 ]]
@@ -16,7 +17,7 @@ local HttpService, RunService = game:GetService("HttpService"), game:GetService(
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Net = require(Game.Config), require(Game.Catalog), require(Game.Net)
 local S = script.Parent
-local Forge, Clock, Profiles, Stock = require(S.Forge), require(S.Clock), require(S.Profiles), require(S.Stock)
+local Forge, Clock, Profiles, Stock, Offers = require(S.Forge), require(S.Clock), require(S.Profiles), require(S.Stock), require(S.Offers)
 local Door = {}
 local rng = Random.new()
 
@@ -49,6 +50,7 @@ function ORDERS.shop(player)
 	Stock.earn(player, nxt.price, "gift")
 	return ORDERS.wish(player, "upgrade")
 end
+function ORDERS.offer(player, id) if not Offers.gift(player, id) then return "there is no such offer" end end
 function ORDERS.learned(player) return ORDERS.wish(player, "tut", '{"act":"skip"}') end
 
 function Door.open(text) -- does what the text says, answers in words

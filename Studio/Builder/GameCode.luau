@@ -1,7 +1,8 @@
 --[[
 	REAL OR FAKE - puts the game code (Studio/Game) and the things it needs into the place.
 	local GameCode = require(ServerStorage.MapBuilder.GameCode)
-	GameCode.assets()     ReplicatedStorage.GameAssets: Figures (24 customers) and Items (a light copy of every collectible for the pictures in the menus).
+	GameCode.assets()     ReplicatedStorage.GameAssets: Figures (24 customers), Items (a light copy of every collectible for the pictures in the menus)
+	                      and Show (what people throw at the auction, the OPEN sign and the golden frame for a shop: ShowThings).
 	                      Needs ServerStorage.Collectibles (Items.library, part of every full build)
 	GameCode.scripts()    all files that Studio/Game/files.txt names, through the file server. Only in the local file.
 	                      The Roblox version gets the finished folders by copy and paste
@@ -47,6 +48,7 @@ function GameCode.assets()
 			n += 1
 		end
 	end
+	for _, m in require(dir.ShowThings).all(root):GetChildren() do quiet(m) end
 	local old = ReplicatedStorage:FindFirstChild("GameAssets")
 	if old then old:Destroy() end
 	root.Parent = ReplicatedStorage

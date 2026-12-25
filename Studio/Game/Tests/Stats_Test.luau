@@ -24,5 +24,19 @@ return function(t)
 		t.equal(sent[3], { "LogCustomEvent", "Ann", "Fooled", 4, { CustomField01 = "Good", CustomField02 = "Common" } })
 		t.equal(sent[4][4], 1); t.equal(sent[4][5].CustomField02, "Factory Error"); t.equal(sent[5], { "LogCustomEvent", "Ann", "Rank", 2, {} })
 	end)
+	t.test("the evenings, what costs Robux, and who goes home", function()
+		table.clear(sent)
+		Bus.fire("night", ann, 5); Bus.fire("offer", ann, "kit", "asked")
+		t.equal(sent[1], { "LogCustomEvent", "Ann", "Night", 5, {} }); t.equal(sent[2], { "LogCustomEvent", "Ann", "Offer", 1, { CustomField01 = "kit", CustomField02 = "asked" } })
+		table.clear(sent); Bus.fire("leaving", ann); t.equal(sent, { { "LogCustomEvent", "Ann", "Left", 0, { CustomField01 = "fine" } } })
+		table.clear(sent); Bus.fire("leaving", ann); t.equal(sent, {}, "nobody leaves twice")
+		local ben, fake = Fake.player("Ben"), { id = "winklo", fake = { tier = "Good" } }
+		for _, how in { "returned", "auction", "customer" } do
+			Profiles.enter(ben)
+			if how == "returned" then Bus.fire("returned", ben, fake) else Bus.fire("bought", ben, fake, 60, how) end
+			table.clear(sent); Profiles.leave(ben)
+			t.equal(sent[#sent], { "LogCustomEvent", "Ben", "Left", 0, { CustomField01 = how == "customer" and "fine" or "fooled" } }, how) -- from a customer he does not know it yet
+		end
+	end)
 	t.equal(Bus.errors, 0)
 end

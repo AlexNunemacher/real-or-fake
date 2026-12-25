@@ -3,7 +3,7 @@
 	Coins, stars and clock lie in the bar of the Roblox buttons, so a phone keeps its whole picture.
 
 	Hud.start()
-	Hud.parts          coins, stars, clock, stock, book, shop, auction, gear, goal: for the arrow of the tutorial and for flying coins
+	Hud.parts          coins, stars, clock, stock, book, extras, shop, auction, gear, goal: for the arrow of the tutorial and for flying coins
 	Hud.only({ "stock" } or nil)      tutorial: show only these buttons, nil = all of them. The goal is not there during the tutorial: its place belongs to the hint
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
@@ -84,6 +84,7 @@ local function build()
 	end
 	big(left, "stock", { icon = "box", word = "ITEMS", color = "orange", order = 1, key = Enum.KeyCode.Q, click = function() Screens.toggle("Stock") end })
 	big(left, "book", { icon = "guide", word = "BOOK", color = "teal", order = 2, key = Enum.KeyCode.G, click = function() Screens.toggle("Book") end })
+	big(left, "extras", { icon = "gift", word = "EXTRAS", color = "pink", order = 3, key = Enum.KeyCode.B, click = function() Screens.toggle("Offers", "looks") end })
 	big(right, "auction", { icon = "hammer", word = "AUCTION", color = "royal", order = 1, key = Enum.KeyCode.T, click = function() Hud.auction() end })
 	big(right, "shop", { icon = "shop", word = "MY SHOP", color = "blue", order = 2, key = Enum.KeyCode.H, click = function() State.ask("go", { to = "shop" }) end })
 	big(right, "gear", { icon = "gear", word = "", color = "gray", order = 3, click = function() Screens.toggle("Settings") end })
@@ -154,7 +155,7 @@ function Hud.auction() -- from the bell on: go there. Before that, or when nothi
 end
 function Hud.only(list)
 	only = list
-	for _, name in { "stock", "book", "auction", "shop", "gear" } do
+	for _, name in { "stock", "book", "extras", "auction", "shop", "gear" } do
 		if parts[name] then parts[name].gui.Visible = list == nil or table.find(list, name) ~= nil end
 	end
 	if parts.goal then parts.goal.gui.Visible = list == nil and State.me.goal and true or false end

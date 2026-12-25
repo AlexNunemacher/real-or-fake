@@ -52,7 +52,7 @@ Numbers are studs. A player is about 5 high. North is the stage, south is the ga
 | **Chalk games** | between the stalls | Hopscotch, and two robots: "FIND 3 MISTAKES". The left one is right, like in the Guidebook |
 | **Wishing fountain** | middle | "Solid gold" robot (a painted Golden Boltbot), stamped FAKE. From behind, through the magnifier, you see it is made of paint |
 | **Auction yard** | north | 8 bid stands in shop colors, 6 benches in one row |
-| **THROW STUFF!** | stand left of the yard | Later sells Host the Next Auction and Crowd Throws: roses, confetti, tomatoes ([[Monetization Plan]]). Until then it says SOON! |
+| **THROW STUFF!** | stand left of the yard | Sells Host a Show and throws: roses, confetti, tomatoes ([[Monetization Plan]]). It says SOON! until the offers exist at Roblox |
 | **NEXT 4 ITEMS** | board right of the yard | The four items of the next auction. Question marks until the game fills them in |
 | **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock. **Six show windows** in the two wings hold the Mythics, they can only be won here |
 | **Fake moon** | north-east sky, right of the stage | Comes down on ropes at night. Price tag: $5 |
@@ -173,7 +173,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 - Every run is a little different, because the visitors walk around. The highest numbers of all runs: 405 and 425,000.
 - **There is less room left than before:** the highest place uses 81% of the limit for draw calls and 85% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
-- **From far away every collectible turns into one simple piece** without studs and movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
+- **From far away every collectible turns into one simple piece** without movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
 - This PC: a steady 60 pictures a second in all eight places, day and night. The slowest single picture took 21 thousandths of a second.
 - 13,966 parts, 2,509 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
@@ -225,7 +225,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 | Place | Names |
 |---|---|
-| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`. Only at level 2: `ShelfSlot_5..8`, `PedestalSlot_1..2`, `BrowseSpot_1..3`, `DoorBack` |
+| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`, `OpenSpot` (the glowing OPEN sign of the Grand Opening Kit hangs there). Only at level 2: `ShelfSlot_5..8`, `PedestalSlot_1..2`, `BrowseSpot_1..3`, `DoorBack` |
 | Stall | `PickSlot_1..6`, `VendorSpot` |
 | Stage | `ItemSlot`, `StampHit`, `StampHome_REAL`, `StampHome_FAKE`, `HostSpot`, `SellerSpot`, `BidSpot_1..8`, `WinnerSpot_1..3` |
 | Cameras | `CounterCam` (every shop, while the owner serves), `AuctionCam` (table, stamps and both screens) |
@@ -247,7 +247,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - **Path finder:** leave `AgentCanJump` on (Roblox's normal). Without it, a computer walker finds no way up to the stage. Players walk up without jumping.
 - **Shop colors for sale later:** tags `Theme_Wall`, `Theme_InnerWall`, `Theme_Floor`, `Theme_Counter`, `Theme_Sign`, `Theme_Awning`. Change `Color` only, the studs stay.
 - **Leaderboards:** `List` holds `Row1..Row8`, each with `Rank`, `PlayerName`, `Value`.
-- **THROW STUFF!** (model `Auction extras`): the three trays are the models `ThrowRose`, `ThrowConfetti`, `ThrowTomato` (attribute `Throw`). Texts: `HostOffer`, `NextHost`. `HostState` and `ThrowOffer` say SOON!, put the prices there.
+- **THROW STUFF!** (model `Auction extras`): the three trays are the models `ThrowRose`, `ThrowConfetti`, `ThrowTomato` (attribute `Throw`). Texts: `HostOffer`, `NextHost`, `HostState`, `ThrowOffer`. `Client/World.luau` writes the live prices and the name of the next host there, or SOON!.
 - **NEXT 4 ITEMS** (model `Next items`): the SurfaceGui `Lots` holds `Lot1..Lot4`, each with `Mark` (the question mark), `Number`, `Item`, `Seller`. The last two are empty.
 - **Newspaper:** the text `Headline`.
 

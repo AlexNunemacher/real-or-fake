@@ -1,6 +1,7 @@
 --[[
 	REAL OR FAKE - writes what everybody may see onto the signs of the market: names over the shops, leaderboards, the next items, the newspaper,
-	SOLD and the special thing on the stalls. The server only keeps the facts (ReplicatedStorage.Live), every device writes its own signs.
+	SOLD and the special thing on the stalls, who hosts next. The server only keeps the facts (ReplicatedStorage.Live), every device writes its own signs.
+	Whoever has bought it gets an OPEN sign at his shop, or a golden frame round his name.
 
 	World.start()
 	Looks once a second. So it does not matter when a sign arrives, or when a shop is built anew.
@@ -10,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Game = ReplicatedStorage:WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Toasts = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Toasts)
+local Offers = require(script.Parent.OffersScreen)
 local World = {}
 
 local function at(...) -- a thing of the map, if it has been streamed in
@@ -26,14 +28,33 @@ local function put(label, text) if label and label.Text ~= text then label.Text 
 ---------------------------------------------------------------- shops
 local function owner(name) return string.upper(name) .. (string.sub(name, -1) == "s" and "' SHOP" or "'S SHOP") end
 local mine -- the sign over my own shop
+local extra = {} -- ["1Open"] = { at = the place, model }
+local function hang(key, name, at) -- a sign from GameAssets.Show (MapBuilder.ShowThings) hangs at this place. at = nil: away with it. A shop that was built anew has a new place
+	local had = extra[key]
+	if had and (had.at ~= at or had.name ~= name) then had.model:Destroy(); extra[key], had = nil, nil end
+	local show = at and not had and ReplicatedStorage:FindFirstChild("GameAssets")
+	local pattern = show and show:FindFirstChild("Show") and show.Show:FindFirstChild(name)
+	if not pattern then return end
+	local m = pattern:Clone()
+	m:PivotTo(at.CFrame * CFrame.Angles(0, math.pi, 0)) -- the front of a place is -Z, the front of a sign +Z
+	m.Parent = workspace
+	extra[key] = { at = at, name = name, model = m }
+end
+local WHITE, GOLD = Color3.fromRGB(255, 252, 246), Color3.fromRGB(255, 214, 90)
 local function shops(live)
 	local plot = State.me.plot
 	for i = 1, Config.PLOTS do
 		local s, q = at("Shops", "Shop " .. i), live.Shops:FindFirstChild(tostring(i))
+		local gold = q and q:GetAttribute("Gold") == true
+		local plate = s and s:FindFirstChild("OwnerName", true)
 		if s and q then
 			local name = q:GetAttribute("Name")
-			write(s:FindFirstChild("OwnerName", true), i == plot and "MY SHOP" or name and name ~= "" and owner(name) or "OPENING SOON")
+			write(plate, i == plot and "MY SHOP" or name and name ~= "" and owner(name) or "OPENING SOON")
+			local label = plate and plate:FindFirstChildWhichIsA("TextLabel", true)
+			if label then label.TextColor3 = gold and GOLD or WHITE end
 		end
+		hang(i .. "Open", "OpenSign", q and q:GetAttribute("Open") and s and s:FindFirstChild("OpenSpot", true) or nil)
+		hang(i .. "Gold", "GoldName" .. (s and s:GetAttribute("Level") or 1), gold and plate or nil)
 	end
 	-- far away a small sign shows where home is
 	local spot = plot and at("Shops", "Shop " .. plot)
@@ -53,6 +74,24 @@ local function shops(live)
 end
 
 ---------------------------------------------------------------- boards
+local prices = {} -- what Roblox says: [id of an offer] = text
+local function price(id) -- never waits
+	if prices[id] == nil then
+		prices[id] = false
+		for _, q in Config.OFFERS do
+			if q.id == id then task.spawn(function() prices[id] = Offers.price(q) or false; task.delay(300, function() prices[id] = nil end) end) end
+		end
+	end
+	return prices[id]
+end
+local function extras(live) -- the stand THROW STUFF!
+	local stand, me = at("Boards", "Auction extras"), State.me.extra
+	if not stand then return end
+	local host = live.Boards:GetAttribute("Host")
+	write(stand:FindFirstChild("NextHost", true), "NEXT HOST: " .. (host and string.upper(host) or "YOU?"))
+	write(stand:FindFirstChild("HostState", true), me and me.hosts > 0 and "YOURS!" or price("host") or "SOON!")
+	write(stand:FindFirstChild("ThrowOffer", true), me and me.throws > 0 and "YOU HAVE " .. me.throws or price("throws5") and "5 FOR " .. price("throws5") or "SOON!")
+end
 local SHOW = { Richest = Rules.short, Bluff = Rules.commas, Collectors = Rules.commas, Eyes = Rules.commas }
 local MARKS = { "teal", "pink", "orange", "blue", "gold" }
 local function boards(live)
@@ -88,6 +127,7 @@ local function boards(live)
 	if news then write(at("Arrival", "Arrival gate", "The Daily Fake", "Headline"), news) end
 	local fooled = State.daily and State.daily.fooled
 	write(at("FakeOfDay", "Fake of the Day", "Score", "FooledText"), fooled and fooled .. "%" or "?")
+	extras(live)
 end
 
 ---------------------------------------------------------------- stalls: what is sold, and the one special thing

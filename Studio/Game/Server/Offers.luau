@@ -1,0 +1,392 @@
+--[[
+	REAL OR FAKE - what costs Robux: looks and show. Never coins, things, answers, luck or anything that helps to win. Why: Monetization Plan.md. The list: Config.OFFERS.
+	An offer with asset = 0 is not for sale yet: everybody sees it, nobody can buy it.
+
+	Offers.start()   Offers.step(now)
+	Offers.has(player, "gold") -> bool            does he have it now? A pass can be a free trial or be paid back, so nobody else may save this answer
+	Offers.look(player, "stamp") -> id or nil     what he wears: "stamp" -> "kit" (a star) or "gold", "fx" -> the effect when his item is revealed
+	Offers.throw(player) -> bool                  takes one of his throws (Auction)
+	Offers.first(player) -> bool                  he hosts the next auction
+	Offers.begin(here) -> { player, music, lights } or nil      an auction begins, here = { [player] = true } stands at the stage: who is the host? His show is used up now
+	Offers.trades(player) -> bool                 false: Roblox does not let him trade paid things. He looks and calls, but he does not bid and sends nothing in
+	Wish     offer { act, id, music, lights }
+	         open: he looks at the offers    seen: he has seen the card    wear: puts it on or takes it off (id)
+	         buy: may he buy it now? (id) Then the device opens the window of Roblox. "host" also keeps his turn for a while, with the music and the lights he wants
+	         stop: he has closed that window without buying      host: he has a show already, now he takes his turn with it
+	It writes Open and Gold (signs at his shop) into Live.Shops, Host (who is next) into Live.Boards, and Host, HostMusic, HostLights (who is on now) onto workspace.
+
+	EXACTLY ONCE   Roblox tells us what was paid with Offers.receipt, again and again until we say "Processed": with every purchase, and when he joins. The gift and the number
+	               of the receipt go into his saved game in one piece, and only when that is saved we say yes. So nothing is lost when a server dies, and nothing comes twice.
+	TESTS          Offers.owns(player, asset), Offers.policy(player), Offers.find(id) and Offers.wait(seconds) ask Roblox and can be replaced
+]]
+local MarketplaceService, Players = game:GetService("MarketplaceService"), game:GetService("Players")
+local PolicyService, RunService = game:GetService("PolicyService"), game:GetService("RunService")
+local Game = game:GetService("ReplicatedStorage").Game
+local Config, Net = require(Game.Config), require(Game.Net)
+local S = script.Parent
+local Bus, Live, Profiles, Shops = require(S.Bus), require(S.Live), require(S.Profiles), require(S.Shops)
+local Offers = { wait = task.wait }
+
+local SHOW = Config.SHOW
+local WEEK = 604800
+local KEEP = 60 -- so many receipts a saved game remembers. Roblox asks about a new one within seconds, or when he joins again
+local PATIENCE = 60 -- seconds: his saved game may still be on its way when the first receipt comes
+local TRIES, AGAIN = 6, 10 -- so often, and after so many seconds, we ask Roblox again when it does not answer
+
+local list, products = {}, {} -- [id] = offer, [asset] = offer
+for _, q in Config.OFFERS do
+	list[q.id] = q
+	if q.kind == "product" and q.asset ~= 0 then products[q.asset] = q end
+end
+local here = {} -- [player] = { owns = { [id] = true }: passes, card = id: is shown to him on this visit, trades = false }
+local line = {} -- who hosts next: { player, music, lights, till = only kept for him until then, he has not paid yet }
+local clock = 0
+
+function Offers.owns(player, asset) return MarketplaceService:UserOwnsGamePassAsync(player.UserId, asset) end -- true during a free trial too
+function Offers.policy(player) return PolicyService:GetPolicyInfoForPlayerAsync(player) end
+function Offers.find(id) return Players:GetPlayerByUserId(id) end
+
+---------------------------------------------------------------- what he has
+local function extra(player) local data = Profiles.get(player) return data and data.extra end
+function Offers.has(player, id)
+	local q, me, mine = list[id], here[player], extra(player)
+	if not q or not me or not mine then return false end
+	if q.kind == "pass" then return me.owns[id] == true end
+	return q.once == true and mine[id] == true
+end
+function Offers.look(player, what)
+	local mine = extra(player)
+	local id = mine and mine.look[what]
+	return id and Offers.has(player, id) and id or nil
+end
+function Offers.trades(player) return not here[player] or here[player].trades ~= false end
+
+local function free(player) -- the Gold Card: one show every week
+	return Offers.has(player, "gold") and extra(player).week ~= Profiles.time() // WEEK
+end
+local function turn(player) for i, q in line do if q.player == player then return i, q end end return nil end
+local function visible(mine, q) -- nobody sees everything on his first day
+	return q.after == nil or q.after == "auction" and mine.nights > 0 or q.after == "sale" and mine.sales > 0
+end
+
+local function view(player)
+	local mine, me = extra(player), here[player]
+	if not mine or not me then return nil end
+	local owns, show = {}, {}
+	for _, q in Config.OFFERS do
+		local has = Offers.has(player, q.id)
+		if has then owns[q.id] = true end
+		if has or visible(mine, q) then table.insert(show, q.id) end
+	end
+	local n, place = turn(player)
+	return { throws = mine.throws, hosts = mine.hosts + (free(player) and 1 or 0), owns = owns, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
+		turn = place and not place.till and n or nil, waits = #line, card = me.card }
+end
+local function tell(player) if here[player] then Profiles.tell(player, { extra = view(player) }) end end
+local function toast(player, text, icon, kind) Net.send(player, "toast", { text = text, kind = kind or "good", icon = icon, long = true }) end
+local function signs(player) -- everybody can see these at his shop
+	local plot = Shops.plot(player)
+	if plot then Live.set(Live.shop(plot), { Open = Offers.has(player, "kit"), Gold = Offers.has(player, "gold") }) end
+end
+
+---------------------------------------------------------------- what Roblox knows about him. All of this waits
+local function ask(player, fn, ...) -- its answer, or nil when Roblox says nothing
+	for i = 1, TRIES do
+		if i > 1 then Offers.wait(AGAIN) end
+		if not here[player] then return nil end
+		local ok, answer = pcall(fn, player, ...)
+		if ok then return answer end
+	end
+	return nil
+end
+local function puton(player, q) if q.wear and not Offers.look(player, q.wear) then extra(player).look[q.wear] = q.id end end -- he wants to see what he has bought
+local function passes(player) -- Roblox remembers its answers for a while, so we may ask often
+	local new = false
+	for _, q in Config.OFFERS do
+		if q.kind == "pass" and q.asset ~= 0 then
+			local yes = ask(player, Offers.owns, q.asset)
+			local me = here[player]
+			if not me then return end
+			if yes ~= nil and (me.owns[q.id] or false) ~= yes then -- no answer: it stays as it was
+				me.owns[q.id] = yes or nil
+				new = true
+				if yes then puton(player, q) end
+			end
+		end
+	end
+	if new then signs(player); tell(player) end
+end
+local function arrive(player) -- first of all: what is his, what is he allowed to do, and is there a card for him?
+	passes(player)
+	local info = ask(player, Offers.policy)
+	local me, mine = here[player], extra(player)
+	if not me or not mine then return end
+	if type(info) == "table" and info.IsPaidItemTradingAllowed == false then me.trades = false end
+	for _, q in Config.OFFERS do
+		local from = SHOW.cards[q.id]
+		if from and not me.card and q.asset ~= 0 and mine.visits >= from and visible(mine, q) and not mine.seen[q.id] and not Offers.has(player, q.id) then me.card = q.id end
+	end
+	if me.card then tell(player) end
+end
+
+---------------------------------------------------------------- the line of the hosts
+local function told() -- everybody in it, and the board at the stand
+	local first
+	for _, q in line do
+		if not q.till then first = first or q.player.DisplayName end
+		tell(q.player)
+	end
+	Live.text("Host", first)
+end
+local function away(player) -- he does not wait any more
+	local n = turn(player)
+	if n then table.remove(line, n) end
+	return n ~= nil
+end
+local function picks(wish) -- the music and the lights he wants. Never take a word of a player as it comes
+	local out = {}
+	for _, what in { "music", "lights" } do
+		out[what] = SHOW[what][1].id
+		for _, q in SHOW[what] do if q.id == wish[what] then out[what] = q.id end end
+	end
+	return out
+end
+local function sign(show) -- who is on stage now
+	workspace:SetAttribute("Host", show and show.player.DisplayName or nil)
+	workspace:SetAttribute("HostMusic", show and show.music or nil)
+	workspace:SetAttribute("HostLights", show and show.lights or nil)
+end
+function Offers.first(player)
+	for _, q in line do if not q.till then return q.player == player end end
+	return false
+end
+function Offers.begin(at)
+	local show
+	for _, q in table.clone(line) do
+		local mine = extra(q.player)
+		local gift = free(q.player)
+		if not show and at[q.player] and not q.till then
+			away(q.player)
+			if gift or mine.hosts > 0 then -- he may have lost his Gold Card since he took his turn
+				if gift then mine.week = Profiles.time() // WEEK else mine.hosts -= 1 end
+				show = q
+			end
+			tell(q.player)
+		end
+	end
+	sign(show) -- nobody: the one whose name stood there during the bell has not come
+	told()
+	if show then Bus.fire("offer", show.player, "host", "used") end
+	return show
+end
+
+---------------------------------------------------------------- something was paid
+local function give(player, mine, q)
+	mine.throws += q.throws or 0
+	if q.once then
+		mine[q.id] = true
+		puton(player, q)
+		signs(player)
+	end
+	if q.id == "host" then
+		mine.hosts += 1
+		local n, place = turn(player)
+		if place then
+			place.till = nil
+			toast(player, n == 1 and "You host the next auction!" or "You are in line: " .. n .. " auctions to go!", q.icon)
+			told()
+		else toast(player, "You have a show! Go to THROW STUFF! and take your turn.", q.icon) end
+	else toast(player, q.throws and not q.once and q.throws .. " throws for you! Use them when the stamp has come down." or "Yours! " .. q.name .. "!", q.icon) end
+	tell(player)
+	Bus.fire("offer", player, q.id, "bought")
+end
+function Offers.receipt(info) -- waits. true = he has it, and that is saved
+	local q, player = products[info.ProductId], Offers.find(info.PlayerId)
+	if not q or not player then return false end
+	for _ = 1, PATIENCE do
+		if Profiles.get(player) or player.Parent == nil then break end
+		Offers.wait(1)
+	end
+	local mine = extra(player)
+	if not mine or not here[player] or not Profiles.safe(player) then return false end -- a game that is not saved must not take the gift, he would lose it
+	if not mine.paid[info.PurchaseId] then
+		local n, oldest = 0, nil
+		for id, at in mine.paid do
+			n += 1
+			if not oldest or at < mine.paid[oldest] then oldest = id end
+		end
+		if n >= KEEP then mine.paid[oldest] = nil end
+		mine.paid[info.PurchaseId] = Profiles.time()
+		give(player, mine, q)
+	end
+	return Profiles.save(player)
+end
+function Offers.gift(player, id) -- the same as if he had bought it. Only for the door for testing: a pass he keeps until he leaves
+	local q, me, mine = list[id], here[player], extra(player)
+	if not q or not me or not mine then return false end
+	if q.kind == "pass" then
+		me.owns[id] = true
+		puton(player, q)
+		signs(player)
+		tell(player)
+	else give(player, mine, q) end
+	return true
+end
+function Offers.throw(player)
+	local mine = extra(player)
+	if not mine or mine.throws < 1 then return false end
+	mine.throws -= 1
+	tell(player)
+	return true
+end
+
+---------------------------------------------------------------- what the player wants
+local acts = {}
+function acts.open(player) -- the window with the offers is open: does Roblox know something new about him?
+	Bus.fire("offer", player, "list", "open")
+	task.spawn(passes, player)
+	return true
+end
+function acts.seen(player, mine, me)
+	if not me.card then return true end
+	Bus.fire("offer", player, me.card, "card")
+	mine.seen[me.card] = true
+	me.card = nil
+	tell(player)
+	return true
+end
+function acts.wear(player, mine, _, wish)
+	local q = list[wish.id]
+	if not q or not q.wear then return false, "unknown" end
+	if not Offers.has(player, q.id) then return false, "You do not have this yet!" end
+	mine.look[q.wear] = mine.look[q.wear] ~= q.id and q.id or nil
+	tell(player)
+	return true
+end
+function acts.buy(player, mine, _, wish)
+	local q = list[wish.id]
+	if not q or not (visible(mine, q) or Offers.has(player, q.id)) then return false, "unknown" end
+	if q.asset == 0 then return false, "This comes soon!" end
+	if not Profiles.safe(player) then return false, "Your saved game is not here right now. Please join again later." end
+	if Offers.has(player, q.id) then return false, "You have it already!" end
+	if q.id == "host" then
+		local n = 0
+		for _ in Profiles.all() do n += 1 end
+		if mine.hosts > 0 or free(player) then return false, "You have a show already!" end
+		if n < SHOW.least then return false, "A show needs " .. SHOW.least .. " players here. Try again later!" end
+		local new, _, place = picks(wish), turn(player)
+		if not place then -- otherwise he has asked before and keeps his turn
+			place = { player = player }
+			table.insert(line, place)
+		end
+		place.music, place.lights, place.till = new.music, new.lights, clock + SHOW.hold
+	end
+	Bus.fire("offer", player, q.id, "asked")
+	return true, q.id == "host" and (turn(player)) or nil
+end
+function acts.stop(player)
+	local _, place = turn(player)
+	if place and place.till then away(player); tell(player); told() end
+	return true
+end
+function acts.host(player, mine, _, wish)
+	local _, place = turn(player)
+	local new = picks(wish)
+	if place and not place.till then -- he waits already and only wants other music
+		place.music, place.lights = new.music, new.lights
+		return true, (turn(player))
+	end
+	if mine.hosts < 1 and not free(player) then return false, "You have no show yet!" end
+	away(player)
+	new.player = player
+	table.insert(line, new)
+	told()
+	return true, (turn(player))
+end
+
+---------------------------------------------------------------- begin
+function Offers.start(now)
+	clock = now or 0
+	Bus.on("ready", function(player, data)
+		local mine = data.extra
+		if not data.left or Profiles.time() - data.left > SHOW.visit then mine.visits += 1 end
+		here[player] = { owns = {} }
+		signs(player)
+		task.spawn(arrive, player)
+	end)
+	Bus.on("leaving", function(player)
+		local plot = Shops.plot(player)
+		if plot then Live.set(Live.shop(plot), { Open = false, Gold = false }) end
+		here[player] = nil
+		if away(player) then told() end
+	end)
+	Bus.on("night", function(player) -- he was at an auction until the end
+		local mine = extra(player)
+		if not mine then return end
+		mine.nights += 1
+		if mine.nights == 1 then
+			mine.throws += SHOW.gift
+			toast(player, SHOW.gift .. " free throws for you! Throw them when the stamp has come down.", "gift")
+		end
+		tell(player)
+	end)
+	Bus.on("sold", function(player, _, _, by)
+		local mine = by == "auction" and extra(player)
+		if not mine then return end
+		mine.sales += 1
+		if mine.sales == 1 then tell(player) end
+	end)
+	Bus.on("phase", function(phase)
+		if phase == "Shop" then sign(nil)
+		elseif phase == "Bell" then
+			for _, q in line do
+				if not q.till then
+					sign(q)
+					toast(q.player, "You host tonight! Go to the stage before the bell stops!", "mic")
+					break
+				end
+			end
+		end
+		for player in here do task.spawn(passes, player) end
+	end)
+	Bus.hello("me.extra", view)
+
+	Net.handle("offer", { act = "word", id = "word?", music = "word?", lights = "word?" }, function(player, wish)
+		local mine, me = extra(player), here[player]
+		if not mine or not me then return false, "loading" end
+		if not acts[wish.act] then return false, "unknown" end
+		return acts[wish.act](player, mine, me, wish)
+	end)
+
+	if not RunService:IsRunning() then return end -- in a test nobody buys anything
+	MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, function(info)
+		local ok, good = xpcall(Offers.receipt, function(e) return debug.traceback(tostring(e), 2) end, info)
+		if not ok then warn("Offers.receipt: " .. tostring(good)) end
+		return ok and good and Enum.ReceiptDecision.Processed or Enum.ReceiptDecision.NotProcessedYet
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, asset, bought)
+		if not bought or not here[player] then return end
+		for _, q in Config.OFFERS do
+			if q.kind == "pass" and q.asset == asset and asset ~= 0 then
+				passes(player)
+				if Offers.has(player, q.id) then
+					toast(player, "Yours! " .. q.name .. "!", q.icon)
+					Bus.fire("offer", player, q.id, "bought")
+				end
+			end
+		end
+	end)
+end
+function Offers.step(now)
+	clock = now
+	for i = #line, 1, -1 do
+		local q = line[i]
+		if q.till and now >= q.till then -- he has not paid in time
+			table.remove(line, i)
+			tell(q.player)
+			told()
+		end
+	end
+end
+
+return Offers

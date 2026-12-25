@@ -170,6 +170,38 @@ Config.RANKS = { -- gift = coins on reaching it
 Config.FAMILY_BONUS = 0.05 -- a complete family (a Mythic is extra): shoppers find 5% more fair for it
 Config.DAILY = { right = 150, wrong = 40 } -- Fake of the Day
 
+---------------------------------------------------------------- what costs Robux: looks and show. Never coins, answers, luck or anything that helps to win (Monetization Plan.md)
+Config.OFFERS = {
+	-- asset = its number at Roblox. 0 = not for sale yet: it is shown, but nobody can buy it.   robux = the planned price. What people see is the live price of Roblox
+	-- kind: a pass is his for ever, Roblox itself knows who has it. A product can be bought again and again, what it gives lies in the saved game (once = only one time)
+	-- after = when he sees it first: "auction" = he was at one auction, "sale" = he has sold something there. Nothing = from the first day on
+	-- wear = what he can put on: his stamp or the effect when his item is revealed
+	{ id = "kit", kind = "product", asset = 0, robux = 49, page = "looks", icon = "shop", once = true, throws = 5, wear = "stamp", name = "Grand Opening Kit", text = "A glowing OPEN sign, a star stamp and 5 throws!" },
+	{ id = "throws5", kind = "product", asset = 0, robux = 29, page = "show", icon = "rose", after = "auction", throws = 5, name = "5 Throws", text = "Roses, confetti or tomatoes! Throw them at the auction." },
+	{ id = "throws25", kind = "product", asset = 0, robux = 119, page = "show", icon = "confetti", after = "auction", throws = 25, name = "25 Throws", text = "A big box full of roses, confetti and tomatoes!" },
+	{ id = "host", kind = "product", asset = 0, robux = 59, page = "show", icon = "mic", after = "auction", name = "Host a Show", text = "Your name over the stage! You pick the music and the lights." },
+	{ id = "lines", kind = "pass", asset = 0, robux = 49, page = "show", icon = "speech", after = "sale", name = "Seller Lines", text = "10 more funny things to say about your auction item." },
+	{ id = "stars", kind = "pass", asset = 0, robux = 49, page = "looks", icon = "star", after = "sale", wear = "fx", name = "Star Shower", text = "Stars rain down when your item is revealed!" },
+	{ id = "thunder", kind = "pass", asset = 0, robux = 79, page = "looks", icon = "bolt", after = "sale", wear = "fx", name = "Thunder Slam", text = "Lightning strikes when your item is revealed!" },
+	{ id = "fireworks", kind = "pass", asset = 0, robux = 99, page = "looks", icon = "spark", after = "sale", wear = "fx", name = "Fireworks", text = "Rockets fly when your item is revealed!" },
+	{ id = "gold", kind = "pass", asset = 0, robux = 299, page = "looks", icon = "goldcard", after = "auction", wear = "stamp", name = "Gold Card", text = "Gold sign, gold stamp, gold bids, and one free show to host every week!" },
+}
+Config.SHOW = { -- the fun around the auction
+	throws = { "rose", "confetti", "tomato" }, -- at the item, never at a player. Tomatoes only at a busted fake
+	most = 3, -- throws for one item
+	gift = 3, -- everybody gets so many after his first auction
+	least = 4, -- so many players have to be here before somebody can buy a show to host
+	hold = 120, -- seconds: so long his turn is kept for him while he pays
+	music = { { id = "sneaky", name = "Sneaky" }, { id = "swing", name = "Swing" }, { id = "happy", name = "Happy" }, { id = "jazz", name = "Jazz" } }, -- SoundList: music_sneaky ...
+	lights = { -- the beams and the bulbs of the stage. The light on the item always stays white, or people could not see its colors
+		{ id = "gold", name = "Gold", colors = { { 255, 206, 84 }, { 255, 150, 40 } } }, { id = "pink", name = "Pink", colors = { { 255, 120, 196 }, { 190, 90, 255 } } },
+		{ id = "blue", name = "Blue", colors = { { 80, 170, 255 }, { 80, 240, 230 } } }, { id = "green", name = "Green", colors = { { 110, 235, 110 }, { 230, 255, 90 } } },
+		{ id = "party", name = "Party", colors = { { 255, 80, 90 }, { 255, 206, 84 }, { 90, 225, 110 }, { 80, 170, 255 }, { 190, 90, 255 } } },
+	},
+	visit = 3600, -- seconds: who comes back sooner is still on the same visit
+	cards = { kit = 2, gold = 3 }, -- on which visit the card of this offer is shown, once, in a quiet moment
+}
+
 ---------------------------------------------------------------- beginning and safety net
 Config.START = { coins = 300 }
 Config.SETTINGS = { most = 10, music = 5, sound = 8 } -- loudness: 0 to 10, and what a new player has

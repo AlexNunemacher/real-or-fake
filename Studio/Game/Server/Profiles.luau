@@ -75,6 +75,7 @@ function Profiles.new()
 		v = Config.VERSION, coins = Config.START.coins, rep = Config.REP.start, eye = 0, shop = 1, tools = {}, items = {}, found = {}, refunds = 0, saved = 0, waited = 0,
 		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 }, settings = { music = Config.SETTINGS.music, sound = Config.SETTINGS.sound },
 		tut = 0, buys = {}, news = {}, lost = {}, joined = Profiles.time(),
+		extra = { throws = 0, hosts = 0, visits = 0, nights = 0, sales = 0, look = {}, seen = {}, paid = {} }, -- what costs Robux, and when he may see it (Offers)
 	}
 end
 
@@ -97,6 +98,7 @@ local function repair(data)
 	fill(data, new)
 	fill(data.stats, new.stats)
 	fill(data.settings, new.settings)
+	fill(data.extra, new.extra)
 	for uid, item in data.lost do -- an older server did not know this thing, but we do
 		if Catalog.items[item.id] then
 			data.lost[uid] = nil

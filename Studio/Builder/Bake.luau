@@ -110,7 +110,7 @@ local function lean(points, faces, tones, may, crease)
 	local v, f, from = Thin.mesh(points, faces, may, tones)
 	local n, c
 	local tone = {}
-	local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) .. " " .. math.round(q.Y) .. " " .. math.round(q.Z) end
+	local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) + 0 .. " " .. math.round(q.Y) + 0 .. " " .. math.round(q.Z) + 0 end -- + 0: there is also a -0, and it is written differently
 	if tones then for i, t in f do tone[key(v, t)] = tones[from[i]] end end
 	v, f, n = Shapes.prepare({ v = v, f = f }, crease)
 	if tones then c = {}; for i, t in f do c[i] = tone[key(v, t)] or WHITE end end
@@ -119,7 +119,11 @@ end
 local WORDS = { "name", "title", "word", "letter", "number", "oneof", "hundred", "sign", "plates", "hit", "power" } -- shapes with raised letters have one of these in their name
 local function fine() return 0.05 end -- letters are as thin as the thinning is coarse: with the normal value FARNEL turns into HARNEL
 local function finest() return 0.012 end -- for the big copy: only triangles that change nothing go away
-local function lettered(name) for _, w in WORDS do if string.find(string.lower(name), w, 1, true) then return true end end return false end
+local function lettered(name)
+	name = string.gsub(string.gsub(string.lower(name), "enamel", ""), "white", "") -- these two only look as if they had a name or a hit in them
+	for _, w in WORDS do if string.find(name, w, 1, true) then return true end end
+	return false
+end
 local thinned, polished = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local function thin(d, name, big) -- the same shape with as few triangles as possible
 	local done = big and polished or thinned

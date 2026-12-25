@@ -101,8 +101,8 @@ function Device.new(t, o)
 		return out
 	end
 	function d.soon(fn, note)
-		local till = os.clock() + 2
-		while not fn() and os.clock() < till do task.wait() end
+		local till, frames = os.clock() + 2, 0
+		while not fn() and (os.clock() < till or frames < 30) do task.wait(); frames += 1 end -- when Studio stood still for a moment, everything that was due comes in the frames after it
 		t.ok(fn(), note)
 	end
 	function d.words(name)

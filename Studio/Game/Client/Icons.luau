@@ -9,4 +9,5 @@ return {
 	up = "rbxassetid://94722080370893", market = "rbxassetid://73012864038588", sound = "rbxassetid://104910807377415", note = "rbxassetid://70764258124134", hand = "rbxassetid://105800935326388",
 	angry = "rbxassetid://123063482050459", happy = "rbxassetid://132763914970379", spark = "rbxassetid://117931308505752", trash = "rbxassetid://126126133295733", gift = "rbxassetid://114440757875353",
 	pin = "rbxassetid://133309251235833", bolt = "rbxassetid://117590178953820", snail = "rbxassetid://110830053818900", sweat = "rbxassetid://139086303599988",
+	rose = "rbxassetid://115567080071121", confetti = "rbxassetid://139390525688527", mic = "rbxassetid://87063232420310", goldcard = "rbxassetid://76199031540348", tomato = "rbxassetid://99168122685569", speech = "rbxassetid://77435392833647",
 }

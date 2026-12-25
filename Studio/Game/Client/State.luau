@@ -72,7 +72,7 @@ function State.start()
 	Net.on("item", function(v) State.items[v.uid] = v; fire("items", State.items) end)
 	Net.on("gone", function(v) State.items[v.uid] = nil; fire("items", State.items) end)
 	Net.on("deal", function(v) State.deal = v; fire("deal", v) end)
-	Net.on("lot", function(v) State.lot = v; fire("lot", v) end)
+	Net.on("lot", function(v) State.lot = v or nil; fire("lot", State.lot) end) -- false: the show is over
 	Net.on("lotMe", function(v) State.lotMe = v or nil; fire("lotMe", State.lotMe) end) -- false: I do not take part any more
 	Net.on("results", function(v) State.results = v; fire("results", v) end)
 	Net.on("daily", function(v)

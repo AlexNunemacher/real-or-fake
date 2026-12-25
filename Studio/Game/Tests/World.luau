@@ -18,7 +18,7 @@ local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog),
 local Fake = require(script.Parent.Fake)
 local World = {}
 World.__index = World
-local ORDER = { "Live", "Stock", "Progress", "Models", "Shops", "Desk", "Extras", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Boards", "Stats", "Tutorial", "Clock", "Profiles" } -- as in Main
+local ORDER = { "Live", "Stock", "Progress", "Models", "Shops", "Desk", "Extras", "Offers", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Boards", "Stats", "Tutorial", "Clock", "Profiles" } -- as in Main
 
 -- see = chance to notice a visible mistake, wrong = chance to believe in a mistake that is not there (per row), look = seconds per row,
 -- haggle = tries a lower price first, tools = buys and uses tools, goes = takes part in the auction, rest = seconds between two things he does
@@ -37,6 +37,7 @@ function World.new(t, o)
 	Store.memory()
 	w.store = Store.open("Players_v1")
 	w.m.Models.off = true
+	function w.m.Offers.policy() return {} end -- nobody asks Roblox about people made of numbers
 	for i, name in ORDER do if w.m[name] and w.m[name].rng then w.m[name].rng = Random.new((o.seed or 1) * 100 + i) end end
 	for _, name in ORDER do if w.m[name] then w.m[name].start(w.now) end end
 	-- every coin that comes or goes has a reason. The statistics show where the money comes from

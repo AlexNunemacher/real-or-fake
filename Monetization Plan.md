@@ -2,7 +2,7 @@
 tags: [design, monetization]
 game: "Real or Fake"
 date: 2026-12-23
-status: plan, nothing built
+status: the shop is built and tested, nothing is on sale yet
 ---
 # Real or Fake: Monetization Plan
 Back to [[Game Plan]] · [[Inbox]] · Market → [[2026-12-23 Market Research - New Game]]
@@ -14,6 +14,7 @@ Back to [[Game Plan]] · [[Inbox]] · Market → [[2026-12-23 Market Research - 
 - **Plan on about 0.3 Robux per visit, roughly $1,140 per million visits.** That is my estimate, not a promise.
 - **What it costs us:** at least 13 of the 14 games I checked sell their in-game money. We won't. My guess is that this halves what the shop could earn.
 - **Biggest open risk:** Roblox has not confirmed that an auction with hidden fakes is allowed. Ask now (section 6).
+- **Where it stands (2026-12-25):** all nine offers are in the game code, with their windows, icons, sounds and effects. They say SOON! until they exist at Roblox (section 9).
 
 ---
 
@@ -152,11 +153,13 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 
 ## 9. Before anything goes on sale
 - [x] Rules 3, 4 and 5 from section 6 are in the Game Plan too (2026-12-23)
-- [ ] The game checks each player's Roblox policy settings: trading, ads, subscriptions (`PolicyService`)
-- [ ] Prices are read live, because Roblox lowers them in some countries and for Plus members
-- [ ] Every purchase is given exactly once, even after a crash
-- [ ] Trials and refunds are handled: the game checks who owns a pass right now
-- [ ] Calm wording ("View item", "Open shop"). No countdowns, no fake discounts
+- [x] The game checks each player's Roblox policy setting for trading (`PolicyService`, 2026-12-25). Ads and subscriptions come when we sell them
+- [x] Prices are read live, because Roblox lowers them in some countries and for Plus members (2026-12-25)
+- [x] Every purchase is given exactly once, even after a crash (2026-12-25, tested with made-up receipts, not with a real one yet)
+- [x] Trials and refunds are handled: the game checks who owns a pass right now (2026-12-25)
+- [x] Calm wording. No countdowns, no fake discounts (2026-12-25)
+- [ ] **The offers exist at Roblox:** 5 passes (Seller Lines, Star Shower, Thunder Slam, Fireworks, Gold Card) and 4 products (Grand Opening Kit, 5 Throws, 25 Throws, Host a Show). They can never be deleted, so this waits for your yes. Then their numbers go into `Config.OFFERS`
+- [ ] One test purchase of a pass and of a product in the private game (in Studio they cost nothing)
 - [ ] Nothing people paid for gets weaker later without telling them
 - [ ] Content questionnaire answered truthfully. A 16+ launch only asks one question. The full form comes before younger players or rewarded video
 

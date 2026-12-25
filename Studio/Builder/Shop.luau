@@ -174,6 +174,7 @@ function Shop.build(parent, origin, o)
 	b:marker("InspectSpot", 4, 4.7, 4.2, 0, { Scale = 0.3 })
 	b:marker("OwnerSpot", 4, 1.2, 0.5, 0, { Role = "Owner" })
 	b:marker("CustomerSpot", 4, 1.2, 8.5, 180, { Role = "Customer" })
+	b:marker("OpenSpot", -7.5, 11.35, 14.95, 0) -- here an OPEN sign lies on the edge of the cloth roof when the owner has one (Client/World)
 	-- a queue on the street, and the camera while the owner serves: mat and customer both in the picture, no shelf in front
 	b:marker("QueueSpot_1", 4, 0.2, 15.5, 180, { Role = "Customer" })
 	b:marker("QueueSpot_2", 4, 0.2, 18.5, 180, { Role = "Customer" })

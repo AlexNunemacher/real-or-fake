@@ -4,11 +4,13 @@
 	Sounds.start()
 	Sounds.play("coin", { speed = 1.1, volume = 0.5 })       a name that is not in the list, or "none", is silent
 	Ui.sound is this function, so every button and every screen makes its sound with Ui.sound("tap")
+	Sounds.try("music_jazz" or nil)       plays this music now, whatever time it is (somebody chooses the music of his show). nil = the usual one again
 
 	SoundList = {
 		tap = { id = 123, volume = 0.5, speed = 1, vary = 0.05, long = 2, from = 0.1 },     vary = every time a little different, long = cut after so many seconds, from = starts there
 		market = { id = 123, volume = 0.2, loop = true },      crickets, market: always there, by night and by day
-		music_day = { { id = 123, volume = 0.4 }, ... }, music_night, music_results }
+		music_day = { { id = 123, volume = 0.4 }, ... }, music_night, music_results,
+		music_sneaky, music_swing ... }      what the host of an auction can choose (Config.SHOW.music). His choice stands in the attribute HostMusic of workspace
 	The way of a sound:  AudioPlayer - fader of its kind (sound or music, from the settings) - this device
 	In Studio workspace.Quiet = true turns everything off.
 ]]
@@ -104,18 +106,26 @@ local function loop(name, on) -- crickets, market
 end
 
 ---------------------------------------------------------------- what is on now
+local tried -- the music that somebody is listening to while he chooses
 local function mood()
 	local phase, lot = State.phase, State.lot
 	local night = phase == "Auction"
-	if phase == "Shop" or phase == nil then play("music_day")
+	local host = "music_" .. (workspace:GetAttribute("HostMusic") or "")
+	if tried then play(tried)
+	elseif phase == "Shop" or phase == nil then play("music_day")
 	elseif phase == "Bell" then play(nil)
-	elseif night then play("music_night")
+	elseif night then play(List[host] and host or "music_night")
 	else play("music_results") end
 	loop("crickets", night)
 	loop("market", not night)
 	-- quieter while somebody looks closely, almost silent for the drums
 	local reveal = night and State.lotMe ~= nil and lot ~= nil and lot.stage == "reveal"
 	fade({ fader = faders.duck }, reveal and 0.12 or Screens.now == "Counter" and 0.6 or 1, 0.5)
+end
+
+function Sounds.try(name)
+	tried = name
+	if home then mood() end
 end
 
 function Sounds.start()
@@ -142,6 +152,7 @@ function Sounds.start()
 	State.on("phase", function(phase) mood(); if phase == "Bell" then Sounds.play("bell") end end)
 	State.on("lot", mood)
 	State.on("lotMe", mood)
+	workspace:GetAttributeChangedSignal("HostMusic"):Connect(mood)
 	Screens.on(mood)
 end
 

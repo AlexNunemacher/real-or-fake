@@ -128,7 +128,7 @@ return function(lab)
 						if b.y0 >= a.y1 - 0.01 or b.y1 <= a.y0 + 0.01 then continue end
 						local s, t = a.t, b.t
 						if floor(max(s.d, t.d) / 0.06) ~= g.bin and floor(min(s.d, t.d) / 0.06) ~= g.bin or floor(min(s.d, t.d) / 0.06) ~= g.bin then continue end -- counted in the other group
-						if abs(s.d - t.d) > 0.012 or s.n:Dot(t.n) < 0.9995 then continue end
+						if abs(s.d - t.d) > 0.03 or s.n:Dot(t.n) < 0.9995 then continue end
 						if s.c == t.c and not s.studs and not t.studs then continue end -- one even color, nobody sees it
 						if s.studs and t.studs and s.s == t.s then continue end
 						work += 1
@@ -137,6 +137,12 @@ return function(lab)
 						if #q >= 6 then q = clip(q, b.p[3], b.p[4], b.p[5], b.p[6]) end
 						if #q >= 6 then q = clip(q, b.p[5], b.p[6], b.p[1], b.p[2]) end
 						local area = #q >= 6 and size(q) or 0
+						if area > 0.002 then -- how far are they from each other in the middle of what they share? Two round faces are not quite parallel
+							local x, y = 0, 0
+							for k = 1, #q, 2 do x += q[k] / (#q / 2); y += q[k + 1] / (#q / 2) end
+							local at = A * x + B * y
+							if abs((s.d - s.n:Dot(at)) / s.n:Dot(n) - (t.d - t.n:Dot(at)) / t.n:Dot(n)) > 0.012 then area = 0 end
+						end
 						if area > 0.002 then
 							local name = s.name < t.name and s.name .. " / " .. t.name or t.name .. " / " .. s.name
 							local e = found[name] or { area = 0, best = 0 }

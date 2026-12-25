@@ -4,7 +4,7 @@
 
 	Prompts.start()
 	Prompts.only({ "serve" } or nil)      tutorial: only these, nil = all of them again
-	Names: serve, shelf, upgrade, stall, tools, snacks, tonight, stand, book, travel, daily
+	Names: serve, shelf, upgrade, stall, tools, snacks, tonight, stand, extras, book, travel, daily
 ]]
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -83,6 +83,10 @@ local function points_()
 			if State.phase == "Auction" and lot and lot.stage ~= "over" then return "TAKE PART", nil, "hammer", "royal" end
 		end, function() State.ask("stand") end, { range = 8, up = 4 })
 	end
+	add("extras", at("Boards", "Auction extras", "ExtrasSpot"), function()
+		local n = State.me.extra and State.me.extra.throws or 0
+		return "THROW STUFF!", n > 0 and "you have " .. n or nil, "tomato", "pink"
+	end, open("Offers", "show"), { range = 10, up = 5 })
 	-- the rest
 	add("book", at("Boards", "Guidebook", "GuideSpot"), function() return "GUIDEBOOK", nil, "guide", "teal" end, open("Book"), { range = 9, up = 5 })
 	add("travel", at("Boards", "Market map", "MapSpot"), function() return "MAP", nil, "pin", "green" end, open("Travel"), { range = 9, up = 5 })

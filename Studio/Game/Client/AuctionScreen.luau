@@ -4,17 +4,18 @@
 	The practice auction of the tutorial runs in the same screen, there the stamp comes down here. In the big one it comes down on the stage (Stage).
 
 	AuctionScreen.start()
-	AuctionScreen.parts      real, fake, bid, more, skip, exit, tools, guide, line1 .. line3: for the arrow of the tutorial
+	AuctionScreen.parts      real, fake, bid, more, skip, exit, tools, guide, line1 .. line3, other (more sentences): for the arrow of the tutorial
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules, Catalog = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules")), require(Game:WaitForChild("Catalog"))
 local Ui, State, Screens, Bench, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Bench), require(script.Parent.Inspector)
+local Throws = require(script.Parent.Throws)
 local Auction = { name = "Auction", mode = true, parts = {} }
 local parts = Auction.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
-local gui = {}
+local gui = { first = 0 } -- first: so many of my sentences are on the pages before
 local bench, lot, mine, shown = nil, nil, nil, {}
 local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Config.LOT.REVEAL }
 
@@ -87,9 +88,13 @@ function Auction.build(root)
 	gui.owntext = Ui.text(card, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.92, at = { 10, 44 }, box = UDim2.new(1, -20, 1, -52), fit = true, valign = "top" })
 	for i = 1, 3 do
 		button(own, "line" .. i, { text = "", size = 21, color = i == 1 and "purple" or i == 2 and "blue" or "pink", wrap = true, at = UDim2.new(0, 0, 0, 130 + (i - 1) * 90), box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode[({ "One", "Two", "Three" })[i]], click = function()
-			if State.ask("line", { n = i }) then Ui.sound("page") end
+			if State.ask("line", { n = gui.first + i }) then Ui.sound("page") end
 		end })
 	end
+	button(own, "other", { text = "OTHERS", icon = "arrow", isize = 40, size = 22, color = "gray", at = { 0, 400 }, box = UDim2.new(1, 0, 0, 66), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function()
+		gui.first = gui.first + 3 < #(mine and mine.lines or {}) and gui.first + 3 or 0
+		Auction.render()
+	end })
 
 	-- afterwards
 	local over = Ui.paper(root, { name = "Result", at = UDim2.new(1, -14, 1, -14), pin = { 1, 1 }, box = { 340, 236 }, hide = true, z = 6 })
@@ -102,6 +107,7 @@ function Auction.build(root)
 	-- the big word at the top while the stamp falls
 	gui.word = Ui.plate(root, { color = "navy", clear = 0.05, studs = 0.14, round = 20, at = UDim2.new(0.5, 0, 0, 14), pin = { 0.5, 0 }, box = { 470, 78 }, hide = true, z = 6, name = "Word" })
 	gui.wordtext = Ui.text(gui.word, { text = "", size = 42, font = "sign", at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), fit = true })
+	Throws.build(root)
 end
 
 ---------------------------------------------------------------- the item
@@ -180,6 +186,7 @@ local function result()
 	gui.word.BackgroundColor3 = Ui.color(lot.ran and "navy" or real and "real" or "fake")
 	gui.wordtext.Text = lot.ran and "NO SALE!" or lot.truth == "odd" and "FACTORY ERROR!" or real and "IT IS REAL!" or lot.busted and "FAKE! BUSTED!" or "FAKE! " .. (lot.fooled or 0) .. " FOOLED!"
 	Ui.show(gui.word, true)
+	if not practice() and not lot.ran then Throws.offer(lot) end
 	task.delay(practice() and 0.5 or 1.4, function() if lot and (lot.truth or lot.ran) and Screens.now == "Auction" then Ui.show(gui.over, true) end end)
 	Ui.sound(lot.ran and "page" or m.mine and (lot.busted and "bad" or price and "coins" or "page") or m.won and (real and "win" or "bad") or m.right and "good" or m.right == false and "bad" or "page")
 end
@@ -205,6 +212,8 @@ function Auction.render()
 		local new = shown.key ~= key
 		shown = { key = key, stage = stage, top = not new and shown.top or nil }
 		gui.word.Visible, gui.over.Visible = false, false
+		Throws.hide()
+		if new then gui.first = 0 end -- the first three of my sentences
 		if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
 		layout(stage)
 		if stage ~= "inspect" and stage ~= "bid" then Ui.choose(nil) else Ui.choose(stage == "inspect" and not mine.mine and parts.real or parts.bid) end
@@ -241,7 +250,13 @@ function Auction.render()
 	if mine.mine then
 		local lines = mine.lines
 		gui.owntext.Text = stage == "bid" and "Watch the bids. Shh!" or lot.line and "Good one! They are looking at it." or "Say something nice about it!"
-		for i = 1, 3 do parts["line" .. i].gui.Visible = lines ~= nil and stage == "inspect" and lot.line == nil; if lines then parts["line" .. i]:set({ text = lines[i] }) end end
+		local choose = lines ~= nil and stage == "inspect" and lot.line == nil
+		for i = 1, 3 do
+			local words = choose and lines[gui.first + i]
+			parts["line" .. i].gui.Visible = words ~= nil and words ~= false
+			if words then parts["line" .. i]:set({ text = words }) end
+		end
+		parts.other.gui.Visible = choose and #lines > 3
 	else
 		parts.real:set({ color = mine.call == "fake" and "gray" or "green", glow = mine.call == "real", on = true })
 		parts.fake:set({ color = mine.call == "real" and "gray" or "red", glow = mine.call == "fake", on = not mine.lead })
@@ -279,6 +294,7 @@ function Auction.close()
 	if bench then bench:close() end
 	if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
 	gui.over.Visible, gui.word.Visible = false, false
+	Throws.hide()
 	gui.waits, gui.sure = nil, nil
 	parts.exit:set({ text = "", icon = "cross", color = "gray" })
 	shown = {}

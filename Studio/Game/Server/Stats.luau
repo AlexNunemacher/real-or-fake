@@ -9,6 +9,9 @@
 	    Talk        how a talk ended. Fields: bought, sent, left ... / real, Lazy, Good ... / Common, Rare ...
 	    Call        1 = right, 0 = wrong, so the average is the share of right calls. Fields: lot, special or daily / real, Lazy ... / level
 	    Fooled      so many people believed your fake.        Rank      a new Eye Rank
+	    Night       somebody was at an auction. The number = how many real players were there
+	    Offer       what costs Robux. Fields: gold, kit, host ... / card (he saw the card), open (he looked at the list), asked (the window of Roblox opened), bought, used
+	    Left        somebody goes home. The number = his minutes. Fields: fooled or fine (has he lost coins with a fake in the last 5 minutes?)
 	Stats.step1(player, name)      a step of the first five minutes is done (Tutorial)
 	Roblox takes 120 events a minute and 20 more for every player. A full server sends about 110.
 ]]
@@ -19,6 +22,8 @@ local Bus, Stock = require(S.Bus), require(S.Stock)
 local Stats = {}
 local STEPS = { joined = 1, robot = 2, buy = 3, worn = 4, stall = 5, auction = 6 }
 local FIELD = { Enum.AnalyticsCustomFieldKeys.CustomField01.Name, Enum.AnalyticsCustomFieldKeys.CustomField02.Name, Enum.AnalyticsCustomFieldKeys.CustomField03.Name }
+
+local SOFT = 300 -- seconds: who leaves so soon after buying a fake may have left because of it
 
 function Stats.send(kind, player, ...) -- a test replaces it. Nothing here may ever stop the game
 	if typeof(player) == "Instance" then pcall(AnalyticsService[kind], AnalyticsService, player, ...) end
@@ -41,6 +46,18 @@ function Stats.start()
 	Bus.on("called", function(player, right, item, what) event(player, "Call", right and 1 or 0, what, kind(item), Catalog.items[item.id].level) end)
 	Bus.on("fooled", function(player, item, count) event(player, "Fooled", count, kind(item), Catalog.items[item.id].level) end)
 	Bus.on("rank", function(player, n) event(player, "Rank", n) end)
+	Bus.on("night", function(player, players) event(player, "Night", players) end)
+	Bus.on("offer", function(player, id, what) event(player, "Offer", 1, id, what) end)
+
+	local came, fooled = {}, {} -- [player] = when he came, when he found out that he had bought a fake
+	Bus.on("ready", function(player) came[player] = os.clock() end)
+	Bus.on("bought", function(player, item, _, from) if from == "auction" and item.fake then fooled[player] = os.clock() end end)
+	for _, name in { "returned", "laughed" } do Bus.on(name, function(player) fooled[player] = os.clock() end) end -- what he has bought from a customer was a fake
+	Bus.on("leaving", function(player)
+		local now = os.clock()
+		if came[player] then event(player, "Left", math.floor((now - came[player]) / 60), fooled[player] and now - fooled[player] < SOFT and "fooled" or "fine") end
+		came[player], fooled[player] = nil, nil
+	end)
 end
 
 return Stats

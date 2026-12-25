@@ -45,7 +45,7 @@ COLORS = {
 
 ORDER = ("coin star starempty heart heartempty eye glass scale lamp book guide stamp hammer shop box trophy lock "
          "check cross question crown cup popcorn icecream gear clock bell tag bag arrow up market sound note hand "
-         "angry happy spark trash gift pin bolt snail sweat").split()
+         "angry happy spark trash gift pin bolt snail sweat rose confetti tomato mic speech goldcard").split()
 
 
 # ------------------------------------------------------------------ colors
@@ -1550,6 +1550,117 @@ def sweat():
                 stud(u, v, 0.25 if s == 1 else 0.38, water, 0.12)
             if s == 1:
                 slab(thick(bow(0, 0, 0.42, 212, 158), 0.12), 0.1, 0.16, "white", b=0.03)
+
+
+def leaf(long, wide, x, z, turn):
+    """A green leaf with a line in the middle. Its foot is at x, z."""
+    with at(x, z, turn=turn):
+        slab(moved(almond(long, wide, 0.05), long / 2, 0), -0.08, 0.1, "green", b=0.05)
+        slab(rect(long * 0.62, 0.05, 0.02, long * 0.46, 0), 0.08, 0.12, dark("green", 0.7), b=0.01)
+
+
+@icon("rose", (-12, 12))
+def rose():
+    low = dark("red", 0.8)
+    with at(0.06, 0.2, turn=-10):
+        with group("stem"):
+            slab(thick(bez((0, -0.3), (0.0, -0.6), (0.1, -0.9), (0.02, -1.25)), 0.17, 0.06), -0.09, 0.09, "green", b=0.06)
+        with group("leaf1"):
+            leaf(0.82, 0.42, 0.04, -0.98, 28)
+        with group("leaf2"):
+            leaf(0.7, 0.38, 0.02, -0.82, 156)
+        with group("back"):
+            for x in (-0.44, 0.44):
+                slab(circle(0.46, x, 0.42), -0.34, -0.06, low, b=0.1)
+        with group("heart"):
+            slab(circle(0.52, 0, 0.5), -0.3, 0.12, "red", b=0.12)
+        with group("swirl"):
+            a = np.radians(np.linspace(-150, 330, 70))
+            r = np.linspace(0.33, 0.06, 70)
+            slab(thick(np.c_[r * np.cos(a), 0.54 + r * np.sin(a)][::-1], 0.1, 0.04), 0.08, 0.17, dark("red", 0.62), b=0.03)
+        for s in (-1, 1):
+            with group("petal%d" % s):
+                slab(oval(0.56, 0.44, 0.35 * s, 0.02, 38 * s), -0.2, 0.22 + 0.04 * s, "red", b=0.13)
+                stud(0.42 * s, 0.1, 0.24, "red", 0.22 + 0.04 * s, 38 * s)
+        with group("cup"):
+            slab(poly([(-0.42, -0.3), (-0.12, -0.48), (0.12, -0.48), (0.42, -0.3), (0.14, -0.3, 0.05), (0, -0.14), (-0.14, -0.3, 0.05)], 0.06), 0.1, 0.32, "green", b=0.05)
+
+
+@icon("confetti")
+def confetti():
+    with at(-0.34, -0.36, turn=-42):
+        for i in range(-2, 3):
+            with group("strip%d" % (i % 2)):
+                c = ("purple", "yellow")[i % 2]
+                spun([(0, -0.95), (0.07, -0.95), (0.5, 0.5), (0.4, 0.5), (0, 0.42)], c, 0.03, 40 * i - 20, 40 * i + 20)
+                if abs(i) < 2:
+                    round_stud(40 * i, 0.18, 0.4, 0.22, c, -16)
+        with group("rim"):
+            spun([(0.36, 0.42), (0.56, 0.42), (0.56, 0.58), (0.4, 0.58)], "white", 0.05)
+        with group("hole"):
+            spun([(0, 0.46), (0.4, 0.46)], dark("purple", 0.45), 0.01)
+    for i, (x, z, s, turn, c) in enumerate(((0.3, 0.86, 0.3, 18, "red"), (0.92, 0.36, 0.3, -24, "blue"), (0.66, 0.66, 0.26, 40, "yellow"), (-0.22, 0.8, 0.24, -14, "green"),
+                                          (0.92, -0.18, 0.24, 30, "pink"), (0.94, 0.94, 0.26, 8, "teal"))):
+        with group("bit%d" % i):
+            slab(moved(rect(s, s, 0.05), x, z, turn), 0.1, 0.26, c, b=0.04)
+            stud(x, z, s * 0.6, c, 0.26, turn)
+    with group("ribbon"):
+        path = track(bez((0.14, 0.28), (0.1, 0.62), (0.52, 0.34), (0.46, 0.66)), bez((0.46, 0.66), (0.4, 0.98), (0.78, 0.8), (0.72, 1.12)))
+        slab(thick(path, 0.11, 0.05), 0.0, 0.12, "orange", b=0.04)
+
+
+@icon("tomato", (-16, 24))
+def tomato():
+    with group("tomato"):
+        spun([(0, -0.72), (0.68, -0.72, 0.42), (1.06, -0.04, 0.66), (0.86, 0.62, 0.44), (0.26, 0.6, 0.2), (0, 0.42)], "red", 0.3)
+        for w, z, r, up in ((-34, 0.1, 0.975, 4), (14, 0.1, 0.975, 4), (-10, -0.36, 0.87, -28), (38, -0.36, 0.87, -28)):
+            round_stud(w, z, r, 0.28, "red", up)
+    with group("leaves"), top(0.62):
+        slab(star_shape(0.78, 0.3, 0.05, 0.1, 5, 270), -0.06, 0.08, "green", b=0.05)
+    with group("stem"):
+        rod(0.12, (0, 0.6, 0), (0.12, 1.02, 0), dark("green", 0.82), 0.04, 0.1)
+
+
+@icon("mic")
+def mic():
+    metal, r = mix("gray", "white", 0.3), 0.56
+    with at(0.06, -0.06, turn=-38):
+        with group("handle"):
+            spun([(0, -1.3), (0.2, -1.3), (0.36, 0.06), (0, 0.06)], "blue", 0.07)
+            round_stud(2, -0.78, 0.262, 0.2, "blue", -7)
+            round_stud(2, -0.42, 0.303, 0.2, "blue", -7)
+        with group("ring"):
+            spun([(0, 0.0), (0.47, 0.0), (0.47, 0.24), (0, 0.24)], "yellow", 0.07)
+        with group("head"):
+            ball(r, metal, z=0.68)
+            for up, ways in ((-6, (-62, -20, 22, 64)), (30, (-58, -10, 38)), (62, (-40, 40))):
+                e = math.radians(up)
+                for w in ways:
+                    round_stud(w, 0.68 + r * math.sin(e), r * math.cos(e), 0.22, metal, up)
+
+
+@icon("speech")
+def speech():
+    with group("bubble"):
+        slab(poly([(-1.05, -0.42), (-0.62, -0.42, 0.05), (-0.78, -0.98, 0.07), (0.02, -0.42, 0.05), (1.05, -0.42), (1.05, 0.88), (-1.05, 0.88)], 0.3), -0.2, 0.18, "cream", b=0.06)
+    for i, c in enumerate(("red", "yellow", "blue")):
+        with group("dot%d" % i):
+            stud(-0.56 + 0.56 * i, 0.23, 0.4, c, 0.17)
+
+
+@icon("goldcard", (-24, 16))
+def goldcard():
+    with at(turn=10):
+        with group("card"):
+            slab(rect(2.1, 1.4, 0.18), -0.16, 0.0, "gold", b=0.06)
+            slab(rect(1.86, 1.16, 0.12), -0.06, 0.1, "yellow", b=0.05)
+            for x in (-0.68, 0.68):
+                for z in (-0.35, 0.35):
+                    stud(x, z, 0.24, "yellow", 0.1)
+        with group("crown"):
+            slab(poly([(-0.42, -0.34), (0.42, -0.34), (0.52, 0.28), (0.21, 0.02, 0.03), (0, 0.42), (-0.21, 0.02, 0.03), (-0.52, 0.28)], 0.05), 0.08, 0.26, "purple", b=0.05)
+            for x, z in ((-0.52, 0.34), (0, 0.48), (0.52, 0.34)):
+                slab(circle(0.09, x, z), 0.08, 0.28, "purple", b=0.04)
 
 
 # ------------------------------------------------------------------ run

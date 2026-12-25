@@ -6,6 +6,7 @@
 	  NextAuction  server time when the next auction starts
 	  DayLength    seconds of one market day (the big clock turns once per day)
 	  Host         name of the player who hosts the next auction, or nothing
+	  HostLights   the colors that he has chosen for the bulbs and the beams of the stage (Config.SHOW.lights), or nothing
 
 	Moves: light and sky, lamps, the fake moon on its ropes, market clock, sign bulbs, floor arrows to the auction, waterfall,
 	balloons, pigeons, the cat's tail, the robots of the "not a" fake factory, countdown on the stage screen, and shops that
@@ -142,10 +143,40 @@ workspace:GetAttributeChangedSignal("Reveal"):Connect(function()
 end)
 
 ------------------------------------------------------------------ light bulbs that run round the auction sign
-local bulbs = {}
+-- the host of an auction may choose the color of these bulbs and of the beams over the stage (HostLights = id in Config.SHOW.lights). The spots on the item always stay white
+local bulbs, beams = {}, {}
+local function chosen() -- his colors, or nil
+	local id, game = workspace:GetAttribute("HostLights"), ReplicatedStorage:FindFirstChild("Game")
+	for _, q in id and game and require(game:WaitForChild("Config")).SHOW.lights or {} do
+		if q.id == id then
+			local out = {}
+			for i, c in q.colors do out[i] = Color3.fromRGB(table.unpack(c)) end
+			return out
+		end
+	end
+	return nil
+end
+local function dye(p, b, list)
+	b.on = list and list[b.i % #list + 1] or b.home
+	b.off = b.on:Lerp(Color3.new(0.1, 0.05, 0.12), 0.72)
+	p.Color = b.lit and b.on or b.off
+end
+local function dyeBeam(b, q, list) b.Color = list and ColorSequence.new(list[q.i % #list + 1]) or q.home end
 each("MarqueeBulb", function(p)
-	bulbs[p] = { i = p:GetAttribute("I") or 0, on = p.Color, off = p.Color:Lerp(Color3.new(0.1, 0.05, 0.12), 0.72), lit = true }
+	bulbs[p] = { i = p:GetAttribute("I") or 0, home = p.Color, lit = true }
+	dye(p, bulbs[p], chosen())
 end, function(p) bulbs[p] = nil end)
+local beamCount = 0
+each("StageBeam", function(b)
+	beamCount += 1
+	beams[b] = { i = beamCount, home = b.Color }
+	dyeBeam(b, beams[b], chosen())
+end, function(b) beams[b] = nil end)
+workspace:GetAttributeChangedSignal("HostLights"):Connect(function()
+	local list = chosen()
+	for p, b in bulbs do dye(p, b, list) end
+	for b, q in beams do dyeBeam(b, q, list) end
+end)
 local step = 0
 local function runBulbs()
 	step += 1

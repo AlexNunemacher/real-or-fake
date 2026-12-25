@@ -13,8 +13,9 @@ return function(t)
 	local Bus, Store, Live, Forge, Deal, Clock = require(Server.Bus), require(Server.Store), require(Server.Live), require(Server.Forge), require(Server.Deal), require(Server.Clock)
 	local AuctionRun, Bots, Profiles, Stock, Sales = require(Server.AuctionRun), require(Server.Bots), require(Server.Profiles), require(Server.Stock), require(Server.Sales)
 	local Progress, Models, Shops, Desk, Extras, Auction = require(Server.Progress), require(Server.Models), require(Server.Shops), require(Server.Desk), require(Server.Extras), require(Server.Auction)
-	local Fake = require(script.Parent.Fake)
+	local Fake, Offers = require(script.Parent.Fake), require(Server.Offers)
 	local LOT, DAY, AUCTION, ROW = Config.LOT, Config.DAY, Config.AUCTION, Config.AUCTION.row
+	function Offers.policy(player) return { IsPaidItemTradingAllowed = player.Name ~= "Jon" } end -- what Roblox says about him
 	local UNSAFE, LEARN = "Your saved game is not here right now. Please join again later.", "Finish your first day first!"
 	local LATE, BELL, STAGE, OPEN, WAITS = "Too late for tonight!", "Wait for the bell!", "It was on this stage already!", "Your last sale is not finished yet!", "It waits for the auction."
 	local OWN, TOP, POOR, PURSE = "This is your own item!", "You are the highest bidder!", "Not enough coins!", "That is more than you can spend!"
@@ -73,7 +74,7 @@ return function(t)
 	---------------------------------------------------------------- what everybody gets to see
 	local box = {} -- [player] = what his device knows: { me, lot, lotMe, results, toasts = { text }, count = { [message] = n } }
 	local runs = {} -- [UserId] = his practice auction
-	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId said"), lotMe = words("right eye coins refund won") } -- only after the stamp
+	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId said fx"), lotMe = words("right eye coins refund won") } -- only after the stamp
 	local OPENLY = {
 		lot = words("run n of stage ends id level special seller sellerId line top topName topId bids small big calls callers people ran"),
 		lotMe = words("run n call tests left purse lead row next mine key lines"),
@@ -141,7 +142,7 @@ return function(t)
 	function Models.give(player, item) local key = give(player, item); drawer[key] = player; return key end
 	function Models.drop(player, key) if not drawer[key] then no("a model was taken away twice") end; drawer[key] = nil; drop(player, key) end
 
-	local PARTS = { Live, Stock, Progress, Models, Shops, Desk, Extras, Auction, Clock, Profiles } -- in the order of Main
+	local PARTS = { Live, Stock, Progress, Models, Shops, Desk, Extras, Offers, Auction, Clock, Profiles } -- in the order of Main
 	for i, part in PARTS do
 		if part.rng then part.rng = Random.new(i) end
 		if part.start then part.start(now) end
@@ -313,6 +314,7 @@ return function(t)
 	local function come(name, coins, data) -- somebody who has learned everything. data = what is different in his saved game
 		local player, new = Fake.player(name), Profiles.new()
 		new.coins, new.tut, new.eye = coins or 1000, Config.LEARNED, 5000 -- so many Eye Points: no new rank brings a gift in the middle of a scene
+		new.extra.nights = 1 -- and the free throws after the first evening he has already
 		for k, v in data or {} do new[k] = v end
 		games:update("User_" .. player.UserId, function() return new end)
 		return enter(player)
@@ -625,6 +627,93 @@ return function(t)
 			stage("inspect", n + 1)
 		end
 		t.equal(run.n, 3)
+	end)
+
+	---------------------------------------------------------------- what costs Robux (Offers): only show, it changes no price, no call and no coin
+	local function desk() local x = workspace.Map.Stage["Auction stage"]["Host desk"].HostSpot return x.CFrame end
+	local function spotOf(run, player) for _, p in run.people do if p.id == player.UserId then return p.spot end end return nil end
+	scene("the host of tonight stands at the big desk, and only for one evening", function()
+		local ann, ben = come("Ann", nil, { extra = { hosts = 2, nights = 1 } }), come("Ben")
+		yes(ann, "offer", { act = "host", music = "jazz", lights = "blue" }, 1)
+		phase("Bell"); step()
+		t.equal(workspace:GetAttribute("Host"), "Ann", "everybody can see it as soon as the bell rings")
+		yes(ben, "stand"); yes(ann, "stand")
+		t.equal(trips[#trips], { ann, desk() })
+		phase("Auction"); step()
+		t.equal(trips[#trips], { ann, desk() })
+		t.equal({ spotOf(Auction.run, ann), spotOf(Auction.run, ben) }, { 9, Shops.plot(ben) })
+		t.equal({ Profiles.get(ann).extra.hosts, workspace:GetAttribute("HostMusic"), workspace:GetAttribute("HostLights") }, { 1, "jazz", "blue" })
+		say(ann, "real"); yes(ann, "leave"); yes(ann, "stand")
+		t.equal({ trips[#trips][2], spotOf(Auction.run, ann) }, { desk(), 9 }, "she goes and comes back: it is still her evening")
+		stage("inspect", 2); say(ann, "fake")
+		phase("Shop"); step()
+		t.equal(workspace:GetAttribute("Host"), nil)
+		evening(ann, ben)
+		t.equal({ spotOf(Auction.run, ann), workspace:GetAttribute("Host"), Profiles.get(ann).extra.hosts }, { Shops.plot(ann), nil, 1 }, "she has another show, but has not taken her turn")
+	end)
+	scene("the first host in the line does not come: the next one hosts, and she keeps her show", function()
+		local ann, ben = come("Ann", nil, { extra = { hosts = 1, nights = 1 } }), come("Ben", nil, { extra = { hosts = 1, nights = 1 } })
+		yes(ann, "offer", { act = "host" }, 1); yes(ben, "offer", { act = "host" }, 2)
+		phase("Bell"); yes(ben, "stand")
+		t.ok(trips[#trips][2] ~= desk(), "until the bell stops she can still come")
+		phase("Auction"); step()
+		t.equal(trips[#trips], { ben, desk() }); t.equal(spotOf(Auction.run, ben), 9)
+		t.equal({ workspace:GetAttribute("Host"), Profiles.get(ann).extra.hosts, Profiles.get(ben).extra.hosts }, { "Ben", 1, 0 })
+		yes(ann, "stand"); t.equal(spotOf(Auction.run, ann), Shops.plot(ann))
+	end)
+	scene("nobody was there when the bell stopped, and then the host comes", function()
+		local ann, ben = come("Ann", nil, { extra = { hosts = 1, nights = 1 } }), come("Ben")
+		yes(ann, "offer", { act = "host" }, 1)
+		phase("Auction"); step()
+		t.equal({ Auction.run.stage, workspace:GetAttribute("Host") }, { "wait", nil })
+		yes(ann, "stand"); t.equal({ trips[#trips][2], spotOf(Auction.run, ann), workspace:GetAttribute("Host") }, { desk(), 9, "Ann" })
+	end)
+	scene("throws: when the stamp has come down, tomatoes only at a busted fake, three for one thing", function()
+		local ann, ben, cat = come("Ann", nil, { extra = { throws = 5, nights = 1 } }), come("Ben"), come("Cat", nil, { extra = { throws = 5, nights = 1 } })
+		houses = { thing({ fake = "Good" }), thing(), thing({ fake = "Good" }) }
+		evening(ann, ben)
+		say(ann, "fake"); say(ben, "fake")
+		refuse(ann, "throw", { what = "rose" }, "late")
+		t.ok(stamp().busted)
+		refuse(ann, "throw", { what = "rose" }, "late") -- the stamp is still falling
+		go(LOT.FALL + 0.2)
+		refuse(ann, "throw", { what = "coin" }, "unknown"); refuse(ann, "throw", {}, "bad data")
+		yes(ann, "throw", { what = "tomato" }, nil)
+		t.equal({ box[ben].throw, box[cat].throw }, { { by = ann.UserId, what = "tomato", n = 1 }, { by = ann.UserId, what = "tomato", n = 1 } })
+		refuse(ben, "throw", { what = "tomato" }, "You have no throws left!"); refuse(cat, "throw", { what = "tomato" }, "late") -- Cat does not take part
+		yes(ann, "throw", { what = "rose" }); yes(ann, "throw", { what = "confetti" })
+		refuse(ann, "throw", { what = "tomato" }, "That is enough for this one!")
+		t.equal({ Profiles.get(ann).extra.throws, box[ann].me.extra.throws }, { 2, 2 })
+		stage("inspect", 2); refuse(ann, "throw", { what = "rose" }, "late")
+		stamp(); go(LOT.FALL + 0.2)
+		refuse(ann, "throw", { what = "tomato" }, "Tomatoes are only for busted fakes!"); yes(ann, "throw", { what = "rose" })
+		stage("inspect", 3); say(ann, "real"); t.no(stamp().busted); go(LOT.FALL + 0.2)
+		refuse(ann, "throw", { what = "tomato" }, "Tomatoes are only for busted fakes!"); yes(ann, "throw", { what = "confetti" }); refuse(ann, "throw", { what = "rose" }, "You have no throws left!")
+		phase("Shop"); refuse(ann, "throw", { what = "rose" }, "late")
+	end)
+	scene("the seller has more to say, her own effect and golden signs. Nobody sees the effect before the stamp", function()
+		local ann, ben = come("Ann"), come("Ben")
+		for _, id in { "lines", "stars", "gold" } do t.ok(Offers.gift(ann, id)) end
+		local item = put(ann)
+		yes(ann, "send", { uid = item.uid })
+		evening(ann, ben)
+		t.equal({ #box[ann].lotMe.lines, box[ben].lotMe.lines }, { 3 + 10, nil })
+		local all = {}
+		for _, text in box[ann].lotMe.lines do t.no(all[text], "twice: " .. text); all[text] = true end
+		yes(ann, "line", { n = 13 }, box[ann].lotMe.lines[13]); t.equal(box[ben].lot.line, box[ann].lotMe.lines[13])
+		for _, p in box[ben].lot.people do t.equal(p.gold, p.id == ann.UserId or nil) end
+		t.equal(box[ben].lot.fx, nil)
+		stamp(); t.equal({ box[ann].lot.fx, box[ben].lot.fx }, { "stars", "stars" })
+		stage("inspect", 2); stamp(); t.equal(box[ben].lot.fx, nil, "a thing of the game has no effect")
+	end)
+	scene("Roblox does not let him trade: he looks and calls, but he does not bid and sends nothing in", function()
+		local jon, ann = come("Jon"), come("Ann")
+		local item = put(jon)
+		refuse(jon, "send", { uid = item.uid }, "Roblox does not let you trade here."); yes(jon, "send", {})
+		evening(jon, ann)
+		say(jon, "real"); stage("bid")
+		refuse(jon, "bid", { price = Auction.run:next(jon.UserId) }, "Roblox does not let you trade here. But your calls count!")
+		bid(ann, (Auction.run:next(ann.UserId)))
 	end)
 
 	---------------------------------------------------------------- what a stamp brings. Ann, Ben, Cat and Dan are there with 1,000 coins each, and two computer bidders (1 and 2)

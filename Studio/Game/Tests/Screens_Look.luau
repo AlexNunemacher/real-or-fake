@@ -6,7 +6,8 @@
 	    Lab.show(function(Ui, load) load("Tests/Screens_Look").open(load, "Stock", "full") end)      now take a picture
 	    Lab.clear()
 
-	Look.open(load, name, how, args, size) -> screen      name: Stock, Item, Look, Tonight, Upgrade, Book, Tools, Travel, Daily, Results, Settings      how: "empty" (a new player), "normal", "full" (24 things, long names, high prices)
+	Look.open(load, name, how, args, size) -> screen      name: Stock, Item, Look, Tonight, Upgrade, Book, Tools, Travel, Daily, Results, Settings, Offers, Card, Auction
+	                                                how: "empty" (a new player), "normal", "full" (24 things, long names, high prices). Auction: my own item, the bids, the end with the throws
 	                                                args: what Screens.open gets. The things are called "u1", "u2" ... in the order of the lists below
 	                                                size: { 844, 390 } = as on a phone, in the top left corner. Nothing: as big as the window of Studio
 	Look.press(screen.parts.fill)                   does what a finger does. In the first 0.3 seconds after opening the windows do not listen
@@ -33,10 +34,21 @@ local FULL = {
 	{ "seagull300", "back", { paid = 4300, wear = "scratched" } }, { "empresseugenia", "back", { paid = 900 } }, { "bleepo", "back", { paid = 5, state = "fake", flaws = { count = "There are 3 buttons" } } },
 	{ "walthum", "back", { paid = 250, sticker = "REAL" } }, { "boltbot", "back", { paid = 5, state = "fake", trophy = true, flaws = { count = "Only 5 big rivets" } } }, { "manxter", "back", { from = "gift" } }, { "gameandclock", "back", { paid = 980 } },
 }
+local ALL = { "kit", "throws5", "throws25", "host", "lines", "stars", "thunder", "fireworks", "gold" }
 local ME = {
-	empty = { coins = 60, shop = 1, tools = {}, eye = 0, settings = { music = 0, sound = 10 } },
-	normal = { coins = 1250, shop = 1, tools = { scale = true, lamp = true }, eye = 140, send = "u8", settings = { music = 5, sound = 8 } },
-	full = { coins = 1250000, shop = 2, tools = { scale = true, lamp = true, book = true }, eye = 2000, send = "u17", settings = { music = 10, sound = 10 } },
+	empty = { coins = 60, shop = 1, tools = {}, eye = 0, settings = { music = 0, sound = 10 }, extra = { throws = 0, hosts = 0, owns = {}, show = { "kit" }, look = {}, waits = 0 } },
+	normal = { coins = 1250, shop = 1, tools = { scale = true, lamp = true }, eye = 140, send = "u8", settings = { music = 5, sound = 8 },
+		extra = { throws = 3, hosts = 0, owns = { kit = true, stars = true, fireworks = true }, show = ALL, look = { stamp = "kit", fx = "stars" }, waits = 1 } },
+	full = { coins = 1250000, shop = 2, tools = { scale = true, lamp = true, book = true }, eye = 2000, send = "u17", settings = { music = 10, sound = 10 },
+		extra = { throws = 28, hosts = 2, owns = { kit = true, gold = true, lines = true, stars = true, thunder = true, fireworks = true }, show = ALL, look = { stamp = "gold", fx = "thunder" }, waits = 12, turn = 12 } },
+}
+local LINES = { "It was my grandpa's best friend's!", "Look how it shines in the sun!", "There is only one in the whole world!", "My cat sleeps next to it every night!", "I found it on the very last day!" }
+local PEOPLE = { { id = 1, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita", spot = 2 }, { id = 7, name = "Patrick_Grandmaster7", spot = 3 } }
+local LOTS = { -- the news for everybody, the news for me
+	empty = { { stage = "inspect", id = "boltbot", level = "Common", seller = "Ann", sellerId = 1, calls = 1, callers = 2 }, { mine = true, lines = LINES, tests = {}, left = 0 } },
+	normal = { { stage = "bid", id = "grimjaw", level = "Legendary", special = true, seller = "Patrick_Grandmaster7", sellerId = 7, line = LINES[1], calls = 2, callers = 2, top = 1250, topId = "bot1", topName = "Rita", small = 1300, big = 1500 }, { call = "real", tests = { count = "6 of 6" }, left = 1, purse = 24500 } },
+	full = { { stage = "reveal", id = "winklo", level = "Common", seller = "Rita", sellerId = "bot1", calls = 2, callers = 2, truth = "fake", tier = "Lazy", busted = true, fooled = 1, flaws = {}, said = { [1] = "fake", [7] = "real" }, price = 90 },
+		{ call = "fake", right = true, coins = 120, eye = 15, row = 4, next = 160, tests = {}, left = 2, purse = 300 } },
 }
 local RESULTS = { -- the winners. 1 = me
 	empty = {},
@@ -83,7 +95,7 @@ function Look.open(load, name, how, args, size)
 		b.o = o
 		return b
 	end
-	local mode = name == "Look" or name == "Daily" -- takes the camera
+	local mode = name == "Look" or name == "Daily" or name == "Auction" -- takes the camera
 	if not mode or size then phone(Ui, size) end
 	Look.fill(load, how or "normal")
 	local drawer = Instance.new("Folder")
@@ -97,11 +109,21 @@ function Look.open(load, name, how, args, size)
 		return true, { key = "k1", item = item }
 	end
 	State.tell = function() end
-	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade", "Book", "Tools", "Travel", "Daily", "Results", "Settings" } do
+	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade", "Book", "Tools", "Travel", "Daily", "Results", "Settings", "Offers", "Auction" } do
 		local ok, screen = pcall(load, "Client/" .. n .. "Screen") -- some may not be written yet
 		if ok then Screens.add(screen) elseif n == name then error(screen) end
 	end
-	Screens.get("Look").drawer, Screens.get("Daily").drawer = drawer, drawer
+	Screens.get("Look").drawer, Screens.get("Daily").drawer, Screens.get("Auction").drawer = drawer, drawer, drawer
+	Screens.add(Screens.get("Offers").card)
+	if name == "Auction" then
+		local q, item = LOTS[how or "normal"], nil
+		State.lot, State.lotMe = table.clone(q[1]), table.clone(q[2])
+		State.lot.run, State.lot.n, State.lot.of, State.lot.people, State.lot.ends = "big", 2, 5, PEOPLE, State.now() + 9
+		State.lotMe.run, State.lotMe.n = "big", 2
+		item = model(q[1].id):Clone()
+		item.Name, item.Parent = "Lot", drawer
+		item:SetAttribute("N", 2)
+	end
 	Screens.get("Results").me = { UserId = 1 }
 	Ui.home.Destroying:Once(function() Screens.close() end) -- Lab.clear() and the next Lab.show(): LookScreen has to give the camera back, or it holds the view of Studio for ever
 	Screens.open(name, args)

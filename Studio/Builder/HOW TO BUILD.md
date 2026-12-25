@@ -20,6 +20,8 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Visitors` | Animals that stroll around, and the cardboard audience |
 | `Arrows` | Purple floor arrows for the bell |
 | `Boards` | Leaderboards, Guidebook, market map, Wanted board, the stand THROW STUFF! (`extras`) and the board NEXT 4 ITEMS (`tonight`) |
+| `ShowThings` | What the game code brings along: roses, confetti and tomatoes to throw, the glowing OPEN sign and the golden name frames |
+| `GameCode` | Puts the game code (`Studio/Game`) and the things it copies (figures, light items, `ShowThings`) into the place. `Install` calls it |
 | `StyleShop` | The paint shop. Its first name was Style Shop, in the code it still has it |
 | `Ground`, `Stage`, `Landmark`, `Stall`, `Arrival`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon` | The other pieces |
 | `Light` | The three looks: Day, Bell, Night |
@@ -149,6 +151,7 @@ print(Check.small())                            -- the same with the small shops
 print(Check.views())                            -- does something hide the player from the normal camera? About 2 of 100 views is fine
 print(Check.walkways())                         -- does anything stand in the visitors' way? Must say 0
 print(Check.flicker(workspace.Map, 0.12, 25, true))  -- must say 0 after Install
+print(Check.studs(workspace.Map))               -- which big surfaces have no studs? Only glass, water, light, words and thin trims may be in this list
 print(Check.count(workspace.Map))               -- parts and shadows per piece
 print(Check.same())                             -- one number for every piece. Run it in both copies: equal lines mean equal maps
 print(Check.ways())                             -- walking times. Only in a running playtest, on the server side
@@ -168,6 +171,10 @@ print(Check.fakes())                            -- builds every item with every 
 | `serve.ps1` | The little file server Studio reads the files from (port 8766). It stops when you open `http://localhost:8766/__stop` |
 | `Lab.luau` | A second market far away from the real one, to try changes. See below |
 | `ItemLab.luau` | Workbench for collectibles. See `HOW TO BUILD ITEMS.md` |
+| `ItemAudit.luau` | Measures how much of a collectible has studs, and finds pressed studs and two faces in one plane |
+| `ItemSink.luau` | Finds moving pieces that sink into something. See `HOW TO BUILD ITEMS.md` |
+| `lab.sh`, `lint.pl`, `GameLab.luau` | The test bench for the game code. See `Studio/Game/HOW THE GAME CODE WORKS.md`, section 3 |
+| `ScreenLab.luau` | Shows a window of the game in Edit, with example data, also as big as on a phone |
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
 | `ItemHoles.luau` | Looks at every collectible from ten sides for thin cracks and spots of a wrong color. See `HOW TO BUILD ITEMS.md`, section 7 |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |

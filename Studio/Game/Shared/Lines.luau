@@ -13,7 +13,7 @@
 	                    panic (stamped FAKE), sent (sent away), offended (it was a Factory Error), bye (no thanks), gone (no hearts left), time (took too long), later (the talk is put aside)
 	      stall keeper: stall (hello), stallfine (nothing is wrong there), stallgone (no hearts left), stallfake (you caught a fake), stallsold (somebody else was faster)
 	      shopper:      love (buys), expensive, maybe (does not buy), laugh (sees at once that it is fake), angry (brings a fake back)
-	      auction:      pitch (the seller chooses one of three), house (the host about a thing of the game), special (the host about the special item)
+	      auction:      pitch (the seller chooses one of three), more (ten more for who has bought them), house (the host about a thing of the game), special (the host about the special item)
 ]]
 local Lines = {}
 Lines.all = {
@@ -59,6 +59,10 @@ Lines.all = {
 		"I would never lie to you. Never!", "One owner. One very old owner.", "I looked at it for an hour. Twice.", "It even smells real!", "My dog guards it every night.",
 		"If it is fake, I'll eat my hat!", "Be quick! I may change my mind.", "It is from a very small museum.", "Trust me. I own a shop!", "It was a gift from a wizard.",
 		"I sleep next to it every night.", "Everybody says it is real. Everybody!", "My parrot says it is real.",
+	},
+	more = { -- Seller Lines, bought with Robux (Offers)
+		"This one has its own fan club!", "My cat chose it. My cat is never wrong.", "I polished it with my best sock!", "It comes with a free high five!", "Even my goldfish remembers it!",
+		"I cried when I put it on this table.", "Pirates looked for this for years!", "It was in a movie. Far in the back.", "Would this face lie to you?", "Whoever has it dances better. Trust me!",
 	},
 	house = { "It was in an old box without a name.", "Somebody left this at the door.", "We found it behind the popcorn machine.", "It was in the lost and found.", "Nobody knows where this comes from!" },
 	special = { "And now: the special item of the day!", "The big one! Look very closely!", "Things like this come only once a day!" },
