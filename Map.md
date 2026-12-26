@@ -241,7 +241,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 
 - **Camera:** who takes part in the auction sees the stage through `AuctionCam` (`Client/Stage.luau`). While an item floats in front of you, `Client/Inspector.luau` moves the camera.
 - **Winners on the stage** (`WinnerSpot_1..3`) are not used yet, the winners stand in a window. If they get their places one day: hide the covered item then, or it is in front of the camera.
-- **Stage screens:** `LotScreen` (left) and `BidScreen` (right). The big text is in `Body.SurfaceGui.Label`, the small line below it in `Title.SurfaceGui.Label`. About 7 characters fit in the big one, for example `$1,250`. `MarketLife` shows the countdown on `LotScreen`. During the auction `Client/Stage.luau` writes both screens: item number, seconds, calls, top bid and SOLD FOR.
+- **Stage screens:** `LotScreen` (left) and `BidScreen` (right). The big text is in `Body.SurfaceGui.Label`, the small line below it in `Title.SurfaceGui.Label`. About 7 characters fit in the big one, for example `$1,250`. `MarketLife` shows the countdown on `LotScreen`. During the auction `Client/Stage.luau` writes both screens: item number, seconds, calls, top bid and SOLD!
 - **Only use markers inside `Workspace.Map`.** The spare shops in `ServerStorage.ShopLevels` have the same ones.
 - **Price tags:** tag `PriceTag`, text in `Price.Gui.Label`. They show `$?` until the game writes a price.
 - **Covered item on the show table:** tag `MysteryItem`. The game hides it as long as a real item stands there.
@@ -265,7 +265,7 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 
 ## 9. Still open
 - [ ] Look at it on your own phone. First press File, Publish in Studio: a phone shows the last published version, not the last saved one. The game stays private as long as you never press **Continue** in that window → [[Test Day]]
-- [ ] **Server size: 50 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
+- [ ] **Server size: 60 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
 - [ ] **Avatars: R15 only** (File, Experience Settings, Avatar). The [[Monetization Plan]] needs it for the higher 18+ rate
 - [ ] The waterfall has no sound yet. You can hear the fountain, people and birds by day, crickets and a murmur at the stage during the auction, the bell, and the crowd after the stamp: it cheers, laughs, says "oh!" or is sad with you (step 13 of the [[Game Plan]]). Nobody has listened to all of it critically yet → [[Test Day]]
 - [x] Shop levels 3 and 4 (Boutique, Gallery)

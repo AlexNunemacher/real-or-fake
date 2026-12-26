@@ -63,7 +63,7 @@ for path, q in P do
 		table.insert(out, path .. ": gone")
 		continue
 	end
-	local lines = string.split(m and (m :: any)[field] or "", "\n")
+	local lines = string.split((string.gsub(m and (m :: any)[field] or "", "\r", "")), "\n") -- a file with Windows line endings: the check number counts without them
 	for i = #q[3], 1, -1 do -- from the bottom up, so the numbers of the lines stay right
 		local from, to, text = q[3][i][1], q[3][i][2], q[3][i][3]
 		for _ = from, to do table.remove(lines, from) end

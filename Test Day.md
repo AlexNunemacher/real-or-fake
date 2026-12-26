@@ -14,7 +14,10 @@ The game stays private the whole time, as long as you never press **Continue** i
 1. Open the Roblox version in Studio, then **File, Publish.** Friends and phones always play the last *published* version, not the last saved one
    - 🛑 A window may offer **Invite** and **Continue**. Press **Invite**. Continue asks about age-restricted content, and the button Publish after that question opens the game for everybody aged 16+. If you see something else, close the window and show me a picture of it
 2. **File, Invite early testers.** Up to 10 friends. Roblox only shows friends of about your age, for all others you become trusted friends first
-3. Try it on your own phone before anybody else does
+3. **Server size 8.** Studio: **File, Experience Settings, Places.** The market has 8 shops, and now up to 60 people may come onto one server. Number nine would be sent away. The log warns you too (see *Where the numbers stand*)
+4. Try it on your own phone before anybody else does
+   - The very first start is the slowest, because the phone fetches every shape for the first time. I can't see that in Studio. Count the seconds until you can tap SERVE!, and look if something is still missing then: the shop, the customer, the thing on the counter
+   - On a computer with 3 or more people on the server: do the chat (upper left) and the list of players (upper right) lie on one of our buttons? They should not. My pictures from Studio never show Roblox's own windows
 
 ## Test 1: is spotting fakes fun?
 One person at a time, 20 minutes each. Let them share their screen, and **don't help**. Every "what do I do now?" is a gift: write it down.
@@ -22,6 +25,7 @@ One person at a time, 20 minutes each. Let them share their screen, and **don't 
 - They play the first visit, then 20 more items: customers and stalls
 - You don't have to count: the game does it, see *Where the numbers stand* below. Watch their faces instead
 - Join their server only for the last minutes. As long as everybody there is a beginner, the bell waits for them. With you there it does not
+- **Watch these three moments closely,** no computer can answer them: the first customer after the two helped ones (do they know what to do without the hand?), the first bell (is it clear that the auction begins in a moment?), and the hand that slides over the scratched shoe (do they understand "turn me"?)
 - Ask at the end: *What was the best moment? When was it boring? What did you not understand? Do you want to go on?*
 
 | Who | Robot caught after | First 10 right | Last 10 right | Got stuck where? | Wants more? |
@@ -59,7 +63,7 @@ After every auction the game writes one line about each person, and one about th
 - **Slowest step** tells you where they got stuck: `serve` find the first customer, `pointed` find the third eye, `robot` stamp it, `shelf` put a price on the card, `buy` sell it, `lot` and `auction` the small auction, `open` close the last window, `guest1` and `guest2` the two customers after that
 - 🛑 **Be on the same server, let the tester leave first, then copy his line.** When the server is empty the lines are gone
 
-## Listen (10 minutes, only you, on your phone)
+## Listen (15 minutes, only you, on your phone)
 I can measure how loud a sound is, but only a person can hear if it is good. Play one market day with headphones and one without. Then answer yes or no:
 
 1. Close your eyes when an item gets its stamp in the auction. Is that the biggest moment of the whole day?

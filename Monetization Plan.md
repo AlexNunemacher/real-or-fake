@@ -160,7 +160,7 @@ The first visit and coming back have their own page: [[Numbers to Watch]].
 - [x] Every purchase is given exactly once, even after a crash (2026-12-25, tested with made-up receipts, not with a real one yet)
 - [x] Trials and refunds are handled: the game checks who owns a pass right now (2026-12-25)
 - [x] Calm wording. No countdowns, no fake discounts (2026-12-25)
-- [ ] **The offers exist at Roblox:** 5 passes (Seller Lines, Star Shower, Thunder Slam, Fireworks, Gold Card) and 4 products (Grand Opening Kit, 5 Throws, 25 Throws, Host a Show). They can never be deleted, so this waits for your yes. Then their numbers go into `Config.OFFERS`
+- [ ] **The offers exist at Roblox:** 5 passes (Seller Lines, Star Shower, Thunder Slam, Fireworks, Gold Card) and 4 products (Grand Opening Kit, 5 Throws, 25 Throws, Host a Show). They can never be deleted, so this waits for your yes. Then their numbers go into `Config.OFFERS`. Names and prices stand in section 2, and the nine pictures are ready in `Art/Roblox Page/Offers` (2026-12-26)
 - [ ] **You:** switch on the free trial of the Gold Card (Creator Hub, page of the pass). The game can handle it already. Only its card does not mention the trial yet
 - [ ] The 4 products stay **unlisted** in the Creator Hub, so only our own window sells them. Roblox's own shop would sell the Kit a second time (if that ever happens, it brings 10 throws instead)
 - [ ] **You:** keep private servers switched off (Creator Hub) until private markets are built (section 5)

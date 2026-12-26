@@ -171,7 +171,7 @@ Each lot, 39 seconds:
 
 **Whose calls count?** For the item of a player only the calls of real players. The computer bidders decide when it is a tie. Still a tie? Then it has fooled them. For an item of the game all calls count.
 
-**Famous fakes:** every fake remembers how many people it fooled. On a show stand in your shop a sign over it tells everybody, for example FOOLED 12 PEOPLE!
+**Famous fakes:** every fake remembers how many it fooled, players and computer bidders together. On a show stand in your shop a sign over it tells everybody, for example FOOLED 12 BIDDERS!
 
 **Keeping it friendly:**
 - **A bid stops at twice the normal price** in the Guidebook. Factory Errors have the same limit, because a higher one would give the answer away.
@@ -201,7 +201,8 @@ Each lot, 39 seconds:
 | **Shop level** | Stall → Corner Shop (3,500 coins) → Boutique (15,000) → Gallery (60,000). 4, 8, 12, 16 places on the shelves, 0, 2, 3, 4 show stands, rarer items. **Precious things stand longer** on the shelf (from the Corner Shop on): not everybody can pay for them, and the auction is the fast way. So a big shop fills up |
 | **Collection** | A family is complete when you have found a real one of every item in it: sold (in your shop or at the auction) or won at the auction. Mythics are extra. Bonus: shoppers accept 5% higher prices for this family |
 | **Fake Files** (later) | A second book, one page for every kind of fake you have caught |
-| **Fake of the Day** | One item, the same for every player in the world, one guess. 150 coins when you are right, 40 when you are wrong. "81% were fooled today" |
+| **Fake of the Day** | One item, the same for every player in the world, one guess. 150 coins when you are right, 40 when you are wrong. The sign shows real numbers of all servers together: "62% of 240 players were fooled". As long as only a few have guessed it says "3 of 5" |
+| **Stamp card** | Every guess of the Fake of the Day, right or wrong, is one stamp. A card has 7 places. When it is full you get a golden eye on your shop sign, and 3 free throws for the auction. **A missed day costs nothing,** the card simply waits |
 | **Weekly drop** | A new family of items on its date |
 
 When you have all tools, the biggest shop and the best rank, the next goal on the screen is: Find all collectibles! A weekly drop brings this goal back.
@@ -210,7 +211,7 @@ When you have all tools, the biggest shop and the best rank, the next goal on th
 - **Snacks** last one market day. Lemonade (40 coins): every customer has one more heart. Popcorn (60): one more test for every auction item. Ice Cream (25): you run faster.
 - **Reputation** (the five stars): with more stars customers and shoppers come faster, and customers bring rare items more often.
 - **A higher Eye Rank** also brings better fakes to your counter, so it stays a challenge.
-- **While you are offline** one shopper every 10 minutes looks at your shelves, at most 30.
+- **While you are offline** one shopper every 10 minutes looks at your shelves, at most 30. When you come back, a window shows what was sold and how much it brought. Nobody gets angry while you are away, so staying away never costs you a star.
 - **Out of coins?** With less than 85 coins and nothing to sell you get 100 from the market, once per market day.
 - **The first 3 fakes** that angry buyers bring back are paid by the market, up to 300 coins each.
 - **Nobody bids:** the item goes back to its owner. A fake becomes a trophy, because everybody has seen the stamp.
@@ -249,6 +250,16 @@ When you have all tools, the biggest shop and the best rank, the next goal on th
 | Spots every fake, haggles | gains **26% of V** |
 
 So on paper a sharp player earns about 4 times more per customer than a guesser. The real numbers are in `Config.luau`. They were tuned with a simulation of whole days on a full server (`Studio/Game/Tests/World_Test.luau`). After six days there a guesser owned coins and goods for about 1,300, players who look closely for about 2,100.
+
+**How fast the bigger shops come,** for somebody who plays 20 minutes a day (calculated 2026-12-26, `Studio/Game/Tests/Economy_Test.luau`):
+
+| | After the first day | Corner Shop | Boutique | Gallery |
+|---|---|---|---|---|
+| Looks closely | 710 coins, 2 or 3 tools | day 4 | day 9 | day 22 |
+| Is careless | 540 coins, 2 tools | day 5 | day 13 | day 33 |
+| Buys everything without looking | | about day 20 | never | never |
+
+In a test the Gallery is the step that takes longest, on a full server a few days more than here. If your testers find it too far away: a price of 50,000 instead of 60,000 brings it about three days closer, and nothing else changes.
 
 ---
 
@@ -297,7 +308,7 @@ So on paper a sharp player earns about 4 times more per customer than a guesser.
 | 6 | ✅ **Day clock and map:** square, 8 shops, stalls, auction stage → [[Map]] | M | Everybody reaches the auction before it starts: the bell rings 15 seconds before, the longest walk on the whole map takes 11.5. The first goal (any walk under 10 seconds) was dropped for more space |
 | 7 | **Art test:** one finished item, one finished shop corner | M | You like the look on a phone |
 | 8 | **UI:** inspect, haggle, auction, Guidebook, shop, collection | L | Every screen works at phone size |
-| 9 | **First 5 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
+| 9 | **First 3 minutes,** with **computer bidders** for the practice auction and for empty servers | M | A new player catches a fake within 60 seconds, unaided |
 | 10 | **Progress:** Eye Rank, shop levels, collection, Fake of the Day, real names on the 4 leaderboards (Fake Files later) | M | There is always a next goal on screen |
 | 11 | **Saving and safety:** item IDs, auction transfers, cheat checks | L | Leaving or crashing mid-auction never copies or loses an item |
 | 12 | **Items for launch:** 30 items in 6 families (robots, cards, sneakers, cars, ducks, handheld games), 4 Mythics among them → [[Item List]]. 17 more are ready as four weekly drops. ✅ **The models of all 47 are finished** (2026-12-24), each with a real and a fake version. Price, texts and serial numbers are in the game too, and so are the UV lamp and the serial book | L | Every item has at least 5 kinds of fake |
@@ -308,16 +319,22 @@ So on paper a sharp player earns about 4 times more per customer than a guesser.
 **If Test 1 fails:** change the items and tools once, test again, then stop.
 **If Test 2 fails:** don't build the plain shop version. That is the one that keeps failing.
 
-### The first 5 minutes (step 9)
-1. **0:00** Your very first visit starts at your own counter, with a customer waiting. No menus. (After that you arrive at the gate, see [[Map]].)
-2. **0:10** An obvious fake: a robot with three eyes. Press WRONG!, stamp it FAKE!, send him away. Guaranteed win.
-3. **0:40** A real item. Buy it, shelve it, it sells at once.
-4. **1:30** A scratched but real item. Point at the scratch and the price drops.
-5. **2:30** Go to a market stall, look closely at one item and decide yourself.
-6. **3:30** Your own short practice auction, against three computer bidders. It doesn't wait for the market bell, because that clock is the same for everyone. The first item is a fake of the game: find the mistake and call it.
-7. The second item is a present for you: "This one is YOURS, and it is a FAKE! Fool them!" After that the market is open for you.
+### The first visit (step 9, rebuilt 2026-12-26)
+The first version had five lessons and took more than five minutes. An average visit to a big Roblox game lasts about 7 to 10 minutes. So now there are three, and everything else is explained at the moment you need it. Where these numbers come from: [[2026-12-26 First Visit and Coming Back Research]].
 
-Who knows the game already can press SKIP. The times are the plan, nobody has measured them with real players yet.
+**The lesson, about 3 minutes.** One sentence, one hand that points, never two things at once. Every sentence has at most 8 words.
+1. **A robot with three eyes.** The book says two. Press WRONG!, stamp it FAKE!, send him away. Guaranteed win in the first minute.
+2. **A real card.** Buy it, pick a price, the camera turns to your shelf, and somebody buys it at once: "You paid $70 and got $100!"
+3. **A small auction, only for you,** against three bots. It waits for you. First a real Bleepo, an old handheld game, that all three bots call FAKE: look closely, trust your eyes, buy it cheap. Then your own fake duck: pick a sentence and watch your fake fool all three.
+4. **WELL DONE!** $100 as a present, and what happens now, soon and always. Your shop also sells while you are away.
+
+**Then the real game, with a safety net:**
+- **Two arranged customers.** One brings a scratched shoe: find the scratches and the price falls. The other one brings a good fake. Catch it, keep it, and send it to the auction with one tap.
+- **The market clock waits for beginners:** during the whole lesson, and after it at most 2:30 for these two customers. Then the bell comes within 45 seconds. If other people are already playing here, nothing waits for you, and nothing is taken from you either.
+- **Your first own fake in a real auction** gets an easy audience of bots, one single time, and only when no other real player takes part. The game says so honestly.
+- **Seven small tips** come at the moment you need them (your first bell, your first call, your first offer ...), one at a time, and never again once you know it. TIPS AGAIN in the settings brings them back.
+
+Who knows the game already can press SKIP, from step 2 on. Who leaves in the middle goes on where he was. The times are measured with a test that reads as slowly as a 9 year old, not with real players yet.
 
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction

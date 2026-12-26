@@ -43,6 +43,22 @@ About 890 characters. If the page says it is too long, take out the line about t
 - Only things that are really in the game. Nothing important at the bottom, the player count covers it
 - No dice, chips, playing cards or slot machines: Roblox does not allow gambling pictures, and our game has none
 
+## Badges
+A badge stands on the player's own Roblox profile, where friends can see it. It costs nothing and gives nothing in the game. These five are a road through the first weeks:
+
+| Badge | Text | When, about |
+|---|---|---|
+| **My Own Shop** | Open your own shop. | minute 5 |
+| **Sharp Eyes** | Catch 10 fakes. | first day |
+| **Fooled You!** | Somebody at the auction believes your fake. | first or second day |
+| **Golden Eye** | Fill a stamp card at the Fake of the Day. | after a week |
+| **The Gallery** | Own the biggest shop of the market. | after three weeks |
+
+- The pictures are ready: `Art/Roblox Page/Badges`
+- **Only you can make them** (5 minutes, 5 a day are free): Creator Hub, hover over the game, **⋯**, **Create Badge**. Then **Copy Asset ID** of each one and tell Claude the five numbers. They belong into `Config.BADGES`. Until then nothing happens
+- Whoever has earned one before it existed gets it on the next visit
+- Roblox shows how many players have each badge. So you also see where people stop playing
+
 ## Questionnaire: what I would answer
 _Creator Hub, the game, **Publish settings**, **Content ratings**. Checked against the code and [Roblox's page](https://create.roblox.com/docs/production/promotion/content-ratings) on 2026-12-26. Read it once yourself: a wrong answer can cost you the game._
 
@@ -72,5 +88,6 @@ _Creator Hub, the game, **Publish settings**, **Content ratings**. Checked again
 ## Before the page goes live
 - [ ] The five pictures and the icon, made from the finished game
 - [ ] **You:** choose name and pictures
+- [ ] **You:** make the five badges (see *Badges*), then give Claude their numbers
 - [ ] **You:** the answer of Roblox about the auction ([[Monetization Plan]], section 6)
 - [ ] **You:** content questionnaire (answers above), server size 8, avatars on R15 only

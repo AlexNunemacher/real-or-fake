@@ -531,7 +531,7 @@ function Check.same()
 		elseif d:IsA("Light") then add(n(d.Brightness), d.Color:ToHex(), d.Shadows, d.Enabled)
 		elseif d:IsA("ValueBase") then add((d :: any).Value)
 		elseif d:IsA("LuaSourceContainer") then add((d :: any).Source)
-		elseif d:IsA("Model") then for _, x in { d:GetPivot():GetComponents() } do add(n(x)) end end
+		elseif d:IsA("Model") and d.PrimaryPart then for _, x in { d:GetPivot():GetComponents() } do add(n(x)) end end -- without a PrimaryPart Studio works out the turning point anew every time the place is opened
 		local names = {}
 		for k, v in d:GetAttributes() do table.insert(names, k .. "=" .. (type(v) == "number" and n(v) or tostring(v))) end
 		table.sort(names)
@@ -557,8 +557,9 @@ function Check.same()
 	end
 	local function pieces(name, root)
 		local list = root:GetChildren()
-		table.sort(list, function(a, b) return a.Name < b.Name end)
-		for _, c in list do piece(name .. c.Name, c) end
+		local function key(x) local level = x:GetAttribute("Level") return x.Name .. (level and " level " .. level or "") end -- the levels of one shop have the same name
+		table.sort(list, function(a, b) return key(a) < key(b) end)
+		for _, c in list do piece(name .. key(c), c) end
 	end
 	pieces("Map/", workspace.Map)
 	pieces("ShopLevels/", game.ServerStorage.ShopLevels)

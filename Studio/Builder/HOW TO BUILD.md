@@ -47,7 +47,7 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 ## Two copies of the place, keep them the same
 | Copy | Rebuild |
 |---|---|
-| Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
+| Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `Ready.save()` (`Studio/Tools/Ready.luau`: takes out what tests and playtests have left, compares every script with the disk), then `save_place` |
 | Roblox version (private game, Team Create) | The tool may not read `localhost` there, so everything goes over by copy and paste, see below. `save_place` at the end |
 
 **The finished build into the Roblox version** (5 minutes, needs the mouse. The best way after a full build, because both copies are the same down to the last part):
@@ -66,6 +66,7 @@ local B = game.ServerStorage.MapBuilder:Clone()  -- a copy, because Studio remem
 return require(B.Install).scripts(), require(B.GameCode).scripts()
 ```
    To try the packets first: run them in the local place on a clone of `MapBuilder`, as long as it still has the scripts of that commit.
+4. The proof: run the text of `Studio/Tools/Proof.luau` in the Roblox version. Its answer is so long that the Studio tool writes it into a file. `perl Studio/Tools/proof.pl <that file>` compares every script there with the files on this PC.
 
 **Only the scripts, but all of them** (about 3 minutes, needs the mouse. Quicker when nearly every script has changed):
 1. Local place: `Reload` with `{}`. It loads every file into `ServerStorage.MapBuilder`, also the texts of the market's scripts (`MapBuilder.Scripts`) and of the whole game code (`MapBuilder.Code`). Select this one folder, Edit, Copy.
@@ -200,7 +201,9 @@ print(Check.fakes())                            -- builds every item with every 
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
 | `ItemHoles.luau` | Looks at every collectible from ten sides for thin cracks and spots of a wrong color. See `HOW TO BUILD ITEMS.md`, section 7 |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
+| `Ready.luau` | The local place in one step: `Ready.play()` before a playtest (newest files in, no sound, on request a simulated phone), `Ready.save()` before saving, `Ready.weak()` a weak phone, `Ready.slow()` a bad network. The last two stay in Studio until you switch them off, so read the head first |
 | `changes_for_roblox.pl` | Writes only the changed lines of the scripts, for the Roblox version, on request in small packets. See "Two copies of the place" |
+| `Proof.luau`, `proof.pl` | Compare all scripts of the Roblox version with the files on this PC, by length and check number |
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 | `MakeSpots.luau`, `merge_spots.pl` | Find the places of the mistakes on every collectible and put them into `Studio/Game/Shared/Spots.luau`. Needed after every change of a shape. See `HOW TO BUILD ITEMS.md` |
 | `PagePictures.luau` | Builds the scenes for the pictures of the Roblox page. Never save the place while one stands there |
