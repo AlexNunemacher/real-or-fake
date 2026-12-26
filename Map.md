@@ -161,24 +161,25 @@ A board in front of levels 1 to 3 shows a drawing of the next building. The map 
 **What counts in play is still short:** the bell rings 15 seconds before the auction, and every player reaches every bid stand in time, from any place on the map.
 
 ## 5. Speed
-Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe. Measured in the running game with the uploaded shapes, automatic graphics level.
+Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe. Measured in the running game on 2026-12-25, with the studs on all collectibles, automatic graphics level.
 
 | Where you stand | Draw calls day | night | Triangles day | night |
 |---|---|---|---|---|
-| Spawn | 382 | **404** | 373,000 | 380,000 |
-| Spawn, zoomed out | 281 | 323 | 212,000 | 221,000 |
-| On the stage, looking back | 322 | 348 | 411,000 | **419,000** |
-| Top corner of the map | 353 | 353 | 309,000 | 309,000 |
-| Shop street | 357 | 368 | 398,000 | 405,000 |
-| Bid stand 5 | 254 | 266 | 238,000 | 239,000 |
-| At the stalls | 364 | 381 | 299,000 | 300,000 |
-| Inside a shop | 232 | 231 | 153,000 | 153,000 |
+| Spawn | 310 | 342 | 403,000 | 420,000 |
+| On the stage, looking back | 276 | 292 | 421,000 | **433,000** |
+| Top corner of the map | 316 | 325 | 348,000 | 355,000 |
+| Shop street | 292 | 282 | 351,000 | 358,000 |
+| Bid stand 5 | 120 | 119 | 111,000 | 111,000 |
+| At the stalls | 278 | 280 | 395,000 | 392,000 |
+| Inside a shop | 311 | **348** | 421,000 | 430,000 |
 
-- Every run is a little different, because the visitors walk around. The highest numbers of all runs: 405 and 425,000.
-- **There is less room left than before:** the highest place uses 81% of the limit for draw calls and 85% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
+- Every run is a little different, because the visitors walk around.
+- **There is less room left than before:** the highest place uses 70% of the limit for draw calls and 87% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
+- **Eight of the biggest shops, all of them full of goods:** up to 360 draw calls and 600,000 triangles. That is over our own limit. This PC still showed 60 pictures a second. When a weak phone gets slow, look here first: hide the goods in shops that are far away.
+- The giant collectibles on the roofs throw no shadow. Nobody sees it up there, and it cost 100,000 triangles.
 - **From far away every collectible turns into one simple piece** without movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
-- This PC: a steady 60 pictures a second in all eight places, day and night. The slowest single picture took 21 thousandths of a second.
-- 13,966 parts, 2,509 of them cast a shadow. Before the collectibles it was 13,157 and 2,599.
+- This PC: a steady 60 pictures a second in all these places, day and night. The slowest single picture took 19 thousandths of a second.
+- 13,489 parts, 2,375 of them cast a shadow.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
 - **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 

@@ -131,10 +131,16 @@ function Install.solids(map, off)
 	return n .. " big plates made solid for the camera"
 end
 
--- tiny parts and parts flat on the ground: nobody sees their shadow, so it should not cost anything
+-- tiny parts and parts flat on the ground: nobody sees their shadow, so it should not cost anything.
+-- The giant collectibles on the roofs only throw it on their own roof, and drawing it took 100,000 triangles
 function Install.shadows()
 	local off, left = 0, 0
 	for _, root in { workspace.Map, game:GetService("ServerStorage"):FindFirstChild("ShopLevels") } do
+		for _, m in game:GetService("CollectionService"):GetTagged("Item") do
+			if m:IsDescendantOf(root) and m:GetPivot().Position.Y > 18 then
+				for _, p in m:GetDescendants() do if p:IsA("BasePart") and p.CastShadow then p.CastShadow = false; off += 1 end end
+			end
+		end
 		for _, p in root:GetDescendants() do
 			if p:IsA("BasePart") and p.CastShadow then
 				local s = p.Size
