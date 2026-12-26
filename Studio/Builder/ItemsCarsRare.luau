@@ -1,6 +1,6 @@
 --[[ REAL OR FAKE - the cars, second half: the rarest ones. Built from photos, see References/Item Photos (only on the owner's PC) and Item List.md.
 	A car lies along X: nose at -X, tail at +X, the viewer (+Z) sees its left side. About 28 units long, wheels stand on y = 0. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, clamp, floor = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.clamp, math.floor
 	local BLACK, RUBBER = c(18, 19, 24), c(26, 27, 31)

@@ -1,6 +1,6 @@
 --[[ REAL OR FAKE - the robots: tin wind-up toys and toy robots. Built from photos, see References/Item Photos (only on the owner's PC) and Item List.md.
 	All of them stand on y = 0 and look at the viewer (+Z). Everything has studs. Plain are only words, eyes and what is printed on the tin: dials, gauges, small signs (Flat, Glossy). ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local rad, deg, sin, cos, tan, asin, abs, min, max, sqrt, pi = math.rad, math.deg, math.sin, math.cos, math.tan, math.asin, math.abs, math.min, math.max, math.sqrt, math.pi
 	local V2, unpack = Vector2.new, table.unpack

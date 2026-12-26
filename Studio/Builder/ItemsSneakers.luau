@@ -6,7 +6,7 @@
 		u  the way around:  0 = tip of the toe, 1 = middle of the heel, 1..2 = back to the toe along the inner side
 		v  the way up:      0 = at the sole, 1 = upper edge (middle of the toe, edge of the lace opening, collar)
 	Every leather panel, seam, stitch, hole and letter is drawn in pixels of the side photo and laid onto that surface, so it follows the shoe. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi, floor, clamp = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi, math.floor, math.clamp
 	local yAxis = Vector3.yAxis

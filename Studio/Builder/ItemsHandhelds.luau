@@ -8,7 +8,7 @@
 	chop and strips (cut a front into pieces that carry whole studs of their own, for example around a screen). Screens are Flat.
 	Every case is drawn standing straight, front towards +Z, bottom middle at 0, 0, 0, and leans back on a small stand.
 ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local rad, sin, cos, pi, abs, sqrt, min, max, floor, clamp = math.rad, math.sin, math.cos, math.pi, math.abs, math.sqrt, math.min, math.max, math.floor, math.clamp
 	local ALL = c(255, 255, 255) -- for shapes with several colors: every piece brings its own

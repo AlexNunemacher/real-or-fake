@@ -1,6 +1,6 @@
 --[[ REAL OR FAKE - the cars: Mustank, Manxter and Seagull 300 (the others are in ItemsCharon.luau and ItemsCarsRare.luau). Built from photos, see References/Item Photos (only on the owner's PC) and Item List.md.
 	A car lies along X: nose at -X, tail at +X, the viewer (+Z) sees its left side. About 28 units long, wheels stand on y = 0. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad
 	local BLACK, GLASS, RUBBER, SILVER, CHROME = c(18, 19, 24), c(16, 22, 34), c(26, 27, 31), c(128, 133, 142), c(136, 141, 150)

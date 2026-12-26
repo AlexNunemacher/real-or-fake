@@ -10,7 +10,7 @@
 	For even studs: chain (a frame as four bars with whole studs), rays and field (several colors in one plane, the studs run through them), layers (strewn flat pieces that never lie in one plane).
 	Fields full of words and small printed pictures are Flat.
 ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local rad, sin, cos, pi, abs, sqrt, min, max, floor, clamp = math.rad, math.sin, math.cos, math.pi, math.abs, math.sqrt, math.min, math.max, math.floor, math.clamp
 	local ALL = c(255, 255, 255) -- for shapes with several colors: every piece brings its own

@@ -1,5 +1,5 @@
 --[[ REAL OR FAKE - the Bugnotti Charon. The other cars are in ItemsCars.luau and ItemsCarsRare.luau. Built from five photos, see References/Item Photos (only on the owner's PC) and Item List.md. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, clamp = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.clamp
 	local BLACK, GLASS, RUBBER, SILVER, CHROME = c(18, 19, 24), c(16, 22, 34), c(26, 27, 31), c(128, 133, 142), c(136, 141, 150)

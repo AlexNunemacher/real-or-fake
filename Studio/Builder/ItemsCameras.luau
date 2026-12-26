@@ -2,7 +2,7 @@
 	All of them stand on their own base at y = 0. Snappo, Nikonaut and Rolliflip look at the viewer (+Z), Hasselblast lies along X with the lens at -X.
 	The kit lays the studs on by itself. Plain are only glass (Glossy), words, dials and small signs (Flat).
 	Words are real raised letters (word), not painted text: they never vanish, not even on the shelf. Their shapes have "word" in the name, so the studs behind them are left out. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi
 	local STEEL_D = c(110, 106, 100)

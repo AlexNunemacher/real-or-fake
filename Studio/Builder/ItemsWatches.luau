@@ -1,6 +1,6 @@
 --[[ REAL OR FAKE - the watches. Built from photos, see References/Item Photos (only on the owner's PC) and Item List.md.
 	All of them stand upright on a small wooden foot, the strap is closed around a cushion, like in a shop window. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
 	local STEEL, STEEL_L, STEEL_D = c(142, 147, 156), c(172, 177, 185), c(104, 109, 120)

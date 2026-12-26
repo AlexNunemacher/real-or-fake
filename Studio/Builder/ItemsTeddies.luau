@@ -7,7 +7,7 @@
 		onto, rim          a flat drawing or an outline laid over such a surface
 		word("NAME", ...)  letters sewn from thread
 		bear(s, p)         body, head, ears, arms, legs and soles from a table of proportions ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, floor, clamp, pi = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.floor, math.clamp, math.pi
 	local Shapes = require(script.Parent.Shapes)

@@ -19,6 +19,9 @@
 		o.words         list of { at = CFrame, w =, h = } in the space of the part, the words look to +Z of the CFrame: the studs under words are left out, whole studs only
 		o.clear         true = one can look through it, so words BEHIND it count too
 	There may be more faces than before, because round surfaces are cut where one field ends and flat ones around words. No gaps: the next face gets the new corners too (stitch).
+
+	Every function says ": any" behind its values. That is no decoration: without it the type checker of Studio tries to find out by itself what these lists of lists are,
+	never ends, and takes 1 GB of memory every ten seconds, also after the place was closed (found on 2026-12-25). Tools/TypeTest.luau finds such a file.
 ]]
 local Studs = {}
 local V2, V3 = Vector2.new, Vector3.new
@@ -32,8 +35,8 @@ Studs.watch = nil -- for Tools/ItemAudit.luau: function(places in the picture of
 local AXES = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
 local BELT = 0.79 -- a round surface turns into its end where it looks 38 degrees out of the belt
 
-local function xyz(p) return { p.X, p.Y, p.Z } end
-local function split(poly, k, at) -- cuts a polygon at x = at (k = 1) or y = at (k = 2). point = { x, y, position, normal, number }. Gives the piece below and the piece above
+local function xyz(p: any) return { p.X, p.Y, p.Z } end
+local function split(poly: any, k: any, at: any) -- cuts a polygon at x = at (k = 1) or y = at (k = 2). point = { x, y, position, normal, number }. Gives the piece below and the piece above
 	local low, high, n = {}, {}, #poly
 	for i, p in poly do
 		local r = poly[i % n + 1]
@@ -48,22 +51,22 @@ local function split(poly, k, at) -- cuts a polygon at x = at (k = 1) or y = at 
 	end
 	return #low > 2 and low or nil, #high > 2 and high or nil
 end
-local function whole(length, bump) return max(1, floor(length / bump + 0.5)) end
-local function key(p) return string.format("%d,%d,%d", floor(p.X * 500 + 0.5), floor(p.Y * 500 + 0.5), floor(p.Z * 500 + 0.5)) end
-local function pair(a, b) return a < b and a .. "|" .. b or b .. "|" .. a end
+local function whole(length: any, bump: any) return max(1, floor(length / bump + 0.5)) end
+local function key(p: any) return string.format("%d,%d,%d", floor(p.X * 500 + 0.5), floor(p.Y * 500 + 0.5), floor(p.Z * 500 + 0.5)) end
+local function pair(a: any, b: any) return a < b and a .. "|" .. b or b .. "|" .. a end
 -- the size of the studs for a face of this size. nil = too narrow
-local function fit(w, h, bump)
+local function fit(w: any, h: any, bump: any)
 	local slim = min(w, h)
 	if slim < Studs.SLIM * bump then return nil end
 	return slim < Studs.SMALL * bump and slim or bump
 end
 
 -- 1..6 = looks to -x +x -y +y -z +z, 7 = belongs to the belt around axis a
-local function strength(code, g, a)
+local function strength(code: any, g: any, a: any)
 	if code == 7 then local b, c = a % 3 + 1, (a + 1) % 3 + 1; return BELT * sqrt(g[b] * g[b] + g[c] * g[c]) end
 	return (code % 2 == 0 and 1 or -1) * g[(code + 1) // 2]
 end
-local function side(g, a) -- a = axis of the belt or nil
+local function side(g: any, a: any) -- a = axis of the belt or nil
 	if a then return abs(g[a]) > strength(7, g, a) and a * 2 - (g[a] < 0 and 1 or 0) or 7 end
 	local x, y, z = abs(g[1]), abs(g[2]), abs(g[3])
 	x, y = x * 1.0002, y * 1.0001 -- a face that looks exactly between two sides must not be torn into its two triangles
@@ -71,9 +74,9 @@ local function side(g, a) -- a = axis of the belt or nil
 	return k * 2 - (g[k] < 0 and 1 or 0)
 end
 -- which way is down on a surface that looks to n? The shadow of a stud falls down, on a flat top towards the viewer (+Z)
-local function down(n) return abs(n.Y) < 0.7 and -Vector3.yAxis or Vector3.zAxis end
+local function down(n: any) return abs(n.Y) < 0.7 and -Vector3.yAxis or Vector3.zAxis end
 
-local function form(v, f, q, mid, H) -- what kind of body is this piece? "ball", the axis of a belt, or false
+local function form(v: any, f: any, q: any, mid: any, H: any) -- what kind of body is this piece? "ball", the axis of a belt, or false
 	local total, agree, bad, round = 0, 0, 0, 0
 	local belt = { { 0, 0 }, { 0, 0 }, { 0, 0 } } -- area of the side, and how much of it looks straight away from the axis
 	for _, i in q do
@@ -117,15 +120,15 @@ local function form(v, f, q, mid, H) -- what kind of body is this piece? "ball",
 	return axis
 end
 
-local function arc(a, k) -- how long is a quarter of an oval, 45 degrees to both sides of its tip? k = from the middle to this tip, a = across
+local function arc(a: any, k: any) -- how long is a quarter of an oval, 45 degrees to both sides of its tip? k = from the middle to this tip, a = across
 	local s = 0
 	for i = 0, 15 do local r = ((i + 0.5) / 16 - 0.5) * pi / 2; s += sqrt((a * math.cos(r)) ^ 2 + (k * math.sin(r)) ^ 2) end
 	return s / 16 * pi / 2
 end
 
 -- A flat plate that is turned in its own plane: the studs turn with it, or its edges would cut through them. border = { from, to, from, to ... }
-local function along(border, A, B, area)
-	local function box(x, y) -- area of the box around it, when the rows run along x
+local function along(border: any, A: any, B: any, area: any)
+	local function box(x: any, y: any) -- area of the box around it, when the rows run along x
 		local a0, a1, b0, b1 = 1e9, -1e9, 1e9, -1e9
 		for _, p in border do local s, t = p:Dot(x), p:Dot(y); a0, a1, b0, b1 = min(a0, s), max(a1, s), min(b0, t), max(b1, t) end
 		return max((a1 - a0) * (b1 - b0), 1e-9)
@@ -148,7 +151,7 @@ local function along(border, A, B, area)
 	end
 	local list = {}
 	for _, q in dirs do table.insert(list, q) end
-	table.sort(list, function(m, n) return m[1] > n[1] end)
+	table.sort(list, function(m: any, n: any) return m[1] > n[1] end)
 	local best, x, y = straight, A, B
 	for i = 1, min(#list, 6) do
 		local r = list[i][2] / list[i][1]
@@ -163,9 +166,9 @@ end
 
 -- Where a field ends its faces were cut. The next face is often not cut there, so a corner ends in the middle of its edge and the sky shines through in single dots.
 -- This gives that edge the same corner. from = the first face to look at
-local function stitch(V, F, C, U, from)
+local function stitch(V: any, F: any, C: any, U: any, from: any)
 	local names, once = {}, {} -- once: edges that only one face has
-	local function name(i) local k = names[i]; if not k then k = key(V[i]); names[i] = k end return k end
+	local function name(i: any) local k = names[i]; if not k then k = key(V[i]); names[i] = k end return k end
 	for i = from, #F do
 		local t = F[i]
 		for k = 1, 3 do
@@ -180,7 +183,7 @@ local function stitch(V, F, C, U, from)
 			for _, i in { t[q[2]], t[q[2] % 3 + 1] } do if not seen[name(i)] then seen[name(i)] = true; table.insert(ends, { V[i], i }) end end
 		end
 	end
-	table.sort(ends, function(a, b) return a[1].X < b[1].X end)
+	table.sort(ends, function(a: any, b: any) return a[1].X < b[1].X end)
 	local more = {} -- [face] = the new corners on its three edges
 	for _, q in once do
 		if not q then continue end
@@ -199,7 +202,7 @@ local function stitch(V, F, C, U, from)
 			if s > 0.003 and s < l - 0.003 and (r - u * s).Magnitude < 0.0015 then table.insert(list, { p[2], s / l }) end
 		end
 		if #list > 0 then
-			table.sort(list, function(m, n) return m[2] < n[2] end)
+			table.sort(list, function(m: any, n: any) return m[2] < n[2] end)
 			for j = #list, 2, -1 do if (list[j][2] - list[j - 1][2]) * l < 0.003 then table.remove(list, j) end end
 			more[q[1]] = more[q[1]] or {}
 			more[q[1]][k] = list
@@ -207,11 +210,11 @@ local function stitch(V, F, C, U, from)
 	end
 	for i, lists in more do
 		local t, u, color, first = F[i], U[i], C and C[i], true
-		local function put(a, b, d) -- corner = { number of the point, normal, place in the picture }
+		local function put(a: any, b: any, d: any) -- corner = { number of the point, normal, place in the picture }
 			local face, uv = { a[1], b[1], d[1], a[2], b[2], d[2] }, u == Studs.PLAIN and u or { a[3], b[3], d[3] }
 			if first then first = false; F[i], U[i] = face, uv else table.insert(F, face); table.insert(U, uv); if C then table.insert(C, color) end end
 		end
-		local function cut(a, b, d, one, two, three) -- one = the new corners between a and b, two = between b and d, three = between d and a
+		local function cut(a: any, b: any, d: any, one: any, two: any, three: any) -- one = the new corners between a and b, two = between b and d, three = between d and a
 			if not one then
 				if two then cut(b, d, a, two, three) elseif three then cut(d, a, b, three) else put(a, b, d) end
 				return
@@ -231,11 +234,11 @@ local function stitch(V, F, C, U, from)
 	end
 end
 
-function Studs.lay(v, f, c, o)
+function Studs.lay(v: any, f: any, c: any, o: any)
 	if o.plain or #f == 0 then return v, f, c, table.create(#f, Studs.PLAIN) end
 	local bump, turn = o.bump, o.turn.Rotation
 	local V, F, C, U = table.clone(v), {}, c and {} or nil, {}
-	local function put(a, b, d, color, uv)
+	local function put(a: any, b: any, d: any, color: any, uv: any)
 		table.insert(F, { a[1], b[1], d[1], a[2], b[2], d[2] })
 		if C then table.insert(C, color) end
 		table.insert(U, uv)
@@ -244,7 +247,7 @@ function Studs.lay(v, f, c, o)
 	local nv = #v
 	local up, ids = table.create(nv, 0), {}
 	for i = 1, nv do up[i] = i end
-	local function find(i) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
+	local function find(i: any) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
 	for i, p in v do local k = key(p); if ids[k] then up[find(i)] = find(ids[k]) else ids[k] = i end end
 	for _, t in f do local a = find(t[1]); up[find(t[2])] = a; up[find(t[3])] = a end
 	local list, pieces = {}, {}
@@ -272,8 +275,8 @@ function Studs.lay(v, f, c, o)
 
 		---- cut it into fields: every face belongs to one side
 		local out = {} -- { corner, corner, corner, code =, color = }, corner = { number of the point, normal, position, where it looks }
-		local function keep(poly, code, color) for k = 2, #poly - 1 do table.insert(out, { poly[1], poly[k], poly[k + 1], code = code, color = color }) end end
-		local function add(poly, color, depth)
+		local function keep(poly: any, code: any, color: any) for k = 2, #poly - 1 do table.insert(out, { poly[1], poly[k], poly[k + 1], code = code, color = color }) end end
+		local function add(poly: any, color: any, depth: any)
 			local g = { 0, 0, 0 }
 			for _, p in poly do for k = 1, 3 do g[k] += p[4][k] / #poly end end
 			local code = side(g, axis)
@@ -323,7 +326,7 @@ function Studs.lay(v, f, c, o)
 		---- faces of one side that hang together are one field
 		local edges, area, keys, root = {}, {}, {}, table.create(#out, 0)
 		for i = 1, #out do root[i] = i end
-		local function top(i) while root[i] ~= i do root[i] = root[root[i]]; i = root[i] end return i end
+		local function top(i: any) while root[i] ~= i do root[i] = root[root[i]]; i = root[i] end return i end
 		for i, t in out do
 			local a, b, d = key(t[1][3]), key(t[2][3]), key(t[3][3])
 			keys[i] = { pair(a, b), pair(b, d), pair(d, a) }
@@ -349,8 +352,8 @@ function Studs.lay(v, f, c, o)
 				w.seen[e] = true
 			end
 		end
-		local function plain(w) for _, i in w.faces do local t = out[i]; put(t[1], t[2], t[3], t.color, Studs.PLAIN) end end
-		local function tell(from) if Studs.watch then Studs.watch(table.move(U, from + 1, #U, 1, {})) end end
+		local function plain(w: any) for _, i in w.faces do local t = out[i]; put(t[1], t[2], t[3], t.color, Studs.PLAIN) end end
+		local function tell(from: any) if Studs.watch then Studs.watch(table.move(U, from + 1, #U, 1, {})) end end
 
 		for _, w in fields do
 			local rim = max(w.border, 0) / 2
@@ -420,7 +423,7 @@ function Studs.lay(v, f, c, o)
 			local la, lb, place, stud
 			if ball then
 				la, lb = arc(H[a], H[k]), arc(H[b], H[k])
-				place = function(p)
+				place = function(p: any)
 					local g = p[4]
 					local d = max(abs(g[k]), 1e-6)
 					return 0.5 + atan2(g[a], d) * 2 / pi, 0.5 + atan2(g[b], d) * 2 / pi
@@ -441,12 +444,12 @@ function Studs.lay(v, f, c, o)
 					end
 				end
 				la, lb = a1 - a0, b1 - b0
-				place = function(p) return (p[3]:Dot(A) - a0) / la, (p[3]:Dot(B) - b0) / lb end
+				place = function(p: any) return (p[3]:Dot(A) - a0) / la, (p[3]:Dot(B) - b0) / lb end
 			end
 			stud = fit(la, lb, bump)
 			if not stud then plain(w) continue end
 			local na, nb = whole(la, stud), whole(lb, stud)
-			local function picture(x, y) return V2(sa > 0 and x or na - x, sb > 0 and y or nb - y) / CELLS end -- x, y in studs
+			local function picture(x: any, y: any) return V2(sa > 0 and x or na - x, sb > 0 and y or nb - y) / CELLS end -- x, y in studs
 			-- words on it: the studs under them are left out
 			local zones, cells, covered = {}, {}, 0
 			for _, r in o.words or {} do
@@ -494,7 +497,7 @@ function Studs.lay(v, f, c, o)
 				local first = {}
 				for j = 1, 3 do local x, y = place(t[j]); first[j] = { x * na, y * nb, t[j][3], t[j][2], t[j][1] } end
 				local rest = { first }
-				local function lay(poly, bare)
+				local function lay(poly: any, bare: any)
 					for _, p in poly do if not p[5] then table.insert(V, p[3]); p[5] = #V end end
 					for j = 2, #poly - 1 do
 						local p, q, r = poly[1], poly[j], poly[j + 1]

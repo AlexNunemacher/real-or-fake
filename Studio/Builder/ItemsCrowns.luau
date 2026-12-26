@@ -6,7 +6,7 @@
 	let tint() bend it onto the ring (ringAt) or onto the round cap (capAt). Angles: 0 = front, 90 = right, seen from the front.
 	Gold is not one color: gold(0) is the dark in a groove, gold(1) the brightest edge, and mirror(n) knows how much light a surface catches.
 ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
 	local rad, deg, sin, cos, atan2, pi, abs, sqrt, min, max, floor, clamp = math.rad, math.deg, math.sin, math.cos, math.atan2, math.pi, math.abs, math.sqrt, math.min, math.max, math.floor, math.clamp
 	local ALL = c(255, 255, 255) -- for parts whose shape brings its own colors

@@ -2,7 +2,7 @@
 	A duck looks at the viewer (+Z), its tail is at -Z, it sits on y = 0.
 	Ducks are soft and round, so they are not lofted but modelled as SOFT BODIES: a function f(x, y, z) that says how far a point is from the skin
 	(below 0 = inside). Two bodies melt together with melt(), skin() makes the mesh, plate(), ribbon() and letters() lay things on the skin. ]]
-return function(Items)
+return function(Items: any)
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 	local max, min, abs, sqrt, sin, cos, rad, pi, floor, ceil = math.max, math.min, math.abs, math.sqrt, math.sin, math.cos, math.rad, math.pi, math.floor, math.ceil
 	local function lerp(a, b, k) return a + (b - a) * k end
