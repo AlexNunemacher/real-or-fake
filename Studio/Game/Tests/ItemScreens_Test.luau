@@ -257,6 +257,15 @@ return function(t)
 			end
 		end
 	end)
+	t.test("item: precious things do not promise a fast sale in a bigger shop", function()
+		for _, q in { { "boltbot", "FAIR PRICE" }, { "grimjaw", "RICH BUYERS ONLY" } } do
+			fresh(2)
+			local item = give({ id = q[1] }, 1)
+			Net.call("price", me, { uid = item.uid, price = Rules.worth(item) })
+			open("Item", { uid = item.uid }); t.ok(reads("Item", q[2]), q[1])
+		end
+		fresh(1); open("Item", { uid = give({ id = "grimjaw" }, 1).uid }); t.no(reads("Item", "RICH BUYERS"), "in the small stall everything goes fast")
+	end)
 	t.test("item: a new price goes to the server when the finger rests", function()
 		fresh(1)
 		local item = give({}, 1)

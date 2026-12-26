@@ -33,9 +33,11 @@ local function limits(v) -- lowest and highest price. Rounding must not leave wh
 	local a, b = Rules.round(least), Rules.round(most)
 	return a < least and a + Rules.step(a) or a, b > most and b - Rules.step(b) or b
 end
-local function speed(v, price) -- which of the three it is
+local function speed(v, price) -- which of the three it is, and the words for it
 	local c, k = Config.PRICE.choices, price / v.worth
-	return SALES[k < (c[1] + c[2]) / 2 and 1 or k <= (c[2] + c[3]) / 2 and 2 or 3]
+	local s = SALES[k < (c[1] + c[2]) / 2 and 1 or k <= (c[2] + c[3]) / 2 and 2 or 3]
+	local few = (State.me.shop or 1) >= Config.SHOPPERS.patient and Config.SHOPPERS.wanted[Catalog.items[v.id].level] < 0.2 -- even for a good price it has to wait for somebody who can pay for it
+	return s, few and s.name ~= "slow" and "RICH BUYERS ONLY" or s.now
 end
 local function scrap(v) return Rules.round(Rules.price(v.id) * Config.FAKE_WORTH) end
 local function free(first, count) -- the first empty place
@@ -331,9 +333,9 @@ function render()
 		for i, q in SALES do parts[q.name].price.Text = Rules.money(sale(v, i)); parts[q.name]:set({ on = busy ~= q.name }) end
 	elseif page == "price" then
 		local price = wanted or v.price
-		local s = speed(v, price)
+		local s, words = speed(v, price)
 		gui.number.Text, gui.number.TextTransparency = Rules.money(price), wanted and 0.4 or 0
-		gui.speed.BackgroundColor3, gui.speedicon.Image, gui.speedtext.Text = Ui.color(s.color), Ui.ICONS[s.icon] or "", s.now
+		gui.speed.BackgroundColor3, gui.speedicon.Image, gui.speedtext.Text = Ui.color(s.color), Ui.ICONS[s.icon] or "", words
 	elseif page == "flaws" then chips(v) end
 	-- the bottom
 	low(v)
