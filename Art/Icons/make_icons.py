@@ -8,6 +8,8 @@
 #    bash safe_blender.sh make_icons.py -- coin star heart). A few icons per run, about 1.2 seconds each.
 # Draw all of them:                   blender -b -P make_icons.py -- all
 # Only the contact sheet:             blender -b -P make_icons.py -- sheet
+# Twice as big (512) for the pictures of the Robux shop (Studio/Tools/offer_pictures.py), into another folder:
+#   ICON_BIG=2 ICON_FOLDER=<folder> before the first line above
 # Inside an open Blender:             exec(compile(open(p).read(), p, "exec"),
 #                                          {"__name__": "__main__", "__file__": p, "WANTED": ["coin"]})
 # It works in a scene of its own and removes it at the end. An open file is not changed and not saved.
@@ -28,13 +30,16 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 from mathutils.geometry import tessellate_polygon
 
-FOLDER = os.path.dirname(os.path.abspath(__file__))
+TIMES = int(os.environ.get("ICON_BIG") or 1)
+FOLDER = os.environ.get("ICON_FOLDER") or os.path.dirname(os.path.abspath(__file__))
+if TIMES != 1 and not os.environ.get("ICON_FOLDER"):
+    raise SystemExit("ICONS big ones need a folder of their own (ICON_FOLDER), the game uses the small ones here")
 
-SIZE = 256          # finished picture
-BIG = 4             # drawn 4 times bigger, then made smaller for smooth edges
-EDGE = 6            # free pixels around the outline
-OUTLINE = 9         # ink around the silhouette
-INNER = 4.5         # thinner ink between parts with a different group name
+SIZE = 256 * TIMES            # finished picture
+BIG = 4 if TIMES == 1 else 3  # drawn 4 times bigger, then made smaller for smooth edges
+EDGE = 6 * TIMES              # free pixels around the outline
+OUTLINE = 9 * TIMES           # ink around the silhouette
+INNER = 4.5 * TIMES           # thinner ink between parts with a different group name
 
 COLORS = {
     "gold": (244, 166, 42), "yellow": (255, 196, 46), "cream": (255, 243, 220), "white": (255, 252, 246),

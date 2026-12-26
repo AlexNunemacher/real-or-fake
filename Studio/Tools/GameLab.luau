@@ -8,6 +8,7 @@
 	install   really puts the code into the place, for playing
 	clean     takes the empty ModuleScripts of the tests away again. Always before saving or playing: the game would stumble over them
 	The answer comes back as Studio/Export/lab/<id>.out.txt.
+	With "@Export/trial/" at the end of the first line the job takes all files of the game from that copy of the folder Studio. So repairs can be tested while others still test the real files.
 
 	SAFETY   In the night of 2026-12-25 Studio took 13.7 GB, and this PC crashed. A loop in Clock_Test never ended and never paused, so the time limit could not stop it.
 	It changed attributes of workspace, and listeners that earlier tests had left behind (State.start) put a little job into the queue for every change: 100 MB a second.
@@ -16,6 +17,7 @@
 	alive stops at its next loop. When Studio or this PC is full, no test begins at all. Studio/Export/lab/now.txt says what is running.
 
 	Start it in Edit:   local m = Instance.new("ModuleScript"); m.Source = <this file>; task.spawn(require(m).serve)
+	While jobs wait:    task.spawn(require(m).serve, <seconds since 1970>): goes on with all jobs that were handed in since then and have no answer yet
 	Stop it:            shared.lab = nil
 ]]
 local Http = game:GetService("HttpService")
@@ -26,7 +28,9 @@ local MORE = 700 -- MB: so much may Studio grow while one test runs
 local QUIET = 10 -- seconds a loop may run without a pause (t.breathe)
 local Lab = {}
 
+local side = "" -- where the files of the running job come from: "" = Studio itself, "Export/trial/" = a copy
 local function get(path)
+	if side ~= "" and string.sub(path, 1, 5) == "Game/" then path = side .. path end
 	local ok, r = pcall(Http.GetAsync, Http, BASE .. path, true)
 	if ok then return r end
 	return nil, r
@@ -203,7 +207,7 @@ end
 local function sweep()
 	local shared = game:GetService("ReplicatedStorage")
 	for _, q in { { workspace, "GameTest" }, { workspace, "GameWorld" }, { workspace, "GamePrompts" }, { workspace, "GameFolk" }, { shared, "Live" }, { shared, "GameNet" } } do local x = q[1]:FindFirstChild(q[2]); if x then x:Destroy() end end
-	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Special", "Reveal", "Drops", "Host", "HostMusic", "HostLights" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
+	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Waits", "Special", "Reveal", "Drops", "Host", "HostMusic", "HostLights" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
 end
 
 function Lab.clean() -- what the tests have left in the place itself
@@ -325,16 +329,19 @@ function Lab.run(files, name, seconds, want)
 	return table.concat(out, "\n")
 end
 
-function Lab.serve(waiting) -- waiting = { id, id, ... }: jobs in the line that nobody has done yet (somebody has started a newer bench meanwhile). Without it all old jobs count as done
+function Lab.serve(waiting) -- waiting = seconds since 1970: jobs handed in since then without an answer are still open (somebody has started a newer bench meanwhile). Without it all old jobs count as done
 	local me, older = { jobs = 0, alive = os.clock() }, shared.lab
 	shared.lab = me -- a newer bench stops the older one, after the test that it is doing
 	while older and older.busy do task.wait(0.2) end -- never two tests at once
+	if older then task.wait(1.5) end -- it still writes its last answer
 	local undo = game:GetService("ChangeHistoryService")
 	undo:SetEnabled(false) -- Studio would remember every little step of every test, to undo it
 	post("now.txt", "idle")
 	local done = {}
-	for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do done[id] = true end -- old jobs
-	for _, id in waiting or {} do done[id] = nil end
+	for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do -- old jobs
+		local young = waiting and (tonumber(string.sub(id, 1, 10)) or 0) >= waiting
+		done[id] = not (young and get("Export/lab/" .. id .. ".out.txt") == nil)
+	end
 	while shared.lab == me do
 		me.alive = os.clock()
 		for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do
@@ -343,11 +350,13 @@ function Lab.serve(waiting) -- waiting = { id, id, ... }: jobs in the line that 
 				local job = get("Export/lab/" .. id .. ".job.txt")
 				if job then
 					local lines = string.split((string.gsub(job, "\r", "")), "\n")
-					local head = table.remove(lines, 1)
+					local head = table.remove(lines, 1) or ""
+					side = string.match(head, "%s@(%S+)%s*$") or ""
+					head = string.gsub(head, "%s@%S+%s*$", "")
 					local files = {}
 					for _, l in lines do if l ~= "" then table.insert(files, l) end end
 					local _, answer
-					post("now.txt", os.date("%H:%M:%S ") .. id .. " " .. head)
+					post("now.txt", os.date("%H:%M:%S ") .. id .. " " .. head .. (side ~= "" and " @" .. side or ""))
 					me.busy = true
 					local taken, free = 0, math.huge
 					if head ~= "check" then taken, free = Lab.pc() end
@@ -365,6 +374,7 @@ function Lab.serve(waiting) -- waiting = { id, id, ... }: jobs in the line that 
 						local name, seconds, want = string.match(head, "^run (%S+)%s*(%d*)%s*(%S*)")
 						_, answer = pcall(Lab.run, files, name, tonumber(seconds) or 60, want)
 					end
+					side = ""
 					me.jobs += 1
 					me.busy = false
 					post("now.txt", "idle")
