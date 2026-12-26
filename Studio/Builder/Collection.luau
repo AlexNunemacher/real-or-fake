@@ -9,6 +9,7 @@
 		Every placed item also gets the one-part copy "Far" for players who are far away (Bake.far), ItemIdle swaps it in
 	Where the items stand is written in Layout (SHOPS: roof, shelf, stand. STALLS: top, goods. MYTHICS).
 
+	Items.refar(root)   after a change of Bake.far AND the upload of the new shapes (Publish): every item under root gets its new far copy, nothing else moves. So the map need not be built again
 	Items.library()     puts one finished copy of every item into ServerStorage.Collectibles, sorted by family. Runs at the end of a full Build.run()
 		Full    every detail, as big as on the inspection table. To look at, to drag into the map, and for the game code to clone
 		Shelf   the light copy, as big as on a shelf
@@ -41,6 +42,31 @@ function Items.place(b, id, cf, w, h, d, o)
 	local turn = o.turn or Items.info[id].yaw or 0
 	local unit = math.min(Items.room(id, w, h, d, turn), o.max or 1)
 	return Items.build(id, b, cf * CFrame.Angles(0, math.rad(turn), 0), unit, { low = not o.full, far = not o.still, fake = o.fake, still = o.still }).model
+end
+
+function Items.refar(root)
+	local Bake, Shapes = require(dir.Bake), require(dir.Shapes)
+	local n, bad, quick = 0, {}, Shapes.quick
+	Shapes.quick = true -- number, size and middle stand in the list, nothing has to be drawn
+	for _, old in root:GetDescendants() do
+		local m = old.Name == "Far" and old:IsA("MeshPart") and old.Parent
+		local id = m and m:IsA("Model") and m:GetAttribute("Item")
+		if not id or not Items.info[id] then continue end
+		local fake = m:FindFirstAncestor("FakePage") and { color = true } or nil -- the only wrong color on the map: the page of the Guidebook with the fake
+		local function draw() return Bake.far(id, fake) end
+		local name, unit = Bake.farName(id, fake), m:GetAttribute("Unit") * m:GetScale()
+		local e = Shapes.get(name, draw)
+		local cf = m.PrimaryPart.CFrame * CFrame.new(e.mid * unit)
+		if (cf.Position - old.Position).Magnitude > 0.15 * m:GetExtentsSize().Magnitude then table.insert(bad, m:GetFullName()) continue end -- it would stand somewhere else: something is wrong here
+		local p = Shapes.part(name, cf, e.size * unit, draw)
+		for _, x in { "Name", "Color", "Material", "Reflectance", "TextureID", "Transparency", "Anchored", "CanCollide", "CanQuery", "CanTouch", "CastShadow", "Massless", "CollisionGroup" } do p[x] = old[x] end
+		p.Parent = m
+		old:Destroy()
+		n += 1
+		if n % 10 == 0 then task.wait() end
+	end
+	Shapes.quick = quick
+	return string.format("%d far copies are new", n) .. (#bad > 0 and ", these stayed: " .. table.concat(bad, ", ") or "")
 end
 
 function Items.library()

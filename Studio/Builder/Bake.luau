@@ -8,7 +8,7 @@
 	Items.build(id, parent, cframe, unit, {})                   the big one, about 20 parts and 20 thousand triangles: table, stage, hand, roofs, Fake of the Day
 	Items.build(id, parent, cframe, unit, { low = true })       the light one, 4 to 20 parts and a third of the triangles: shelves, stalls and counters
 	Items.build(id, parent, cframe, unit, { far = true })       puts one more, invisible part "Far" in: the whole item in ONE shape for looking at it from far away, no movement,
-	                                                            about 1500 triangles. The client script ItemIdle swaps it with the rest
+	                                                            700 to 1500 triangles. The client script ItemIdle swaps it with the rest. Items that stand already get a new one with Items.refar
 
 	FAKES   The big copy can show any mixture of mistakes, see "the big copy" below. A light one shows a wrong color and nothing else, for the other mistakes a player has to
 	look at the big one. Only the fakes that stand on the map (Layout.LOW_FAKES) have a light copy with all their mistakes. Bake.versions says which light copies there are.
@@ -107,8 +107,8 @@ local function allowed(size, thick) -- never more than half of what a thin layer
 	return math.min(Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1), math.max(thick * 0.5, thick > 0.005 and math.min(0.03, thick * 0.8) or 0.03))
 end
 -- thins a surface and gives it new normals. Shapes that carry their own colors keep them: every face remembers which one it was before
-local function lean(points, faces, tones, may, crease, close)
-	local v, f, from = Thin.mesh(points, faces, may, tones, close)
+local function lean(points, faces, tones, may, crease, close, enough)
+	local v, f, from = Thin.mesh(points, faces, may, tones, close, enough)
 	local was, n, c = {}, nil, nil
 	v, f, n = Shapes.prepare({ v = v, f = f }, crease, was)
 	if tones then c = {}; for i in f do c[i] = tones[from[was[i]]] end end
@@ -530,9 +530,9 @@ function Bake.names(id) -- the shapes that any version of this item can need
 	return list
 end
 
--- the whole item in ONE part, for looking at it from far away: only outline and colors, no studs, no movement. ItemIdle swaps it in.
+-- the whole item in ONE part, for looking at it from far away: outline and colors, the picture of the studs, no movement. ItemIdle swaps it in.
 -- A fake looks like the real one from there, only a wrong color can be seen
-Bake.FAR = { most = 1500, steps = { { 0.2, 0.6 }, { 0.3, 0.8 }, { 0.45, 0.9 }, { 0.6, 1 }, { 0.8, 1.3 } } } -- triangles, and what may be tried: { how far off the surface may be, loose pieces under this size are left out }
+Bake.FAR = { price = 0.1, most = 1500, dear = 1, small = 0.9 } -- how far the thinning goes (Thin), and loose pieces under this size are left out
 function Bake.farName(id, fake) return "far." .. id .. (fake and fake.color and "-co" or "") end
 function Bake.far(id, fake)
 	local r = Bake.recipe(id, fake and fake.color and { color = true } or nil, true)
@@ -572,23 +572,22 @@ function Bake.far(id, fake)
 		total += area[i]
 	end
 	local best
-	local function try(step, all)
+	local function try(small)
 		local f2, c2, lost = {}, {}, 0
-		for i, t in f do if all or size[i] >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) else lost += area[i] end end
-		best = { name = Bake.farName(id, fake), raw = true, step = step, lost = lost / total }
-		best.v, best.f, best.n, best.c = lean(v, f2, c2, function(size) return math.min(step[1], size * 0.17) end, 50) -- small pieces (ears, wheels) keep their form
+		for i, t in f do if size[i] >= small then table.insert(f2, t); table.insert(c2, c[i]) else lost += area[i] end end
+		best = { name = Bake.farName(id, fake), raw = true, step = { small }, lost = lost / total }
+		best.v, best.f, best.n, best.c = lean(v, f2, c2, nil, 50, nil, Bake.FAR)
 		strip({ best }, nil, true)
-		return #best.f <= Bake.FAR.most
 	end
-	for _, step in Bake.FAR.steps do if try(step) then break end end
-	if best.lost > 0.08 then -- many little ones that make up the look together (the mirror tiles of the disco duck): keep them, unless that gets too heavy
+	try(Bake.FAR.small)
+	if best.lost > 0.2 then -- many little ones that make up the look together (the mirror tiles of the disco duck): keep them, unless that gets too heavy
 		local first = best
-		try(Bake.FAR.steps[#Bake.FAR.steps], true)
-		if #best.f > Bake.FAR.most * 2 then best = first end
+		try(0)
+		if #best.f > Bake.FAR.most * 1.5 then best = first end
 	end
 	local faces = {}
 	for i, t in best.f do faces[i] = { t[1], t[2], t[3], best.n[i][1], best.n[i][2], best.n[i][3] } end
-	best.v, faces, best.c, best.u = Studs.lay(best.v, faces, best.c, { bump = Bake.bump(id), turn = CF() })
+	best.v, faces, best.c, best.u = Studs.lay(best.v, faces, best.c, { bump = Bake.bump(id), turn = CF(), coarse = true })
 	best.f, best.n = {}, {}
 	for i, t in faces do best.f[i], best.n[i] = { t[1], t[2], t[3] }, { t[4], t[5], t[6] } end
 	r.far = best

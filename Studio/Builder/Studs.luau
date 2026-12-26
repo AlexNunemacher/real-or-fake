@@ -18,6 +18,7 @@
 		o.plain         true = no studs at all
 		o.words         list of { at = CFrame, w =, h = } in the space of the part, the words look to +Z of the CFrame: the studs under words are left out, whole studs only
 		o.clear         true = one can look through it, so words BEHIND it count too
+		o.coarse        true = no face is cut where one field ends, so there are as many faces as before. The studs meet a little less neatly: only for what is seen from far away
 	There may be more faces than before, because round surfaces are cut where one field ends and flat ones around words. No gaps: the next face gets the new corners too (stitch).
 
 	Every function says ": any" behind its values. That is no decoration: without it the type checker of Studio tries to find out by itself what these lists of lists are,
@@ -320,7 +321,7 @@ function Studs.lay(v: any, f: any, c: any, o: any)
 				local e = p - mid
 				poly[k] = { t[k], n, p, ball and { e.X / H[1], e.Y / H[2], e.Z / H[3] } or xyz(n) }
 			end
-			add(poly, c and c[i], 0)
+			add(poly, c and c[i], o.coarse and 7 or 0)
 		end
 
 		---- faces of one side that hang together are one field

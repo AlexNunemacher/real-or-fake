@@ -4,8 +4,10 @@
 	REAL OR FAKE - takes away the triangles that nobody can see, for the light copies (Bake.luau).
 	Every edge gets a price: how far would the surface move if the two ends became one point? The cheapest edges go first,
 	until the next one would be further off than allowed. Flat places lose nearly everything, round ones keep what they need, corners stay.
+	With enough = { price = p, most = n, dear = d } it goes on until the next step would cost more than p. When more than n faces are left then it goes on, but never further than d.
+	So a simple thing gets lighter than a complicated one. Big faces and long lines between two colors count more than little ones then: the tiny things lose their form first.
 
-	local v, f, from = Thin.mesh(points, faces, function(size, thick) return distance end, tones, close)
+	local v, f, from = Thin.mesh(points, faces, function(size, thick) return distance end, tones, close, enough)
 		points = list of Vector3 without doubles, faces = { {a, b, c}, ... }
 		the function gets the greatest and the smallest length of one loose piece (a rivet, a letter, the body) and says how far off it may be
 		tones = a Color3 for every face, may be left out. The line between two clearly different colors stays where it is. close = two colors nearer than this count as one (0.22)
@@ -22,7 +24,7 @@ local function add(q, n, d, w)
 	q[8] += w * z * z; q[9] += w * z * d; q[10] += w * d * d
 end
 
-function Thin.mesh(v, f, allowed, tones, close)
+function Thin.mesh(v, f, allowed, tones, close, enough)
 	close = close or 0.22
 	local function far(a, b) return max(abs(a.R - b.R), abs(a.G - b.G), abs(a.B - b.B)) > close end
 	local nv, nf = #v, #f
@@ -32,14 +34,14 @@ function Thin.mesh(v, f, allowed, tones, close)
 	local function find(i) while up[i] ~= i do up[i] = up[up[i]]; i = up[i] end return i end
 	for _, t in f do local a = find(t[1]); up[find(t[2])] = a; up[find(t[3])] = a end
 	local lo, hi, price = {}, {}, {}
-	for i = 1, nv do
+	for i = 1, enough and 0 or nv do
 		local r, p = find(i), v[i]
 		lo[r] = lo[r] and lo[r]:Min(p) or p
 		hi[r] = hi[r] and hi[r]:Max(p) or p
 	end
 	for r in lo do local s = hi[r] - lo[r]; local t = allowed(max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)); price[r] = 1 / (t * t) end
 	local scale = table.create(nv, 1)
-	for i = 1, nv do scale[i] = price[find(i)] end
+	if not enough then for i = 1, nv do scale[i] = price[find(i)] end end
 
 	local P, F, alive, vf, Q, ver = table.clone(v), table.create(nf), table.create(nf, true), table.create(nv), table.create(nv), table.create(nv, 0)
 	for i = 1, nv do vf[i] = {}; Q[i] = table.create(10, 0) end
@@ -61,18 +63,20 @@ function Thin.mesh(v, f, allowed, tones, close)
 		local a, b, c = P[t[1]], P[t[2]], P[t[3]]
 		local n = (b - a):Cross(c - a)
 		if n.Magnitude > 1e-12 then
+			local w = enough and n.Magnitude / 2 or 1
 			n = n.Unit
 			local d = -n:Dot(a)
-			add(Q[t[1]], n, d, 1); add(Q[t[2]], n, d, 1); add(Q[t[3]], n, d, 1)
+			add(Q[t[1]], n, d, w); add(Q[t[2]], n, d, w); add(Q[t[3]], n, d, w)
 			for k = 1, 3 do -- an open edge keeps its outline
 				local p, q = t[k], t[k % 3 + 1]
 				local key = min(p, q) * STEP + max(p, q)
 				if uses[key] == 1 or first[key] == false then
 					local m = (P[q] - P[p]):Cross(n)
 					if m.Magnitude > 1e-9 then
+						local w = enough and 2 * m.Magnitude ^ 2 or 4
 						m = m.Unit
 						local e = -m:Dot(P[p])
-						add(Q[p], m, e, 4); add(Q[q], m, e, 4)
+						add(Q[p], m, e, w); add(Q[q], m, e, w)
 					end
 				end
 			end
@@ -139,12 +143,12 @@ function Thin.mesh(v, f, allowed, tones, close)
 			end
 		end
 		local cost = max(best, 0) * scale[a]
-		if cost <= 1 then push({ cost + (pa - pb).Magnitude * 1e-7, a, b, at, ver[a], ver[b] }) end -- equal price: the short edge first
+		if cost <= 1 or enough then push({ cost + (pa - pb).Magnitude * 1e-7, a, b, at, ver[a], ver[b] }) end -- equal price: the short edge first
 	end
 	for key in uses do local a = key // STEP; offer(a, key - a * STEP) end
 
 	local left = nf
-	while size > 0 do
+	while size > 0 and not (enough and heap[1][1] > (left <= enough.most and enough.price or enough.dear)) do
 		local e = pop()
 		local a, b, at = e[2], e[3], e[4]
 		if ver[a] ~= e[5] or ver[b] ~= e[6] then continue end

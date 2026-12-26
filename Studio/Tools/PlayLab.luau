@@ -14,6 +14,7 @@
 	return P.near(40)           the buttons that float in the market, and what stands around me
 	P.listen()   return P.loud()      the highest peak and the loudest 0.4 seconds of the groups sound, voice and music since P.listen(), in dB. Also when workspace.Quiet is on
 	return P.cost(3)            pictures per second, the slowest picture, draw calls and triangles of these seconds
+	return P.tour()             the same for the seven places of the table in Map.md, chapter 5. Takes about a minute. Play for half a minute first: Studio raises its graphics level slowly
 	P.mute()                    the noises that Roblox itself makes for my character
 ]]
 local GuiService, Players, RunService, Stats = game:GetService("GuiService"), game:GetService("Players"), game:GetService("RunService"), game:GetService("Stats")
@@ -194,6 +195,45 @@ function P.cost(seconds)
 	end
 	return string.format("%.0f pictures a second, the slowest took %.0f ms. At most %d draw calls and %d triangles (%d of them for shadows), %d calls for 2D, %d triangles for 3D pictures in windows. %d MB",
 		n / (os.clock() - t0), worst * 1000, calls, tris, shadow, Stats.UI2DDrawcallCount, Stats.UI3DTriangleCount, Stats:GetTotalMemoryUsageMb())
+end
+
+-- where I look from, where to. My character comes along, because the market streams in around it
+local PLACES = {
+	{ "Spawn", Vector3.new(0, 9, 146), Vector3.new(0, 6, 100) },
+	{ "On the stage, looking back", Vector3.new(0, 17, -122), Vector3.new(0, 8, -60) },
+	{ "Top corner of the map", Vector3.new(-105, 62, 150), Vector3.new(0, 0, -10) },
+	{ "Shop street", Vector3.new(66, 9, 70), Vector3.new(74, 7, 0) },
+	{ "Bid stand 5", Vector3.new(8.5, 9, -64), Vector3.new(4, 11, -112) },
+	{ "At the stalls", Vector3.new(0, 9, 62), Vector3.new(30, 5, 0) },
+	{ "Inside a shop", Vector3.new(97, 8, -80), Vector3.new(60, 6, -40) },
+}
+function P.tour(only)
+	local cam, body = workspace.CurrentCamera, me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+	local was, home = cam.CameraType, body and body.CFrame
+	local out = { "place | draw calls | triangles | of them shadows | pictures a second | slowest picture in ms | far copies shown | goods left out" }
+	for i, place in PLACES do
+		if only and only ~= i then continue end
+		if body then body.Anchored = true; body.CFrame = CFrame.new(place[2].X, 3.5, place[2].Z) end
+		cam.CameraType = Enum.CameraType.Scriptable
+		local t0 = os.clock()
+		while os.clock() - t0 < 5 do cam.CFrame = CFrame.lookAt(place[2], place[3]); RunService.PreRender:Wait() end
+		local n, worst, calls, tris, shadow = 0, 0, 0, 0, 0
+		t0 = os.clock()
+		while os.clock() - t0 < 2 do
+			cam.CFrame = CFrame.lookAt(place[2], place[3])
+			worst = math.max(worst, RunService.PreRender:Wait())
+			n += 1
+			calls = math.max(calls, Stats.SceneDrawcallCount + Stats.ShadowsDrawcallCount)
+			tris = math.max(tris, Stats.SceneTriangleCount + Stats.ShadowsTriangleCount)
+			shadow = math.max(shadow, Stats.ShadowsTriangleCount)
+		end
+		local far, away = 0, 0
+		for _, x in workspace:GetDescendants() do if x.Name == "Far" and x:IsA("BasePart") and x:GetAttribute("Away") then if x.Transparency < 1 then far += 1 else away += 1 end end end
+		table.insert(out, string.format("%s | %d | %d | %d | %.0f | %.0f | %d | %d", place[1], calls, tris, shadow, n / (os.clock() - t0), worst * 1000, far, away))
+	end
+	if body then body.CFrame = home; body.Anchored = false end
+	cam.CameraType = was
+	return table.concat(out, "\n")
 end
 
 function P.mute()
