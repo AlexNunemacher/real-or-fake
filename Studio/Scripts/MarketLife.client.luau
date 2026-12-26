@@ -87,7 +87,7 @@ local function show(name, seconds)
 	moon(p.sky == "Night", seconds > 0)
 	fade(Lighting, seconds > 0 and 1.6 or 0, { ExposureCompensation = p.Lighting.ExposureCompensation }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 end
-local function look() return workspace:GetAttribute("Look") or "Day" end
+local function look() return not Players.LocalPlayer:GetAttribute("Learning") and workspace:GetAttribute("Look") or "Day" end -- in his first lesson it stays day for him, whatever the others do
 task.spawn(function() ContentProvider:PreloadAsync(skies:GetChildren()) end)
 
 ------------------------------------------------------------------ the market clock turns once per market day, 12 = the bell
@@ -124,7 +124,7 @@ local function tickClock()
 			tween(h, 0.25, { CFrame = centre * CFrame.Angles(0, 0, -math.rad(turn)) * CFrame.new(arm) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		end
 	end
-	local open, host = look() == "Night", workspace:GetAttribute("Host")
+	local open, host = workspace:GetAttribute("Look") == "Night", workspace:GetAttribute("Host") -- the signs tell everybody the truth
 	local over = open and workspace:GetAttribute("Phase") == "Results" -- still night, but all items are sold (Server/Clock)
 	local clock = string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
 	local now = over and "OVER!" or open and "OPEN!" or clock
@@ -386,9 +386,17 @@ local function buildUp(m, r, t)
 	end
 end
 
-workspace:GetAttributeChangedSignal("Look"):Connect(function() guide(); show(look(), 3) end)
+local seen = look()
+local function changed()
+	if look() == seen then return end
+	seen = look()
+	guide()
+	show(seen, 3)
+end
+workspace:GetAttributeChangedSignal("Look"):Connect(changed)
+Players.LocalPlayer:GetAttributeChangedSignal("Learning"):Connect(changed)
 guide()
-task.spawn(show, look(), 0)
+task.spawn(show, seen, 0)
 
 ------------------------------------------------------------------ one loop for everything
 local nextSecond, nextBulb, nextWatch, nextSlow = 0, 0, 0, 0

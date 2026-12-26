@@ -100,7 +100,7 @@ local function atShelf(player, shop, q)
 			Stock.hold(player, "back " .. item.uid, price) -- he cannot spend it before the angry buyer is back
 			table.insert(shop.angry, { item = item, price = price, slot = slot, look = q.figure.look, at = clock + Rules.between(Shoppers.rng, Config.SHOPPERS.back) })
 		end
-		Net.send(player, "sold", { uid = item.uid, id = item.id, price = price, slot = slot })
+		Net.send(player, "sold", { uid = item.uid, id = item.id, price = price, slot = slot, paid = item.paid })
 		Bus.fire("sold", player, item, price, "shopper")
 		q.figure:item(item.id)
 		leave(q, "love", "love")

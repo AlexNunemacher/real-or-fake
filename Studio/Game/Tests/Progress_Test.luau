@@ -70,19 +70,20 @@ return function(t)
 	t.test("Eye Points only grow, and only by whole numbers", function()
 		local p, data = comes("Eyes")
 		quiet()
-		Progress.eye(p, 5); Progress.eye(p, 0); Progress.eye(p, 54)
-		t.equal(data.eye, 59); t.equal(Fake.sent(Net, p), { { "me", { eye = 5 } }, { "me", { eye = 59 } } }); t.equal(events, {})
+		local just = Config.RANKS[2].at - 1
+		Progress.eye(p, 5); Progress.eye(p, 0); Progress.eye(p, just - 5)
+		t.equal(data.eye, just); t.equal(Fake.sent(Net, p), { { "me", { eye = 5 } }, { "me", { eye = just } } }); t.equal(events, {})
 		quiet()
 		for _, n in { -1, 0.5, 0 / 0, 1 / 0, "5", {} } do t.throws(function() Progress.eye(p, n) end, tostring(n)) end
-		t.throws(function() Progress.eye(p) end); t.equal({ data.eye, #Net.log }, { 59, 0 })
+		t.throws(function() Progress.eye(p) end); t.equal({ data.eye, #Net.log }, { just, 0 })
 	end)
 	t.test("a new rank: number, gift, message and event, each one only once", function()
-		local p, data = comes("Rank", { eye = 59 })
+		local p, data = comes("Rank", { eye = Config.RANKS[2].at - 1 })
 		quiet()
 		Progress.eye(p, 1)
 		t.equal({ Progress.rank(p), p:GetAttribute("Rank"), data.coins }, { 2, 2, 400 })
 		t.equal(Fake.sent(Net, p, "rank"), { { n = 2, gift = 100 } }); t.equal(events, { { "coins", "Rank", 100, "rank" }, { "rank", "Rank", 2 } })
-		Progress.eye(p, 1); Progress.eye(p, 188); t.equal(#Fake.sent(Net, p, "rank"), 1); t.equal(data.coins, 400)
+		Progress.eye(p, 1); Progress.eye(p, Config.RANKS[3].at - Config.RANKS[2].at - 2); t.equal(#Fake.sent(Net, p, "rank"), 1); t.equal(data.coins, 400)
 	end)
 	t.test("a new rank: from every rank to every other one, whoever jumps gets all gifts in one message", function()
 		for from, a in Config.RANKS do
@@ -176,7 +177,7 @@ return function(t)
 		for id, q in Catalog.items do if q.level == "Mythic" then t.equal(bought({ id = id }, "auction"), { found = id }, id) end end
 	end)
 	t.test("events: REAL or FAKE?", function()
-		local p = comes("Call")
+		local p = comes("Call", { eye = Config.RANKS[2].at }) -- no new rank on the way
 		for what, eye in { lot = 5, special = 10, daily = 15 } do
 			t.equal(difference(p, function() Bus.fire("called", p, true, make(), what) end), { calls = 1, right = 1, eye = eye }, what)
 			t.equal(difference(p, function() Bus.fire("called", p, false, make(), what) end), { calls = 1 }, what)
@@ -185,11 +186,11 @@ return function(t)
 		for answer, more in { odd = { eye = 25 }, fake = {}, fine = {} } do t.equal(difference(p, function() Bus.fire("claimed", p, make(), answer) end), more, answer) end
 	end)
 	t.test("events: a Factory Error from the wish to the new rank", function()
-		local p, data = comes("Lucky", { eye = 40 })
+		local p, data = comes("Lucky", { eye = Config.RANKS[2].at - 5 })
 		local item = give(p, { odd = "seams" })
 		quiet()
 		t.equal({ Net.call("claim", p, { uid = item.uid, what = "seams" }) }, { true, "odd" })
-		t.equal({ data.eye, data.coins, p:GetAttribute("Rank") }, { 65, 400, 2 }); t.equal(events, { { "coins", "Lucky", 100, "rank" }, { "rank", "Lucky", 2 } })
+		t.equal({ data.eye, data.coins, p:GetAttribute("Rank") }, { Config.RANKS[2].at + 20, 400, 2 }); t.equal(events, { { "coins", "Lucky", 100, "rank" }, { "rank", "Lucky", 2 } })
 	end)
 	t.test("events: some thousand of them against a simple model", function()
 		local rng, p, data = Random.new(9), comes("Many")
@@ -246,13 +247,14 @@ return function(t)
 	t.test("settings: 0 to 10", function()
 		local p, data = comes("Loud")
 		quiet()
-		t.ok(Net.call("settings", p, { music = 0, sound = 10 })); t.equal(data.settings, { music = 0, sound = 10 }); t.equal(#Fake.sent(Net, p, "me"), 1)
-		t.ok(Net.call("settings", p, { music = 11, sound = 1e12, other = 5 })); t.equal(data.settings, { music = 10, sound = 10 })
-		for _, wish in { {}, { music = 5 }, { sound = 5 }, { music = -1, sound = 5 }, { music = 0.5, sound = 5 }, { music = "5", sound = 5 }, { music = 0 / 0, sound = 5 } } do
+		t.ok(Net.call("settings", p, { music = 0, sound = 10 })); t.equal(data.settings, { music = 0, sound = 10, voice = 8, buzz = true }, "what he does not say stays"); t.equal(#Fake.sent(Net, p, "me"), 1)
+		t.ok(Net.call("settings", p, { music = 3, sound = 4, voice = 0, buzz = false })); t.equal(data.settings, { music = 3, sound = 4, voice = 0, buzz = false })
+		t.ok(Net.call("settings", p, { music = 11, sound = 1e12, voice = 99, other = 5 })); t.equal(data.settings, { music = 10, sound = 10, voice = 10, buzz = false })
+		for _, wish in { {}, { music = 5 }, { sound = 5 }, { music = -1, sound = 5 }, { music = 0.5, sound = 5 }, { music = "5", sound = 5 }, { music = 0 / 0, sound = 5 }, { music = 5, sound = 5, voice = 0.5 }, { music = 5, sound = 5, buzz = 1 } } do
 			t.equal({ Net.call("settings", p, wish) }, { false, "bad data" })
 		end
 		t.equal({ Net.call("settings", Fake.player("Nobody"), { music = 5, sound = 5 }) }, { false, "loading" })
-		t.equal(data.settings, { music = 10, sound = 10 })
+		t.equal(data.settings, { music = 10, sound = 10, voice = 10, buzz = false })
 	end)
 
 	---------------------------------------------------------------- the goal
@@ -287,7 +289,7 @@ return function(t)
 		end
 		data.shop = #Config.SHOP
 		t.equal(Progress.goal(p), { text = "Tonight: a Mythic! Bring $40,000", icon = "hammer", have = 50, need = 40000, go = "tonight" })
-		workspace:SetAttribute("Special", nil); t.equal(Progress.goal(p), { text = "Next Eye Rank: Spotter", icon = "eye", have = 0, need = 60, go = "book" })
+		workspace:SetAttribute("Special", nil); t.equal(Progress.goal(p), { text = "Next Eye Rank: Spotter", icon = "eye", have = 0, need = Config.RANKS[2].at, go = "book" })
 		Progress.eye(p, 61); t.equal(Progress.goal(p), { text = "Next Eye Rank: Appraiser", icon = "eye", have = 61, need = 250, go = "book" })
 		Progress.eye(p, 189); t.equal(goal(p), "Next Eye Rank: Expert"); Progress.eye(p, 550); t.equal(goal(p), "Next Eye Rank: Master")
 		for id, q in Catalog.items do data.found[id] = not q.launch or nil end -- what is not in the game now does not count

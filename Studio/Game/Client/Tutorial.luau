@@ -25,7 +25,7 @@ local step, shown, since = nil, nil, 0 -- the step, the key of the sentence, sin
 local root, hint, text, count, skip, card, go
 local open = false -- the card is there
 local asked = false -- the small auction is on its way
-local room -- { bench, its space below before our sentence stood there }
+local room -- the bench that makes room for our sentence
 
 ---------------------------------------------------------------- where things are
 local function marker(name)
@@ -170,10 +170,10 @@ local function look()
 	local under = mode == "Auction" and 94 * small + 10 or 12 -- there lies the highest bid
 	hint.Position = inside and UDim2.new(0, left + free / 2, 1, -under) or UDim2.new(0.5, 0, 1, -14)
 	local bench = inside and (mode == "Counter" and Counter.bench or Auction.bench) or nil
-	if room and (room[1] ~= bench or not hint.Visible) then room[1].low = room[2]; room = nil end -- the sentence is gone, the item gets its room back
+	if room and (room ~= bench or not hint.Visible) then room:room("coach", nil); room = nil end -- the sentence is gone, the item gets its room back
 	if hint.Visible and bench then -- the item makes room for it
-		room = room or { bench, bench.low or 8 }
-		bench.low = (under + 78 + 6) / small
+		room = bench
+		bench:room("coach", (under + 78 + 6) / small)
 	end
 	local x = hint.Visible and o.side == "left" and o.ui -- a button beside the sentence: the hand lies over the end of the card, so the words stop before it
 	local beside = x and x.AbsolutePosition.Y < hint.AbsolutePosition.Y + hint.AbsoluteSize.Y and x.AbsolutePosition.Y + x.AbsoluteSize.Y > hint.AbsolutePosition.Y
@@ -185,7 +185,7 @@ local function look()
 		Ui.show(card, wants)
 		if wants then Ui.choose(go) end
 	end
-	Counter.wait(key == "worn" and "buy" or nil) -- first the scratches, then the price
+	Counter.wait(key == "worn" and { "buy" } or nil) -- first the scratches, then the price
 	-- the hand and the arrow
 	Arrow.ui(o.ui and os.clock() - since > (o.wait or 0) and o.ui or nil, o.side)
 	Arrow.world(mode == nil and o.world or nil, o.up)
@@ -214,7 +214,7 @@ function Tutorial.start()
 		local all = step == "auction" and shown ~= "card" -- he has done all of it, or he skipped it
 		step, shown = nil, nil
 		if clock then clock:Disconnect(); clock = nil end
-		if room then room[1].low = room[2]; room = nil end
+		if room then room:room("coach", nil); room = nil end
 		Arrow.off()
 		Counter.wait(nil)
 		hint.Visible, skip.gui.Visible, card.Visible, open = false, false, false, false

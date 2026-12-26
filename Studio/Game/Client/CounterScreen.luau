@@ -3,8 +3,8 @@
 	Left the Guidebook, in the middle the item, right what you can do. Shows State.deal (deal:view() of the server) and sends the wish "deal".
 
 	CounterScreen.start()     opens by itself when a talk begins
-	CounterScreen.parts       buttons and rows by name, for the arrow of the tutorial: guide, buy, offer, no, fake, tools, next, send, cheap, auction, exit
-	CounterScreen.wait("buy" or nil)     tutorial: this button is not there yet, nil = all of them again
+	CounterScreen.parts       buttons and rows by name, for the hand of the lesson: guide, buy, offers (the whole row), offer, no, fake, tools, next, send, cheap, auction, exit
+	CounterScreen.wait({ "buy" } or nil)     lesson and hints: these buttons are not there yet, nil = all of them again
 	view.only = { "count", "fake", "send" } (tutorial): only these can be pressed. The names: the rows count, color, label, seams, worn and tools, fake, no, offer, buy, send, cheap
 ]]
 local Players = game:GetService("Players")
@@ -27,8 +27,8 @@ local calm = 0 -- until then no button listens
 local seen = false -- the thing is there
 local away = nil -- { folder with the light copies on my mat, where it belongs }. While the big one floats there nobody needs them
 
-local later -- a button that is not there yet (tutorial)
-local function may(name) return name ~= later and (not view or not view.only or table.find(view.only, name) ~= nil) end
+local later = {} -- buttons that are not there yet (Counter.wait)
+local function may(name) return not table.find(later, name) and (not view or not view.only or table.find(view.only, name) ~= nil) end
 
 ---------------------------------------------------------------- talking to the server
 local function act(what, more)
@@ -97,6 +97,7 @@ function Counter.build(root)
 	end })
 	button(talk, "no", { text = "NO THANKS", size = 23, color = "gray", at = UDim2.new(0, 0, 1, -154), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = function() act("refuse") end })
 	gui.offers = Ui.box(talk, { name = "Offers", at = UDim2.new(0, 0, 1, -80), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 68) })
+	parts.offers = { gui = gui.offers }
 	button(gui.offers, "less", { text = "-", size = 36, color = "blue", box = UDim2.new(0, 48, 1, 0), hint = false, click = function() Counter.step(-1) end })
 	button(gui.offers, "offer", { text = "", small = "OFFER", size = 27, color = "blue", at = { 53, 0 }, box = UDim2.new(1, -106, 1, 0), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, hint = false, click = function()
 		if gui.no == offer and os.clock() < gui.rest then return end -- a double tap is one offer. The same price once more would only cost him another heart
@@ -195,7 +196,7 @@ local function bring() -- the model of this talk. It can take a moment until it 
 		local model = drawer and drawer:FindFirstChild(key)
 		if model and Inspector.ready(model) and mine() then
 			mat(true)
-			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0, low = bench.low })
+			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0 })
 			Ui.sound("lay")
 			seen = true
 			render()
@@ -315,20 +316,21 @@ function render()
 	parts.fake:set({ glow = proof, text = proof and "STAMP IT!" or "FAKE!" })
 end
 
-function Counter.wait(name)
-	if later == name then return end
-	later = name
+function Counter.wait(list)
+	list = list or {}
+	if table.concat(list, " ") == table.concat(later, " ") then return end
+	later = table.clone(list)
 	if view and Screens.now == "Counter" then render(); choose() end
 end
 
 ---------------------------------------------------------------- open, close, next
 local function bell() -- the way to the auction
-	local lot, player = State.lot, Players.LocalPlayer
-	local on = view ~= nil and view.only == nil and not (player and player:GetAttribute("Learning"))
+	local lot = State.lot
+	local on = view ~= nil and view.only == nil and not State.learning()
 		and (State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and lot.stage ~= "over" and lot.n < lot.of)
 	if parts.auction.gui.Visible ~= on then
 		parts.auction.gui.Visible = on
-		bench.low = on and 92 or 8
+		bench:room("bell", on and 92 or nil)
 		if on then Ui.pop(parts.auction.gui, 0.6) end
 	end
 	if on then parts.auction:set({ text = State.phase == "Bell" and "AUCTION " .. Rules.clock(State.left()) or "AUCTION IS ON!", small = view.kind == "counter" and "he will wait for you" or "it may be gone then", glow = true }) end -- on a stall everybody can buy it meanwhile

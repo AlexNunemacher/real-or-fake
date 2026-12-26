@@ -14,7 +14,7 @@ local LONGEST, LEAST = 40, 2.6 -- seconds
 local STUD, GLASS = "rbxassetid://113942572941408", "rbxassetid://127018934855953"
 local INK, CREAM, GREEN, RED, GOLD, BLUE = Color3.fromRGB(30, 28, 48), Color3.fromRGB(255, 243, 220), Color3.fromRGB(66, 208, 92), Color3.fromRGB(242, 60, 70), Color3.fromRGB(255, 196, 46), Color3.fromRGB(58, 132, 255)
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-local TIPS = { "Look twice before you buy!", "Count the rivets. Fakes often miss one.", "Read the name. Every letter!", "The right color? Look into the book.", "Too cheap? Then look again!", "Buy cheap. Sell on your shelf.", "Fool them all at the auction!" }
+local TIPS = { "Look twice before you buy!", "Count the rivets. Fakes often miss one.", "Read the name. Every letter!", "The right color? Look into the book.", "Too cheap? Then look again!", "Buy cheap. Sell on your shelf.", "Fool them all at the auction!", "Your shop sells while you are away!", "You can stop any time. Nothing gets lost!" }
 
 local function make(class, parent, props)
 	local x = Instance.new(class)

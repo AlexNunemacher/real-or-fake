@@ -103,6 +103,7 @@ function Device.new(t, o)
 	local State, Screens, Toasts = require(Client.State), require(Client.Screens), require(Client.Toasts)
 	d.Ui, d.State, d.Screens, d.Toasts = Ui, State, Screens, Toasts
 	if d.m then function State.now() return d.now end end
+	function State.learning() return d.me:GetAttribute("Learning") == true end
 	function Toasts.big(q) table.insert(d.big, q) end
 	for _, name in o.screens do Screens.add(require(Client[name .. "Screen"])) end
 	State.start()

@@ -8,7 +8,7 @@ return function(t)
 	local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
 	local d = Device.new(t, { screens = { "Counter", "Stock", "Item", "Settings", "Book", "Tonight", "Upgrade", "Tools", "Offers" }, start = "all" })
 	local me, Ui, State, Screens, Toasts, m = d.me, d.Ui, d.State, d.Screens, d.Toasts, d.m
-	local Hud, Prompts, Folk = require(Client.Hud), require(Client.Prompts), require(Client.Folk)
+	local Hud, Prompts, Folk, Line = require(Client.Hud), require(Client.Prompts), require(Client.Folk), require(Client.Line)
 	local fooled, mythics = require(Client.World).fooled, require(Client.World).mythics
 	local data = m.Profiles.get(me)
 	data.tut = Config.LEARNED; me:SetAttribute("Learning", nil) -- he has finished his first day
@@ -162,22 +162,35 @@ return function(t)
 		State.lot, State.lotMe = { stage = "reveal", ends = d.now + 8, n = 1, of = 5 }, {}
 		send("toast", { text = "New in your Guidebook: Aibark!", kind = "good", icon = "guide", later = true })
 		task.wait(Config.LOT.FALL + 0.2); t.equal(#toasts(), 0, "the stamp is still falling")
-		local big = Instance.new("Frame", Ui.home.Toasts.Root) -- Device keeps the real big moments off the screen
-		big.Name = "Big"
+		Line.took("rank", 60) -- Device keeps the real big moments off the screen
+		State.lot, State.lotMe = nil, nil
 		task.wait(1.4); t.equal(#toasts(), 0, "something big stands in the middle")
-		big:Destroy(); State.lot, State.lotMe = nil, nil
-		d.soon(function() return #toasts() == 1 end, "now it is its turn")
+		Line.took("rank", 0)
+		d.soon(function() return #toasts() == 1 end, "now it is its turn", 4)
+	end)
+	t.test("three things sold while something else is on the screen: one message", function()
+		quiet()
+		Line.took("rank", 60)
+		for _, price in { 90, 60, 90 } do send("sold", { id = "boltbot", price = price }) end
+		task.wait(0.3); t.equal(#toasts(), 0)
+		Line.took("rank", 0)
+		d.soon(function() return #toasts() == 1 end, "now", 4); t.equal(words(toasts()[1]), "3 things sold: $240")
+		quiet()
+		me:SetAttribute("Learning", true)
+		send("sold", { id = "boltbot", price = 90 }); task.wait(0.3); t.equal(#toasts(), 0, "the lesson says it itself")
+		me:SetAttribute("Learning", nil)
 	end)
 	t.test("a new Eye Rank: what it brings, in two short lines", function()
 		d.quiet()
+		quiet()
 		for n = 2, #Config.RANKS do send("rank", { n = n, gift = Config.RANKS[n].gift }) end
-		task.wait(); t.equal(#d.big, #Config.RANKS - 1)
+		d.soon(function() return #d.big == #Config.RANKS - 1 end, "one after the other", 9)
 		for i, q in d.big do
 			local r = Config.RANKS[i + 1]
 			t.equal({ q.title, q.text, q.color }, { string.upper(r.name) .. "!", "New Eye Rank! You get " .. Rules.money(r.gift) .. "\nand a new stamp color!", r.stamp })
 			for line in string.gmatch(q.text, "[^\n]+") do t.ok(#line <= 30, line) end -- wider than that and the letters get small
 		end
-		d.quiet(); send("rank", { n = 3, gift = 0 }); task.wait(); t.equal(d.big[1].text, "New Eye Rank! You get a new stamp color!")
+		d.quiet(); send("rank", { n = 3, gift = 0 }); d.soon(function() return #d.big == 1 end, "and this one", 3); t.equal(d.big[1].text, "New Eye Rank! You get a new stamp color!")
 	end)
 
 	---------------------------------------------------------------- what every device writes onto the things of the market

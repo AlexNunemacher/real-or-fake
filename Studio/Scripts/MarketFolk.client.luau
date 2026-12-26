@@ -26,7 +26,7 @@ local moves = Tools.mover()
 local rnd = Random.new()
 local A = CFrame.Angles
 local rad, sin, cos, abs, clamp = math.rad, math.sin, math.cos, math.abs, math.clamp
-local function look() return workspace:GetAttribute("Look") or "Day" end
+local function look() return not Players.LocalPlayer:GetAttribute("Learning") and workspace:GetAttribute("Look") or "Day" end -- in his first lesson it stays day for him, whatever the others do
 local function ease(from, to, k) return from + (to - from) * k end
 local function turnTo(from, to, k) -- the short way round
 	local d = (to - from + math.pi) % (2 * math.pi) - math.pi
@@ -396,8 +396,11 @@ local function moveCutout(f, t, show)
 end
 
 ---------------------------------------------------------------- the bell
+local seen = look()
 local function onLook()
 	local now, t = look(), os.clock()
+	if now == seen then return end
+	seen = now
 	for _, f in keepers do
 		if f.kind == "rooster" and now == "Bell" and not f.resting then f.crow = t; say(f, CROW, 5) end
 		if now == "Night" then f.nextHit = t + 4 end
@@ -407,6 +410,7 @@ local function onLook()
 	end
 end
 workspace:GetAttributeChangedSignal("Look"):Connect(onLook)
+Players.LocalPlayer:GetAttributeChangedSignal("Learning"):Connect(onLook)
 
 ---------------------------------------------------------------- one loop for everything
 local slow, last, skinAt, hue = 0, os.clock(), 0, 0

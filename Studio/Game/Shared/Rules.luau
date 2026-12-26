@@ -28,6 +28,13 @@ function Rules.weight(grams) -- 120 g, 2.4 kg
 	return string.gsub(string.format("%.2f", grams / 1000), "%.?0+$", "") .. " kg"
 end
 
+function Rules.fooled(f) -- how many were wrong about the Fake of the Day, as a big word and a small one. f = { n = guesses of today, wrong = } or false: nobody knows it yet
+	if not f then return "?", "" end
+	if f.n == 0 then return "?", "Be the first!" end
+	if f.n < Config.DAILY.few then return f.wrong .. " OF " .. f.n, "were fooled" end
+	return math.floor(f.wrong / f.n * 100 + 0.5) .. "%", "of " .. Rules.commas(f.n) .. " players were fooled"
+end
+
 local APART = { fullmoon = "full moon", halfmoon = "half moon", arrowleft = "arrow left", arrowright = "arrow right", dragoneye = "dragon eye" }
 function Rules.uv(uv) return (APART[uv.mark] or uv.mark) .. ", " .. uv.at end -- the hidden mark in words: full moon, back
 
@@ -50,6 +57,9 @@ function Rules.value(item) -- what it is really worth. Only the server can know
 end
 
 ---------------------------------------------------------------- the auction
+function Rules.sendable(v) -- may this thing go to the auction tonight? v = an item or its view. What stands on a show stand is not meant either: he wants to show it
+	return v.at ~= "auction" and not (type(v.at) == "number" and v.at > Config.STAND) and not v.trophy and not v.ran and v.state ~= "odd"
+end
 function Rules.firstBid(id) return Rules.round(Rules.price(id) * Config.AUCTION.start) end
 function Rules.mostBid(id) return Rules.price(id) * Config.AUCTION.most end
 function Rules.nextBids(id, top) -- the two bid buttons: a small and a big one. top = highest bid so far or nil. nil = nobody can go higher

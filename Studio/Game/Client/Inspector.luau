@@ -17,7 +17,7 @@
 	                                   nil instead of the table: away with it
 	look:dark(bool)                    violet darkness for the UV lamp
 	look:shake()    look:swap(model)   look:close()
-	look.model                         the copy in the world, look.moved = true after the player has turned it himself (tutorial)
+	look.model                         the copy in the world, look.moved = when the player has turned it himself for the last time (os.clock), false = never (lesson, hints)
 	Inspector.now                      the open look or nil
 	Inspector.ready(model, seconds)    waits until every part of this model has arrived and its shapes are loaded. false: not all of them came in time (10 seconds)
 ]]
@@ -183,7 +183,7 @@ function Look:step(dt)
 	if self.stick and self.stick.Magnitude > 0.12 then
 		to.yaw += self.stick.X * dt * 2.6
 		to.pitch = clamp(to.pitch + self.stick.Y * dt * 2, -1.55, 1.55)
-		self.moved = true
+		self.moved = os.clock()
 	end
 	if self.closer then to.zoom = clamp(to.zoom * (1 + self.closer * dt * 1.6), 1, NEAREST) end
 	if to.zoom <= 1.02 then to.focus = Vector3.zero end
@@ -260,7 +260,7 @@ function Look:hands(glass)
 			if q.Magnitude > self.radius then q = q.Unit * self.radius end
 			self.to.focus += (q - self.to.focus) * (1 - old / new)
 		end
-		self.moved = true
+		self.moved = os.clock()
 	end
 	if glass then
 		cons[#cons + 1] = glass.InputBegan:Connect(function(i)
@@ -296,8 +296,8 @@ function Look:hands(glass)
 		local k = math.pi / size() / math.max(self.to.zoom * 0.6, 1)
 		self.to.yaw += d.X * k
 		self.to.pitch = clamp(self.to.pitch - d.Y * k, -1.55, 1.55)
-		if d.Magnitude > 2 then self.moved = true end
 		local now = os.clock()
+		if d.Magnitude > 2 then self.moved = now end
 		local dt = math.max(now - last, 1 / 120)
 		last = now
 		self.spin = self.spin:Lerp(Vector2.new(d.X, -d.Y) * k / dt, 0.4)

@@ -10,6 +10,7 @@
 	Profiles.tell(player, { eye = 5 })      small news for his screens (message "me")
 	Profiles.safe(player) -> bool           false = his saved game is not here, or could not be saved for a while. He may not send, stand or bid
 	Profiles.new() -> data                  the game of somebody who is here for the first time
+	Profiles.learned(data) -> data          from now on he counts as somebody who knows the game: lesson, first guests and all hints are done
 	Profiles.steps[1] = function(data) end  makes version 2 out of a saved game of version 1. Every new Config.VERSION needs one
 
 	TESTS    Profiles.enter(player), Profiles.leave(player)      somebody comes, somebody goes. In the game this happens by itself. Both wait
@@ -73,10 +74,19 @@ local function forget(me) if visits[me.player] == me then visits[me.player] = ni
 function Profiles.new()
 	return {
 		v = Config.VERSION, coins = Config.START.coins, rep = Config.REP.start, eye = 0, shop = 1, tools = {}, items = {}, found = {}, refunds = 0, saved = 0, waited = 0,
-		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 }, settings = { music = Config.SETTINGS.music, sound = Config.SETTINGS.sound },
-		tut = 0, buys = {}, news = {}, lost = {}, joined = Profiles.time(),
+		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 },
+		settings = { music = Config.SETTINGS.music, sound = Config.SETTINGS.sound, voice = Config.SETTINGS.voice, buzz = Config.SETTINGS.buzz },
+		tut = 0, first = { lot = 0, gift = false, open = false, guests = 0, believed = false }, hints = {}, -- the first day, one thing after the other (Tutorial)
+		card = { marks = {}, full = 0 }, -- Fake of the Day (Daily)
+		buys = {}, news = {}, lost = {}, joined = Profiles.time(),
 		extra = { throws = 0, hosts = 0, visits = 0, nights = 0, sales = 0, look = {}, seen = {}, paid = {} }, -- what costs Robux, and when he may see it (Offers)
 	}
+end
+
+function Profiles.learned(data)
+	data.tut, data.first, data.hints = Config.LEARNED, { lot = 2, gift = true, open = true, guests = 2, believed = true }, {}
+	for _, id in Config.HINTS do data.hints[id] = true end
+	return data
 end
 
 local function take(data, item) -- into the back room. A thing this server does not know is only kept
@@ -93,12 +103,11 @@ local function repair(data)
 		Profiles.steps[v](data)
 		data.v = v + 1
 	end
+	if not data.first and (data.tut or 0) >= Config.LEARNED then Profiles.learned(data) end -- he knew the game before the lesson had these parts
 	local new = Profiles.new()
 	local function fill(part, from) for k, x in from do if part[k] == nil then part[k] = x end end end
 	fill(data, new)
-	fill(data.stats, new.stats)
-	fill(data.settings, new.settings)
-	fill(data.extra, new.extra)
+	for _, part in { "stats", "settings", "extra", "first", "card" } do fill(data[part], new[part]) end
 	for uid, item in data.lost do -- an older server did not know this thing, but we do
 		if Catalog.items[item.id] then
 			data.lost[uid] = nil
@@ -255,8 +264,8 @@ function Profiles.enter(player)
 		forget(me)
 	else
 		if how == "failed" then -- he may play, but nothing of it is ever saved
-			data = Profiles.new()
-			data.tut = Config.LEARNED
+			data = Profiles.learned(Profiles.new())
+			data.hints = {} -- perhaps it is his first time. Then at least somebody helps him
 			news(data, "bad", "lock", NOT_HERE)
 			me.over = false
 		end
@@ -326,7 +335,7 @@ end
 function Profiles.start()
 	Bus.hello("me", function(player) -- coins come from Stock
 		local d = all[player]
-		return d and { rep = d.rep, eye = d.eye, shop = d.shop, tools = d.tools, found = d.found, stats = d.stats, settings = d.settings, tut = d.tut, snacks = d.snacks, safe = Profiles.safe(player) }
+		return d and { rep = d.rep, eye = d.eye, shop = d.shop, tools = d.tools, found = d.found, stats = d.stats, settings = d.settings, tut = d.tut, first = d.first, hints = d.hints, snacks = d.snacks, safe = Profiles.safe(player) }
 	end)
 	Bus.hello("news", function(player)
 		local d = all[player]

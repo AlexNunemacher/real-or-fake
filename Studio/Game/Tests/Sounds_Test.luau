@@ -93,9 +93,10 @@ return function(t)
 
 	t.test("silent until the settings are known, then up", function()
 		local f = faders()
-		t.equal(f.all.Volume, 0, "a test cannot be heard"); t.equal(f.sound.Volume, 0); t.equal(f.music.Volume, 0)
-		State.set("settings", { music = 0, sound = 10 })
-		soon(function() return f.sound.Volume > 0.99 end, 2, "10 of 10"); t.equal(f.music.Volume, 0, "off is off")
+		t.equal(f.all.Volume, 0, "a test cannot be heard"); t.equal(f.sound.Volume, 0); t.equal(f.voice.Volume, 0); t.equal(f.music.Volume, 0)
+		State.set("settings", { music = 0, sound = 10, voice = 0 })
+		soon(function() return f.sound.Volume > 0.99 end, 2, "10 of 10"); t.equal(f.music.Volume, 0, "off is off"); t.equal(f.voice.Volume, 0, "nobody speaks, but he hears the rest")
+		State.set("settings", { music = 0, sound = 10, voice = 10 }); soon(function() return f.voice.Volume > 0.99 end, 2, "and now they speak")
 	end)
 	t.test("a sound that is not loaded is silent, a loaded one gets a second voice for the next time", function()
 		local id = List.tap.id
@@ -119,7 +120,7 @@ return function(t)
 		table.clear(calls)
 		Ui.sound("talk", { who = "dog_1", text = "A very long sentence that goes on and on." }); Ui.sound("talk", { who = "dog_1", text = "No!" }); task.wait(0.9)
 		t.ok(#calls <= 3, "only the second one: " .. #calls)
-		State.me.settings = { voice = false }
+		State.me.settings = { voice = 0 }
 		table.clear(calls)
 		Ui.sound("talk", { who = "dog_1", text = "Hello, hello?" }); task.wait(0.3); t.equal(#calls, 0, "nobody speaks")
 		State.me.settings = nil

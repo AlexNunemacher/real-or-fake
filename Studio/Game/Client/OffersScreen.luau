@@ -325,8 +325,7 @@ end
 
 local calm = 0 -- when it became quiet
 function Offers.quiet() -- nobody is talking to me, no auction, no lesson, no other window
-	local player = Players.LocalPlayer
-	return State.ready and State.phase == "Shop" and State.left() > 30 and Screens.now == nil and State.lotMe == nil and (not State.deal or State.deal.over ~= nil) and not (player and player:GetAttribute("Learning"))
+	return State.ready and State.phase == "Shop" and State.left() > 30 and Screens.now == nil and State.lotMe == nil and (not State.deal or State.deal.over ~= nil) and not State.learning()
 end
 function Offers.look(t) -- is it time for a card? Asked once a second
 	if not me().card or not Offers.quiet() then calm = math.max(calm, t) elseif t - calm > CALM then Screens.open("Card", me().card) end

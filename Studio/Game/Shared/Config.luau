@@ -15,11 +15,13 @@ Config.SAVE = {
 }
 
 ---------------------------------------------------------------- the market day
-Config.DAY = { SHOP = 150, BELL = 15, RESULTS = 15, LENGTH = 360, WAIT = 30 } -- the auction lies between BELL and RESULTS, it takes as long as its lots take. WAIT = so long the stage waits for the first player
+Config.DAY = { SHOP = 150, BELL = 15, RESULTS = 15, LENGTH = 360, WAIT = 30, SOON = 45, GUESTS = 150 } -- the auction lies between BELL and RESULTS, it takes as long as its lots take. WAIT = so long the stage waits for the first player
+-- as long as everybody here is a beginner the shop time stands still, also for his two arranged guests, but for them at most GUESTS seconds. Then at most SOON seconds of it are left: his first auction is near
 Config.LOT = {
 	COUNT = 5, -- four from players, the last one is the special item of the game
 	INSPECT = 16, BID = 12, REVEAL = 8,
-	PRACTICE = 60, -- so long INSPECT takes in the small auction of the tutorial. The player ends it himself with READY
+	PRACTICE = 60, -- so long every stage of the small auction in the lesson waits for him. He ends it himself: READY, his first bid, I'M OUT, NEXT
+	QUIET = 3.2, -- ... only his own fake sells by itself: it is over so long after the last bid of the computers
 	STAMP = 3, -- so long after the start of the reveal the stamp comes down. Only then the truth leaves the server
 	FALL = 0.55, -- so long the big stamp on the stage needs to come down. Nobody writes or lights up the truth before that
 	CROWD = 0.22, TELL = 0.75, -- when it has hit: so much later the people cheer or laugh, and so much later comes the sound that says how it went for me. All at once would only be noise
@@ -50,7 +52,7 @@ Config.TIERS = { -- seen = how many visible mistakes, hidden = chance that weigh
 	Good = { seen = { 1, 1 }, hidden = 0.2 }, -- Common and Rare: the UV mark is always wrong, or it would look like a Factory Error (Forge, the fair rule)
 	Perfect = { seen = { 0, 0 }, hidden = 0.34 }, -- at least one hidden mistake, always one that the player's own tools find
 }
-Config.HARDER = { 0, 0.25, 0.5, 0.7, 0.85 } -- by Eye Rank: this part of the Lazy fakes a customer would bring comes as Good ones
+Config.HARDER = { 0, 0.1, 0.5, 0.7, 0.85 } -- by Eye Rank: this part of the Lazy fakes a customer would bring comes as Good ones
 Config.FAKE_WORTH = 0.05 -- a fake is worth 5% of V
 Config.WEAR = { -- worn is not fake, only cheaper. k = what is left of the price
 	chance = 0.2,
@@ -91,7 +93,7 @@ Config.STALL = { -- the goods on the four stalls with collectibles
 	hearts = 2, -- so often you may point at something that is fine before the keeper is angry until tomorrow
 	bounty = 0.08,
 	families = { -- what lies where. Families that are not in the game yet simply do not come
-		Toys = { "Robots", "Ducks", "Teddies" }, Lost = { "Sneakers", "Ducks", "Cards" }, Gadgets = { "Handheld games", "Sneakers", "Robots" },
+		Toys = { "Robots", "Ducks", "Teddies", "Handheld games" }, Lost = { "Sneakers", "Ducks", "Cards" }, Gadgets = { "Handheld games", "Sneakers", "Robots" },
 		Antiques = { "Cards", "Handheld games", "Robots", "Cars", "Cameras", "Watches", "Crowns" }, -- at least 3 Common things each, or the 6 places cannot be filled
 	},
 }
@@ -148,6 +150,7 @@ Config.BOTS = { -- computer bidders: how often they are right, and what they pay
 	right = { real = 0.72, Lazy = 0.92, Decent = 0.80, Good = 0.62, Perfect = 0.48 },
 	believes = { 0.5, 0.95 }, doubts = { 0.05, 0.3 },
 	every = { 2, 3.5 }, -- seconds between two bids of the computer, so a child has time to tap. They take the big step while it is below their limit
+	quick = { 1.2, 2 }, -- the same for his own fake in the lesson: there he can only watch
 }
 
 ---------------------------------------------------------------- tools, snacks, progress
@@ -170,12 +173,16 @@ Config.REP = { -- reputation 0..100, shown as five stars
 }
 Config.EYE = { Lazy = 2, Decent = 3, Good = 5, Perfect = 8, odd = 25, call = 5, special = 10, daily = 15 } -- Eye Points: only for being right
 Config.RANKS = { -- gift = coins on reaching it. stamp = the frame of his stamp gets this color, for free. Every rank but the first has one
-	{ name = "Rookie", at = 0, gift = 0 }, { name = "Spotter", at = 60, gift = 100, stamp = "teal" }, { name = "Appraiser", at = 250, gift = 400, stamp = "blue" },
+	{ name = "Rookie", at = 0, gift = 0 }, { name = "Spotter", at = 25, gift = 100, stamp = "teal" }, { name = "Appraiser", at = 250, gift = 400, stamp = "blue" },
 	{ name = "Expert", at = 800, gift = 1500, stamp = "purple" }, { name = "Master", at = 2000, gift = 5000, stamp = "pink" },
 }
 Config.NEVER_WRONG = { calls = 40, wrong = 1 } -- who has called REAL or FAKE so often on one visit and was wrong at most once: the owner hears of it once (Stats), there may be cheats. Nobody is punished
 Config.FAMILY_BONUS = 0.05 -- a complete family (a Mythic is extra): shoppers find 5% more fair for it
-Config.DAILY = { right = 150, wrong = 40 } -- Fake of the Day
+Config.DAILY = { -- Fake of the Day
+	right = 150, wrong = 40,
+	days = 7, throws = 3, -- every guess is a stamp on his card, right or wrong. So many make it full: a golden eye for the sign of his shop, and so many throws. A day without a guess costs nothing
+	few = 20, -- fewer guesses than this today: the sign says "3 OF 5" and not a percent
+}
 
 ---------------------------------------------------------------- what costs Robux: looks and show. Never coins, answers, luck or anything that helps to win (Monetization Plan.md)
 Config.OFFERS = {
@@ -210,9 +217,18 @@ Config.SHOW = { -- the fun around the auction
 }
 
 ---------------------------------------------------------------- beginning and safety net
-Config.START = { coins = 300 }
-Config.SETTINGS = { most = 10, music = 5, sound = 8 } -- loudness: 0 to 10, and what a new player has
-Config.LEARNED = 99 -- data.tut of somebody who has finished or skipped the first five minutes. Less: so many steps are done
+Config.START = { coins = 300, gift = 100 } -- gift = from the market when the lesson is over, once
+Config.SETTINGS = { most = 10, music = 5, sound = 8, voice = 8, buzz = true } -- loudness: 0 to 10, and what a new player has. buzz = phones shake
+Config.LEARNED = 99 -- data.tut of somebody who has finished or skipped the lesson. Less: so many steps are done
+Config.COACH = { -- the lesson and the hints
+	act = 1.2, -- seconds until the hand comes when he only has to do something ...
+	think = 2, word = 0.7, -- ... and when he shall find it himself: so long, and so much more for every word. A slow reader of 9 needs 0.7 seconds for a word
+	stuck = 8, -- so long he does nothing at all: more help
+	life = 12, seen = 3, tries = 3, -- a hint stays so long. Shorter than "seen" on the screen and it does not count. After so many times he does not get it any more
+	rest = 10, calm = 30, most = 3, -- seconds between two hints, seconds without any at the start of a visit, and how many at most in one market day
+}
+Config.HINTS = { "bell", "call", "bid", "send", "offer", "stall", "tool" } -- help that comes when he needs it for the first time (Client/Hints). Who comes first is more important
+Config.AWAY = { hours = 3, show = 9 } -- WELCOME BACK: also when nothing was sold after so many hours. So many things it shows, the rest is "+3 more"
 Config.RESCUE = {
 	below = 85, gift = 100, wait = 5, -- less coins than this and nothing that could be sold: a gift after 5 seconds, once per market day
 	back = 3, backMost = 300, -- the first 3 fakes that angry buyers bring back are paid by the market, up to this much each

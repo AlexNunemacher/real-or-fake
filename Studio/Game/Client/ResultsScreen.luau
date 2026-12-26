@@ -1,7 +1,6 @@
 --[[
 	REAL OR FAKE - TONIGHT'S WINNERS: the best eyes, the best bluff, the best bargain. They come one after another, like a small show.
-	It opens by itself when the message `results` comes, but never over something else: it waits until no other screen is open, the last stamp has gone
-	and a new Eye Rank has been celebrated. It closes with one tap, and by itself when the new market day begins. When the new day is faster it does not come at all.
+	It opens by itself when the message `results` comes, but never over something else: it waits for its turn (Line), until no other screen is open and a new Eye Rank has been celebrated. It closes with one tap, and by itself when the new market day begins. When the new day is faster it does not come at all.
 
 	Screens.open("Results")      shows State.results = { eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }, by = UserId. Every part can be missing, also all of them
 	ResultsScreen.start()        waits for the message
@@ -10,13 +9,11 @@
 ]]
 local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
-local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
-local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
+local Rules = require(Game:WaitForChild("Rules"))
+local Ui, State, Screens, Line = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Line)
 local Results = { name = "Results", mode = false, parts = {} }
 local parts = Results.parts
-local CALM = 1.2 -- seconds: a little rest after the last item, before something new comes
-local CHEER = 2.9 -- seconds: so long a new Eye Rank covers the middle of the screen
-local LOOKS = 100 -- so often it looks if it may come now, 5 times a second. The new day begins after 15 seconds
+local CALM = 1.2 -- seconds: a little rest after the last item. A new Eye Rank arrives in this time too, and it goes first
 local FIRST, NEXT = 0.35, 0.5 -- seconds until the first winner comes, and from one to the next
 local EARLY = 0.6 -- it opens by itself. A tap that was meant for something else must not close it
 local HEAD, NAME, FACT, BUTTON, GAP = 44, 48, 56, 76, 14 -- how high things are. The picture takes what is left
@@ -115,21 +112,12 @@ function Results.close()
 end
 
 function Results.start()
-	local cheer, newest = 0, nil -- cheer = until then the middle of the screen belongs to the new rank
-	State.on("rank", function() -- at the auction it waits for the stamp first (Toasts)
-		cheer = os.clock() + CHEER + (State.lotMe and State.lot and State.lot.stage == "reveal" and Config.LOT.FALL + Config.LOT.REST or 0)
-	end)
+	local newest
 	State.on("results", function(r)
 		newest = r
 		if not r then return end
-		local calm = os.clock() + CALM
-		for _ = 1, LOOKS do
-			if newest ~= r or State.phase == "Shop" then return end -- too late, nobody wants to know it any more
-			local lot = State.lot
-			local over = lot == nil or lot.stage == "over" or lot.stage == "wait"
-			if over and Screens.now == nil and os.clock() >= math.max(calm, cheer) then Screens.open("Results") return end
-			task.wait(0.2)
-		end
+		task.wait(CALM)
+		if Line.turn("window", { still = function() return newest == r and State.phase ~= "Shop" end }) then Screens.open("Results") end -- too late: nobody wants to know it any more
 	end)
 end
 

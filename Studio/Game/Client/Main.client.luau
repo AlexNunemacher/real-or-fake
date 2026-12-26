@@ -22,13 +22,13 @@ end
 
 Ui.keys()
 -- screens: they are built when they open for the first time
-for _, name in { "CounterScreen", "AuctionScreen", "LookScreen", "StockScreen", "ItemScreen", "TonightScreen", "BookScreen", "ToolsScreen", "UpgradeScreen", "DailyScreen", "ResultsScreen", "SettingsScreen", "TravelScreen", "OffersScreen" } do
+for _, name in { "CounterScreen", "AuctionScreen", "LookScreen", "StockScreen", "ItemScreen", "TonightScreen", "BookScreen", "ToolsScreen", "UpgradeScreen", "DailyScreen", "ResultsScreen", "SettingsScreen", "TravelScreen", "OffersScreen", "OpenScreen", "BackScreen" } do
 	local x = get(name)
 	if x then Screens.add(x) end
 	if x and x.card then Screens.add(x.card) end
 end
-for _, name in { "Sounds", "Hud", "Toasts", "Folk", "Prompts", "World", "Stage", "Throws", "View" } do start(get(name), name) end
-for _, name in { "CounterScreen", "AuctionScreen", "ResultsScreen", "DailyScreen", "OffersScreen" } do start(get(name), name) end
-start(get("Tutorial"), "Tutorial")
+for _, name in { "Sounds", "Hud", "Line", "Toasts", "Folk", "Prompts", "World", "Stage", "Throws", "View" } do start(get(name), name) end
+for _, name in { "CounterScreen", "AuctionScreen", "ResultsScreen", "DailyScreen", "OffersScreen", "OpenScreen", "BackScreen" } do start(get(name), name) end
+for _, name in { "Coach", "Tutorial", "Hints" } do start(get(name), name) end
 State.start()
 game:GetService("Players").LocalPlayer:SetAttribute("Ready", true) -- now the first picture goes away (Scripts/Loading)

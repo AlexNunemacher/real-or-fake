@@ -87,6 +87,38 @@ return function(t)
 		local a = Lines.three(rng, "pitch", {})
 		t.ok(a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3])
 	end)
+	t.test("what the game says to a beginner can be read at once: at most 8 words and 40 letters", function()
+		local Lines = require(Game.Lines)
+		local long = { price = "$100", paid = "$70", name = "Serial Book" }
+		for _, part in { "lesson", "hints" } do
+			for key, s in Lines[part] do
+				local text = Lines.fill(s, long)
+				local _, words = string.gsub(text, "%S+", "")
+				t.ok(words <= 8 and #text <= 40, part .. "." .. key .. " is too long: " .. text)
+				t.no(string.find(text, "[{}]") or string.find(text, "%f[%a]it%f[%A] it"), text)
+			end
+		end
+		for key in Lines.all do -- every moment of a talk with a customer has its short form
+			if Lines.short[key] then
+				local _, words = string.gsub(Lines.short[key], "%S+", "")
+				t.ok(words <= 2, key); t.equal(Lines.say(Random.new(1), key, {}, true), Lines.short[key])
+			end
+		end
+		for _, key in { "hello", "wait", "tool", "nervous", "fine", "worn", "low", "rude", "deal", "cheapdeal", "panic", "sent", "offended", "bye", "gone", "time", "later" } do t.ok(Lines.short[key], key) end
+		for _, id in Config.HINTS do t.ok(id == "bell" or Lines.hints[id], id) end
+	end)
+	t.test("the Fake of the Day: no number that nobody has counted", function()
+		local few = Config.DAILY.few
+		t.equal({ Rules.fooled(false) }, { "?", "" }); t.equal({ Rules.fooled(nil) }, { "?", "" })
+		t.equal({ Rules.fooled({ n = 0, wrong = 0 }) }, { "?", "Be the first!" })
+		t.equal({ Rules.fooled({ n = 5, wrong = 3 }) }, { "3 OF 5", "were fooled" })
+		t.equal({ Rules.fooled({ n = few - 1, wrong = 0 }) }, { "0 OF " .. few - 1, "were fooled" })
+		t.equal({ Rules.fooled({ n = 1240, wrong = 769 }) }, { "62%", "of 1,240 players were fooled" })
+	end)
+	t.test("what may go to the auction", function()
+		for _, at in { "back", 1, 16 } do t.ok(Rules.sendable({ at = at, state = "fake" })); t.ok(Rules.sendable({ at = at })) end
+		for _, v in { { at = "auction" }, { at = 101 }, { at = "back", trophy = true }, { at = "back", ran = true }, { at = "back", state = "odd" } } do t.no(Rules.sendable(v)) end
+	end)
 	t.test("messages are checked", function()
 		Net.handle("probe", { a = "int", b = "word?", c = "bool?" }, function(_, d) return true, d end)
 		t.equal({ Net.call("probe", {}, { a = 5, b = "x", c = true, evil = 1 }) }, { true, { a = 5, b = "x", c = true } })

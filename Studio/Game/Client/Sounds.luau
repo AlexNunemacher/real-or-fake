@@ -13,7 +13,7 @@
 
 	What can stand behind a name is written at the top of SoundList. "music_sneaky", "music_swing" ... = what the host of an auction can choose (Config.SHOW.music), his choice stands in the attribute HostMusic of workspace
 	The way of a sound:  AudioPlayer [- filter] [- AudioEmitter in the market ~ AudioListener at the ear] - fader of its kind (sound or music, from the settings) - limiter - this device
-	Settings: sound and music 0 to 10, voice = false: nobody speaks, buzz = false: nothing shakes
+	Settings: sound, music and voice (whoever speaks) 0 to 10, buzz = false: nothing shakes
 	In Studio workspace.Quiet = true turns everything off.
 ]]
 local Players = game:GetService("Players")
@@ -26,7 +26,7 @@ local List = {}
 local VOICES = 3 -- the same sound at most so often at the same time
 local GAP = 0.06 -- seconds: the same sound twice in one moment is only louder
 local NEAR = { 45, 210 } -- studs: full loud up to here (the camera of the auction stands 36 studs from the table), silent from there on
-local GROUP, LOOPS = "game", "gameloops" -- only our own two listeners hear our emitters. Roblox puts one on the camera for the voice chat, through that everything would be there twice
+local GROUP, LOOPS, SPEECH = "game", "gameloops", "gamevoices" -- only our own listeners hear our emitters. Roblox puts one on the camera for the voice chat, through that everything would be there twice
 local AWAY = 90 -- studs: a camera that is further away from him stands in the photo box high above the market. There he goes on hearing with his own head
 local ROOSTER = Vector3.new(-10, 16, -113) -- there he stands on the stage
 local DIP = 0.25
@@ -95,8 +95,9 @@ end
 
 ---------------------------------------------------------------- short sounds
 local function voice(key, name, q, near) -- one more player for this sound. near = it comes from a place, and how far it can be heard
-	local v, to = { run = 0, parts = {} }, faders.sound
-	if near then v.spot, to = spot(near) end
+	local speaks = List[name] and List[name].every
+	local v, to = { run = 0, parts = {} }, speaks and faders.voice or faders.sound
+	if near then v.spot, to = spot(near, speaks and SPEECH or nil) end
 	for i, part in q.parts or { q } do v.parts[i] = { q = part, p = player(part, to) } end
 	if not voices[key] then voices[key] = { next = 0, name = name } end
 	table.insert(voices[key], v)
@@ -131,7 +132,7 @@ local speech = 0 -- which sentence: a new one cuts the old one off
 local function speak(name, q, o) -- one note for every few letters, none between two words. A liar sounds like everybody else: the voice never tells the truth about a thing
 	speech += 1
 	local s = State.me.settings
-	if s and s.voice == false then return end
+	if s and s.voice == 0 then return end
 	local mine, text, high, feel = speech, o.text, pitch(o.who or "dog"), FEEL[o.mood] or { 1, 1 }
 	local n = math.clamp(math.floor(#text * LETTER / q.every), 2, 9)
 	for i = 1, n do
@@ -338,13 +339,15 @@ function Sounds.start(player)
 		wire(faders[name], to)
 	end
 	fader("all", limiter, RunService:IsStudio() and workspace:GetAttribute("Quiet") and 0 or 1)
-	fader("sound", faders.all, 0) -- both are silent until we know how loud he wants them
+	fader("sound", faders.all, 0) -- all three are silent until we know how loud he wants them
+	fader("voice", faders.all, 0)
 	fader("music", faders.all, 0)
 	fader("dip", faders.music)
 	fader("duck", faders.dip)
 	fader("around", faders.sound) -- what is always there
 	ear = make("Attachment", workspace.Terrain, { Name = "GameEar" })
 	wire(make("AudioListener", ear, { AudioInteractionGroup = GROUP }), faders.sound)
+	wire(make("AudioListener", ear, { AudioInteractionGroup = SPEECH }), faders.voice)
 	wire(make("AudioListener", ear, { AudioInteractionGroup = LOOPS }), faders.around)
 	local slow = 0
 	local link = RunService.PreRender:Connect(function()
@@ -360,7 +363,7 @@ function Sounds.start(player)
 	Ui.sound = Sounds.play
 	local known = false
 	State.on("settings", function(s)
-		for _, kind in { "sound", "music" } do fade(faders[kind], ((s[kind] or Config.SETTINGS[kind]) / Config.SETTINGS.most) ^ 1.5, known and 0.1 or 1) end
+		for _, kind in { "sound", "voice", "music" } do fade(faders[kind], ((s[kind] or Config.SETTINGS[kind]) / Config.SETTINGS.most) ^ 1.5, known and 0.1 or 1) end
 		known = true
 	end)
 	-- everything is loaded before somebody needs it, a stamp that comes too late is no stamp. The first ones at once, the others one by one: a slow phone needs its line for the market

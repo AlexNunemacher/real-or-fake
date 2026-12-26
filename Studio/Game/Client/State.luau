@@ -1,16 +1,17 @@
 --[[
 	REAL OR FAKE - what this device knows. The server's messages fill it, every screen reads it and listens for changes.
 
-	State.me        coins, rep, eye, shop, plot, tools, found, stats, settings, tut, send, snacks, safe      (HOW THE GAME CODE WORKS.md, section 7)
+	State.me        coins, rep, eye, shop, plot, tools, found, stats, settings, tut, first, hints, send, snacks, safe, goal, extra      (HOW THE GAME CODE WORKS.md, section 7)
 	State.items     [uid] = view of one of my items
 	State.deal      the running talk (deal:view()) or nil       State.lot, State.lotMe    the auction      State.results    after the auction
 	State.daily     Fake of the Day
 	State.phase, State.ends, State.day                          the market day, State.left() = seconds until the phase ends, State.now() = server time
 	State.stage()                                               -> bool: may I go to the auction now? From the bell on until the last item comes
+	State.learning()                                            -> bool: is my first lesson running? (the attribute Learning of my player, the server writes it)
 
 	local stop = State.on("me", fn)         fn(value) runs at once when there is something already, and after every change.
 	                                        Keys: me, items, deal, lot, lotMe, results, daily, phase, and every field of me ("coins", "rep", "tools" ...)
-	                                        Things that happen once: toast, sold, back, rank, tut, away (what was sold while you were offline)
+	                                        Things that happen once: toast, sold, back, rank, tut, open (the lesson is over), away (what was sold while you were offline)
 	State.ask("deal", { act = "buy" })      -> ok, answer. Waits. A sentence as reason of a "no" appears as a small message by itself
 	State.start()                           waits for the first answer of the server
 	State.set(key, value)                   for tests and previews without a server
@@ -41,9 +42,13 @@ end
 
 function State.now() return workspace:GetServerTimeNow() end
 function State.left() return math.max((State.ends or 0) - State.now(), 0) end
+function State.learning()
+	local player = Players.LocalPlayer -- nobody in a test, Tests/Device puts its own answer here
+	return player ~= nil and player:GetAttribute("Learning") == true
+end
 function State.stage()
-	local lot, player = State.lot, Players.LocalPlayer
-	if player and player:GetAttribute("Learning") then return false end
+	local lot = State.lot
+	if State.learning() then return false end
 	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
 end
 
@@ -87,7 +92,7 @@ function State.start()
 		for k, x in v do State.daily[k] = x end
 		fire("daily", State.daily)
 	end)
-	for _, name in { "toast", "sold", "back", "rank", "tut" } do Net.on(name, function(v) fire(name, v) end) end -- these happen once, nobody has to remember them
+	for _, name in { "toast", "sold", "back", "rank", "tut", "open", "away" } do Net.on(name, function(v) fire(name, v) end) end -- these happen once, nobody has to remember them
 	local function phase()
 		State.phase, State.ends, State.day = workspace:GetAttribute("Phase"), workspace:GetAttribute("PhaseEnds"), workspace:GetAttribute("Day")
 		if State.phase then fire("phase", State.phase) end
@@ -109,18 +114,18 @@ function State.start()
 	State.ready = true
 	for k, v in State.me do fire(k, v) end
 	for _, k in { "me", "items", "deal", "lot", "lotMe", "daily" } do if State[k] ~= nil then fire(k, State[k]) end end
-	task.spawn(function() -- what he has to know from the time when he was away. Behind the first picture (Scripts/Loading) nobody could read it, and all at once neither
+	if all.tut then fire("tut", all.tut) end
+	task.spawn(function() -- what he has to know from the time when he was away. Behind the first picture (Scripts/Loading) nobody could read it. One after the other: Line takes care of that
 		local player = Players.LocalPlayer -- nobody in a test
 		local gui, till = player and player:FindFirstChildOfClass("PlayerGui"), os.clock() + 45
 		while gui and gui:FindFirstChild("Loading") and os.clock() < till do task.wait(0.2) end
+		if all.open then fire("open", all.open) end
+		if all.away then fire("away", all.away) end
 		for _, n in all.news or {} do
 			n.long = true
 			fire("toast", n)
-			if gui then task.wait(1.2) end
 		end
-		if all.away then fire("away", all.away) end
 	end)
-	if all.tut then fire("tut", all.tut) end
 	return all
 end
 

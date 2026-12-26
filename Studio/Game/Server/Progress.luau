@@ -226,10 +226,11 @@ function Progress.start()
 		told[player] = words(goal)
 		return goal
 	end)
-	Net.handle("settings", { music = "int", sound = "int" }, function(player, wish)
+	Net.handle("settings", { music = "int", sound = "int", voice = "int?", buzz = "bool?" }, function(player, wish)
 		local data = Profiles.get(player)
 		if not data then return false, "loading" end
-		data.settings.music, data.settings.sound = math.min(wish.music, Config.SETTINGS.most), math.min(wish.sound, Config.SETTINGS.most)
+		for _, k in { "music", "sound", "voice" } do if wish[k] then data.settings[k] = math.min(wish[k], Config.SETTINGS.most) end end
+		if wish.buzz ~= nil then data.settings.buzz = wish.buzz end
 		Profiles.tell(player, { settings = data.settings })
 		return true
 	end)

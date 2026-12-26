@@ -89,7 +89,7 @@ local function view(player)
 		if has or visible(mine, q) or q.id == "host" and hosts > 0 then table.insert(show, q.id) end -- he may have bought a show in the shop of Roblox
 	end
 	local n, place = turn(player)
-	return { throws = mine.throws, hosts = hosts, owns = owns, trial = me.trial, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
+	return { throws = mine.throws, nights = mine.nights, trades = me.trades == false and false or nil, hosts = hosts, owns = owns, trial = me.trial, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
 		turn = place and not place.till and n or nil, waits = (n or #line + 1) - 1, card = me.card and not Offers.has(player, me.card) and me.card or nil } -- he may have bought it a moment ago
 end
 local function tell(player) if here[player] then Profiles.tell(player, { extra = view(player) }) end end
@@ -159,7 +159,11 @@ local function allowed(player) -- may he trade with others? Until Roblox has sai
 		local ok, info = pcall(Offers.policy, player)
 		local me = here[player]
 		if not me then return end
-		if ok and type(info) == "table" then me.trades = info.IsPaidItemTradingAllowed ~= false return end
+		if ok and type(info) == "table" then
+			me.trades = info.IsPaidItemTradingAllowed ~= false
+			if not me.trades then tell(player) end -- his screens leave out what he may not do
+			return
+		end
 		Offers.wait(AGAIN)
 	end
 end

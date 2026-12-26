@@ -110,7 +110,7 @@ local function bring() -- asks for a copy of the thing and waits until all of it
 		local drawer = my and my:FindFirstChild("Looks") or Daily.drawer
 		local model = drawer and drawer:FindFirstChild(key)
 		if model and Inspector.ready(model) and mine.key == key and now == mine then
-			bench:open({ key = mine.day, id = mine.id, model = model, color = "purple", low = bench.low, top = 88 })
+			bench:open({ key = mine.day, id = mine.id, model = model, color = "purple", top = 88 })
 			if mine.over and not gui.stamp then stamp(mine.over.truth == "fake" and "FAKE" or "REAL") end
 			render()
 			return
@@ -251,7 +251,7 @@ function render()
 		if now.pick and gui.ask.Visible then Ui.pop(gui.ask, 1.08) else Ui.show(gui.ask, now.pick ~= nil) end
 		Ui.choose(page == "over" and parts.done or now.pick and parts.yes or not over and parts.real or nil)
 	end
-	bench.low = now.pick and ASK + 22 or 8
+	bench:room("ask", now.pick and ASK + 22 or nil)
 	for _, what in { "real", "fake" } do parts[what]:set({ on = here and not voting, glow = now.pick == what }) end
 	parts.yes:set({ on = not voting })
 	parts.again.gui.Visible, parts.back.gui.Visible = not voting, now.pick == nil or voting -- the same key: only one of them can be there

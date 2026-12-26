@@ -8,9 +8,13 @@
 		has = fn(tool) -> bool or nil,       may he? nothing = only tools that he owns
 		missing = fn(tool) or nil,           he may not: say why
 	})
-	bench:open({ key, id, model, at = CFrame or nil, room = 40, low = 8, top = 90 })    a new item. nothing happens when the key is the same as before. room, low, top = more space on the right, below, above
+	bench:open({ key, id, model, at = CFrame or nil, room = 40, top = 90 })             a new item. nothing happens when the key is the same as before. room, top = more space on the right, above
 	                                                                 without a model: only the Guidebook, so the player can read already. Call it again as soon as Inspector.ready(model)
-	bench.low, bench.top = 80, 90                                    the space below and above can change at any time
+	bench:room("bell", 92 or nil)                                    I need so much space below the item. Several can ask for it, the largest counts (bench.low, only to read). nil = not any more
+	bench.top = 90                                                   the space above can change at any time
+	bench.asked[what]                                                so often he has tapped this line of the Guidebook, nil = never. Everything begins anew with a new item
+	bench:idle() -> seconds                                          so long he has not tapped a line and has not turned the item, or since it lies here
+	bench:turned() -> bool                                           has he turned it himself?
 	bench:set({ found, tried, tests, book, flaws, off, only })       what is known now. only = { "count" }: no other WRONG! buttons (tutorial)
 	bench:tool("scale" or nil)                                       shows the card of this tool, nil puts it away
 	bench:tools(bool)                                                shows or hides the tools
@@ -27,16 +31,19 @@ local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Ga
 local Spots, Marks = require(Game:WaitForChild("Spots")), require(Game:WaitForChild("Marks"))
 local Ui, State, Guide, Inspector, Fx = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Guide), require(script.Parent.Inspector), require(script.Parent.Fx)
 local Bench = { LEFT = 342, RIGHT = 232 }
-local TOP = 110 -- the speech bubble and the hearts
+local TOP, LOW = 110, 8 -- the speech bubble and the hearts. Nothing below
 Bench.__index = Bench
 local TOOLS = {} -- scale -> its data
 for _, q in Config.TOOLS do TOOLS[q.id] = q end
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 
 function Bench.new(root, side, o)
-	local self = setmetatable({ root = root, o = o, state = {}, buttons = {}, z = 2 }, Bench)
+	local self = setmetatable({ root = root, o = o, state = {}, buttons = {}, z = 2, low = LOW, rooms = {}, asked = {}, busy = os.clock() }, Bench)
 	self.glass = Ui.make("TextButton", root, { Name = "Glass", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, ZIndex = 0, Selectable = false })
-	self.guide = Guide.new(root, { at = { 12, 12 }, box = UDim2.new(0, Bench.LEFT - 12, 1, -24), wrong = o.wrong, look = function(what) self:show(what) end, z = 2 })
+	self.guide = Guide.new(root, { at = { 12, 12 }, box = UDim2.new(0, Bench.LEFT - 12, 1, -24), wrong = o.wrong, look = function(what)
+		self.asked[what], self.busy = (self.asked[what] or 0) + 1, os.clock()
+		self:show(what)
+	end, z = 2 })
 	local function below() -- the buttons of Roblox lie in the top left corner
 		local top = Ui.top(true)
 		self.guide.gui.Position, self.guide.gui.Size = UDim2.new(0, 12, 0, top), UDim2.new(0, Bench.LEFT - 12, 0, math.min(Ui.size.Y / Ui.small - top - 12, 540))
@@ -95,14 +102,14 @@ end
 function Bench:open(o)
 	if o.key == self.key and (self.look or not o.model) then return end
 	if o.key ~= self.key then
-		self.key, self.id, self.state = o.key, o.id, {}
+		self.key, self.id, self.state, self.asked = o.key, o.id, {}, {}
 		self:tool(nil)
 		if self.look then self.look:close(); self.look = nil end
 		self.guide:set(o.id, { found = {}, tried = {}, off = true })
 	end
 	if not o.model then return end
 	local room = o.room or 0
-	self.low, self.top = o.low or 8, o.top or TOP
+	self.top, self.busy = o.top or TOP, os.clock()
 	self.look = Inspector.open({ model = o.model, at = o.at, glass = self.glass, up = 0.26, color = o.color, free = function()
 		local all = Ui.size / Ui.small
 		return (Bench.LEFT + 8) / all.X, self.top / all.Y, (all.X - Bench.RIGHT - 6 - room) / all.X, 1 - self.low / all.Y
@@ -110,6 +117,12 @@ function Bench:open(o)
 	rings(self)
 	if self.shown then self:tool(self.shown) end
 end
+function Bench:room(name, height)
+	self.rooms[name], self.low = height, LOW
+	for _, h in self.rooms do self.low = math.max(self.low, h) end
+end
+function Bench:idle() return os.clock() - math.max(self.busy, self.look and self.look.moved or 0) end
+function Bench:turned() return self.look ~= nil and self.look.moved ~= nil and self.look.moved ~= false end
 function Bench:close()
 	self:tool(nil)
 	if self.look then self.look:close() end

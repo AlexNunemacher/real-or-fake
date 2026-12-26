@@ -4,7 +4,10 @@
 	The practice auction of the tutorial runs in the same screen, there the stamp comes down here. In the big one it comes down on the stage (Stage).
 
 	AuctionScreen.start()
-	AuctionScreen.parts      real, fake, bid, more, skip, next, exit, tools, guide, line1 .. line3, other (more sentences): for the arrow of the tutorial
+	AuctionScreen.parts      real, fake, bid, more, skip, next, exit, tools, guide, line1 .. line3, other (more sentences), low (the plate with the calls or the highest bid): for the hand of the lesson
+	AuctionScreen.simple() -> bool             the small auction of the lesson, or his first real one: less to read and less to press
+	AuctionScreen.wait({ "skip" } or nil)      lesson: these buttons are not there yet, nil = all of them again. real, fake, skip
+	AuctionScreen.low(bool)                    lesson and hints: false = the plate at the bottom is away, a sentence stands there
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -21,8 +24,10 @@ local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Conf
 local CALM = 0.6 -- seconds: so long a new stage does not listen. Where READY was lies I'M OUT, and where REAL was lies BID: a late tap must not become one
 local calm = 0 -- until then no button listens
 local away = nil -- { the thing on the stage, where it stands }. While its copy floats in front of him nobody needs it, together they look like two
+local later = {} -- buttons that are not there yet (Auction.wait)
 
 local function practice() return lot and lot.run == "practice" end
+function Auction.simple() return practice() or (State.me.extra and State.me.extra.nights or 0) == 0 end
 local function aside(model) -- takes the thing off the stage, only on this device. nothing = it is back
 	if away then pcall(function() away[1].Parent = away[2] end); away = nil end -- pcall: the server may have taken it away meanwhile
 	if model then away = { model, model.Parent }; model.Parent = nil end
@@ -69,6 +74,7 @@ function Auction.build(root)
 	gui.low = Ui.plate(mid, { color = "navy", clear = 0.08, round = 16, studs = 0.12, at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 330, 82 }, name = "Low" })
 	gui.lowtitle = Ui.text(gui.low, { text = "", size = 21, color = "cream", at = { 12, 4 }, box = UDim2.new(1, -24, 0, 24), fit = true })
 	gui.lowtext = Ui.text(gui.low, { text = "", size = 34, color = "yellow", at = { 12, 27 }, box = UDim2.new(1, -24, 1, -31), fit = true })
+	parts.low = { gui = gui.low }
 
 	local side = Ui.box(root, { name = "Side", at = UDim2.new(1, -12, 0, 12), pin = { 1, 0 }, box = UDim2.new(0, RIGHT - 14, 1, -24), z = 4 })
 	gui.side = side
@@ -78,6 +84,7 @@ function Auction.build(root)
 		test = function(tool) return (State.ask("lotTest", { tool = tool })) end,
 	})
 	Auction.bench = bench
+	bench:room("low", 100)
 	parts.guide, parts.tools = bench.guide, bench.buttons
 	gui.left = Ui.plate(side, { color = "navy", clear = 0.08, round = 9, ink = 2.5, studs = 0.12, stud = 14, shine = false, at = UDim2.new(0.5, 0, 0, 72), pin = { 0.5, 0 }, box = { 150, 28 }, name = "Left" }) -- on a plate: the signs of the stage hang behind it
 	gui.lefttext = Ui.text(gui.left, { text = "", size = 21, color = "cream", box = UDim2.fromScale(1, 1), z = 2, fit = true })
@@ -171,7 +178,7 @@ local function bring() -- it can take a moment until all of it is here
 		for _, name in { "Stage", "Auction stage", "AuctionCam" } do cam = cam and cam:FindFirstChild(name) end
 		if cam then at = CFrame.lookAlong(cam.Position + cam.CFrame.LookVector * 9, -cam.CFrame.LookVector * Vector3.new(1, 0, 1)) end
 	end
-	bench:open({ key = key, id = lot.id, model = model, at = at, low = 100, top = bench.top, color = "royal" })
+	bench:open({ key = key, id = lot.id, model = model, at = at, top = bench.top, color = "royal" })
 	if not practice() then aside(model) end
 end
 
@@ -329,6 +336,7 @@ function Auction.render()
 		parts.more:set({ text = lot.big and Rules.money(lot.big) or "END", on = lot.big ~= nil and not mine.lead and lot.big <= can and not waits })
 		parts.skip:set({ text = waits and "WAITING ..." or stage == "inspect" and "READY" or mine.lead and "GO ON" or "I'M OUT", on = not waits and (stage == "bid" or mine.call ~= nil), color = not waits and (stage == "inspect" and mine.call or mine.lead) and "blue" or "gray" })
 	end
+	for _, name in { "real", "fake", "skip" } do parts[name].gui.Visible = not table.find(later, name) end
 	-- the stamp has come down
 	if (lot.truth or lot.ran) and not shown.over then
 		shown.over = true
@@ -349,6 +357,14 @@ function Auction.render()
 		else task.delay(Config.LOT.FALL, fallen) end -- the big one on the stage
 	end
 end
+
+function Auction.wait(list)
+	list = list or {}
+	if table.concat(list, " ") == table.concat(later, " ") then return end
+	later = table.clone(list)
+	Auction.render()
+end
+function Auction.low(on) if gui.low then gui.low.Visible = on end end
 
 ---------------------------------------------------------------- open and close
 function Auction.open()

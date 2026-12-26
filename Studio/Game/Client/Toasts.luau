@@ -2,29 +2,30 @@
 	REAL OR FAKE - small messages at the top, coins that fly, and the big moments (rank up).
 	Toasts.start()
 	Toasts.show({ text, kind = "good" / "bad" / "info", icon, coins, long = true, sound, click = fn })      click: a tap on it does this
-	Toasts.hush(seconds)                 so long nothing comes: a stamp is about to fall, and no message may tell what it will show. Everything waits and comes afterwards. 0 = go on
+	Toasts.hush(seconds)                 so long nothing comes: a stamp is about to fall (Line.hold)
 	Toasts.fly(n, from)                  n coins fly from a point on the screen (Vector2 in pixels, nothing = the middle) to the coin counter
 	Toasts.big({ title, text, icon, color, sound })     covers the middle for a moment, with rays behind it. text: one or two lines. sound: nothing = the fanfare
-	A message of the server with later = true (Progress: new in your Guidebook) waits until nothing else is shown: together with "Sold ..." it would cover twice as much.
-	At the auction all of them wait until the stamp has had its moment, and while the winners are shown. Only the answer to a tap (State.say) comes at once.
+	Everything the server sends waits for its turn (Line). Only the answer to a tap (State.say) comes at once. A message with later = true (Progress: new in your Guidebook) waits until nothing else is shown.
+	Several things that were sold while they waited become one message. During the lesson nobody says "Sold": the lesson does it itself.
 ]]
+
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
-local Ui, State, Hud, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Hud), require(script.Parent.Screens)
+local Ui, State, Hud, Screens, Line = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Hud), require(script.Parent.Screens), require(script.Parent.Line)
 local Toasts = {}
 local COLORS = { good = "real", bad = "fake", info = "navylight" }
 local MOST = 3
-local BEHIND, PATIENCE = 0.3, 10 -- seconds. A message that waits for the others: what was sent in the same moment may arrive after it. And when there is no end to the others it comes anyway
+local STAYS, LONG, BIG = 2.4, 5.5, 2.8 -- seconds: a message, a long one, a big moment
+local BEHIND = 0.3 -- seconds: a message that lets all others go first. What was sent in the same moment may arrive after it
 local COINS = 3 -- so many of the flying coins can be heard, however many there are
 local root, list, count = nil, nil, 0
 local shown = {}
-local hushed = 0 -- until then nothing comes
-local truth = {} -- the last thing on the stage whose truth we know: its key, and since when
 
 function Toasts.show(o)
 	if not root then return end
 	-- the same words again: only a little jump
-	for _, q in shown do if q.text == o.text and q.gui.Parent then Ui.pop(q.gui, 1.08); q.till = os.clock() + 2.4; return end end
+	Line.took(o.later and "late" or "news", (o.long and LONG or STAYS) + 0.3)
+	for _, q in shown do if q.text == o.text and q.gui.Parent then Ui.pop(q.gui, 1.08); q.till = os.clock() + STAYS; return end end
 	count += 1
 	local width = math.clamp(#o.text * 12.5 + 90, 220, 560)
 	local lines = #o.text * 12.5 > 460 and 2 or 1
@@ -33,7 +34,7 @@ function Toasts.show(o)
 	Ui.text(f, { text = o.text, size = 22, at = { 54, 2 }, box = UDim2.new(1, -66, 1, -4), z = 3, wrap = true, fit = true, line = 0.92 })
 
 	Ui.pop(f, 0.6)
-	local q = { gui = f, text = o.text, till = os.clock() + (o.long and 5.5 or 2.4) }
+	local q = { gui = f, text = o.text, till = os.clock() + (o.long and LONG or STAYS) }
 	table.insert(shown, q)
 	if o.click then
 		local b = Ui.make("TextButton", f, { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, ZIndex = 6 })
@@ -75,6 +76,7 @@ end
 
 function Toasts.big(o)
 	if not root then return end
+	Line.took("rank", BIG)
 	local f = Ui.box(root, { at = UDim2.fromScale(0.5, 0.42), pin = { 0.5, 0.5 }, box = { 520, 300 }, name = "Big", z = 10 })
 	local rays = Ui.make("ImageLabel", f, { BackgroundTransparency = 1, Image = Ui.PICTURES.rays, ImageColor3 = Ui.color(o.color or "yellow"), ImageTransparency = 0.25, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(620, 620), ZIndex = 1 })
 	Ui.tween(rays, 4, { Rotation = 90 }, "Linear")
@@ -83,41 +85,35 @@ function Toasts.big(o)
 	Ui.text(f, { text = o.text or "", size = 27, ink = 4, valign = "top", at = UDim2.fromScale(0, 0.79), box = UDim2.new(1, 0, 0, 60), z = 4, fit = true })
 	Ui.pop(f, 0.3)
 	Ui.sound(o.sound or "fanfare")
-	task.delay(2.8, function() Ui.show(f, false); task.wait(0.15); f:Destroy() end)
+	task.delay(BIG, function() Ui.show(f, false); task.wait(0.15); f:Destroy() end)
 end
 
-function Toasts.hush(seconds) hushed = os.clock() + seconds end
-local function keyOf(lot) return (lot.run or "") .. (lot.n or 0) end
-local function quiet() -- not now?
-	if os.clock() < hushed or Screens.now == "Results" then return true end -- it would cover the title of the winners
-	local lot = State.lot
-	if not State.lotMe or not lot or lot.stage ~= "reveal" then return false end
-	return truth.key ~= keyOf(lot) or os.clock() < truth.at + Config.LOT.FALL + Config.LOT.REST -- the news comes together with the truth, when the stamp only begins to fall
-end
-local function calm() while quiet() do task.wait(0.1) end end
-local function alone() -- until nothing else is shown any more
-	local till = os.clock() + PATIENCE
-	while (list:FindFirstChild("Toast") or root:FindFirstChild("Big")) and os.clock() < till do task.wait(0.1) end
-end
+function Toasts.hush(seconds) Line.hold(seconds) end
 
 function Toasts.start()
+	Line.start()
 	root = Ui.layer("Toasts", 60)
 	list = Ui.box(root, { name = "List", at = UDim2.new(0.5, 0, 0, 74), pin = { 0.5, 0 }, box = { 580, 240 } })
 	Ui.list(list, { gap = 8 })
-	State.on("lot", function(lot)
-		if lot and (lot.truth or lot.ran) and truth.key ~= keyOf(lot) then truth = { key = keyOf(lot), at = os.clock() } end
-	end)
 	State.on("toast", function(v)
-		if not v.now then calm() end
-		if v.later then task.wait(BEHIND); calm(); alone() end
-		Toasts.show(v)
+		if v.now then Toasts.show(v) return end
+		if v.later then task.wait(BEHIND) end
+		if Line.turn(v.later and "late" or "news") then Toasts.show(v) end
 	end)
+	local bag -- { n, coins }: sold, and waiting for its turn
 	State.on("sold", function(v)
-		calm()
-		Toasts.show({ text = "Sold: " .. Catalog.items[v.id].name .. " for " .. Rules.money(v.price), kind = "good", icon = "coin", coins = v.price, sound = "sale" })
+		if State.learning() then return end
+		if bag then bag.n += 1; bag.coins += v.price return end
+		local mine = { n = 1, coins = v.price }
+		bag = mine
+		local now = Line.turn("news")
+		bag = nil
+		if not now then return end
+		local text = mine.n == 1 and "Sold: " .. Catalog.items[v.id].name .. " for " .. Rules.money(v.price) or mine.n .. " things sold: " .. Rules.money(mine.coins)
+		Toasts.show({ text = text, kind = "good", icon = "coin", coins = mine.coins, sound = "sale" })
 	end)
 	State.on("back", function(v)
-		calm()
+		if not Line.turn("news") then return end
 		local text = v.text or "Your " .. Catalog.items[v.id].name .. " was a FAKE!" .. (v.price > 0 and " You paid " .. Rules.money(v.price) .. " back." or "")
 		local see = Screens.get("Item") ~= nil and v.uid ~= nil and not Screens.busy() -- the item is in the back room again. A tap shows what was wrong with it, but not in the middle of a talk
 		Toasts.show({ text = text .. (see and " Tap to see why!" or ""), kind = "bad", icon = "angry", long = true, click = see and function()
@@ -136,7 +132,7 @@ function Toasts.start()
 		local r, gets = Config.RANKS[v.n], {}
 		if v.gift and v.gift > 0 then table.insert(gets, Rules.money(v.gift)) end
 		if r.stamp then table.insert(gets, "a new stamp color") end
-		calm()
+		if not Line.turn("rank") then return end
 		Toasts.big({ title = string.upper(r.name) .. "!", text = "New Eye Rank!" .. (gets[1] and " You get " .. table.concat(gets, "\nand ") .. "!" or ""), icon = "eye", color = r.stamp or "yellow", sound = "rank" }) -- the rays show the new color
 		if v.gift and v.gift > 0 then Toasts.fly(12) end
 	end)

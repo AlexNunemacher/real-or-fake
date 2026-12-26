@@ -504,7 +504,7 @@ return function(t)
 			Profiles.enter(ann)
 			local d = Profiles.get(ann)
 			Profiles.new = new
-			t.equal({ d.coins, d.path, d.v, d.eye, d.stars, d.settings }, { 201, "a" .. V .. "b" .. V + 1, V + 2, 5, 7, { music = 5, sound = 8 } })
+			t.equal({ d.coins, d.path, d.v, d.eye, d.stars, d.settings }, { 201, "a" .. V .. "b" .. V + 1, V + 2, 5, 7, { music = 5, sound = 8, voice = 8, buzz = true } })
 			Profiles.leave(ann); t.equal(saved(ann).v, V + 2)
 			Profiles.enter(ann); t.equal(Profiles.get(ann).coins, 201, "only once"); Profiles.leave(ann)
 			for name, step in { broken = function(d) d.coins = 0; error("on purpose") end, missing = false } do
@@ -527,6 +527,23 @@ return function(t)
 		local want = Profiles.new()
 		want.coins, want.stats.sold, want.settings.music, want.something = 5, 3, 0, "from later"
 		t.equal(Profiles.get(ann), want)
+	end)
+	t.test("who has learned the game before it had these parts gets nothing twice, and no hint any more", function()
+		local ann, bob, cat = fresh("Ann", "Bob", "Cat")
+		for player, tut in { [ann] = Config.LEARNED, [bob] = 2 } do
+			local there = old({ tut = tut })
+			there.first, there.hints, there.card = nil, nil, nil
+			put(player, there)
+			Profiles.enter(player)
+		end
+		local a, b = Profiles.get(ann), Profiles.get(bob)
+		t.equal(a.first, { lot = 2, gift = true, open = true, guests = 2, believed = true }); for _, id in Config.HINTS do t.ok(a.hints[id], id) end
+		t.equal({ a.tut, a.card }, { Config.LEARNED, { marks = {}, full = 0 } })
+		t.equal({ b.tut, b.first, b.hints }, { 2, Profiles.new().first, {} }, "he was in the middle of it")
+		put(cat, old({ tut = Config.LEARNED, first = { lot = 2, gift = true }, hints = { bell = true }, card = { full = 3 } }))
+		Profiles.enter(cat)
+		local c = Profiles.get(cat)
+		t.equal(c.first, { lot = 2, gift = true, open = false, guests = 0, believed = false }, "only what is missing"); t.equal({ c.hints, c.card }, { { bell = true }, { marks = {}, full = 3 } })
 	end)
 	t.test("things on places that do not exist", function()
 		for shop, info in Config.SHOP do
@@ -707,7 +724,7 @@ return function(t)
 		for i = 1, 9 do table.insert(data.news, { text = "News " .. i, kind = "info", icon = "bell" }) end
 		local hello = Bus.helloFor(ann)
 		t.equal(Fake.secret(hello), nil)
-		t.equal(hello.me, { rep = Config.REP.start, eye = 7, shop = 1, tools = { scale = true }, found = {}, stats = data.stats, settings = { music = 5, sound = 8 }, tut = 0, snacks = { day = "x/1", cup = true }, safe = true })
+		t.equal(hello.me, { rep = Config.REP.start, eye = 7, shop = 1, tools = { scale = true }, found = {}, stats = data.stats, settings = { music = 5, sound = 8, voice = 8, buzz = true }, tut = 0, first = data.first, hints = {}, snacks = { day = "x/1", cup = true }, safe = true })
 		t.equal(#hello.news, 6); t.equal({ hello.news[1].text, hello.news[6].text }, { "News 4", "News 9" }, "the newest")
 		t.equal(Bus.helloFor(ann).news, {}, "only once"); t.equal(Bus.helloFor(bob).news, {})
 		Profiles.tell(ann, { eye = 8 })
