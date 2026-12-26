@@ -171,7 +171,13 @@ function Install.run()
 	local Light = require(dir.Light)
 	Light.install()
 	Light.apply("Day")
-	return scripts .. "\n" .. require(dir.GameCode).run() .. "\n" .. Install.settings() .. "\n" .. Install.solids() .. "\n" .. Install.shadows() .. "\n" .. require(dir.Check).repair(workspace.Map)
+	local report = scripts .. "\n" .. require(dir.GameCode).run() .. "\n" .. Install.settings() .. "\n" .. Install.solids() .. "\n" .. Install.shadows() .. "\n"
+	-- against flicker. The shops of level 1, 3 and 4 wait in ServerStorage: house by house, because all levels of one plot stand in the same place
+	local store, bad = game:GetService("ServerStorage"):FindFirstChild("ShopLevels"), 0
+	for _, house in store and store:GetChildren() or {} do
+		if not string.find(require(dir.Check).repair(house), "0 found, 0 moved$") then bad += 1 end
+	end
+	return report .. bad .. " waiting shops still flicker\n" .. require(dir.Check).repair(workspace.Map)
 end
 
 return Install

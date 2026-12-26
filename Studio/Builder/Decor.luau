@@ -370,7 +370,7 @@ function Decor.build(parent)
 	-------------------------------------------------------------- lamps on the kerb lines and beside the main path
 	for _, s in { -1, 1 } do
 		for _, z in Layout.LAMPS do b:lamp(s * K, 0.1, z, { h = 11, light = true, range = 26 }) end
-		b:lamp(s * (X - 13), 0.1, -88, { h = 11, light = true, range = 26 }) -- the last one stands at the outer side, behind shop 4 and 8
+		b:lamp(s * (X - 13), 0.1, -90, { h = 11, light = true, range = 26 }) -- the last one stands at the outer side, behind shop 4 and 8
 		for _, q in Layout.AVENUE do b:lamp(s * q[1], 0, q[2], { h = 9, light = true, range = 24 }) end
 	end
 

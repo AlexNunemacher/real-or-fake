@@ -126,7 +126,7 @@ function ShopGallery.build(parent, origin, o)
 	local base = b:sub("Base")
 	base:box(0, 0, -3, 30, 0.45, 20, C.stoneDark, "Smooth")
 	base:span(-14, 0, -12.9, 14, 1, 7, C.stone, "Stone")
-	base:span(-16, 0, 7, 16, 1, 11, trim, "Plain") -- terrace under the columns
+	base:span(-15.95, 0, 7, 15.95, 0.98, 11, trim, "Plain") -- terrace under the columns. A hair smaller than its place, or it flickers with the kerbs of the gardens
 	base:box(0, 0, 12.5, 18, 0.5, 3, trim, "Plain") -- front step
 	base:box(0, 0.7, -2, 24, 0.5, 18, C.cream, "Plain", { shadow = false, reflect = 0.06, tag = "Theme_Floor" })
 

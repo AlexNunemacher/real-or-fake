@@ -402,6 +402,7 @@ function ShopBoutique.build(parent, origin, o)
 	q:box(0, 0.9, 1, 4.2, 0.3, 1.2, C.grassDark, "Leaf", DECO)
 	for k, col in flowers do q:bloom(CF((k - 2) * 1.5, 1.25, 1 + k % 2 * 0.3) * CFrame.Angles(0.4, k, 0), col) end
 	e:box(side * 14.3, 10.5, 10.7, 0.5, 0.5, 5, accent, "Smooth", DECO)
+	e:box(side * 13.9, 10.55, 9, 0.7, 0.4, 0.5, accent, "Smooth", DECO) -- holds the arm on the column
 	e:box(side * 14.3, 10, 11.8, 0.25, 0.5, 0.25, accent, "Smooth", DECO)
 	e:cylX(side * 14.3, 8.5, 11.8, 3.2, 0.5, accent, "Smooth", SOFT)
 	e:cylX(side * 14.3, 8.5, 11.8, 2.7, 0.7, M, "Smooth", DECO)

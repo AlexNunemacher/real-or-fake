@@ -3,14 +3,14 @@
 	Works only in the private place on Roblox (a local file is not allowed to upload). How to do it, step by step: HOW TO BUILD.md, "Shapes".
 
 	local Publish = require(ServerStorage.MapBuilder.Publish)
-	Publish.all(1500)        the normal way: draws one item after the other (big and light, real and fake) and uploads what is new, four shapes at a time.
+	Publish.all(1500)        the normal way: draws one item after the other (big and light, real and fake) and uploads what is new, ten shapes at a time.
 	                         For at most 1500 seconds, then call it again: it goes on where it stopped. A drawing is forgotten as soon as it is uploaded,
 	                         because all drawings together need more memory than Studio may have
 	Publish.state()          how far it is. Also when Publish.all runs in a task.spawn
 	Publish.text(1)          the finished ShapeIds.luau in pages of 90000 letters: 1, 2 ... Between the marks <<<PAGE and PAGE>>> stands the text itself
 	Publish.collect()        only looks: which shapes are needed, how many have no number yet, does one name stand for two drawings? Needs much memory when many are new
 	Publish.run(600)         uploads what collect() has found
-	Every 25 uploads the list is kept in the text value ShapeIdsNow, and at the end in the module ShapeIds. So nothing is lost when something breaks.
+	Every 25 uploads the list is kept in the text values ShapeIdsNow1, 2 ..., and at the end in the module ShapeIds. So nothing is lost when something breaks.
 	(Not in the module each time: Studio checks a changed script in the background and loses memory for every change.)
 ]]
 local AssetService = game:GetService("AssetService")
@@ -20,6 +20,7 @@ local Shapes, Bake, Kit, Layout = require(dir.Shapes), require(dir.Bake), requir
 local Publish = {}
 local PAGE = 90000
 local WAITING = 120 -- so many drawings may wait for their upload. More would only fill the memory
+Publish.MANY = 10 -- so many go up at the same time. Each one takes 2 seconds
 local list, order, clash = {}, {}, {}
 local twins = {} -- the same drawing under another name: one upload is enough
 local at, whole = 0, false -- how many items are finished, and is the list complete? Before that no name is left out
@@ -28,7 +29,9 @@ local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 local function short(n) local s = ""; repeat local d = n % 36; s = string.sub(DIGITS, d + 1, d + 1) .. s; n = (n - d) / 36 until n <= 0; return s end
 local function num(v) return (v < 0 and "-" or "") .. short(math.floor(math.abs(v) * 10000 + 0.5)) end
 local function room(d) return table.concat({ num(d.size.X), num(d.size.Y), num(d.size.Z), num(d.mid.X), num(d.mid.Y), num(d.mid.Z) }, ",") end
-local safe = dir:FindFirstChild("ShapeIdsNow") and Shapes.readList(dir.ShapeIdsNow.Value) or {} -- left from an upload that broke off
+local safe = "" -- left from an upload that broke off, in pieces: one text value holds less than 200000 letters
+for i = 1, 9 do local v = dir:FindFirstChild("ShapeIdsNow" .. i); safe ..= v and v.Value or "" end
+safe = safe ~= "" and Shapes.readList(safe) or {}
 for n, q in safe do if not Shapes.IDS[n] then Shapes.IDS[n] = q end end
 
 local function keep(name, d, who, rank)
@@ -118,6 +121,17 @@ local function rows()
 	end
 	return table.concat(names)
 end
+local function keepNow() -- the safety copy. While the list is not whole it also holds the old shapes, so it may be longer than one text value or one script
+	local s = rows()
+	for i = 1, 9 do
+		local v = dir:FindFirstChild("ShapeIdsNow" .. i)
+		local piece = string.sub(s, (i - 1) * 150000 + 1, i * 150000)
+		if piece ~= "" then
+			v = v or Instance.new("StringValue")
+			v.Name, v.Value, v.Parent = "ShapeIdsNow" .. i, piece, dir
+		elseif v then v:Destroy() end
+	end
+end
 function Publish.source()
 	return "-- made by Publish.luau. One line per shape: its name, its asset number on Roblox, the check number of its drawing, its size and its middle (design units x 10000). All numbers with the digits 0 to z.\n-- A changed drawing gets a new check number and is uploaded again. The running game does not draw, it only reads this list (Shapes.luau)\nreturn [[\n"
 		.. rows() .. "]]\n"
@@ -151,9 +165,9 @@ local function upload(name) -- one shape. Gives back nil, or what went wrong
 	Shapes.IDS[name], twins[q.key], q.data = { id, q.hash }, id, nil
 	return nil
 end
-local function pool(seconds, take) -- four at a time. take() gives the next name, nil = wait a moment, false = that was the last one
+local function pool(seconds, take) -- MANY at a time. take() gives the next name, nil = wait a moment, false = that was the last one
 	local t0, running, done, same, failed, saved = os.clock(), 0, 0, 0, {}, 0
-	for _ = 1, 4 do
+	for _ = 1, Publish.MANY do
 		running += 1
 		task.spawn(function()
 			while #failed <= 12 and os.clock() - t0 < seconds do
@@ -174,15 +188,16 @@ local function pool(seconds, take) -- four at a time. take() gives the next name
 		task.wait(1)
 		if done - saved >= 25 or running == 0 then
 			saved = done
-			local v = dir:FindFirstChild("ShapeIdsNow") or Instance.new("StringValue")
-			v.Name, v.Value, v.Parent = "ShapeIdsNow", rows(), dir
+			keepNow()
 		end
 	end
-	local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
-	m.Name, m.Source, m.Parent = "ShapeIds", Publish.source(), dir
-	local left = 0
+	local left, new = 0, Publish.source()
+	if #new < 200000 then
+		local m = dir:FindFirstChild("ShapeIds") or Instance.new("ModuleScript")
+		m.Name, m.Source, m.Parent = "ShapeIds", new, dir
+	end
 	for _, n in order do if list[n].data then left += 1 end end
-	return string.format("%d uploaded in %.0f s, %d were copies of others, %d left. The list has %d of 200000 letters. %s", done, os.clock() - t0, same, left, #m.Source, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
+	return string.format("%d uploaded in %.0f s, %d were copies of others, %d left. The list has %d of 200000 letters. %s", done, os.clock() - t0, same, left, #new, #failed > 0 and "PROBLEMS: " .. table.concat(failed, " | ") or "no problems")
 end
 local function waiting()
 	local todo = {}

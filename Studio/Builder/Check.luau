@@ -410,7 +410,7 @@ function Check.levels(only, map, store, off)
 			for _, s in store:GetChildren() do
 				if s:GetAttribute("Level") == level then local c = s:Clone(); c.Parent = shops; table.insert(copies, c) end
 			end
-			return "level " .. level .. ", " .. #copies .. " shops: " .. Check.leaks(map, off) .. "\n" .. Check.views(map, off, nil, true)
+			return "level " .. level .. ", " .. #copies .. " shops: " .. Check.leaks(map, off) .. "\n" .. Check.views(map, off, nil, level == 1)
 		end)
 		for _, c in copies do c:Destroy() end
 		for _, s in now do s.Parent = shops end
@@ -544,7 +544,7 @@ function Check.same()
 	local function piece(name, root)
 		local sum, count = 0, 0
 		for i, d in root:GetDescendants() do
-			if d.Name ~= "ShapeIdsNow" then -- only a safety copy of Publish.luau
+			if not string.find(d.Name, "^ShapeIdsNow") then -- only a safety copy of Publish.luau
 				local s = look(d)
 				local h = #s
 				for k = 1, #s do h = (h * 31 + string.byte(s, k)) % 2147483647 end

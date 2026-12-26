@@ -349,6 +349,11 @@ each("ShopBuilding", function(m)
 	if not ok then return end
 	local r = rig(m)
 	r.t0, r.left, r.signs, r.when, r.done, r.solid = os.clock(), #r.parts, signs, {}, {}, {}
+	r.far = {} -- the thing on the roof: from far away only its simple copy may show up again, see ItemIdle
+	for _, x in m:GetDescendants() do
+		local far = x:IsA("Model") and x:HasTag("Item") and x:FindFirstChild("Far")
+		for _, d in far and x:GetDescendants() or {} do if d:IsA("BasePart") and d ~= far then r.far[d] = far end end
+	end
 	for i, p in r.parts do
 		local up = p.Position.Y - p.Size.Y / 2 -- the floor does not fall, somebody may stand on it
 		r.when[i] = up < 1.1 and -1 or math.clamp(up / 32, 0, 1) * 1.5 + rnd:NextNumber(0, 0.22)
@@ -360,14 +365,15 @@ local function buildUp(m, r, t)
 	for i, p in r.parts do
 		if not r.done[i] then
 			local k = (t - r.t0 - r.when[i]) / FALL
+			local seen = r.far[p] and r.far[p].Transparency < 1 and 1 or 0
 			if k >= 1 then
 				r.done[i] = true
 				r.left -= 1
-				p.LocalTransparencyModifier = 0
+				p.LocalTransparencyModifier = seen
 				if r.solid[i] then p.CanCollide = true end
 				moves.part(p, r.home * r.rel[i])
 			elseif k > 0 then
-				p.LocalTransparencyModifier = 0
+				p.LocalTransparencyModifier = seen
 				moves.part(p, r.home * r.rel[i] + Vector3.new(0, HIGH * (1 - k * k), 0))
 			end
 		end

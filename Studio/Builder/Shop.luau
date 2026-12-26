@@ -222,6 +222,7 @@ function Shop.build(parent, origin, o)
 	q:box(0, 0.9, 1, 4.2, 0.3, 1.2, C.grassDark, "Leaf", DECO)
 	for k, col in ({ { trim, C.yellow, L }, { C.yellow, trim, C.orange }, { C.pink, trim, C.yellow } })[((o.n or 1) - 1) % 3 + 1] do q:bloom(CFrame.new((k - 2) * 1.5, 1.25, 1 + k % 2 * 0.3) * CFrame.Angles(0.4, k, 0), col) end
 	e:box(side * 14.3, 10.5, 10.5, 0.5, 0.5, 5, C.navy, "Smooth", DECO)
+	e:box(side * 13.8, 10.55, 8.6, 0.9, 0.4, 0.5, C.navy, "Smooth", DECO) -- holds the arm on the column
 	e:box(side * 14.3, 10, 11.6, 0.25, 0.5, 0.25, C.navy, "Smooth", DECO)
 	e:box(side * 14.3, 7, 11.6, 0.5, 3, 2.6, trim, "Smooth", { solid = false })
 	e:box(side * 14.3, 7.25, 11.6, 0.7, 2.5, 2.1, M, "Smooth", DECO)
