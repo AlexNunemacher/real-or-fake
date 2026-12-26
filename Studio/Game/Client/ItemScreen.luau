@@ -63,6 +63,7 @@ end
 local function step(by)
 	if os.clock() - since < EARLY then return end
 	local v = State.items[uid]
+	if not v then return end -- just sold. The window is still closing
 	local least, most = limits(v)
 	local old = wanted or v.price
 	local new = math.clamp(Rules.round(old + by * Rules.step(old)), least, most)
@@ -75,7 +76,7 @@ local function step(by)
 	task.delay(REST, function() if taps == mine then push() end end)
 end
 local function act(name, wish, sound, done) -- wish = fn() -> ok. The pressed button is gray until the answer is there
-	if busy or gui.ask.Visible or os.clock() - since < EARLY then return end -- while it asks "Really?" the keys of the buttons under it do nothing
+	if busy or not State.items[uid] or gui.ask.Visible or os.clock() - since < EARLY then return end -- while it asks "Really?" the keys of the buttons under it do nothing. And while the window closes there is no item any more
 	local mine = run
 	busy = name
 	render()
@@ -86,7 +87,8 @@ local function act(name, wish, sound, done) -- wish = fn() -> ok. The pressed bu
 	if ok and done and back then leave() else render() end -- done: nothing more to do with it, on to the next one
 end
 local function sticker(mark)
-	local new = State.items[uid].sticker == mark and "" or mark -- the same one again takes it off
+	local v = State.items[uid]
+	local new = v and v.sticker == mark and "" or mark -- the same one again takes it off
 	act(mark, function() return State.ask("sticker", { uid = uid, mark = new }) end, "page")
 end
 local function question(on) -- throw away: asks once
@@ -174,7 +176,7 @@ local function buildLow(right)
 		o.refused = why and function() if not busy then why() end end -- it can also be gray only because an answer is on its way
 		button(low, name, o)
 	end
-	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() if not gui.ask.Visible then Screens.open("Look", { uid = uid, back = back }) end end })
+	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() if not gui.ask.Visible and os.clock() - since >= EARLY then Screens.open("Look", { uid = uid, back = back }) end end })
 	add("send", { text = "SEND TO AUCTION", icon = "hammer", color = "royal", key = Enum.KeyCode.T, click = function()
 		act("send", function() return State.ask("send", { uid = uid }) end, "gavel", true)
 	end, refused = closed })
@@ -285,6 +287,8 @@ local function middle(v) -- which of the four pages
 end
 
 local function row(names, first) -- the buttons at the bottom. first: the first one is what most players want
+	local now = table.concat(names, " ")
+	if gui.names ~= now then gui.names, since = now, os.clock() end -- another button lies under his finger now: TAKE IT BACK where SEND was. The second half of a double tap must not undo the first
 	for _, n in { "look", "send", "back", "show", "bigger" } do parts[n].gui.Visible = false end
 	local all, x = #names + (first and 0.6 or 0), 0
 	for i, n in names do

@@ -202,7 +202,10 @@ local function open(id, of, people, bring, close)
 	local show = { here = {}, more = {}, told = {}, mine = {}, thrown = {}, count = 0, news = true, close = close }
 	show.run = AuctionRun.new({ id = id, of = of, people = people, rng = Auction.rng, now = clock, finish = Bots.finish, next = bring, on = function(what, r)
 		show.news = true
-		if what == "lot" then show.more, show.thrown = {}, {} elseif what == "stamp" then result(show, r) elseif what == "over" then show.over = true end
+		if what == "lot" then
+			show.more, show.thrown = {}, {}
+			for id, player in show.here do if show.run:mine(id) then Desk.close(player) end end -- he may have gone home while he was waiting for his first item. Now the auction window comes in front of the counter, and his customer waits
+		elseif what == "stamp" then result(show, r) elseif what == "over" then show.over = true end
 		hold(show)
 	end })
 	return show

@@ -47,7 +47,7 @@ function Upgrade.build(root)
 	gui.bar = Ui.bar(more, { color = "yellow", at = UDim2.new(0, 0, 1, -LOW - GAP), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, BAR) })
 	gui.coins = Ui.text(gui.bar.gui, { size = 25, z = 3 })
 	parts.build = Ui.button(more, { name = "Build", icon = "hammer", isize = 64, size = 40, color = "green", at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { 520, LOW }, key = Enum.KeyCode.E, click = build,
-		refused = function() if not busy then State.say("Not enough coins!", "bad", "coin") end end })
+		refused = function() if not busy and Screens.now == "Upgrade" then State.say("Not enough coins!", "bad", "coin") end end })
 	-- nothing bigger to build
 	local most = Ui.box(panel.body, { name = "Most", hide = true })
 	gui.most = most

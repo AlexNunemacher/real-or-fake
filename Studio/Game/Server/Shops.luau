@@ -64,17 +64,20 @@ function Shops.spot(plot, name)
 	local marker = map("Shops", "Shop " .. plot, name)
 	return marker and marker.CFrame
 end
+local function waiting(plot, level) -- the building of that level which waits for this plot
+	for _, house in ServerStorage.ShopLevels:GetChildren() do
+		if house.Name == "Shop " .. plot and house:GetAttribute("Level") == level then return house end
+	end
+	return nil
+end
 local function swap(plot, level, new)
 	local old = building(plot)
 	if Models.off or not old or old:GetAttribute("Level") == level then return end
-	for _, house in ServerStorage.ShopLevels:GetChildren() do
-		if house.Name == old.Name and house:GetAttribute("Level") == level then
-			house:SetAttribute("BuiltAt", new and workspace:GetServerTimeNow() or nil)
-			house.Parent, old.Parent = old.Parent, ServerStorage.ShopLevels
-			workspace:SetAttribute("Shop" .. plot, level) -- ShopCamera on the devices reads it
-			return
-		end
-	end
+	local house = waiting(plot, level)
+	if not house then warn("Shops: there is no building of level " .. level .. " for plot " .. plot) return end
+	house:SetAttribute("BuiltAt", new and workspace:GetServerTimeNow() or nil)
+	house.Parent, old.Parent = old.Parent, ServerStorage.ShopLevels
+	workspace:SetAttribute("Shop" .. plot, level) -- ShopCamera on the devices reads it
 end
 
 ---------------------------------------------------------------- what stands in it
@@ -226,6 +229,7 @@ function Shops.start()
 		local level = data.shop + 1
 		local shop = Config.SHOP[level]
 		if not shop then return false, "You have the biggest shop already!" end
+		if not Models.off and plots[player] and not waiting(plots[player], level) then return false, "This shop is not ready yet!" end -- nobody pays for a building that this version of the market does not have
 		if not Stock.pay(player, shop.price, "upgrade") then return false, Stock.why(player, shop.price) end
 		data.shop = level
 		Profiles.tell(player, { shop = level })

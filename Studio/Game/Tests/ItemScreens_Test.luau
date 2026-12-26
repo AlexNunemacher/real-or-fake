@@ -2,7 +2,7 @@
 -- What Shops and Auction answer is played by a few lines here, as the contract says
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
-local Device, Fake = require(script.Parent.Device), require(script.Parent.Fake)
+local Device, Fake, Show = require(script.Parent.Device), require(script.Parent.Fake), require(script.Parent.Screens_Look)
 
 return function(t)
 	local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
@@ -57,6 +57,7 @@ return function(t)
 	local drawer, pile = d.drawer, nil
 	Screens.get("Look").drawer = drawer
 	local function day(new) phase = new; State.set("phase", new) end
+	local CALM = 0.33 -- so long a window does not listen when it is new, or when other buttons have come under the finger
 	local function fresh(shop, coins, tools) -- an empty shop, all windows closed
 		d.slow = false
 		Screens.close()
@@ -201,7 +202,7 @@ return function(t)
 			t.equal(visible(p), q[5], "kind " .. i)
 			for _, name in { "fast", "normal", "slow", "back", "send", "show", "real", "fake" } do
 				if not Ui.seen(p[name].gui) then continue end
-				quiet()
+				quiet(); task.wait(CALM)
 				press(p[name])
 				t.equal({ #asked, #told }, { 1, 0 }, "kind " .. i .. ", " .. name)
 				if item.at ~= home then Stock.move(me, item.uid, "back"); Stock.move(me, item.uid, home) end
@@ -231,7 +232,7 @@ return function(t)
 			local p = open("Item", { uid = item.uid })
 			for i, name in { "fast", "normal", "slow" } do
 				local text = p[name].price.Text
-				press(p[name])
+				task.wait(CALM); press(p[name])
 				t.equal(text, Rules.money(item.price), item.id .. " " .. name)
 				t.near(item.price / Rules.worth(item), Config.PRICE.choices[i], 0.03)
 				Stock.move(me, item.uid, "back")
@@ -284,6 +285,25 @@ return function(t)
 		d.slow = false
 		soon(function() return item.at == 1 end)
 		t.equal({ item.price, Screens.now }, { 100, "Stock" }, "done: back to the others")
+	end)
+	t.test("item: the second half of a double tap does not undo the first", function()
+		fresh(2)
+		local fake, trophy = give({ fake = true }, nil, PROVEN), give({ fake = true }, 101, TROPHY)
+		local p = open("Item", { uid = fake.uid })
+		press(p.send); t.equal(fake.at, "auction"); press(p.back); press(p.look); t.equal({ fake.at, Screens.now }, { "auction", "Item" }, "TAKE IT BACK lies where SEND was")
+		task.wait(CALM); press(p.back); t.equal(fake.at, "back")
+		p = open("Item", { uid = trophy.uid })
+		press(p.back); t.equal(trophy.at, "back"); press(p.show); t.equal(trophy.at, "back"); task.wait(CALM); press(p.show); t.equal(trophy.at, 101)
+	end)
+	t.test("item: a window that is closing does not listen any more", function()
+		fresh(1)
+		local item, sold = give(), give({ id = "yeti350" }, 1)
+		local p = open("Item", { uid = item.uid, back = "Stock" })
+		quiet(); press(p.send); t.equal({ item.at, Screens.now }, { "auction", "Stock" })
+		for _, name in { "send", "back", "real", "normal", "look" } do Show.press(p[name]) end
+		p = open("Item", { uid = sold.uid }); Stock.remove(me, sold.uid)
+		for _, name in { "more", "less", "back", "fake" } do Show.press(p[name]) end
+		t.equal({ #asked, item.at }, { 1, "auction" }); t.ok(Screens.now ~= "Look")
 	end)
 	t.test("item: an answer that comes too late does not touch the next window", function()
 		fresh(1)
@@ -483,9 +503,10 @@ return function(t)
 		t.no(cards[trophy.uid]); t.no(cards[odd.uid])
 		t.equal(cards[fake.uid].gui.LayoutOrder, 1, "fakes first: nobody buys them anywhere else")
 		press(card("Tonight", a)); t.equal(a.at, "auction"); t.ok(reads("Tonight", "TAKE BACK"))
-		press(card("Tonight", b)); t.equal({ a.at, b.at }, { "back", "auction" })
-		press(card("Tonight", b)); t.equal({ b.at, waiting() }, { "back", nil })
-		quiet()
+		press(card("Tonight", b)); t.equal({ a.at, b.at }, { "auction", 1 }, "the second half of a double tap")
+		task.wait(CALM); press(card("Tonight", b)); t.equal({ a.at, b.at }, { "back", "auction" })
+		task.wait(CALM); press(card("Tonight", b)); t.equal({ b.at, waiting() }, { "back", nil })
+		quiet(); task.wait(CALM)
 		d.slow = true
 		press(card("Tonight", a)); press(card("Tonight", a)); press(card("Tonight", b))
 		t.equal(#asked, 1)

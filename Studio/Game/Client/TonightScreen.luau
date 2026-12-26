@@ -30,7 +30,7 @@ local function act(name, wish, sound) -- wish = fn() -> ok. What was pressed is 
 	busy = name
 	render()
 	local ok = wish()
-	if ok then Ui.sound(sound) end
+	if ok then Ui.sound(sound); since = os.clock() end -- the cards have moved up: the second half of a double tap would choose the next one
 	busy = nil
 	render()
 	return ok

@@ -386,6 +386,9 @@ return function(t)
 		local plot = Shops.plot(ann); local small, old = STREET["Shop " .. plot], Shops.spot(plot, "ShelfSlot_2")
 		t.equal({ small:GetAttribute("Level"), Shops.spot(plot, "ShelfSlot_5"), Shops.spot(plot, "PedestalSlot_1") }, { 1 })
 		Shops.go(ann, "shop"); ann.Character:PivotTo(ann.Character:GetPivot() + Vector3.new(0, 0, 9)); Shops.go(ben, "auction"); local far = ben.Character:GetPivot()
+		local house; for _, x in SPARE:GetChildren() do if x.Name == small.Name and x:GetAttribute("Level") == 2 then house = x end end
+		house.Parent = nil; local answer = { Net.call("upgrade", ann) }; house.Parent = SPARE -- a version of the market without this building
+		t.equal(answer, { false, "This shop is not ready yet!" }); t.equal({ Shops.level(ann), Stock.coins(ann) }, { 1, BIG })
 		t.ok((Net.call("upgrade", ann))); t.ok((Net.call("upgrade", ben))); checkAll(true)
 		local big = STREET["Shop " .. plot]; t.ok(big ~= small and small.Parent == SPARE); t.equal(workspace:GetAttribute("Shop" .. plot), 2)
 		t.ok(math.abs(big:GetAttribute("BuiltAt") - t0) < 5); t.ok(Shops.spot(plot, "ShelfSlot_2") ~= old, "a new building, new places"); t.equal(Shops.spot(plot, "PedestalSlot_1"), big.PedestalSlot_1.CFrame)

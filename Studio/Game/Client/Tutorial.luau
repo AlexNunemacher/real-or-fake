@@ -115,6 +115,7 @@ local STEPS = {
 			if mine.call then return "ready", "Nobody can see your call. Tap READY!", { ui = p.skip.gui, side = "left" } end
 			return "call", "Find the mistake. Then say REAL or FAKE!"
 		elseif mine.call == "fake" then return "out", "You said FAKE. So do not bid!", { ui = p.skip.gui, side = "left" }
+		elseif mine.lead then if mine.skip then return "drums" end return "lead", "You have the highest bid! Tap GO ON.", { ui = p.skip.gui, side = "left" }
 		elseif not mine.call then return "sure", "Not sure? Then do not bid!", { ui = p.skip.gui, side = "left" } end -- he has said nothing in time
 		return "bid", "You said REAL. Do you want it? Then bid!", { ui = p.bid.gui, side = "left", wait = 3 }
 	end,

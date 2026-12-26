@@ -92,8 +92,12 @@ function Counter.build(root)
 	gui.offers = Ui.box(talk, { name = "Offers", at = UDim2.new(0, 0, 1, -80), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 68) })
 	button(gui.offers, "less", { text = "-", size = 36, color = "blue", box = UDim2.new(0, 48, 1, 0), hint = false, click = function() Counter.step(-1) end })
 	button(gui.offers, "offer", { text = "", small = "OFFER", size = 27, color = "blue", at = { 53, 0 }, box = UDim2.new(1, -106, 1, 0), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, hint = false, click = function()
-		local hearts = view and view.hearts
-		if act("offer", { price = offer }) and view and not view.over and view.hearts < (hearts or 0) then Ui.sound("heart") end
+		if gui.no == offer and os.clock() < gui.rest then return end -- a double tap is one offer. The same price once more would only cost him another heart
+		local hearts, price = view and view.hearts, offer
+		if act("offer", { price = price }) and view and not view.over then
+			gui.no, gui.rest = price, os.clock() + 0.8
+			if view.hearts < (hearts or 0) then Ui.sound("heart") end
+		end
 	end, refused = function() State.say("One moment! Here it comes.", "info", "glass") end })
 	button(gui.offers, "more", { text = "+", size = 36, color = "blue", at = UDim2.new(1, 0, 0, 0), pin = { 1, 0 }, box = UDim2.new(0, 48, 1, 0), hint = false, click = function() Counter.step(1) end })
 	local function poor()
@@ -224,15 +228,20 @@ local function finish()
 	Ui.sound(o.how == "bought" and "coins" or o.how == "sent" and "win" or o.how == "cheap" and "coins" or "page")
 end
 
+local function choose() -- where a controller starts: in the tutorial some of the buttons are not there, or not yet
+	for _, n in gui.page == "talk" and { "buy", "fake", "no" } or gui.page == "caught" and { "send", "cheap" } or { "next" } do
+		if parts[n].gui.Visible then Ui.choose(parts[n]) return end
+	end
+	local row = view and view.only and bench.guide.rows[view.only[1]]
+	if row and row.button then Ui.choose(row.button) end -- the only thing he can do now is to press WRONG! there
+end
 local function page(name)
 	if gui.page == name then return end
 	gui.page, calm = name, os.clock() + CALM
 	for _, n in { "talk", "caught", "over" } do gui[n].Visible = false end
 	Ui.show(gui[name], true)
 	bench:tools(name == "talk" and may("tools"))
-	for _, n in name == "talk" and { "buy", "fake", "no" } or name == "caught" and { "send", "cheap" } or { "next" } do -- in the tutorial some of them are not there
-		if parts[n].gui.Visible then Ui.choose(parts[n]) break end
-	end
+	choose()
 end
 
 function render()
@@ -292,7 +301,7 @@ end
 function Counter.wait(name)
 	if later == name then return end
 	later = name
-	if view and Screens.now == "Counter" then render() end
+	if view and Screens.now == "Counter" then render(); choose() end
 end
 
 ---------------------------------------------------------------- open, close, next
@@ -305,7 +314,7 @@ local function bell() -- the way to the auction
 		bench.low = on and 92 or 8
 		if on then Ui.pop(parts.auction.gui, 0.6) end
 	end
-	if on then parts.auction:set({ text = State.phase == "Bell" and "AUCTION " .. Rules.clock(State.left()) or "AUCTION IS ON!", glow = true }) end
+	if on then parts.auction:set({ text = State.phase == "Bell" and "AUCTION " .. Rules.clock(State.left()) or "AUCTION IS ON!", small = view.kind == "counter" and "he will wait for you" or "it may be gone then", glow = true }) end -- on a stall everybody can buy it meanwhile
 end
 function Counter.open()
 	view = State.deal
