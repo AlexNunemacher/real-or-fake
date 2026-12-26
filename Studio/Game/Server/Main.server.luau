@@ -8,7 +8,7 @@ local Net = require(game:GetService("ReplicatedStorage"):WaitForChild("Game"):Wa
 local Folder = script.Parent
 -- who stands later may use who stands earlier. Clock and Profiles come last, because everybody has to hear the first "phase" and the first "ready".
 -- Boards and Stats stand early: "leaving" runs backwards, so they look at a player when all the others have settled what they owe him
-local ORDER = { "Live", "Drops", "Stock", "Boards", "Stats", "Notes", "Progress", "Models", "Shops", "Desk", "Extras", "Offers", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Tutorial", "Door", "Clock", "Profiles" }
+local ORDER = { "Live", "Drops", "Stock", "Boards", "Stats", "Notes", "Progress", "Models", "Shops", "Desk", "Extras", "Offers", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Tutorial", "Badges", "Door", "Clock", "Profiles" }
 local STEP = 0.2 -- seconds between two steps
 local QUIET = 30 -- seconds: the same trouble is written only once in this time
 local CLOSE = 25 -- seconds: Roblox gives a closing server 30

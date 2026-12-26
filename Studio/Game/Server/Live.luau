@@ -9,7 +9,7 @@
 	local f = Live.figure(plot, { role = "seller", look = "bear_2", item = "boltbot" })     one customer. The devices draw him and let him walk
 	f:go("counter")   f:say("Hello!", "happy")   f:item("winklo" or nil)   f:leave("angry")
 	Live.board("Eyes", { { "Mia", 812 }, { "Ben", 640 } })      the signs of the market: Richest, Bluff, Collectors, Eyes, Next (names only)
-	Live.text("Headline", "BEN FOOLED 5 PEOPLE!")
+	Live.text("Headline", "BEN FOOLED 5 BIDDERS!")
 	Live.step(now)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

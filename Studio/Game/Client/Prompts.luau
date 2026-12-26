@@ -10,7 +10,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Game = ReplicatedStorage:WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
-local Ui, State, Screens, Folk = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Folk)
+local Ui, State, Screens, Folk, Hud = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Folk), require(script.Parent.Hud)
 local Prompts = {}
 local KEY, PAD = Enum.KeyCode.E, Enum.KeyCode.ButtonX
 local points = {} -- { name, find = fn -> position or nil, look = fn -> text, small, icon, color  or nil when it is off, act = fn, range, prompt, part }
@@ -79,8 +79,8 @@ local function points_()
 	add("tonight", at("Boards", "Next items", "TonightSpot"), function() return "TONIGHT", "send your item", "hammer", "royal" end, open("Tonight"), { range = 10, up = 5 })
 	for i = 1, 8 do
 		add("stand", at("Yard", "Auction yard", "Bid stand " .. i, "BidSpot_" .. i), function()
-			if State.phase == "Auction" and State.stage() then return "TAKE PART", nil, "hammer", "royal" end
-		end, function() State.ask("stand") end, { range = 8, up = 4 })
+			if State.phase == "Auction" and State.stage() and not Hud.waits() then return "TAKE PART", nil, "hammer", "royal" end -- waits: he has his place already
+		end, Hud.stand, { range = 8, up = 4 })
 	end
 	add("extras", at("Boards", "Auction extras", "ExtrasSpot"), function()
 		local n = State.me.extra and State.me.extra.throws or 0

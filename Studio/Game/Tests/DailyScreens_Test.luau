@@ -462,11 +462,16 @@ return function(t)
 			Screens.open("Results")
 			local body, c, w = Ui.home.ResultsScreen.Root.Panel.Body, Results.parts, State.results
 			t.equal({ body.Row.Visible, body.None.Visible }, { mask > 0, mask == 0 }, mask)
-			t.equal({ has(c.eyes, "Ben"), has(c.eyes, "1 right call!"), has(c.eyes, "Nobody was right") }, { w.eyes ~= nil, w.eyes ~= nil, w.eyes == nil }, mask)
-			t.equal({ has(c.bluff, "YOU!"), has(c.bluff, "fooled 3 people!"), has(c.bluff, "No bluff tonight"), c.bluff.Crown.Visible }, { w.bluff ~= nil, w.bluff ~= nil, w.bluff == nil, w.bluff ~= nil }, mask)
+			t.equal({ has(c.eyes, "Ben"), has(c.eyes, "1 right call!"), has(c.eyes, "Nobody won this") }, { w.eyes ~= nil, w.eyes ~= nil, w.eyes == nil }, mask)
+			t.equal({ has(c.bluff, "YOU!"), has(c.bluff, "fooled 3 bidders!"), has(c.bluff, "No bluff tonight"), c.bluff.Crown.Visible }, { w.bluff ~= nil, w.bluff ~= nil, w.bluff == nil, w.bluff ~= nil }, mask)
 			t.equal({ has(c.bargain, "Cat"), has(c.bargain, "$390"), has(c.bargain, "$1,000"), has(c.bargain, "No bargain") }, { w.bargain ~= nil, w.bargain ~= nil, w.bargain ~= nil, w.bargain == nil }, mask)
 			t.no(has(c.eyes, "YOU!") or has(c.bargain, "YOU!") or c.eyes.Crown.Visible or c.bargain.Crown.Visible, "that was somebody else")
+			t.equal({ c.eyes.Who.AutoLocalize, c.bluff.Who.AutoLocalize, c.bargain.Who.AutoLocalize }, { false, w.bluff ~= nil, false }, "Roblox translates YOU!, but never the name of a person")
 			t.equal(c.bluff.Place.Thumb:FindFirstChildWhichIsA("Model") ~= nil, w.bluff ~= nil, "a picture of the thing"); t.equal(c.eyes.Place.Thumb:FindFirstChildWhichIsA("Model"), nil)
+			for _, x in { c.eyes.Who, c.bluff.Who, c.bargain.Who } do
+				local most = x:FindFirstChildOfClass("UITextSizeConstraint") -- only for somebody who has chosen bigger letters in Roblox
+				t.ok(not most or most:GetAttribute("Most") == 46, "with bigger letters the names are smaller than for everybody else")
+			end
 		end
 		State.results = nil
 		Screens.open("Results"); t.ok(Ui.home.ResultsScreen.Root.Panel.Body.None.Visible, "nothing at all")
@@ -504,9 +509,9 @@ return function(t)
 		low("Buy more things\nfor your shelf!", "nothing sells while he is away")
 		Results.nights = 4; for i = 1, 4 do all[i] = give(i) end
 		low("Full! It sells\nwhile you are away."); tidy("Results", "full shelf")
-		for eye, text in { [0] = "SPOTTER: 25 points", [24] = "SPOTTER: 1 point", [25] = "APPRAISER: 225 points", [800] = "MASTER: 1,200 points", [2000] = "MASTER!", [99999] = "MASTER!" } do
+		for eye, text in { [0] = "SPOTTER: 25 to go", [24] = "SPOTTER: 1 to go", [25] = "APPRAISER: 225 to go", [800] = "MASTER: 1,200 to go", [2000] = "MASTER!", [99999] = "MASTER!" } do
 			Profiles.tell(me, { eye = eye })
-			t.ok(reads("Results", text), text); t.no(reads("Results", "1 points"))
+			t.ok(reads("Results", text), text)
 			local _, _, _, far = Rules.rank(eye); t.near(body.Rank.Bar.Fill.Frame.Size.X.Scale, far, 0.001)
 			tidy("Results", text)
 		end

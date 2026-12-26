@@ -144,6 +144,9 @@ return function(t)
 		State.lot.stage = "reveal"; State.set("lot", State.lot); task.wait(0.4); t.near(f.duck.Volume, 0.05, 0.02, "the drums are alone")
 		State.lot, State.lotMe = nil, nil
 		State.set("phase", "Results"); task.wait(0.7); t.near(f.duck.Volume, 1, 0.02)
+		local function loud(name) for _, x in home:GetChildren() do if x:IsA("AudioFader") and x.Name == name then return x.Volume end end return 0 end
+		soon(function() return loud("crickets") > 0.95 and loud("birds") < 0.05 end, 4, "the sky is still dark: crickets, no birds")
+		State.set("phase", "Shop"); soon(function() return loud("crickets") < 0.05 and loud("birds") > 0.95 end, 4, "a new morning")
 	end)
 	stop()
 	t.no(me.PlayerScripts:FindFirstChild("GameSounds"))

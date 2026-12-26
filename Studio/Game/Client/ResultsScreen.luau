@@ -24,7 +24,7 @@ local BREAK = 3 -- after so many auctions of one visit it is time for a break
 local HEAD, NAME, FACT, BUTTON, GAP = 44, 48, 56, 76, 14 -- how high things are. The picture takes what is left
 local NICE, SIDE = 300, UDim2.new(0.5, -164, 0, BUTTON) -- the big button in the middle, and what stands on both sides of it
 local CARDS = { -- which part, title, picture, colour, what stands there when nobody has won it
-	{ "eyes", "BEST EYES", "eye", "teal", "Nobody was right.\nThat was hard!" },
+	{ "eyes", "BEST EYES", "eye", "teal", "Nobody won this.\nThat was hard!" }, -- a bot can have been right
 	{ "bluff", "BEST BLUFF", "happy", "pink", "No bluff tonight.\nTry one tomorrow!" },
 	{ "bargain", "BEST BARGAIN", "tag", "orange", "No bargain tonight.\nGood for sellers!" },
 }
@@ -37,7 +37,7 @@ local function me(w) -- not by the name: two people can have the same one
 end
 local function fact(what, w)
 	if what == "eyes" then return w.n .. (w.n == 1 and " right call!" or " right calls!") end
-	if what == "bluff" then return "fooled " .. w.n .. (w.n == 1 and " person!" or " people!") end
+	if what == "bluff" then return "fooled " .. w.n .. (w.n == 1 and " bidder!" or " bidders!") end -- not "people": the computer bidders count too, and they are called bots
 	return "worth " .. Rules.money(w.worth) .. "\npaid only " .. Rules.money(w.price)
 end
 local function early() return os.clock() - since < EARLY end
@@ -52,7 +52,7 @@ local function low()
 	gui.shelf.Text = rest and "Good time for a break!\nYour shelf sells." or free == 0 and "Full! It sells\nwhile you are away." or "Buy more things\nfor your shelf!"
 	local eye = State.me.eye or 0
 	local _, now, new, far = Rules.rank(eye)
-	gui.rank.Text = new and string.upper(new.name) .. ": " .. Rules.commas(new.at - eye) .. (new.at - eye == 1 and " point" or " points") or string.upper(now.name) .. "!"
+	gui.rank.Text = new and string.upper(new.name) .. ": " .. Rules.commas(new.at - eye) .. " to go" or string.upper(now.name) .. "!" -- as in the Guidebook. "5 points" would sound as if he had them
 	gui.bar:set(far, (new or now).stamp)
 end
 
@@ -70,7 +70,7 @@ local function card(i, q)
 	c.icon = Ui.icon(place, q[3], { box = UDim2.fromScale(1, 1) })
 	c.crown = Ui.icon(f, "crown", { name = "Crown", at = UDim2.new(1, -8, 0, HEAD + 4), pin = { 1, 0 }, box = { 66, 66 }, z = 4 })
 	c.crown.Rotation = 14
-	c.name = Ui.text(f, { name = "Who", color = "yellow", wrap = true, line = 0.9, at = UDim2.new(0, 8, 1, -FACT - 5), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, NAME), z = 3 })
+	c.name = Ui.text(f, { name = "Who", size = 46, color = "yellow", wrap = true, line = 0.9, at = UDim2.new(0, 8, 1, -FACT - 5), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, NAME), z = 3, raw = true })
 	c.fact = Ui.text(f, { name = "Fact", size = 24, wrap = true, at = UDim2.new(0, 8, 1, -5), pin = { 0, 1 }, box = UDim2.new(1, -16, 0, FACT), fit = true, z = 3 })
 	cards[q[1]], parts[q[1]] = c, f
 end
@@ -109,6 +109,7 @@ local function fill(q, w) -- w = the winner or nil
 	c.icon.Visible = not w or not w.id
 	c.icon.ImageTransparency = w and 0 or 0.45
 	c.name.Text = mine and "YOU!" or w and w.name or ""
+	c.name.AutoLocalize = mine -- "YOU!" is a word, the name of a person is none
 	c.name.TextColor3 = Ui.color(mine and "white" or "yellow")
 	c.name.TextSize = mine and 46 or #c.name.Text < 10 and 28 or 24 -- 20 wide letters fit in two lines. With fit they would shrink to nothing: such a label never breaks a word
 	c.fact.Text = w and fact(q[1], w) or q[5]

@@ -249,7 +249,7 @@ local function stamp(v)
 	gui.stamp.BackgroundTransparency, gui.stamp.BackgroundColor3 = 0.1, Ui.C.cream -- the word has to be read in front of every colour
 	Ui.round(gui.stamp, 16)
 end
-local function fooled(n) return "It fooled " .. Rules.commas(n) .. (n == 1 and " person!" or " people!") end
+local function fooled(n) return "It fooled " .. Rules.commas(n) .. (n == 1 and " bidder!" or " bidders!") end -- people and bots
 local KNOWN = { -- what is proven: sentence and colour. list = the mistakes stand below
 	real = function() return "It is REAL. That is proven!", Ui.shade(Ui.C.real, -0.35) end,
 	fake = function(v, list) -- of a trophy the big sentence tells it already
@@ -271,14 +271,14 @@ local function chips(v) -- as many as there is room for
 	gui.flawsof = v.flaws
 	Ui.clear(gui.flaws)
 	local all = {}
-	for _, list in { Config.SEEN, Config.HIDDEN } do for _, what in list do if v.flaws and v.flaws[what] then table.insert(all, v.flaws[what]) end end end
+	for _, list in { Config.SEEN, Config.HIDDEN } do for _, what in list do if v.flaws and v.flaws[what] then table.insert(all, { v.flaws[what], what == "label" }) end end end
 	local most = (Ui.phone and 2 or 3) * 2
-	for i, words in all do
+	for i, q in all do
 		local more = i == most and #all > most
 		if i > most then break end
 		local f = Ui.plate(gui.flaws, { name = "Flaw", color = Ui.C.fake:Lerp(Ui.C.white, 0.78), round = 10, ink = 2.5, inkcolor = "fake", shine = false, order = i })
 		Ui.icon(f, more and "glass" or "cross", { at = UDim2.new(0, 5, 0.5, 0), pin = { 0, 0.5 }, box = { 32, 32 }, z = 2 })
-		Ui.text(f, { text = more and "and " .. #all - i + 1 .. " more mistakes" or words, size = 21, color = "ink", ink = false, align = "left", at = { 42, 0 }, box = UDim2.new(1, -50, 1, 0), fit = true, z = 2 })
+		Ui.text(f, { text = more and "and " .. #all - i + 1 .. " more mistakes" or q[1], size = 21, color = "ink", ink = false, align = "left", at = { 42, 0 }, box = UDim2.new(1, -50, 1, 0), fit = true, z = 2, raw = not more and q[2] })
 	end
 end
 local function say(text, icon, color)

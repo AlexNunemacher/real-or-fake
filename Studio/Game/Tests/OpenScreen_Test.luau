@@ -23,6 +23,7 @@ return function(t)
 	function d.Toasts.fly(n, from) table.insert(flown, { n = n, from = from }) end
 	Hud.start(); d.Toasts.start(); Open.start()
 	function Hud.far() return far end
+	local truth = Open.others
 	function Open.others() return others end
 
 	local function news(v) Net.send(d.me, "open", v or {}) end
@@ -96,6 +97,7 @@ return function(t)
 		soon(function() return reads("Auction in 1:32") end, "somebody has come"); soon(function() return reads("Auction in 1:31") end, "it runs", 3)
 		others = false; soon(function() return reads(ALONE) end, "he is alone again")
 		others = true; workspace:SetAttribute("NextAuction", State.now() - 20); State.set("phase", "Results"); soon(function() return reads(ALONE) end, "nobody knows yet when the next one begins")
+		State.set("phase", "Shop"); workspace:SetAttribute("Waits", true); t.no(truth(), "only beginners, two or eight of them: the clock stands still"); workspace:SetAttribute("Waits", nil); t.ok(truth())
 	end)
 	t.test("on every screen: all of it can be read and pressed", function()
 		function Ui.pop() end

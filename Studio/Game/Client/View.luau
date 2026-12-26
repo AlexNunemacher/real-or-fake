@@ -8,6 +8,7 @@
 	View.at(head, front, side, down, far) -> CFrame      where the camera stands. front = where the body looks, side = degrees to its left, down = degrees from above, far = studs
 	View.beside(head, look, point, far) -> direction     where it has to look so that his own head does not hide the point. The shorter way from look, and nothing changes when it is good already
 	View.soft(part, cam, walks)      one picture of the soft turn
+	View.follow(man, cam)      the camera of Roblox follows this Humanoid
 	View.step(part, cam, walks, busy)      everything above, once in every picture. The camera is ours only as long as it turns
 ]]
 local Players = game:GetService("Players")
@@ -80,6 +81,10 @@ local function turn(part, cam)
 	local q = far < EYES and OWN or home and (part.Position - home).Magnitude < COUNTER and HOME or BACK
 	take(cam, View.at(part.Position + HEAD, part.CFrame.LookVector, q[1], q[2], far), part.Position + HEAD)
 end
+function View.follow(man, cam) -- he has got a new body (Reset Character) while the counter or the stage had the camera: then Roblox does not tell it, and afterwards it would look into the empty shop for ever
+	local now = cam.CameraSubject
+	if man and now ~= man and cam.CameraType == Enum.CameraType.Custom and (not now or now:IsA("Humanoid")) then cam.CameraSubject = man end
+end
 function View.step(part, cam, walks, busy) -- once in every picture. busy = a window is open
 	if held and not ours(cam) then held, turning = nil, nil end -- the counter or the stage has taken it
 	if busy or cam.CameraType ~= Enum.CameraType.Custom and not held then turning = nil; give(cam) return end -- they have their own camera, so it waits for them
@@ -100,8 +105,9 @@ function View.start()
 			Ui.sound("whoosh")
 		end
 		last = part.Position
-		local man = body:FindFirstChildOfClass("Humanoid")
-		View.step(part, workspace.CurrentCamera, man ~= nil and man.MoveDirection.Magnitude > 0, Screens.busy())
+		local man, cam = body:FindFirstChildOfClass("Humanoid"), workspace.CurrentCamera
+		View.follow(man, cam)
+		View.step(part, cam, man ~= nil and man.MoveDirection.Magnitude > 0, Screens.busy())
 	end)
 end
 

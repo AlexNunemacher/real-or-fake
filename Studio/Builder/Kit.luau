@@ -357,6 +357,7 @@ function B:text(cf, w, h, str, o)
 	g.LightInfluence = o.lit and 1 or 0
 	g.Brightness = o.bright or 1
 	g.MaxDistance = o.dist or 260
+	g.AutoLocalize = not o.raw -- raw: Roblox never translates it
 	g.Parent = p
 	local t = Instance.new("TextLabel")
 	t.Name = "Label"

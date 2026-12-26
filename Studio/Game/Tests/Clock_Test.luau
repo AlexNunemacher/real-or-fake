@@ -6,6 +6,10 @@ return function(t)
 	local Config, Rules = require(Game.Config), require(Game.Rules)
 	local Bus, Clock, AuctionRun = require(Server.Bus), require(Server.Clock), require(Server.AuctionRun)
 	local DAY, NOW = Config.DAY, 1766600000.35 -- server time is a big number
+	t.test("one whole day is as long as all its parts: the hands of the big clock go by this number", function()
+		local LOT = Config.LOT
+		t.equal(DAY.LENGTH, DAY.SHOP + DAY.BELL + LOT.COUNT * (LOT.INSPECT + LOT.BID + LOT.REVEAL) + DAY.RESULTS)
+	end)
 	local ORDER = { "Shop", "Bell", "Auction", "Results" }
 	local LOOKS = { Shop = "Day", Bell = "Bell", Auction = "Night", Results = "Night" }
 	local ALONE = 60 -- so long an auction takes when nobody holds one
@@ -13,7 +17,7 @@ return function(t)
 
 	local function read() -- all attributes
 		local out = {}
-		for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look" } do out[k] = workspace:GetAttribute(k) end
+		for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Waits" } do out[k] = workspace:GetAttribute(k) end
 		return out
 	end
 	Bus.on("phase", function(phase, ends, day) table.insert(heard, { phase = phase, ends = ends, day = day, at = now, seen = read(), clock = { Clock.phase, Clock.ends, Clock.day } }) end)
@@ -91,8 +95,8 @@ return function(t)
 				t.near(Clock.ends - now, stands); t.equal({ Clock.phase, read().PhaseEnds, read().NextAuction }, { "Shop", Clock.ends, Clock.ends + DAY.BELL })
 				for _, late in { -0.05, 0, 0.1, 0.3 } do t.equal(Rules.clock(read().NextAuction - now - late), sign, "the time on the signs does not jump to and fro") end
 			end
-			t.equal(#heard, 1)
-			learning = false; run(stands - 0.4); t.equal(Clock.phase, "Shop"); run(0.8); t.equal(Clock.phase, "Bell", "it goes on where it stood")
+			t.equal(#heard, 1); t.equal(read().Waits, true, "the signs say SOON!")
+			learning = false; step(); t.equal(read().Waits, nil, "at once they show the time again"); run(stands - 0.6); t.equal(Clock.phase, "Shop"); run(0.8); t.equal(Clock.phase, "Bell", "it goes on where it stood")
 			learning = true; run(DAY.BELL + 0.4); t.equal(Clock.phase, "Auction", "only the shop time stands still"); run(ALONE + DAY.RESULTS + 1); t.equal({ Clock.phase, Clock.day }, { "Shop", 2 })
 		end
 	end)
@@ -148,7 +152,7 @@ return function(t)
 		to("Results"); step(); t.equal(Clock.phase, "Results", "the skip of the auction is forgotten")
 		Clock.skip(); step(); t.equal({ Clock.phase, Clock.day }, { "Shop", 2 })
 		Clock.still = function() return true end
-		run(2); Clock.skip(); step(); t.equal(Clock.phase, "Bell", "also while the time stands still")
+		run(2); t.equal(read().Waits, true); Clock.skip(); step(); t.equal({ Clock.phase, read().Waits }, { "Bell" }, "also while the time stands still")
 		t.near(Clock.ends, now + DAY.BELL); t.near(read().NextAuction, now + DAY.BELL)
 	end)
 	t.test("a server that sleeps for 30 seconds skips nothing and makes nothing shorter", function()

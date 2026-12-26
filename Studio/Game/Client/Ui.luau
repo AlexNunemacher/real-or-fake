@@ -14,6 +14,7 @@
 	Ui.layer("CounterScreen", 20, "device", true)                      small: the windows around an item. A bit smaller than everything else, on a phone not. Their screen is Ui.size / Ui.small big
 	local root, gui = Ui.board("Prompt", part, { box = { w, h }, lift = 2, far = 60 })      a small screen that floats over a thing in the world
 	Ui.text(p, { text, size = 21, color, ink = 3 or false, font = "ui" / "sign", align = "left" / "center" / "right", wrap = true })   -> TextLabel
+	        fit = true: shrinks until it fits.      raw = true: Roblox never translates it (a name whose letters are a clue, the name of a person, the number of a thing)
 	Ui.icon(p, "coin", { box = { 40, 40 } })                                                                                          -> ImageLabel
 	Ui.plate(p, { color = "navy", studs = 0..1, round = 14, clear = 0.1, ink = 3 })            a flat plate                           -> Frame
 	Ui.panel(p, { title, icon, color = "blue", close = fn, also = KeyCode })     dark plate with a coloured header    -> { gui, body, title }  put things into body. also = the key that opened it closes it too
@@ -58,6 +59,9 @@ Ui.PICTURES = { stud = "rbxassetid://113942572941408", rays = "rbxassetid://9012
 Ui.ICONS = require(script.Parent.Icons)
 Ui.scale, Ui.size, Ui.phone = 1, Vector2.new(960, 540), false
 Ui.small = 1 -- the windows around an item are drawn this much smaller than all others, so there is more room for it. Not on a phone, there nobody could read them any more
+local reader = Players.LocalPlayer
+local function other(x) return x ~= nil and x.LocaleId ~= "" and string.lower(string.sub(x.LocaleId, 1, 2)) ~= "en" end -- not English
+Ui.foreign = other(reader) -- Roblox translates our words for him, and in most languages they get longer: for him every text may shrink
 Ui.sound = function(_) end
 
 local C = Ui.C
@@ -204,16 +208,37 @@ local ALIGN = { left = Enum.TextXAlignment.Left, center = Enum.TextXAlignment.Ce
 local VALIGN = { top = Enum.TextYAlignment.Top, center = Enum.TextYAlignment.Center, bottom = Enum.TextYAlignment.Bottom }
 
 ---------------------------------------------------------------- words and pictures
+function Ui.large() return GuiService.PreferredTextSize ~= Enum.PreferredTextSize.Medium end -- he has chosen bigger letters in the settings of Roblox. Then the engine draws every text of a fixed size bigger, but our boxes do not grow
+function Ui.calm() return GuiService.ReducedMotionEnabled end -- he has switched on Reduce Motion in the settings of Roblox: nothing shakes, spins, jumps or flies around. What has to be seen (a stamp comes down, a number runs) stays
+local function fits(t, size, p) -- this text shrinks when it is too long
+	t.TextScaled = true
+	make("UITextSizeConstraint", t, { MaxTextSize = most(size, scale(p)), MinTextSize = 8 }):SetAttribute(MOST, size)
+end
+function Ui.tame() -- he has just chosen them, or another language, in the middle of the game: the texts that are there already
+	if not Ui.large() and not Ui.foreign then return end
+	for s in layers do
+		for _, t in s.Parent:GetDescendants() do if t:IsA("TextLabel") and not t.TextScaled and (t.AutoLocalize or Ui.large()) then fits(t, t.TextSize, t.Parent) end end
+	end
+end
+GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(function() Ui.tame() end)
+if reader then task.spawn(function() -- a language that he has chosen only for this game comes a moment after the start, and in the menu of Roblox he can change it at any time
+	local his -- his Translator. The pages of Roblox name only this one for it, and nobody says whether the player himself tells it too. So we listen to both, and in doubt the texts may shrink
+	local function new() Ui.foreign = other(reader) or other(his); Ui.tame() end
+	reader:GetPropertyChangedSignal("LocaleId"):Connect(new)
+	local ok, x = pcall(function() return game:GetService("LocalizationService"):GetTranslatorForPlayerAsync(reader) end) -- waits until the words of his language are there
+	if not ok or not x then return end
+	his = x
+	his:GetPropertyChangedSignal("LocaleId"):Connect(new)
+	new()
+end) end
 function Ui.text(p, o)
 	local t = make("TextLabel", p, {
 		Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = o.text or "", TextSize = o.size or 21, FontFace = Ui.FONT[o.font or "ui"],
 		TextColor3 = col(o.color or "white"), TextXAlignment = ALIGN[o.align or "center"], TextYAlignment = VALIGN[o.valign or "center"], TextWrapped = o.wrap or false,
 		RichText = o.rich or false, LineHeight = o.line or 1,
 	})
-	if o.fit then -- shrinks when the word is too long
-		t.TextScaled = true
-		make("UITextSizeConstraint", t, { MaxTextSize = most(o.size or 21, scale(p)), MinTextSize = 8 }):SetAttribute(MOST, o.size or 21)
-	end
+	if o.raw then t.AutoLocalize = false end
+	if o.fit or Ui.foreign and not o.raw or Ui.large() then fits(t, o.size or 21, p) end
 	if o.ink ~= false and (o.ink or col(o.color or "white").R * 0.3 + col(o.color or "white").G * 0.6 > 0.45) then Ui.ink(t, o.ink or 3, o.inkcolor) end
 	return place(t, o)
 end
@@ -258,6 +283,8 @@ function Ui.panel(p, o)
 	if not o.at then gui.Position = UDim2.fromScale(0.5, 0.5) end
 	local back = Ui.plate(gui, { color = "navy", clear = 0.06, round = 18, studs = 0.10, stud = 30, shine = false, name = "Back", ink = 4 })
 	back.Active = true -- taps do not go through to the world
+	-- in the first person view and with Shift Roblox holds the mouse in the middle of the screen. As long as a button with Modal can be seen it is free, otherwise nobody could press anything in here
+	make("TextButton", gui, { Name = "Glass", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0, AutoButtonColor = false, Selectable = false, Modal = true })
 	local c = col(o.color or "blue")
 	local head = Ui.box(gui, { name = "Head", at = { 0, -18 }, box = UDim2.new(1, 0, 0, 62), z = 3 })
 	Ui.plate(head, { name = "Lip", color = shade(c, -0.42), round = 16, ink = 4, at = { -6, 0 }, box = UDim2.new(1, 12, 1, 0) })
@@ -288,7 +315,8 @@ local function hint(face, o)
 	if o.hint == false or not (o.key or o.pad) then return end
 	local cap = make("Frame", face, { Name = "Key", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 7, 0, -9), Size = UDim2.fromOffset(26, 24), BackgroundColor3 = C.cream, ZIndex = 6 })
 	Ui.round(cap, 6); Ui.ink(cap, 2)
-	local word = make("TextLabel", cap, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = Ui.FONT.ui, TextSize = 16, TextColor3 = C.ink, Text = "" })
+	local word = make("TextLabel", cap, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = Ui.FONT.ui, TextSize = 16, TextColor3 = C.ink, Text = "", AutoLocalize = false })
+	if Ui.large() then fits(word, 16, cap) end
 	local pic = make("ImageLabel", cap, { BackgroundTransparency = 1, Size = UDim2.new(1, 4, 1, 4), Position = UDim2.fromOffset(-2, -2), ScaleType = Enum.ScaleType.Fit })
 	local function look()
 		local with = UserInputService.PreferredInput
@@ -401,6 +429,7 @@ local started = false
 function Ui.keys()
 	if started then return end
 	started = true
+	local writes = game:GetService("TextChatService"):FindFirstChildOfClass("ChatInputBarConfiguration") -- the line of the chat where he writes
 	local context = make("InputContext", nil, { Name = "ScreenButtons", Priority = 2000 })
 	local known = {}
 	local function listen(code)
@@ -409,7 +438,7 @@ function Ui.keys()
 		local action = make("InputAction", context, { Name = code.Name, Type = Enum.InputActionType.Bool })
 		make("InputBinding", action, { KeyCode = code })
 		action.Pressed:Connect(function()
-			if UserInputService:GetFocusedTextBox() then return end
+			if UserInputService:GetFocusedTextBox() or writes and writes.IsFocused then return end -- he writes in the chat: an E in a word shall not buy anything
 			local best
 			for b, q in pressable do
 				if (q[1] == code or q[2] == code or q.also == code) and seen(b) then
@@ -505,7 +534,7 @@ function Ui.thumb(p, id, o)
 	if o.spin then
 		local a = 0
 		con = RunService.RenderStepped:Connect(function(dt)
-			if model and seen(v) then a += dt * 0.8; model:PivotTo(CFrame.new(model:GetPivot().Position) * CFrame.Angles(0, a, 0)) end
+			if model and seen(v) and not Ui.calm() then a += dt * 0.8; model:PivotTo(CFrame.new(model:GetPivot().Position) * CFrame.Angles(0, a, 0)) end
 		end)
 		v.Destroying:Once(function() con:Disconnect() end)
 	end
@@ -566,10 +595,11 @@ end
 local function scaler(x) return x:FindFirstChild("Move") or make("UIScale", x, { Name = "Move" }) end
 function Ui.pop(x, from) -- jumps a little
 	local s = scaler(x)
-	s.Scale = from or 1.18
+	s.Scale = Ui.calm() and 1 or from or 1.18
 	return Ui.tween(s, 0.28, { Scale = 1 }, "Back")
 end
 function Ui.shake(x)
+	if Ui.calm() then return end
 	local s = x:GetAttribute("Shaking")
 	if s and os.clock() - s < 0.3 then return end
 	x:SetAttribute("Shaking", os.clock())
@@ -581,10 +611,10 @@ end
 function Ui.show(x, is, seconds) -- pops in, shrinks away
 	local s = scaler(x)
 	if is then
-		if not x.Visible then x.Visible = true; s.Scale = 0.6 end
+		if not x.Visible then x.Visible = true; s.Scale = Ui.calm() and 1 or 0.6 end
 		return Ui.tween(s, seconds or 0.22, { Scale = 1 }, "Back")
 	elseif x.Visible then
-		local t = Ui.tween(s, seconds or 0.12, { Scale = 0.6 }, "Quad", "In")
+		local t = Ui.tween(s, seconds or 0.12, { Scale = Ui.calm() and 1 or 0.6 }, "Quad", "In")
 		t.Completed:Once(function(state) if state == Enum.PlaybackState.Completed then x.Visible = false; s.Scale = 1 end end)
 		return t
 	end
@@ -608,6 +638,7 @@ function Ui.clear(p) -- empties a list, keeps its layout
 	for _, x in p:GetChildren() do if x:IsA("GuiObject") then x:Destroy() end end
 end
 function Ui.controller() return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end
+function Ui.touch() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end
 function Ui.choose(x) if Ui.controller() then GuiService.SelectedObject = x and (x.gui or x) end end -- controller: start here
 
 return Ui

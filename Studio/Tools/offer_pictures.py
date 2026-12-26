@@ -1,7 +1,8 @@
-# REAL OR FAKE - the pictures of the 5 passes and 4 products (512 x 512). Roblox shows them as a circle, so everything important lies inside it.
+# REAL OR FAKE - the pictures of the 5 passes, 4 products and 5 badges (512 x 512). Roblox shows them as a circle, so everything important lies inside it.
 #   python -I -B offer_pictures.py <folder with the big icons> <Art/Interface/Stud.png> <folder for the results> [name name ...]
 #   for example the results into Art/Roblox Page/Offers. The names are the ids in Config.OFFERS (kit, throws5, ...), nothing = all nine. About 20 seconds
-# The big icons are our own: Art/Icons/make_icons.py with ICON_BIG=2 and ICON_FOLDER draws shop star rose confetti tomato box mic speech happy bolt spark goldcard stamp.
+#   The badges need their names: b_open b_caught b_fooled b_card b_shop (Config.BADGES), into Art/Roblox Page/Badges
+# The big icons are our own: Art/Icons/make_icons.py with ICON_BIG=2 and ICON_FOLDER draws shop star rose confetti tomato box mic speech happy bolt spark goldcard stamp eye hammer glass cross crown.
 # The studs and the light are ours too, nothing is copied. Needs numpy (the Python of Blender has it), ffmpeg, and page_words.ps1 beside it for "x5" and "x25".
 import math, os, subprocess, sys
 import numpy as np
@@ -197,15 +198,45 @@ def gold():
     img = put(img, I("goldcard"), 0.495, 0.515, 0.67, -6, glow=C["yellow"])
     return put(img, I("spark"), 0.70, 0.305, 0.23, 6), C["gold"]
 
+# ---- the badges. A silver or golden ring, so that nobody takes them for something that costs Robux
+def b_open():
+    img = ground(C["green"], C["teal"], stud, 0.34)
+    for x, y, z, a in ((0.30, 0.235, 0.15, -16), (0.5, 0.175, 0.19, 0), (0.70, 0.235, 0.15, 16)): img = put(img, I("star"), x, y, z, a)
+    return put(img, I("shop"), 0.5, 0.565, 0.60, glow=C["yellow"]), C["white"]
+def b_caught():
+    img = ground(C["red"], C["purple"] * 0.8, stud, 0.3)
+    img = put(img, I("glass"), 0.515, 0.525, 0.74, 0, glow=C["white"])
+    return put(img, I("cross"), 0.445, 0.45, 0.25, 0, 0.2), C["white"] # in the lens: here is a mistake
+def b_fooled():
+    img = ground(C["purple"], C["navy"], stud, 0.4, C["yellow"])
+    img = put(img, I("hammer"), 0.655, 0.36, 0.40, 8)
+    return put(img, I("happy"), 0.415, 0.565, 0.56, -8, glow=C["yellow"]), C["white"]
+def b_card():
+    img = ground(C["blue"], C["navy"], stud, 0.42, C["yellow"])
+    for i in range(7):                      # seven days, seven marks
+        a = math.radians(-90 + (i - 3) * 27)
+        img = put(img, I("star"), 0.5 + math.cos(a) * 0.335, 0.52 + math.sin(a) * 0.335, 0.125, (i - 3) * 9)
+    eye = I("eye")                          # its teal becomes gold, as on the sign over the shop
+    r, g, b = eye[..., 0], eye[..., 1], eye[..., 2]
+    much = np.clip((np.minimum(g, b) - r) * 5, 0, 1)[..., None]
+    gold = np.stack([np.minimum(g * 1.28, eye[..., 3]), g * 0.93, r * 1.3], -1)
+    eye[..., :3] = eye[..., :3] * (1 - much) + gold * much
+    return put(img, eye, 0.5, 0.565, 0.60, 0, glow=C["yellow"]), C["gold"]
+def b_shop():
+    img = ground(C["yellow"], C["orange"], stud, 0.42)
+    img = put(img, I("shop"), 0.5, 0.60, 0.56, glow=C["white"])
+    return put(img, I("crown"), 0.5, 0.275, 0.33, 0), C["gold"]
+
 
 ALL = dict(kit=kit, throws5=throws5, throws25=throws25, host=host, lines=lines, stars=stars, thunder=thunder, fireworks=fireworks, gold=gold)
+BADGES = dict(b_open=b_open, b_caught=b_caught, b_fooled=b_fooled, b_card=b_card, b_shop=b_shop)
 WORDS = dict(throws5=("x5", 0.70, 0.695), throws25=("x25", 0.665, 0.765)) # the word and where its middle lies
 NAMES = dict(kit="Grand Opening Kit", throws5="5 Throws", throws25="25 Throws", host="Host a Show", lines="Seller Lines", stars="Star Shower",
-             thunder="Thunder Slam", fireworks="Fireworks", gold="Gold Card")
+             thunder="Thunder Slam", fireworks="Fireworks", gold="Gold Card", b_open="My Own Shop", b_caught="Sharp Eyes", b_fooled="Fooled You", b_card="Golden Eye", b_shop="The Gallery")
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(out, exist_ok=True)
 for name in want or ALL:
-    img, color = ALL[name]()
+    img, color = (ALL.get(name) or BADGES[name])()
     path = os.path.join(out, NAMES[name] + ".png")
     save(path, frame(img, color))
     if name in WORDS:

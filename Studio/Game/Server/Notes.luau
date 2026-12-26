@@ -7,13 +7,16 @@
 	    TEST DAY  Ann: here 14:10 | robot 0:41 | shop open 3:20 | slowest step: lot 1:05 | right: 6 of the first 10, 8 of the last 10, 17 of all 23 | own fakes: 2 shown, 1 sold
 	    TEST DAY  auction of day 3: 2 fakes of players shown, 1 sold | 9 of 14 calls were right
 
+	When Roblox lets in more people than there are shops, the first line of the server says so.
 	right: he has bought something real, stamped a fake, or his call was right. Wrong: he has bought a fake, stamped something real, or his call was wrong. "No thanks" is neither.
 	The lesson and the two arranged guests do not count, there he is told what to do. The steps are those of the funnel (Stats), each time so long after the step before.
 	Notes.start()       Notes.lines() -> { text }      what would be written now
 ]]
-local Rules = require(game:GetService("ReplicatedStorage").Game.Rules)
+local Game = game:GetService("ReplicatedStorage").Game
+local Config, Rules = require(Game.Config), require(Game.Rules)
 local Bus = require(script.Parent.Bus)
 local Notes = { time = os.clock, say = print } -- a test puts its own here
+function Notes.room() return game.PlaceId == 0 and 0 or game:GetService("Players").MaxPlayers end -- so many people Roblox lets in. 0 = the file on the PC, there nobody comes in
 local SOME, MOST, KEEP = 10, 12, 30 -- the first and the last so many calls, so many lines at once, so many people it remembers
 local WAITING = { joined = true, ready = true, night = true } -- these steps say how long he has waited for something, not where he got stuck
 local people, order = {}, {} -- [UserId] = his notes, see who(). order = who came first
@@ -65,6 +68,7 @@ local function say(text) Notes.say("TEST DAY  " .. text) end
 
 ---------------------------------------------------------------- it only listens
 function Notes.start()
+	if Notes.room() > Config.PLOTS then say(string.format("ATTENTION: %d people may come in here, but there are only %d shops, everybody else is sent away. In Studio: File, Experience Settings, Places, server size %d", Notes.room(), Config.PLOTS, Config.PLOTS)) end
 	Bus.on("ready", function(player) who(player).came = Notes.time() end)
 	Bus.on("step1", function(player, name)
 		local q, now = who(player), Notes.time()

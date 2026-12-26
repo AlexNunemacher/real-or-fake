@@ -3,6 +3,7 @@
 	Every beginning is told to the Bus: "phase" (phase, ends, day). Only the Clock changes the phase and writes these attributes of workspace:
 	Phase, PhaseEnds, Day, DayLength, Look ("Day", "Bell", "Night") and NextAuction = when the bell stops ringing.
 	During Auction and Results NextAuction stays what it was: the hands of the big market clock count on that (MarketLife). The new day sets the next one.
+	Waits = true: the shop time stands still, nobody can say yet when the auction comes. Every sign and every window says SOON! then, not a time that does not move.
 
 	Clock.start(now)   Clock.step(now)
 	Clock.phase, Clock.ends, Clock.day      ends = server time. In "Auction" it is only a guess, because the show takes as long as its lots take
@@ -30,13 +31,14 @@ local function write()
 	workspace:SetAttribute("Day", Clock.day)
 	workspace:SetAttribute("DayLength", DAY.LENGTH)
 	workspace:SetAttribute("Look", LOOKS[Clock.phase])
+	workspace:SetAttribute("Waits", left ~= nil or nil)
 	if Clock.phase == "Shop" then workspace:SetAttribute("NextAuction", Clock.ends + DAY.BELL)
 	elseif Clock.phase == "Bell" then workspace:SetAttribute("NextAuction", Clock.ends) end
 end
 local function begin(phase, now)
 	local show = Clock.busy and DAY.LENGTH - DAY.SHOP - DAY.BELL - DAY.RESULTS or ALONE
 	local long = { Shop = DAY.SHOP, Bell = DAY.BELL, Auction = show, Results = DAY.RESULTS }
-	Clock.phase, Clock.ends, skipped = phase, now + long[phase], false
+	Clock.phase, Clock.ends, skipped, left = phase, now + long[phase], false, nil
 	write()
 	Bus.fire("phase", phase, Clock.ends, Clock.day)
 end
@@ -48,7 +50,7 @@ function Clock.step(now)
 		left = left or math.ceil(Clock.ends - now) + 0.5 -- the signs show whole seconds: a time right on the edge of one would jump to and fro
 		Clock.ends = now + left
 		write()
-	else left = nil end
+	elseif left then left = nil; write() end
 	local over = now >= Clock.ends or skipped
 	if phase == "Auction" and Clock.busy then over = not Clock.busy() end
 	if not over then return end

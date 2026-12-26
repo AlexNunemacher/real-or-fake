@@ -85,9 +85,9 @@ end
 ---------------------------------------------------------------- show it
 local WORDS = { Bell = "THE BELL RINGS!", Auction = "THE AUCTION IS ON!", Results = "A NEW DAY STARTS IN" }
 local function clock()
-	gui.clock.Text = WORDS[State.phase] or "THE BELL RINGS IN"
+	gui.clock.Text = WORDS[State.phase] or Hud.soon() and "THE BELL RINGS" or "THE BELL RINGS IN"
 	local lot = State.phase == "Auction" and State.lot
-	gui.time.Text = lot and (lot.stage == "wait" and "TAKE PART!" or "ITEM " .. lot.n .. " OF " .. lot.of) or Rules.clock(State.left())
+	gui.time.Text = lot and (lot.stage == "wait" and "TAKE PART!" or "ITEM " .. lot.n .. " OF " .. lot.of) or Hud.soon() and "SOON!" or Rules.clock(State.left())
 end
 local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else
 	local mine, list = nil, {}
@@ -136,7 +136,7 @@ function Tonight.open()
 	busy, since = nil, os.clock()
 	render()
 	local _, first = next(Tonight.pile.cards)
-	Ui.choose(State.stage() and parts.stage or first)
+	Ui.choose(State.stage() and parts.stage or first or { gui = Screens.cross() }) -- nothing to SEND: a controller starts at the cross
 	if gui.ticks then return end
 	gui.ticks = true
 	task.spawn(function()

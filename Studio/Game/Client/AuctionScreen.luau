@@ -25,6 +25,8 @@ local bench, lot, mine, shown = nil, nil, nil, {}
 local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Config.LOT.REVEAL }
 local SMALL = 2 -- so many things the small auction has. Who comes back after the first one gets only the second
 local CALM = 0.6 -- seconds: so long a new stage does not listen. Where READY was lies I'M OUT, and where REAL was lies BID: a late tap must not become one
+local OUT = 1.5 -- seconds: I'M OUT listens even later. Who is alone with computer bidders ends the bids with it at once, so one late tap on READY would take them away from him
+local WHY = 2 -- so many mistakes of a fake are named after the stamp
 local calm = 0 -- until then no button listens
 local away = nil -- { the thing on the stage, where it stands }. While its copy floats in front of him nobody needs it, together they look like two
 local later, low = {}, true -- buttons that are not there yet (Auction.wait), and is the plate at the bottom there (Auction.low)?
@@ -44,8 +46,9 @@ local function button(page, name, o)
 end
 local function late(page, name, o) -- a button whose place means something else in the next stage
 	local click, refused = o.click, o.refused
-	function o.click(me) if os.clock() >= calm then click(me) end end
-	function o.refused() if refused and os.clock() >= calm then refused() end end
+	local function ready() return os.clock() >= calm + (name == "skip" and lot and lot.stage == "bid" and mine and not mine.lead and OUT - CALM or 0) end
+	function o.click(me) if ready() then click(me) end end
+	function o.refused() if refused and ready() then refused() end end
 	return button(page, name, o)
 end
 local function out() return shown.skip or mine ~= nil and mine.skip or false end -- he has pressed READY, I'M OUT, GO ON or NEXT
@@ -54,6 +57,12 @@ local function skip() -- the button is dark at once. A no: he may press again
 	shown.skip = true
 	Auction.render()
 	if not State.ask("skip", { n = lot.n, stage = stage, lead = mine.lead }) and shown.key == key and shown.stage == stage then shown.skip = nil; Auction.render() end
+end
+
+local function waiting() -- he taps once more. Computer bidders press nothing, so whoever is alone with them waits for nobody: in the small auction, and often in his first real one
+	local n = 0
+	for _, p in lot and lot.people or {} do if not bot(p.id) then n += 1 end end
+	if n > 1 then State.say("Waiting for the others!", "info", "clock") end
 end
 
 function Auction.build(root)
@@ -124,7 +133,7 @@ function Auction.build(root)
 	late(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = function() whyNot(lot and lot.small) end })
 	late(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function() bid(lot and lot.big) end, refused = function() whyNot(lot and lot.big) end })
 	late(play, "skip", { text = "READY", size = 23, color = "gray", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = skip,
-		refused = function() if out() then State.say("Waiting for the others!", "info", "clock") else State.say("Say REAL or FAKE first!", "info", "stamp") end end })
+		refused = function() if out() then waiting() else State.say("Say REAL or FAKE first!", "info", "stamp") end end })
 
 	-- it is my own item: three sentences
 	local own = Ui.box(side, { name = "Own", hide = true })
@@ -149,11 +158,13 @@ function Auction.build(root)
 	gui.overtext = Ui.text(over, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.95, at = { 14, 72 }, box = UDim2.new(1, -28, 0, 74), fit = true, valign = "top" })
 	gui.gains = Ui.box(over, { at = { 10, 148 }, box = UDim2.new(1, -20, 0, 38) })
 	Ui.list(gui.gains, { side = "x", gap = 8 })
-	late(over, "next", { text = "NEXT", size = 27, color = "blue", at = UDim2.new(1, 0, 0, -10), pin = { 1, 1 }, box = { 180, 66 }, key = Enum.KeyCode.E, click = skip, refused = function() State.say("Waiting for the others!", "info", "clock") end })
+	late(over, "next", { text = "NEXT", size = 27, color = "blue", at = UDim2.new(1, 0, 0, -10), pin = { 1, 1 }, box = { 180, 66 }, key = Enum.KeyCode.E, click = skip, refused = waiting })
 	gui.row = Ui.text(over, { text = "", size = 21, color = "brown", ink = false, at = UDim2.new(0, 12, 1, -8), pin = { 0, 1 }, box = UDim2.new(1, -24, 0, 48), wrap = true, line = 0.9, fit = true })
 	-- the big word at the top while the stamp falls
 	gui.word = Ui.plate(root, { color = "navy", clear = 0.05, studs = 0.14, round = 20, at = UDim2.new(0.5, 0, 0, 14), pin = { 0.5, 0 }, box = { 470, 78 }, hide = true, z = 6, name = "Word" })
 	gui.wordtext = Ui.text(gui.word, { text = "", size = 42, font = "sign", at = { 14, 4 }, box = UDim2.new(1, -28, 1, -8), fit = true })
+	gui.why = Ui.box(root, { name = "Why", at = UDim2.new(0.5, 0, 0, 100), pin = { 0.5, 0 }, box = { 470, 90 }, hide = true, z = 6 }) -- and below it what was wrong with the fake: everybody learns from it, also who has only watched
+	Ui.list(gui.why, { gap = 6 })
 	Throws.build(root)
 end
 
@@ -233,6 +244,20 @@ local function last() -- the small line at the bottom of the paper: one thing to
 	if (m.row or 0) == 0 then return more and "Next right call: +" .. more or "" end
 	return (m.mine and "Your item counts too: " .. m.row .. " in a row!" or m.row .. (m.row == 1 and " right call." or " right calls in a row!")) .. (more and " Next one: +" .. more or "")
 end
+local function why() -- what was wrong with it, the same plates as on the page of his own things
+	Ui.clear(gui.why)
+	local n = 0
+	for _, list in lot.truth == "fake" and lot.flaws and { Config.SEEN, Config.HIDDEN } or {} do
+		for _, what in list do
+			if not lot.flaws[what] or n == WHY then continue end
+			n += 1
+			local f = Ui.plate(gui.why, { name = "Flaw", color = Ui.C.fake:Lerp(Ui.C.white, 0.78), round = 10, ink = 2.5, inkcolor = "fake", shine = false, box = UDim2.new(1, 0, 0, 42), order = n })
+			Ui.icon(f, Config.TOOL_OF[what] or "cross", { at = UDim2.new(0, 7, 0.5, 0), pin = { 0, 0.5 }, box = { 30, 30 }, z = 2 })
+			Ui.text(f, { text = lot.flaws[what], size = 21, color = "ink", ink = false, at = { 44, 0 }, box = UDim2.new(1, -54, 1, 0), fit = true, z = 2, raw = what == "label" })
+		end
+	end
+	if n > 0 then Ui.show(gui.why, true) end
+end
 local function result()
 	local real, m = lot.truth ~= "fake", mine
 	local price, worth = lot.price and Rules.money(lot.price), lot.worth or Rules.price(lot.id)
@@ -242,7 +267,7 @@ local function result()
 		title, text = "NO SALE!", lot.ran == "seller" and "The seller has left the market." or "The highest bidder has left the market."
 	elseif m.mine then
 		if lot.busted then title, text = "BUSTED!", "They saw through it. You keep it as a trophy!"
-		elseif not real and price then title, text = "YOU FOOLED " .. fooled(), "Sold for " .. price .. "."
+		elseif not real and price then title, text = "YOU FOOLED " .. fooled(), "Sold for " .. price .. "." .. (bot(lot.winnerId) and not practice() and " It comes back as a trophy!" or "") -- a bot keeps nothing
 		elseif price then title, text = "SOLD!", "You get " .. Rules.money(m.coins or lot.price) .. "."
 		else title, text = "NOBODY WANTED IT", real and "It is back in your back room." or "It is back. Now everybody knows it is fake." end
 	elseif m.won then
@@ -260,7 +285,9 @@ local function result()
 	local got = (m.coins or 0) + pays
 	if pays <= 0 or got <= 0 or pays >= 10000 then pays, got = 0, m.coins or 0 end -- (five digits: there is no room for two)
 	if pays > 0 then gain("coin", "-" .. Rules.money(pays), false) end -- what it has cost him, and what his right call has brought: two numbers. One number for both does not fit to "You paid $25"
-	if got ~= 0 then gain(pays > 0 and "check" or "coin", (got > 0 and "+" or "-") .. Rules.money(math.abs(got)), got > 0) end
+	local sold = m.mine and not real and lot.price or 0 -- his fake: the text says "Sold for $90.", so what his row has brought is a second number here too
+	if sold > 0 and sold < 10000 and got > sold then gain("coin", "+" .. Rules.money(sold), true); got -= sold else sold = 0 end
+	if got ~= 0 then gain(pays + sold > 0 and "check" or "coin", (got > 0 and "+" or "-") .. Rules.money(math.abs(got)), got > 0) end
 	if (m.eye or 0) > 0 then gain("eye", "+" .. m.eye, true) end
 	gui.row.Text = last()
 	-- how it went for me, as a sound. After the stamp and the first of the crowd
@@ -274,6 +301,7 @@ local function result()
 	gui.word.BackgroundColor3 = Ui.color(lot.ran and "navy" or real and "real" or "fake")
 	gui.wordtext.Text = lot.ran and "NO SALE!" or lot.truth == "odd" and "FACTORY ERROR!" or real and "IT IS REAL!" or lot.busted and "FAKE! BUSTED!" or "FAKE! " .. (lot.fooled or 0) .. " FOOLED!"
 	Ui.show(gui.word, true)
+	if not practice() then why() end -- in the small auction the page of the Guidebook still lies there
 	if not practice() and not lot.ran then Throws.offer(lot) end
 	task.delay(practice() and 0.5 or 1.4, function()
 		if not lot or not (lot.truth or lot.ran) or Screens.now ~= "Auction" then return end
@@ -314,7 +342,7 @@ function Auction.render()
 		local new = shown.key ~= key
 		shown = { key = key, stage = stage, top = not new and shown.top or nil, line = not new and shown.line or nil }
 		calm = os.clock() + CALM
-		gui.word.Visible, gui.over.Visible = false, false
+		gui.word.Visible, gui.over.Visible, gui.why.Visible = false, false, false
 		Throws.hide()
 		if new then gui.first = 0 end -- the first three of my sentences
 		if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end

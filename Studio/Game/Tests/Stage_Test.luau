@@ -27,10 +27,10 @@ return function(t)
 			{ "reveal", { top = 60, truth = "fake", price = 60 }, "REAL? / OR FAKE? / $60 / TOP BID" }, -- the truth is here, but the stamp is still in the air
 		} do t.equal(read(lot(q[1], q[2]), false), q[3]) end
 		for _, q in {
-			{ { truth = "fake", price = 60 }, "FAKE! / SAYS THE STAMP / $60 / SOLD!" },
-			{ { truth = "real", price = 125000 }, "REAL! / SAYS THE STAMP / $125,000 / SOLD!" },
-			{ { truth = "real" }, "REAL! / SAYS THE STAMP / $0 / NO BIDS" },
-			{ { truth = "fake", busted = true }, "FAKE! / SAYS THE STAMP / BUSTED / NOBODY PAYS" },
+			{ { truth = "fake", price = 60 }, "FAKE! / STAMPED! / $60 / SOLD!" },
+			{ { truth = "real", price = 125000 }, "REAL! / STAMPED! / $125,000 / SOLD!" },
+			{ { truth = "real" }, "REAL! / STAMPED! / $0 / NO BIDS" },
+			{ { truth = "fake", busted = true }, "FAKE! / STAMPED! / BUSTED / NOBODY PAYS" },
 		} do t.equal(read(lot("reveal", q[1]), true), q[2]) end
 	end)
 	t.test("nothing is too long for the screens", function()

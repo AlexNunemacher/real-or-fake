@@ -72,7 +72,10 @@ local function clock() -- when the auction begins, or how far it is
 	if phase == "Auction" then
 		gui.time.Text = lot and lot.stage ~= "wait" and "ITEM " .. lot.n .. " OF " .. lot.of or "NOW!"
 		return
-	elseif phase == "Shop" then left = (workspace:GetAttribute("NextAuction") or State.ends or 0) - State.now() -- the same time as in the bar at the top
+	elseif Hud.soon() then
+		gui.when.Text, gui.time.Text = "STARTS", "SOON!"
+		return
+	elseif phase == "Shop" then left = Hud.left() -- the same time as in the bar at the top
 	elseif phase == "Results" then left += Config.DAY.SHOP + Config.DAY.BELL end -- first a new market day
 	gui.time.Text = Rules.clock(left)
 end

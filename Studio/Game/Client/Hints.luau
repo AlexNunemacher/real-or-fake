@@ -6,7 +6,7 @@
 	                 he has done it himself, or it was on the screen three times (Config.COACH).
 	                 bell, call and bid are now or never: they come at once and throw another hint away. All others are rare: a pause between them, only a few in a market day, none right at the start.
 	                 Each comes once for its occasion: this day, this talk, this thing at the auction.
-	SETTINGS has a button HINTS AGAIN: then State.me.hints is empty, and everything begins anew.
+	SETTINGS has a button TIPS AGAIN: then State.me.hints is empty, and everything begins anew.
 
 	Hints.start()
 ]]
@@ -33,10 +33,10 @@ local function o(key, text, ui, side, more) -- one thing for Coach
 end
 
 ---------------------------------------------------------------- the two guests
-local talk = {} -- what we remember of this talk: { key, since = when the thing was there, asked = so often he had tapped each line, last = the last one }
+local talk = {} -- what we remember of this talk: { key, born = when it began, since = when the thing was there, asked = so often he had tapped each line, last = the last one }
 local function follow(v, bench) -- which line has he tapped last?
-	if talk.key ~= v.key then talk = { key = v.key, asked = {} } end
-	if bench.look and not talk.since then talk.since = os.clock() end
+	if talk.key ~= v.key then talk = { key = v.key, asked = {}, born = os.clock() } end
+	if not talk.since and (bench.look or os.clock() - talk.born > BLIND) then talk.since = os.clock() end -- whatever keeps the thing away, he must not wait for BUY for ever
 	for what, n in bench.asked do
 		if n ~= talk.asked[what] then talk.last = what end
 	end
@@ -46,7 +46,7 @@ local function mistake(v) for what in v.found do if what ~= "worn" then return t
 local function worn(v, p, bench) -- a real shoe with scratches: find them, and it gets cheaper
 	if v.over then return nil end
 	if not v.found.worn then
-		if not bench:turned() and not bench.asked.worn then return o("turn", SAY.worn, nil, "over") end -- a tap on that line turns it once around too
+		if (bench.look or not talk.since) and not bench:turned() and not bench.asked.worn then return o("turn", SAY.worn, nil, "over") end -- a tap on that line turns it once around too. When there is nothing to turn he presses the line
 		return o("scratches", SAY.worn, bench.guide.rows.worn.button.gui, "right", { think = true })
 	elseif p.buy.on then return o("cheaper", Lines.fill(SAY.cheaper, { price = Rules.money(v.ask) }), p.buy.gui, "left") end
 	return o("poor", nil, p.no.gui, "left") -- he has spent his coins, or his back room is full
@@ -120,7 +120,7 @@ end
 local SEVEN = { -- now = now or never.  is() -> what to show and for which occasion, nil = not now.  done() -> bool: he does it
 	bell = { now = true, is = function()
 		local first = State.me.first
-		if State.lotMe or Hud.waits() or nights() > 0 or not State.stage() or first and first.open == false then return nil end -- first.open: the window at the end of the lesson goes first, it has a button for the auction
+		if State.lotMe or State.due or Hud.waits() or nights() > 0 or not State.stage() or first and first.open == false then return nil end -- first.open: the window at the end of the lesson goes first, it has a button for the auction. due: WELCOME BACK goes first too, and it could not open as long as this hint stands there
 		if not Screens.now then return o("bell", nil, Hud.parts.auction.gui, "left"), "street" .. State.day end
 		local b = Counter.parts.auction
 		if Screens.now == "Counter" and b and b.gui.Visible then return o("bell at the counter", nil, b.gui, "above"), "talk" .. State.day end

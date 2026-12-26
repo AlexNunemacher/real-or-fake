@@ -15,7 +15,7 @@ Config.SAVE = {
 }
 
 ---------------------------------------------------------------- the market day
-Config.DAY = { SHOP = 150, BELL = 15, RESULTS = 15, LENGTH = 360, WAIT = 30, SOON = 45, GUESTS = 150 } -- the auction lies between BELL and RESULTS, it takes as long as its lots take. WAIT = so long the stage waits for the first player
+Config.DAY = { SHOP = 150, BELL = 15, RESULTS = 15, LENGTH = 375, WAIT = 30, SOON = 45, GUESTS = 150 } -- the auction lies between BELL and RESULTS, it takes as long as its lots take. WAIT = so long the stage waits for the first player
 -- as long as everybody here is a beginner the shop time stands still, also for his two arranged guests, but for them at most GUESTS seconds. Then at most SOON seconds of it are left: his first auction is near
 Config.LOT = {
 	COUNT = 5, -- four from players, the last one is the special item of the game
@@ -199,6 +199,13 @@ Config.OFFERS = {
 	{ id = "thunder", kind = "pass", asset = 0, robux = 79, page = "looks", icon = "bolt", after = "sale", wear = "fx", name = "Thunder Slam", text = "Lightning strikes when your item is revealed!" },
 	{ id = "fireworks", kind = "pass", asset = 0, robux = 99, page = "looks", icon = "spark", after = "sale", wear = "fx", name = "Fireworks", text = "Rockets fly when your item is revealed!" },
 	{ id = "gold", kind = "pass", asset = 0, robux = 299, page = "looks", icon = "goldcard", after = "auction", wear = "stamp", name = "Gold Card", text = "Gold sign, gold stamp, gold bids, and one free show to host every week!" },
+}
+Config.BADGES = { -- the badges of Roblox stand on his profile. asset = its number at Roblox, 0 = not made yet, then nothing happens. goal = so much of it (Server/Badges counts it out of his saved game). A new one needs a line there
+	{ id = "open", asset = 0, goal = 1, icon = "shop", name = "My Own Shop", text = "Finish the lesson and open your shop." },
+	{ id = "caught", asset = 0, goal = 10, icon = "stamp", name = "Sharp Eyes", text = "Catch 10 fakes at your counter." },
+	{ id = "fooled", asset = 0, goal = 1, icon = "happy", name = "Fooled You!", text = "Somebody at the auction believes your fake." },
+	{ id = "card", asset = 0, goal = 1, icon = "eye", name = "Golden Eye", text = "Fill a stamp card at the Fake of the Day." },
+	{ id = "shop", asset = 0, goal = 4, icon = "crown", name = "The Gallery", text = "Own the biggest shop of the market." },
 }
 Config.SHOW = { -- the fun around the auction
 	throws = { "rose", "confetti", "tomato" }, -- at the item, never at a player. Tomatoes only at a busted fake

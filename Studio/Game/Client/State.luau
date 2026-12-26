@@ -7,6 +7,7 @@
 	State.daily     Fake of the Day
 	State.phase, State.ends, State.day                          the market day, State.left() = seconds until the phase ends, State.now() = server time
 	State.stage()                                               -> bool: may I go to the auction now? From the bell on until the last item comes
+	State.due                                                   true: WELCOME BACK is about to open. Until then no hand points at the auction
 	State.learning()                                            -> bool: is my first lesson running? (the attribute Learning of my player, the server writes it)
 
 	local stop = State.on("me", fn)         fn(value) runs at once when there is something already, and after every change.
@@ -103,7 +104,7 @@ function State.start()
 	local ok, all
 	local tries = 0
 	repeat -- the saved game can take some seconds
-		ok, all = Net.ask("hello")
+		ok, all = Net.ask("hello", nil, 600) -- hardly ever given up: what happened while he was away the server tells only once
 		if not ok then
 			tries += 1
 			if tries % 8 == 4 then State.say("Your shop is opening. One moment!", "info", "shop") end
@@ -111,6 +112,7 @@ function State.start()
 		end
 	until ok
 	State.me, State.items, State.deal, State.lot, State.lotMe, State.daily = all.me, all.items, all.deal, all.lot or nil, all.lotMe or nil, all.daily
+	State.due = all.away ~= nil or nil -- the window comes as soon as the first picture is gone (BackScreen)
 	State.ready = true
 	for k, v in State.me do fire(k, v) end
 	for _, k in { "me", "items", "deal", "lot", "lotMe", "daily" } do if State[k] ~= nil then fire(k, State[k]) end end

@@ -99,7 +99,7 @@ local function front(weight) -- is it big enough?
 	paper.weight, paper.day = weight, today
 	return true
 end
-local function news(weight, player, text) -- text comes after the name: " FOOLED 5 PEOPLE!"
+local function news(weight, player, text) -- text comes after the name: " FOOLED 5 BIDDERS!"
 	if not front(weight) then return end
 	local name = player.DisplayName
 	local n, room = utf8.len(name), math.min(NAME, LETTERS - #text)
@@ -109,7 +109,7 @@ end
 local function paperStart()
 	Live.text("Headline", Drops.news() or "WHO SPOTS THE FIRST FAKE?")
 	Bus.on("drop", function() if front(200) then Live.text("Headline", Drops.news()) end end)
-	Bus.on("fooled", function(player, _, count) if count >= 2 then news(10 + count * 5, player, " FOOLED " .. count .. " PEOPLE!") end end)
+	Bus.on("fooled", function(player, _, count) if count >= 2 then news(10 + count * 5, player, " FOOLED " .. count .. " BIDDERS!") end end) -- people and bots
 	Bus.on("sold", function(player, item, price, by) if by == "auction" and not item.fake and price >= 500 then news(price / 100, player, " GOT " .. Rules.short(price) .. " TONIGHT!") end end)
 	Bus.on("bought", function(player, item, _, from) if from == "auction" and not item.fake and Catalog.items[item.id].level == "Mythic" then news(150, player, " WON A MYTHIC!") end end)
 	Bus.on("claimed", function(player, _, answer) if answer == "odd" then news(60, player, " FOUND A TREASURE!") end end)

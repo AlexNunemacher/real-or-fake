@@ -44,7 +44,18 @@ function Items.place(b, id, cf, w, h, d, o)
 	return Items.build(id, b, cf * CFrame.Angles(0, math.rad(turn), 0), unit, { low = not o.full, far = not o.still, fake = o.fake, still = o.still }).model
 end
 
+function Items.raw(root) -- the same for things that were built before 2026-12-26: Roblox may not translate the words on them -> how many
+	local n = 0
+	for _, g in root:GetDescendants() do
+		if not g:IsA("SurfaceGui") or not g.AutoLocalize then continue end
+		local m = g:FindFirstAncestorWhichIsA("Model")
+		while m and not (m:GetAttribute("Item") and Items.info[m:GetAttribute("Item")]) do m = m:FindFirstAncestorWhichIsA("Model") end
+		if m then g.AutoLocalize = false; n += 1 end
+	end
+	return n
+end
 function Items.refar(root)
+	Items.raw(root)
 	local Bake, Shapes = require(dir.Bake), require(dir.Shapes)
 	local n, bad, quick = 0, {}, Shapes.quick
 	Shapes.quick = true -- number, size and middle stand in the list, nothing has to be drawn

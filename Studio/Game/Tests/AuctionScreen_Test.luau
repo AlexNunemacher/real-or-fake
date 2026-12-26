@@ -11,7 +11,7 @@ return function(t)
 	local SHOW = Config.SHOW
 	local no -- what the server answers: nil = yes, or a reason
 	for _, name in { "line", "throw", "call", "bid", "skip", "lotTest" } do Net.handle(name, { n = "int?", what = "word?", fake = "bool?", price = "int?", tool = "word?", stage = "word?" }, function() return no == nil, no end) end
-	local CALM = 0.7 -- seconds: after this a new stage listens
+	local CALM, OUT = 0.7, 1.6 -- seconds: after this a new stage listens, and I'M OUT in it
 	local d = Device.new(t, { screens = { "Auction" }, start = { require(Server.Stock) } })
 	local me, Ui, State, Screens = d.me, d.Ui, d.State, d.Screens
 	local press, soon, said, quiet, wishes = d.press, d.soon, d.said, d.quiet, d.wishes
@@ -89,11 +89,21 @@ return function(t)
 		quiet(); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "inspect" } }); t.equal({ parts.skip.on, parts.skip.label.Text }, { false, "WAITING ..." }); press(parts.skip); t.ok(said("Waiting for the others!"))
 		item("bid", false, nil, { call = "fake" }); quiet(); t.equal(parts.skip.label.Text, "I'M OUT")
 		press(parts.skip); press(parts.bid); press(parts.more); press(parts.real); press(parts.fake); t.equal(#d.asked, 0); t.ok(parts.skip.on)
-		task.wait(CALM); press(parts.bid); t.equal(wishes("bid"), { { price = 20 } }); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "bid" } })
+		task.wait(CALM); press(parts.bid); t.equal(wishes("bid"), { { price = 20 } }); press(parts.skip); t.equal(wishes("skip"), {}, "alone with computer bidders it would end the bids at once")
+		task.wait(OUT - CALM); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "bid" } })
 		t.no(parts.bid.on); press(parts.bid); t.ok(said("You are out for this item!")); t.equal(#wishes("bid"), 1)
 	end)
+	t.test("alone with computer bidders: he waits for nobody, so a second tap says nothing about others", function()
+		local alone = { { id = me.UserId, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita", spot = 3 }, { id = "bot2", name = "Max", spot = 4 } }
+		for _, run in { "practice", "big" } do
+			new("inspect", false, { run = run, of = 2, people = alone }, { call = "real" }); soon(function() return parts.skip.on end); task.wait(CALM)
+			quiet(); press(parts.skip); press(parts.skip); task.wait(0.1); t.equal(#wishes("skip"), 1); t.no(said("Waiting for the others!"))
+			item("reveal", false, { run = run, of = 2, people = alone, truth = "real", price = 25, worth = 100, callers = 3, fooled = 0, caught = 0, said = {} }, { call = "real", right = true, coins = 0, eye = 5, row = 1, next = 20 })
+			soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); task.wait(CALM); quiet(); press(parts.next); press(parts.next); task.wait(0.1); t.equal(#wishes("skip"), 1); t.no(said("Waiting for the others!"))
+		end
+	end)
 	t.test("the server says no: he may press again. And what he has pressed before a lost connection stays", function()
-		new("bid", false, nil, { call = "real" }); soon(function() return parts.skip.on end); task.wait(CALM)
+		new("bid", false, nil, { call = "real" }); soon(function() return parts.skip.on end); task.wait(OUT)
 		no = "late"; press(parts.skip); task.wait(); t.ok(parts.skip.on); quiet(); press(parts.bid); soon(function() return said("Somebody was faster!") end); no = nil
 		item("bid", false, nil, { call = "real", skip = true }); t.no(parts.skip.on)
 	end)
@@ -214,6 +224,8 @@ return function(t)
 		local ROW = "Your item counts too: 5 in a row! Next one: +$150"
 		local function sold(...) local said, k = crowd(...), 0; for _, call in said do if call == "real" then k += 1 end end return { truth = "fake", price = 26000, fooled = k, said = said, callers = 7 } end
 		after("all bots", true, { truth = "fake", price = 26000, fooled = 4, said = crowd(4, 4), callers = 4 }, OWN, "YOU FOOLED ALL 4 BOTS!", "Sold for $26,000.", ROW)
+		after("a bot has bought it", true, { truth = "fake", price = 26000, winnerId = "bot1", fooled = 4, said = crowd(4, 4), callers = 4 }, OWN, "YOU FOOLED ALL 4 BOTS!", "Sold for $26,000. It comes back as a trophy!", ROW)
+		after("a person has bought it", true, { truth = "fake", price = 26000, winnerId = 7, fooled = 4, said = crowd(4, 4), callers = 4 }, OWN, "YOU FOOLED ALL 4 BOTS!", "Sold for $26,000.", ROW)
 		after("some bots", true, sold(4, 3), OWN, "YOU FOOLED 3 BOTS!", "Sold for $26,000.", ROW); after("one bot", true, sold(4, 1), OWN, "YOU FOOLED 1 BOT!", "Sold for $26,000.", ROW)
 		after("people", true, sold(4, 0, 3, 2), OWN, "YOU FOOLED 2 PEOPLE!", "Sold for $26,000.", ROW); after("one of them", true, sold(4, 0, 3, 1), OWN, "YOU FOOLED 1 PERSON!", "Sold for $26,000.", ROW); after("both", true, sold(4, 3, 3, 2), OWN, "YOU FOOLED 5 OF 7!", "Sold for $26,000.", ROW)
 		after("they go easy on him", true, sold(4, 3), { row = 1, next = 20, easy = true }, "YOU FOOLED 3 BOTS!", "Sold for $26,000.", Lines.hints.easy)
@@ -227,9 +239,9 @@ return function(t)
 		after("wrong", false, first(), { call = "fake", right = false, row = 0, next = 10 }, "IT WAS REAL!", "The other 3 said FAKE too.", "Look at every line!")
 		after("right, but no bid", false, first(), { call = "real", right = true, coins = 10, row = 1, next = 20 }, "IT WAS REAL!", "You were right!", "Look at every line!")
 		after("no call", false, first(), { row = 0, next = 10 }, "IT WAS REAL!", "The other 3 said FAKE!", "Look at every line!")
-		after("his duck", true, { run = "practice", of = 2, n = 2, truth = "fake", price = 80, fooled = 3, callers = 3, said = crowd(3, 3) }, { coins = 90, row = 1, next = 20 }, "YOU FOOLED ALL 3 BOTS!", "Sold for $80.", "Real people look closer!")
+		after("his duck", true, { run = "practice", of = 2, n = 2, truth = "fake", price = 80, winnerId = "bot2", fooled = 3, callers = 3, said = crowd(3, 3) }, { coins = 90, row = 1, next = 20 }, "YOU FOOLED ALL 3 BOTS!", "Sold for $80.", "Real people look closer!")
 	end)
-	t.test("what he has paid and what his right call has brought are two numbers", function()
+	t.test("what he has paid or got and what his right call has brought are two numbers", function()
 		local function chips(want, own, o, mine)
 			for k, x in { stage = "reveal", said = {}, fooled = 0, caught = 0, callers = 6, worth = 100 } do if o[k] == nil then o[k] = x end end
 			for _, x in paper() do x.Text = "" end
@@ -242,7 +254,11 @@ return function(t)
 		chips("-$25 +$10", false, { truth = "real", price = 25 }, { call = "real", right = true, won = true, coins = -15 }); chips("-$25", false, { truth = "real", price = 25 }, { call = "fake", right = false, won = true, coins = -25 })
 		chips("-$9,990 +$150 +10", false, { truth = "real", price = 9990 }, { call = "real", right = true, won = true, coins = -9840, eye = 10 }); chips("-$39,850 +10", false, { truth = "real", price = 40000 }, { call = "real", right = true, won = true, coins = -39850, eye = 10 })
 		chips("-$40", false, { truth = "fake", price = 340 }, { call = "real", right = false, won = true, coins = -40, refund = 300 }); chips("+$10 +5", false, { truth = "fake", busted = true }, { call = "fake", right = true, won = true, coins = 10, eye = 5 })
-		chips("", false, { truth = "fake", price = 40 }, { call = "real", right = false, won = true, coins = 0, refund = 40 }); chips("+$90", true, { truth = "fake", price = 80, fooled = 1 }, { coins = 90 })
+		chips("", false, { truth = "fake", price = 40 }, { call = "real", right = false, won = true, coins = 0, refund = 40 })
+		-- his own fake: "Sold for $80."
+		chips("+$80 +$10", true, { truth = "fake", price = 80, fooled = 1 }, { coins = 90 }); chips("+$80", true, { truth = "fake", price = 80, fooled = 1 }, { coins = 80 }); chips("+$10", true, { truth = "fake", busted = true, caught = 4 }, { coins = 10 })
+		chips("+$9,990 +$150", true, { truth = "fake", price = 9990, fooled = 1 }, { coins = 10140 }); chips("+$40,150", true, { truth = "fake", price = 40000, fooled = 1 }, { coins = 40150 })
+		chips("+$90", true, { truth = "real", price = 80 }, { coins = 90 }) -- "You get $90." is one number already
 	end)
 	t.test("when the bids begin he sees the whole thing again, unless he is just looking at it", function()
 		local home = 0
@@ -261,6 +277,20 @@ return function(t)
 		end
 		hears("win", false, { truth = "real", price = 90, worth = 100 }, { call = "real", right = true, won = true, coins = -80 }); hears("page", false, { truth = "real", price = 200, worth = 100 }, { call = "real", right = true, won = true, coins = -190 })
 		hears("bad", false, { truth = "fake", price = 40 }, { call = "real", right = false, won = true, coins = -40 })
+	end)
+	t.test("a fake: below the big word stands what was wrong with it, the first two mistakes, for everybody", function()
+		local function shows(note, o, want, own, mine)
+			new("inspect", own or false); stamp(o, mine); soon(function() return Ui.seen(part("Word")) and part("Word").Text.Text ~= "" end, note, 5)
+			local out = {}
+			for _, x in part("Why"):GetChildren() do if x:IsA("Frame") then out[x.LayoutOrder] = x.Text.Text .. (x.Text.AutoLocalize and "" or " as it is") end end
+			t.equal({ sees("Why"), out }, { #want > 0, want }, note)
+		end
+		shows("busted", { truth = "fake", tier = "Bad", busted = true, flaws = { seams = "The fold is crooked", count = "Only 5 big rivets", color = "Left eye is orange" } }, { "Only 5 big rivets", "Left eye is orange" })
+		shows("the letters of a name are never translated", { truth = "fake", tier = "Good", fooled = 3, flaws = { label = "BOLTB0T" } }, { "BOLTB0T as it is" })
+		shows("only the tools can see it", { truth = "fake", tier = "Perfect", fooled = 3, flaws = { weight = "80 g instead of 120 g" } }, { "80 g instead of 120 g" })
+		shows("his own", { truth = "fake", tier = "Good", busted = true, flaws = { count = "Only 5 big rivets" } }, { "Only 5 big rivets" }, true, { row = 1, next = 20 })
+		shows("it is real", { truth = "real" }, {}); shows("Factory Error", { truth = "odd", flaws = { count = "Only 5 big rivets" } }, {}); shows("nobody has said it", { truth = "fake", tier = "Good" }, {})
+		new("inspect", false); t.no(sees("Why"), "the next item"); t.no(d.secret)
 	end)
 	t.test("without throws nobody is asked for anything", function()
 		throws(0)
@@ -312,7 +342,7 @@ return function(t)
 				walls.tidy("Auction", note, bad, { letter = 16, finger = 42 })
 				root = Ui.home.AuctionScreen.Root
 				local seen = {}
-				for _, x in root:GetDescendants() do if (x:IsA("TextButton") and x.Name ~= "Glass" or x.Name == "Word" or x.Name == "Result" or x.Name == "Head" or x.Name == "Bubble" or x.Name == "Low") and Ui.seen(x) then table.insert(seen, x) end end
+				for _, x in root:GetDescendants() do if (x:IsA("TextButton") and x.Name ~= "Glass" or x.Name == "Word" or x.Name == "Flaw" or x.Name == "Result" or x.Name == "Head" or x.Name == "Bubble" or x.Name == "Low") and Ui.seen(x) then table.insert(seen, x) end end
 				for i, a in seen do
 					if not walls.inside(walls.area(a), walls.area(root), 0) then table.insert(bad, note .. ": " .. a.Name .. " is outside of the screen") end
 					for j = i + 1, #seen do
@@ -339,7 +369,8 @@ return function(t)
 			item("reveal", false, { run = "practice", of = 2, seller = false, truth = "real", price = 25, worth = 100, callers = 4, fooled = 0, caught = 0, said = crowd(3, 0) }, { call = "real", right = true, won = true, coins = -15, eye = 5, row = 1, next = 20 })
 			soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); task.wait(0.4); look("practice, the end"); t.ok(part("Result").ZIndex > part("Stamp").ZIndex, "the stamp must not cover the words"); has("nights", 1)
 			throws(1250); new("inspect", false)
-			stamp({ truth = "fake", tier = "Good", busted = true, flaws = {} }); soon(function() return #buttons() == 3 end); task.wait(1.6); look("throwing")
+			stamp({ truth = "fake", tier = "Good", busted = true, flaws = { seams = "Pink shadow beside the monster", serial = "The number starts with VV instead of W" } }); soon(function() return #buttons() == 3 end); task.wait(1.6); look("throwing")
+			local n = 0; for _, x in part("Why"):GetChildren() do if x.Name == "Flaw" then n += 1 end end; t.equal(n, 2, "both mistakes")
 			Net.send(me, "lot", false); Net.send(me, "lotMe", false)
 			t.equal(bad, {})
 		end)

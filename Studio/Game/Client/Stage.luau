@@ -56,8 +56,8 @@ function Stage.words(lot, hit, left)
 	elseif lot.ran then return "NO SALE", item, "BYE!", lot.ran == "bidder" and "BIDDER LEFT" or "SELLER LEFT"
 	elseif not hit then return "REAL?", "OR FAKE?", top, "TOP BID" end
 	local truth = lot.truth == "fake" and "FAKE!" or "REAL!"
-	if lot.busted then return truth, "SAYS THE STAMP", "BUSTED", "NOBODY PAYS" end
-	return truth, "SAYS THE STAMP", lot.price and Rules.money(lot.price) or "$0", lot.price and "SOLD!" or "NO BIDS"
+	if lot.busted then return truth, "STAMPED!", "BUSTED", "NOBODY PAYS" end -- a short word: the rooster's head hides the end of a long line
+	return truth, "STAMPED!", lot.price and Rules.money(lot.price) or "$0", lot.price and "SOLD!" or "NO BIDS"
 end
 local function screens()
 	if not lot then
@@ -178,10 +178,10 @@ local function camera(t)
 	if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
 	local k = 1 - (1 - clamp((t - eye.t) / 0.6, 0, 1)) ^ 3
 	local fov = 56
-	if lot.stage == "reveal" then -- closer and closer until it falls
+	if lot.stage == "reveal" and not Ui.calm() then -- closer and closer until it falls
 		if hitAt and t >= hitAt then fov = 44 + 10 * smooth((t - hitAt) / 0.5) else fov = 56 - 12 * smooth((t - (wobble or t)) / (Config.LOT.STAMP + FALL)) end
 	end
-	local jolt = t < shaking and (shaking - t) * 2.2 or 0
+	local jolt = t < shaking and not Ui.calm() and (shaking - t) * 2.2 or 0
 	cam.FieldOfView = eye.fov + (fov - eye.fov) * k
 	cam.CFrame = eye.from:Lerp(spot.CFrame, k) * CFrame.new(sin(t * 71) * jolt, cos(t * 83) * jolt, 0)
 	cam.Focus = CFrame.new(TABLE)

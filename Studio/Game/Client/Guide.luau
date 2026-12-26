@@ -33,7 +33,7 @@ function Guide.new(parent, o)
 		local tap = Ui.make("TextButton", row, { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = o.wrong and UDim2.new(1, -110, 1, 0) or UDim2.fromScale(1, 1), AutoButtonColor = false })
 		if o.look then Ui.icon(tap, "glass", { at = { 8, 1 }, box = { 26, 26 }, name = "Look" }) end -- says: tap here, I show you the place
 		local title = Ui.text(tap, { text = q[2], size = 19, color = "brown", ink = false, align = "left", at = { o.look and 38 or 12, 3 }, box = UDim2.new(1, o.look and -44 or -18, 0, 22), fit = true })
-		local text = Ui.text(tap, { text = "", size = 21, color = "ink", ink = false, align = "left", at = { 12, 25 }, box = UDim2.new(1, -16, 1, -28), wrap = true, line = 0.86, fit = true })
+		local text = Ui.text(tap, { text = "", size = 21, color = "ink", ink = false, align = "left", at = { 12, 25 }, box = UDim2.new(1, -16, 1, -28), wrap = true, line = 0.86, fit = true, raw = what == "label" })
 		local button
 		if o.wrong then
 			button = Ui.button(row, { text = "WRONG!", color = "orange", size = 20, at = UDim2.new(1, -4, 0, 4), pin = { 1, 0 }, box = UDim2.new(0, 104, 1, -8), sound = "tap", click = function() o.wrong(what) end })

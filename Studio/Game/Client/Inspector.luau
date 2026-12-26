@@ -370,7 +370,7 @@ function Look:spot(point, normal, zoom)
 	self.to.focus = point - self.middle.Position
 end
 function Look:swap(model) put(self, model); for _, s in self.signs do s.part.Parent = self.folder end end
-function Look:shake() self.shaking = os.clock() + 0.25 end
+function Look:shake() if not Ui.calm() then self.shaking = os.clock() + 0.25 end end
 function Look:dark(on)
 	Ui.tween(self.tint, 0.25, on and { Brightness = -0.06, Contrast = 0.1, Saturation = -0.55, TintColor = Color3.fromRGB(128, 92, 235) } or { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
 end

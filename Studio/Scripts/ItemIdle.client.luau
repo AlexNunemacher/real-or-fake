@@ -52,12 +52,17 @@ Tools.each("Item", function(model)
 	end
 	if not it.rig and not it.far then return end
 	known[model] = it
+	if it.rig then it.rig.model = model end
 	it.big = model:GetExtentsSize().Magnitude
 	it.range = math.clamp(it.big * 14, 45, 180)
 	it.offset = (it.root.Position.X * 0.37 + it.root.Position.Z * 0.71) % 20 -- two copies side by side do not move in step
 	it.swap = math.clamp((model:GetAttribute("Unit") or 0.2) * model:GetScale() * SWAP, LEAST, MOST)
 	items[model] = it
-end, function(model) items[model] = nil end)
+end, function(model)
+	local it = items[model]
+	if it and it.rig then it.rig.model = nil end -- known is a weak table: it would never let go of a thing that its own rig still holds
+	items[model] = nil
+end)
 
 local parts, places, frame = {}, {}, 0
 RunService.PreRender:Connect(function()

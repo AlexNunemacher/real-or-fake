@@ -84,6 +84,18 @@ return function(t)
 	local function marker(name) return workspace.Map.Shops["Shop 1"]:FindFirstChild(name, true) end
 
 	---------------------------------------------------------------- step 1
+	test("a weak phone has forgotten his shop: the big arrow shows the way back all the same", function()
+		local all = require(game:GetService("ReplicatedStorage").MarketLayout).SHOPS
+		for n = 1, Config.PLOTS do -- the plan and the map say the same
+			all[99] = { cf = all[n].cf } -- a shop that is not on the map
+			State.me.plot, guest = 99, true; tut("robot", 1); reads(SAY.serve)
+			local real, there = workspace.Map.Shops["Shop " .. n]:FindFirstChild("InspectSpot", true), nil
+			soon(function() there = plate.place; return type(there) == "table" and (there.Position - real.Position).Magnitude < 0.1 end, "the arrow of shop " .. n)
+			t.ok(there.CFrame.LookVector:Dot(real.CFrame.LookVector) > 0.99); t.ok(workspace:FindFirstChild("GameArrow"))
+			tut(nil)
+		end
+		State.me.plot, all[99] = 1, nil; tut("robot", 1); soon(function() return plate.place == marker("InspectSpot") end, "the shop is here again")
+	end)
 	test("the robot: from the first customer to NEXT, with one sentence for every moment", function()
 		tut("robot", 1)
 		reads(SAY.comes); hands(); t.equal(plate.place, nil); t.equal(Coach.parts.tab.Text.Text, "1 / 3"); t.equal(floats, { "serve" })
@@ -133,6 +145,18 @@ return function(t)
 		repeat task.wait(); t.no(plate.text() == "" and not Ui.seen(sheet), "there is always something") until Ui.seen(sheet) or os.clock() - from > 9
 		t.near(os.clock() - from, 6, 0.5, "so long it stands there")
 	end)
+	test("he does not choose a price for a long time: the server puts it onto the shelf, the page closes, and the lesson goes on", function()
+		tut("buy", 2); talk({ id = "winklo", only = { "buy" }, ask = 70 })
+		talk({ over = { how = "bought", price = 70, coins = -70, uid = "c1", slot = 1 } })
+		reads(SAY.price); task.wait(0.6); t.equal(Screens.now, "Counter", "his card is still on its way to this device: the page stays")
+		card("back"); task.wait(0.6); t.equal(Screens.now, "Counter"); points(Counter.parts.normal.gui, "left")
+		card(1); soon(function() return Screens.now == nil end, "the page closes"); reads(SAY.watch); t.equal(looks, { marker("ShelfSlot_1").Position })
+		-- the same, and it is sold before this device looks again
+		tut(nil); State.items.c1 = nil; State.set("deal", false); tut("buy", 2)
+		talk({ id = "winklo", only = { "buy" }, ask = 70 }); card("back"); talk({ over = { how = "bought", price = 70, coins = -70, uid = "c1", slot = 1 } }); reads(SAY.price)
+		State.items.c1 = nil; Net.send(d.me, "sold", { uid = "c1", id = "winklo", price = 100, slot = 1 }); tut("auction", 3)
+		soon(function() return Screens.now == nil end, "it does not stand there for ever")
+	end)
 	test("we do not know what he has paid: no sentence with a hole in it", function()
 		tut("buy", 2); card(1); reads(SAY.watch)
 		Net.send(d.me, "sold", { uid = "c1", id = "winklo", price = 100, slot = 1 }); State.items.c1 = nil; tut("auction", 3); task.wait(0.4)
@@ -166,6 +190,12 @@ return function(t)
 		answers.next = nil; d.press(go); soon(function() return not Ui.seen(sheet()) end); t.equal(d.wishes("tut"), { { act = "next" }, { act = "next" } })
 		auction(); reads(SAY.look); lot = table.clone(lot); lot.stage = "over"; State.set("lot", lot); task.wait(0.3); State.set("lot", nil); State.set("lotMe", nil); task.wait(0.3)
 		t.no(Ui.seen(sheet()), "the lesson is over in a moment"); t.equal(plate.text(), "")
+	end)
+	test("two taps on LET'S GO!: the second one does not bring the card back", function()
+		State.me.first = { lot = 0 }; tut("auction", 3); soon(function() return Ui.seen(sheet()) end)
+		local go = d.buttons[sheet():FindFirstChild("Go", true)]
+		d.press(go); answers.next = false; d.press(go); task.wait(0.4)
+		t.no(Ui.seen(sheet()), "he is on his way"); t.equal(d.wishes("tut"), { { act = "next" } })
 	end)
 	test("the card on three screens: everything can be read, and SKIP lies under it", function()
 		State.me.first = { lot = 0 }; tut("auction", 3); soon(function() return Ui.seen(sheet()) end)
@@ -242,7 +272,8 @@ return function(t)
 		t.no(Ui.seen(gui)); tut("buy", 2); soon(function() return Ui.seen(gui) end)
 		talk({ id = "winklo", only = { "buy" } }); soon(function() return not Ui.seen(gui) end); State.set("deal", false); Screens.close(); soon(function() return Ui.seen(gui) end)
 		d.press(skip); soon(function() return skip.label.Text == "SURE?" end); t.equal(d.wishes("tut"), {}); soon(function() return skip.label.Text == "SKIP" end, "he has thought about it", 4)
-		d.press(skip); soon(function() return skip.label.Text == "SURE?" end); task.wait(0.15); d.press(skip); soon(function() return #d.wishes("tut") == 1 end); t.equal(d.wishes("tut"), { { act = "skip" } })
+		d.press(skip); soon(function() return skip.label.Text == "SURE?" end); task.wait(0.15); d.press(skip); task.wait(0.2); t.equal(d.wishes("tut"), {}, "a double tap: he has not read the question yet")
+		task.wait(0.3); d.press(skip); soon(function() return #d.wishes("tut") == 1 end); t.equal(d.wishes("tut"), { { act = "skip" } })
 	end)
 	test("the end: nothing of it is left, everything can be pressed again, and the news come now", function()
 		tut("robot", 1); talk(); reads(SAY.count)
@@ -258,6 +289,14 @@ return function(t)
 	t.test("on the small phone no sentence covered a button or the thing, and every word could be read", function() t.equal(bad, {}) end)
 
 	---------------------------------------------------------------- the camera
+	t.test("he gets a new body while the counter has the camera: afterwards the camera follows him, and not the old one in the empty shop", function()
+		local old, new, seat = Instance.new("Humanoid"), Instance.new("Humanoid"), Instance.new("VehicleSeat")
+		local cam = { CameraSubject = old, CameraType = Enum.CameraType.Scriptable }
+		View.follow(new, cam); t.equal(cam.CameraSubject, old, "the counter has it")
+		cam.CameraType = Enum.CameraType.Custom; View.follow(new, cam); t.equal(cam.CameraSubject, new)
+		cam.CameraSubject = nil; View.follow(new, cam); t.equal(cam.CameraSubject, new); View.follow(nil, cam); t.equal(cam.CameraSubject, new, "his new body is not all here yet")
+		cam.CameraSubject = seat; View.follow(new, cam); t.equal(cam.CameraSubject, seat, "somebody drives")
+	end)
 	t.test("the camera turns to a point: softly, the shorter way, and his own head does not hide it", function()
 		local part, cam = Instance.new("Part"), Instance.new("Camera")
 		part.Anchored, part.CFrame, part.Parent = true, CFrame.new(100, 5, 100), workspace.GameTest
@@ -296,10 +335,13 @@ return function(t)
 			local way = last and (head - last) or cam.CFrame.LookVector
 			cam.CFrame = View.at(head, way * Vector3.new(1, 0, 1), 0, 14, 12.5); cam.Focus = CFrame.new(head); last = cam.CFrame.Position
 		end
-		local function run(seconds, busy) local from = os.clock(); while os.clock() - from < seconds do task.wait(); asked += 1; roblox(); View.step(part, cam, false, busy == true) end end
+		local function run(seconds, busy, least) -- least = so many pictures in any case: a busy PC may need the whole time for one
+			local from, n = os.clock(), 0
+			while os.clock() - from < seconds or n < (least or 1) do n += 1; task.wait(); asked += 1; roblox(); View.step(part, cam, false, busy == true) end
+		end
 		cam.CameraType = Enum.CameraType.Custom; cam.CFrame = View.at(head, Vector3.xAxis, 0, 14, 12.5)
-		View.again(); run(0.2); t.near(cam.CFrame.LookVector:Dot(part.CFrame.LookVector), math.cos(math.rad(14)), 0.001, "after a jump: from behind his back"); t.equal(cam.CameraType, Enum.CameraType.Custom, "and the camera is his again")
-		show(at); run(1); t.ok(side(at) > 9 and side(at) < 40, "beside his head: " .. side(at)); t.equal(cam.CameraType, Enum.CameraType.Custom)
+		View.again(); run(0.2, false, 3); t.near(cam.CFrame.LookVector:Dot(part.CFrame.LookVector), math.cos(math.rad(14)), 0.001, "after a jump: from behind his back"); t.equal(cam.CameraType, Enum.CameraType.Custom, "and the camera is his again")
+		show(at); run(1, false, 3); t.ok(side(at) > 9 and side(at) < 40, "beside his head: " .. side(at)); t.equal(cam.CameraType, Enum.CameraType.Custom)
 		show(part.Position + Vector3.new(-9, 5, -16)); run(0.2); t.equal(cam.CameraType, Enum.CameraType.Scriptable); run(0.1, true); t.equal(cam.CameraType, Enum.CameraType.Custom, "a window opens: he gets it back at once")
 		show(at); run(0.2); cam.CFrame = CFrame.new(1, 2, 3); View.step(part, cam, false, false); View.step(part, cam, false, false); t.equal({ cam.CameraType, cam.CFrame.Position }, { Enum.CameraType.Scriptable, Vector3.new(1, 2, 3) }, "the stage has taken it: that one gives it back"); show(nil)
 	end)

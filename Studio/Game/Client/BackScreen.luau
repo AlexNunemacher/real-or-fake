@@ -182,6 +182,7 @@ function Back.start()
 	State.on("away", function(v)
 		newest = v
 		if Line.turn("window", { still = function() return newest == v end }) then Screens.open("Back", v) end
+		State.due = nil
 	end)
 end
 

@@ -99,6 +99,7 @@ local SMALL = { stars = { "star", 12, 230, "sparkle" }, thunder = { "bolt", 7, 2
 function Fx.screen(root, id, at)
 	local q = SMALL[id]
 	if not q then return end
+	if Ui.calm() then Ui.sound(q[4]) return end
 	for i = 1, q[2] do
 		local a = (i + rnd:NextNumber(-0.3, 0.3)) / q[2] * math.pi * 2
 		local far = q[3] * rnd:NextNumber(0.65, 1)

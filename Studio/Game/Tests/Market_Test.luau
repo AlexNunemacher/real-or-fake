@@ -54,6 +54,10 @@ return function(t)
 			State.set("phase", q[1])
 			d.soon(function() return label[1].Text == q[2] and label[2].Text == q[3] end, q[1])
 		end
+		State.set("phase", "Shop"); workspace:SetAttribute("Waits", true)
+		d.soon(function() return label[1].Text == "AUCTION" and label[2].Text == "SOON!" end, "only beginners are here: a time that does not move would look broken")
+		workspace:SetAttribute("Waits", nil)
+		d.soon(function() return label[1].Text == "AUCTION IN" end, "it goes on")
 		State.set("phase", "Auction")
 		State.lot = { stage = "wait", ends = d.now + 30, n = 1, of = 8 }
 		d.soon(function() return label[1].Text == "TAKE PART!" and label[2].Text == "0:30" end, "nobody is there yet")
@@ -105,6 +109,17 @@ return function(t)
 		one.trophy = true; State.set("items", State.items); t.equal(words(dot), "1")
 		for _, v in State.items do v.trophy = true end; State.set("items", State.items); t.no(dot.Visible, "nothing to do with them")
 		for _, v in State.items do v.trophy = nil end; State.set("items", State.items); t.equal(words(dot), "2")
+	end)
+	t.test("the words on the buttons at the edge do not have to shrink", function()
+		local Text = game:GetService("TextService")
+		for _, name in { "stock", "book", "extras", "auction", "shop" } do
+			local word = p[name].gui:FindFirstChild("Small", true)
+			local ask = Instance.new("GetTextBoundsParams")
+			ask.Text, ask.Size, ask.Font, ask.Width = word.Text, 21, word.FontFace, 1000
+			local wide = Text:GetTextBoundsAsync(ask).X
+			t.ok(wide <= p[name].gui.Size.X.Offset - 8, word.Text .. " needs " .. wide)
+		end
+		t.ok(p.gear.gui.Size.X.Offset >= 66 and p.gear.gui.Size.Y.Offset >= 66, "big enough for a finger")
 	end)
 	t.test("AUCTION: first his thing for tonight, after that the stand", function()
 		State.set("phase", "Shop"); d.quiet()
@@ -179,6 +194,23 @@ return function(t)
 		function Hud.where() return home + Vector3.new(0, 0, 50) end
 		t.no(Hud.far()); d.soon(function() return not p.shop.gui.Visible end, "near it")
 		Hud.where = where
+	end)
+	t.test("the first picture waits until his own shop can be seen, but never for long", function()
+		t.ok(World.home(8), "it is there")
+		local plot, from = State.me.plot, os.clock()
+		State.me.plot = 99 -- there is no such shop here
+		t.no(World.home(0.4)); t.near(os.clock() - from, 0.5, 0.4)
+		State.me.plot = plot
+	end)
+	t.test("a weak phone keeps only what is near: his shop is not there, and that is far away too", function()
+		beginner({ first = { guests = 2 } }); State.set("phase", "Shop"); send("me", { goal = GOAL }); task.wait()
+		local plot, waiting, where, home = State.me.plot, Folk.waiting, Hud.where, Hud.home(State.me.plot)
+		function Hud.where() return home + Vector3.new(0, 0, 200) end
+		State.me.plot = 99 -- there is no such shop here
+		function Folk.waiting() return {} end
+		t.ok(Hud.far()); d.soon(function() return p.shop.gui.Visible end, "MY SHOP is there")
+		d.quiet(); d.press(p.goal); task.wait(0.05); t.equal(d.wishes("go"), { { to = "shop" } }, "the goal brings him home"); t.equal(d.wishes("serve"), {})
+		State.me.plot, Folk.waiting, Hud.where = plot, waiting, where
 	end)
 	send("me", { first = GOOD.first, extra = GOOD.extra, goal = false }); task.wait()
 
@@ -264,7 +296,7 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- what every device writes onto the things of the market
-	t.test("FOOLED 7 PEOPLE! floats over the fake on a show stand, and goes away with it", function()
+	t.test("FOOLED 7 BIDDERS! floats over the fake on a show stand, and goes away with it", function()
 		local live = game:GetService("ReplicatedStorage").Live
 		local q = live.Shops[tostring(State.me.plot)]
 		local function signs() -- { [name of the place] = the words over it }
@@ -275,11 +307,11 @@ return function(t)
 		end
 		t.equal(signs(), {})
 		q:SetAttribute("Fooled1", 7); q:SetAttribute("Fooled2", 1); q:SetAttribute("Fooled4", 3) -- a Corner Shop has only two stands
-		for _ = 1, 2 do t.equal(signs(), { PedestalSlot_1 = "FOOLED\n7 PEOPLE!", PedestalSlot_2 = "FOOLED\n1 PERSON!" }) end
-		q:SetAttribute("Fooled1", 1234); q:SetAttribute("Fooled2", nil); t.equal(signs(), { PedestalSlot_1 = "FOOLED\n1,234 PEOPLE!" })
+		for _ = 1, 2 do t.equal(signs(), { PedestalSlot_1 = "FOOLED\n7 BIDDERS!", PedestalSlot_2 = "FOOLED\n1 BIDDER!" }) end
+		q:SetAttribute("Fooled1", 1234); q:SetAttribute("Fooled2", nil); t.equal(signs(), { PedestalSlot_1 = "FOOLED\n1,234 BIDDERS!" })
 		q:SetAttribute("Fooled1", nil); q:SetAttribute("Fooled4", nil); t.equal(signs(), {})
 	end)
-	t.test("golden eyes: so many cards of the Fake of the Day were full. They stand on the right end of the name and never cover it", function()
+	t.test("golden eyes: so many cards of the Fake of the Day were full. They stand beside the name and cover neither it nor the letters of the roof", function()
 		local live, mine = game:GetService("ReplicatedStorage").Live, State.me.plot
 		local q, other = live.Shops[tostring(mine)], live.Shops[tostring(mine % Config.PLOTS + 1)]
 		local function signs() -- what is written on them
@@ -287,10 +319,10 @@ return function(t)
 			local out = {}
 			for _, x in Ui.home:GetChildren() do
 				if x.Name ~= "Eyes" then continue end
-				local name = x.Adornee
-				local to = name.CFrame:VectorToObjectSpace(x.StudsOffsetWorldSpace) -- people see its front, that is -Z: their right side is -X
-				t.ok(to.X < -name.Size.X / 4 and to.X > -name.Size.X / 2, "on the right end"); t.ok(to.Y > name.Size.Y / 2 and to.Z < 0, "over the letters, before the wall")
-				t.equal({ name.Name, x.AlwaysOnTop, x.MaxDistance, x.SizeOffset.Y }, { "OwnerName", false, 90, 0.5 }, "from far away it grows upwards")
+				local name, at = x.Adornee, x.StudsOffsetWorldSpace -- it counts along the edges of the name plate. People see its front, that is -Z: their right side is -X
+				t.equal({ name.Name, x.AlwaysOnTop }, { "OwnerName", false })
+				t.ok(at.X < -name.Size.X / 2 and x.SizeOffset.X == 0.5, "it begins where the name ends"); t.ok(math.abs(at.Y) < 0.1 and at.Z < 0, "as high as the name, before the wall")
+				t.ok(x.Size.X.Scale > 3 and x.Size.X.Offset < 20, "a thing of the world: the farther away, the smaller")
 				table.insert(out, words(x))
 			end
 			table.sort(out)
@@ -377,6 +409,11 @@ return function(t)
 	t.test("TAKE PART only while there is an auction", function()
 		State.set("phase", "Auction"); State.lot = { stage = "bid", n = 2, of = 8, ends = d.now + 9 }
 		d.soon(function() return on("stand") == 8 end, "eight stands")
+		local waits = Hud.waits
+		function Hud.waits() return true end
+		d.soon(function() return on("stand") == 0 end, "he has his place already")
+		Hud.waits = waits
+		d.soon(function() return on("stand") == 8 end, "he has left it")
 		State.lot = { stage = "bid", n = 8, of = 8, ends = d.now + 9 }
 		d.soon(function() return on("stand") == 0 end, "too late for the last one")
 		State.lot = nil; State.set("phase", "Shop")

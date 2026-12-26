@@ -155,6 +155,7 @@ function Bench:tool(tool)
 	local item, what = Catalog.items[self.id], TOOLS[tool].finds
 	local t = self.state.tests and self.state.tests[what]
 	if t == nil then self.shown = nil return end
+	self.value.AutoLocalize = what ~= "serial" or t == "" -- its letters are a clue: nobody may translate them
 	if what == "weight" then self.head, self.value.Text, self.should.Text = "WEIGHT", t, "Book: " .. Rules.weight(item.weight[1])
 	elseif what == "serial" then
 		self.head, self.value.Text = "NUMBER", t == "" and "no number" or t
@@ -194,7 +195,7 @@ function Bench.slam(root, word, bench, o)
 	local _, rank = Rules.rank(State.me.eye or 0)
 	local at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0)
 	local s = Ui.stamp(root, word, { look = look.stamp, frame = rank.stamp, at = at, pin = { 0.5, 0.5 }, box = look.stamp == "kit" and { 330, 256 } or { 320, 128 }, z = 6 })
-	local k = Ui.make("UIScale", s, { Name = "Move", Scale = 2.6 })
+	local k = Ui.make("UIScale", s, { Name = "Move", Scale = Ui.calm() and 1.2 or 2.6 })
 	s.GroupTransparency = 1
 	Ui.tween(s, 0.1, { GroupTransparency = 0 })
 	Ui.tween(k, Bench.SLAM, { Scale = 1 }, "Quad", "In").Completed:Once(function()

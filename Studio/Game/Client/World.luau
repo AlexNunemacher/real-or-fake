@@ -8,10 +8,11 @@
 	World.fooled(Live)            the signs over the show stands: PedestalSlot_1 .. 4 of a shop and Fooled1 .. Fooled4 of its folder in Live.Shops
 	World.eyes(Live)              the golden eyes: OwnerName of a shop and Cards of its folder
 	World.score(sign, fooled)     the sign at the tent of the Fake of the Day: how many were wrong today (State.daily.fooled)
+	World.home(seconds) -> bool   waits until his own shop is there and all its shapes are loaded, but not longer than that. In the lesson the first picture of the game stays until then
 	World.mythics({ part, ... })  the name plates in the show windows of the auction hall: parts with the tag MythicName, their attribute Item is the short name of the thing
 	Looks once a second. So it does not matter when a sign arrives, or when a shop is built anew.
 ]]
-local CollectionService = game:GetService("CollectionService")
+local CollectionService, ContentProvider = game:GetService("CollectionService"), game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Game = ReplicatedStorage:WaitForChild("Game")
@@ -113,7 +114,9 @@ local function boards(live)
 			local row = b:FindFirstChild("Row" .. i)
 			if row then
 				local who, n = q:GetAttribute("Name" .. i), q:GetAttribute("Value" .. i)
-				put(row:FindFirstChild("PlayerName"), who or "Be the first!")
+				local label = row:FindFirstChild("PlayerName")
+				if label then label.AutoLocalize = who == nil end -- the name of a person is no word
+				put(label, who or "Be the first!")
 				put(row:FindFirstChild("Value"), n and show(n) or "-")
 			end
 		end
@@ -147,9 +150,6 @@ local function float(signs, spot, text, o) -- signs = all of this kind: [marker]
 	if not had or not had.gui.Parent then
 		local root, gui = Ui.board(o.name, spot, o)
 		gui.AlwaysOnTop = false
-		if o.corner then -- it stands on the right end of this plate, as people see it from the front (-Z). So it covers nothing that is written there, however far away he is
-			gui.StudsOffsetWorldSpace, gui.SizeOffset = spot.CFrame:VectorToWorldSpace(Vector3.new(1.5 - spot.Size.X / 2, spot.Size.Y / 2 + 0.6, -1)), Vector2.new(0, 0.5)
-		end
 		local f, high = Ui.plate(root, { color = o.color, round = 13, studs = 0.5, ink = 3, box = UDim2.fromScale(1, 1) }), o.box[2] - 4
 		Ui.icon(f, o.icon, { at = UDim2.new(0, 1, 0.5, 0), pin = { 0, 0.5 }, box = { high, high }, z = 3 })
 		had = { gui = gui, label = Ui.text(f, { size = o.size, at = { high - 2, 0 }, box = UDim2.new(1, -high - 4, 1, 0), z = 3, fit = true, line = 0.9 }) }
@@ -179,7 +179,7 @@ local function stalls(live)
 end
 
 -- the fakes on the show stands of all shops
-local FOOLED, proud = { name = "Fooled", icon = "trophy", color = "royal", size = 21, box = { 178, 56 }, far = 60, lift = 4.8 }, {}
+local FOOLED, proud = { name = "Fooled", icon = "trophy", color = "royal", size = 21, box = { 200, 56 }, far = 60, lift = 4.8 }, {}
 function World.fooled(live)
 	local seen = {}
 	for i = 1, Config.PLOTS do
@@ -188,15 +188,39 @@ function World.fooled(live)
 			local n, spot = q:GetAttribute("Fooled" .. k), s:FindFirstChild("PedestalSlot_" .. k)
 			if n and spot then
 				seen[spot] = true
-				float(proud, spot, "FOOLED\n" .. Rules.commas(n) .. (n == 1 and " PERSON!" or " PEOPLE!"), FOOLED)
+				float(proud, spot, "FOOLED\n" .. Rules.commas(n) .. (n == 1 and " BIDDER!" or " BIDDERS!"), FOOLED) -- people and bots
 			end
 		end
 	end
 	sweep(proud, seen)
 end
 
--- the golden eyes. Not in the middle of the name: there stands the crown of the Gold Card
-local EYES, eyes = { name = "Eyes", icon = "eye", color = "gold", size = 26, box = { 92, 44 }, far = 90, corner = true }, {}
+--[[
+	The golden eyes: right of the name, where the number of the shop stands a second time. Above the name are the big letters of the roof and the crown of the Gold Card, below it hangs the awning.
+	They are as big as a thing of the world. A plate that always keeps its size on the screen would be bigger than the shop from far away.
+]]
+local WIDE, HIGH, eyes = 4.4, 2.1, {} -- studs
+local function eye(spot, text)
+	local had = eyes[spot]
+	if not had or not had.gui.Parent then
+		local gui = Ui.make("BillboardGui", nil, {
+			Name = "Eyes", Adornee = spot, Size = UDim2.new(WIDE, 14, HIGH, 7), SizeOffset = Vector2.new(0.5, 0), LightInfluence = 0, MaxDistance = 140, ResetOnSpawn = false,
+			StudsOffsetWorldSpace = Vector3.new(-spot.Size.X / 2 - 0.1, 0, -0.9), -- whatever its name says: it counts along the edges of its thing. People see the front of the plate, that is -Z, so their right side is -X
+		})
+		local f = Ui.make("Frame", gui, { Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.C.gold })
+		Ui.make("UICorner", f, { CornerRadius = UDim.new(0.25, 0) })
+		Ui.make("UIStroke", f, { Color = Ui.C.ink, StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize, Thickness = 0.06 })
+		local studs = Ui.make("ImageLabel", f, { Name = "Studs", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = Ui.PICTURES.stud, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromScale(0.25, 0.5), ImageTransparency = 0.5, ZIndex = 0 })
+		Ui.make("UICorner", studs, { CornerRadius = UDim.new(0.25, 0) })
+		Ui.icon(f, "eye", { at = UDim2.fromScale(0.04, 0.5), pin = { 0, 0.5 }, box = UDim2.fromScale(0.44, 0.92), z = 3 })
+		local label = Ui.make("TextLabel", f, { Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromScale(0.49, 0.1), Size = UDim2.fromScale(0.46, 0.8), FontFace = Ui.FONT.ui, TextScaled = true, TextColor3 = Ui.C.white, Text = "", ZIndex = 3 })
+		Ui.make("UIStroke", label, { Color = Ui.C.ink, StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize, Thickness = 0.07 })
+		gui.Parent = Ui.home or Players.LocalPlayer:WaitForChild("PlayerGui")
+		had = { gui = gui, label = label }
+		eyes[spot] = had
+	end
+	put(had.label, text)
+end
 function World.eyes(live)
 	local seen = {}
 	for i = 1, Config.PLOTS do
@@ -204,10 +228,23 @@ function World.eyes(live)
 		local n, spot = q and q:GetAttribute("Cards") or 0, s and s:FindFirstChild("OwnerName", true)
 		if n > 0 and spot then
 			seen[spot] = true
-			float(eyes, spot, Rules.commas(n), EYES)
+			eye(spot, Rules.commas(n))
 		end
 	end
 	sweep(eyes, seen)
+end
+
+---------------------------------------------------------------- the first moment
+function World.home(seconds) -- on his very first visit the phone has to fetch every shape. Nobody has to watch how his shop comes together
+	local till, shop, loaded = os.clock() + seconds, nil, false
+	repeat
+		shop = State.me.plot and at("Shops", "Shop " .. State.me.plot)
+		if not shop then task.wait(0.1) end
+	until shop or os.clock() > till
+	if not shop then return false end
+	task.spawn(function() pcall(ContentProvider.PreloadAsync, ContentProvider, { shop }); loaded = true end)
+	while not loaded and os.clock() < till do task.wait() end
+	return loaded
 end
 
 ---------------------------------------------------------------- the show windows of the Mythics. Some of them come only with a weekly drop (Config.DROPS, State switches them on)
@@ -227,6 +264,10 @@ function World.start()
 			known[m] = m:GetAttributeChangedSignal(q[1]):Connect(function() if m:GetAttribute(q[1]) then Ui.sound(q[2], { at = m:GetPivot().Position }) end end)
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(listen)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m) -- it is gone, or out of sight. The connection would hold it for ever, a weak table does not help
+			if known[m] then known[m]:Disconnect() end
+			known[m] = nil
+		end)
 		for _, m in CollectionService:GetTagged(tag) do listen(m) end
 	end
 	task.spawn(function()

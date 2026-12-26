@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - SETTINGS: how loud the music, the sounds and the voices of the figures are, 0 to 10, and whether a phone may shake. Every tap is heard at once (Sounds listens to State "settings").
 	The server hears it once, all four values together, when the player has stopped pressing, or right away when the window closes. Afterwards only counts what the server says.
-	HINTS AGAIN: all the small hints come once more, as if he was new.
+	TIPS AGAIN: all the small hints come once more, as if he was new. On their plates stands TIP, so the button is called the same.
 
 	Screens.open("Settings")     shows State.me.settings = { music, sound, voice, buzz }
 	SettingsScreen.parts         musicless, musicmore, soundless, soundmore, voiceless, voicemore, buzz, done, hints
@@ -26,7 +26,7 @@ local mine -- all four values as the player wants them, as long as the server ha
 local taps, since = 0, 0 -- since = when the window was opened
 local flying = 0 -- so many wishes are on their way
 local quiet = false -- true while I am the one who tells the listeners
-local asked = false -- HINTS AGAIN is on its way
+local asked = false -- TIPS AGAIN is on its way
 local render
 
 local function real() -- what the server says
@@ -121,7 +121,7 @@ function Settings.build(root)
 	end
 	low("buzz", 0, 0, { text = "SHAKE: OFF", size = 28, color = "orange", click = function() if not early() then change("buzz", not (mine or real()).buzz) end end })
 	low("done", 0.5, 0.5, { text = "DONE", size = 40, color = "green", key = Enum.KeyCode.E, click = function() if not early() then Screens.close("Settings") end end })
-	low("hints", 1, 1, { text = "HINTS AGAIN", size = 28, color = "blue", click = again })
+	low("hints", 1, 1, { text = "TIPS AGAIN", size = 28, color = "blue", click = again })
 	State.on("settings", function() -- the server has answered
 		if quiet then return end
 		if mine then task.defer(function() if mine then hear(mine) end end) end -- maybe the answer to an older wish. He hears what he sees

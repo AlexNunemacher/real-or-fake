@@ -6,9 +6,8 @@
 	Screens.open("Open", { gift = 100 or nil, party = bool })      gift = the coins that he has just got, party = he has done the whole lesson
 	OpenScreen.start()           waits for the message
 	OpenScreen.parts             main (OPEN MY SHOP! or GO TO THE AUCTION!), shop (MY SHOP: only while the auction can be reached)
-	OpenScreen.others() -> bool  is somebody else here? Then the clock of the market does not wait for his first two customers
+	OpenScreen.others() -> bool  is somebody here who knows the game? Then the clock of the market does not wait for his first two customers
 ]]
-local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Rules = require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Line = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Line)
@@ -31,7 +30,7 @@ local stage -- true: the big button leads to the auction
 local rnd = Random.new()
 local render
 
-function Open.others() return #Players:GetPlayers() > 1 end
+function Open.others() return not Hud.soon() end
 
 ---------------------------------------------------------------- what the player wants
 local function early() return os.clock() - since < EARLY end
@@ -81,6 +80,7 @@ function render()
 	parts.shop.gui.Visible = stage
 end
 local function confetti() -- falls from the upper edge over everything
+	if Ui.calm() then return end
 	for i = 1, PAPERS do
 		local x, size = rnd:NextNumber(0, 1), rnd:NextNumber(12, 22)
 		local paper = Ui.make("Frame", gui.root, { Name = "Confetti", BackgroundColor3 = Ui.color(COLORS[i % #COLORS + 1]), BorderSizePixel = 0, Size = UDim2.fromOffset(size, size * 0.6), Position = UDim2.new(x, 0, 0, -90), Rotation = rnd:NextNumber(0, 360), ZIndex = 8 })

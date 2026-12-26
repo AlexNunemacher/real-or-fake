@@ -91,6 +91,11 @@ return function(t)
 		never(from + COACH.calm - 0.3 - os.clock(), "too early"); reads(SAY.send)
 	end)
 
+	test("somebody comes back while the bell rings: WELCOME BACK first, then the hand", function()
+		State.due = true; know({ extra = { nights = 0 } }); State.set("phase", "Bell")
+		never(1, "the window is about to open"); State.due = nil; points(Hud.parts.auction.gui, "left")
+	end)
+
 	---------------------------------------------------------------- the two guests
 	local NO = { over = { how = "refused", price = 0, truth = "real" } }
 	local HIDE = { { "offer", "tools", "fake", "hearts" }, { "offer", "tools", "hearts", "buy", "no", "send" } }
@@ -115,6 +120,17 @@ return function(t)
 		t.near(os.clock() - from, 10.3, 1)
 		-- the next customer is a normal one
 		talk(NO); talk(); t.ok(Ui.seen(Counter.parts.buy.gui)); quiet("it is a normal customer")
+	end)
+	test("the thing never comes: in the end the hand shows the line instead of an empty table, and he may buy it unseen", function()
+		local Inspector = require(Client.Inspector)
+		local ready, from = Inspector.ready, os.clock()
+		Inspector.ready = function() return false end
+		n += 1; deal = { kind = "counter", id = "skyhoopster1", key = "talk" .. n, ask = 80, hearts = 3, most = 3, found = {}, tried = {}, tests = {}, reward = 10, cheap = 5, say = "Hi!", mood = "normal", tip = "worn", hide = HIDE[1] }
+		State.set("deal", deal)
+		soon(function() return Screens.now == "Counter" end); reads(SAY.worn); t.no(Ui.seen(Counter.parts.buy.gui))
+		soon(function() return plate.hand == Counter.parts.guide.rows.worn.button.gui end, "WRONG! of the line", 19); t.near(os.clock() - from, 16.5, 1.5); t.equal(plate.text(), SAY.worn)
+		soon(function() return Ui.seen(Counter.parts.buy.gui) end, "BUY", 12); t.near(os.clock() - from, 20.3, 1.5)
+		Inspector.ready = ready
 	end)
 	test("the second guest: the lines one after the other, the stamp, KEEP, and to the auction", function()
 		item({ at = 1, state = nil }) -- something is on his shelf
@@ -263,7 +279,7 @@ return function(t)
 		end
 		done("offer"); day += 1; State.set("day", day); talk(); never(COACH.rest + 1.5, "he knows it now"); t.equal(#d.wishes("hint"), 1)
 	end)
-	test("HINTS AGAIN: all of them are open again. What he did before that does not count", function()
+	test("TIPS AGAIN: all of them are open again. What he did before that does not count", function()
 		item({}); know({ stats = { days = 2 }, hints = { offer = true, send = true, tool = true }, send = "x" }); talk(); never(2, "he knows all of it"); State.set("deal", false); Screens.close(); deal = nil
 		know({ hints = {} }); task.wait(0.5); t.equal(d.wishes("hint"), {}); know({ send = false }); reads(SAY.send); know({ send = "x" }); done("send")
 	end)

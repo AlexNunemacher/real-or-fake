@@ -170,6 +170,7 @@ function Daily.start()
 	store = Store.open("Daily_v1")
 	begin(math.floor(Profiles.time() / 86400))
 	Bus.hello("daily", all)
+	Bus.on("closing", function() pack(); task.spawn(sync) end) -- the guesses of the last minute count too. Main waits until they are written
 	Bus.on("ready", function(player, data) sign(player, data.card.full) end)
 	Bus.on("leaving", function(player)
 		forget(player)

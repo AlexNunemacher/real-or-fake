@@ -274,9 +274,10 @@ local function mood()
 	elseif learning or phase == "Shop" or phase == nil then play("music_day")
 	elseif phase == "Bell" then play(nil)
 	else play("music_results") end
-	loop("crickets", night)
-	loop("market", not night)
-	loop("birds", not night)
+	local dark = night or phase == "Results" and not learning -- the sky stays dark until the new day begins (Server/Clock)
+	loop("crickets", dark)
+	loop("market", not dark)
+	loop("birds", not dark)
 	loop("fountain", true)
 	loop("crowd", night and not small and lot ~= nil)
 	-- quieter while somebody looks closely. The drums and the moment before the truth are almost alone, and it comes back when the crowd has calmed down

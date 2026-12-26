@@ -20,7 +20,7 @@
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local LOT = require(Game:WaitForChild("Config")).LOT
-local State, Screens = require(script.Parent.State), require(script.Parent.Screens)
+local State, Screens, Hud = require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Hud)
 local Line = {}
 local ORDER = { now = 1, rank = 2, window = 3, hint = 4, news = 5, late = 6, card = 7 }
 local OWN = { Open = true, Back = true, Results = true } -- the windows that open by themselves. He has not asked for them, so nothing lies on top of them
@@ -50,7 +50,7 @@ local function place(kind)
 	if kind == "news" or kind == "late" then return not OWN[Screens.now] end
 	if kind == "hint" then return Screens.now == nil or Screens.busy() end -- busy: a talk or the auction, there most of them belong. Never over a window
 	if kind == "rank" then return not playing() and (Screens.now == nil or Screens.busy()) end
-	return Screens.now == nil and not playing() -- window, card
+	return Screens.now == nil and not playing() and not Hud.waits() -- window, card. Hud.waits: he has his place at the auction, and his first item would tear the window away
 end
 local function ahead(kind, me) -- something more important is there, or it could come right now
 	for k, till in stands do if ORDER[k] < ORDER[kind] and os.clock() < till then return true end end

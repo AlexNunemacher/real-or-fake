@@ -87,7 +87,7 @@ Lines.lesson = { -- the first three steps (Client/Tutorial)
 }
 Lines.hints = { -- help in the moment (Client/Hints)
 	-- the two arranged guests
-	worn = "Turn it! Is it like new?", cheaper = "Real, but old! Now only {price}. Buy it!", fake = "Is one line wrong? Tap it!", keep = "A FAKE! KEEP it! Fool them again!", sent = "Sent! Now wait for the bell!",
+	worn = "Turn it! Is it like new?", cheaper = "Real, but old! Now only {price}. Buy it!", fake = "Is one line wrong? Tap it!", keep = "A FAKE! KEEP it! Fool them all!", sent = "Sent! Now wait for the bell!",
 	-- Config.HINTS. The bell needs no words, only the hand
 	call = "REAL or FAKE? Secret until the stamp!", bid = "Want it? Tap BID!", send = "Send your fake! Fool them all!", offer = "Too expensive? Say your own price!", stall = "You are the customer now. Look twice!", tool = "You have a {name}! Tap it!",
 	easy = "First time! They go easy on you.",

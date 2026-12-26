@@ -5,14 +5,18 @@
 	WHAT IS THERE   A beginner does not get everything at once. During the lesson there are only his coins. After it: ITEMS, gear, the goal, and MY SHOP whenever he is far away from it.
 	                AUCTION and BOOK come after his first two customers (AUCTION earlier when the auction can be reached now), EXTRAS after his first real auction.
 	                A button that is there stays for this visit. One that comes later jumps in, and never behind a window: he shall see it.
+	THE CORNERS     with fingers the big buttons stand in the upper half, the thumbs are at the bottom. With a mouse or a controller they stand in the lower corners, because Roblox puts the chat and the list
+	                of all players into the upper ones, over everything of ours. With one player the list ends just above AUCTION, with three it lies on it.
 	THE GOAL        what he could do next (me.goal, Server/Progress). A tap leads there. When it is about the auction it is purple.
 	                His first real auction goes before all other goals as long as he can still go there, and AUCTION leads straight to the stage then.
 
 	Hud.start()
 	Hud.parts          coins, stars, clock, stock, book, extras, shop, auction, gear, goal: for the hand of the Coach and for flying coins
 	Hud.hush(bool)     true: the goal is away, a sentence of the Coach stands in its place
+	Hud.corners()      puts the big buttons where they belong now
 	Hud.auction()      what AUCTION does
 	Hud.left()         seconds until the next auction begins. 0 when it is on
+	Hud.soon()         only beginners are here, so the shop time stands still (Server/Clock). Nobody can say when the auction comes: write SOON! instead of a time
 	Hud.where()        where he stands, nil = nowhere yet
 	Hud.far()          is he far away from his shop?          Hud.home(plot) -> the middle of a shop
 	Hud.stand()        the wish: bring me to my place at the auction -> bool, why not
@@ -20,7 +24,7 @@
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local RunService, UserInputService = game:GetService("RunService"), game:GetService("UserInputService")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Folk = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Folk)
 local Hud = { parts = {} }
@@ -28,9 +32,10 @@ local parts = Hud.parts
 local GUESTS, NIGHTS = 2, 1 -- so many of his first customers have to be over for AUCTION and BOOK, so many real auctions for EXTRAS
 local FAR = 60 -- studs: further away from his shop MY SHOP is there
 local EVERY = 0.5 -- seconds between two looks where he is
+local WIDE = 100 -- the big buttons at the edge: the longest word (MY SHOP) has room without shrinking
 local WORDS = { Shop = "AUCTION IN", Bell = "BELL!", Auction = "AUCTION", Results = "RESULTS" }
 local FIRST = { text = "Go to the auction!", icon = "hammer", go = "stand" } -- his first real auction
-local top, side
+local top, side, left, right
 local hushed = false
 
 ---------------------------------------------------------------- where he is
@@ -40,9 +45,11 @@ local function spot(plot, name) -- a marker of a shop
 	local x = shop and shop:FindFirstChild(name, true)
 	return x and x.Position
 end
-local function away(name) -- studs from this marker of his own shop. 0 when nobody knows
-	local at, home = Hud.where(), State.me.plot and spot(State.me.plot, name)
-	return at and home and (at - home).Magnitude or 0
+local function away(name) -- studs from this marker of his own shop. 0 when nobody knows where he is. A shop that this device has not loaded is far away: a weak phone keeps only what is near
+	local at, plot = Hud.where(), State.me.plot
+	if not at or not plot then return 0 end
+	local home = spot(plot, name)
+	return home and (at - home).Magnitude or math.huge
 end
 function Hud.where()
 	local body = Players.LocalPlayer and Players.LocalPlayer.Character
@@ -51,6 +58,7 @@ end
 function Hud.home(plot) return spot(plot, "OwnerSpot") end
 function Hud.far() return away("OwnerSpot") > FAR end
 function Hud.left() return math.max((workspace:GetAttribute("NextAuction") or State.ends or 0) - State.now(), 0) end
+function Hud.soon() return State.phase == "Shop" and workspace:GetAttribute("Waits") == true end
 
 ---------------------------------------------------------------- what is there now
 local function guests() return State.me.first and State.me.first.guests or GUESTS end -- nobody has told us anything about him: he knows the game
@@ -167,14 +175,15 @@ local function buildTop() -- the bar
 	State.on("rep", function(rep) five:set(Rules.stars(rep)) end)
 	local clock = pill(row, { name = "Clock", icon = "hammer", box = { 240, 46 }, order = 3 })
 	parts.clock = clock
-	local word = Ui.text(clock, { text = "", size = 17, align = "center", at = { 42, 0 }, box = UDim2.new(1, -124, 1, 0), fit = true, z = 3, wrap = true, line = 0.85, color = "cream" })
+	local word = Ui.text(clock, { text = "", size = 21, align = "center", at = { 42, 0 }, box = UDim2.new(1, -124, 1, 0), fit = true, z = 3, wrap = true, line = 0.85, color = "cream" })
 	local time = Ui.text(clock, { text = "", size = 27, align = "center", at = UDim2.new(1, -76, 0, 0), box = UDim2.new(0, 70, 1, 0), z = 3, color = "yellow", fit = true })
 	local shown
 	RunService.Heartbeat:Connect(function()
 		local phase = State.phase
 		if not phase then return end
 		local t, title = nil, WORDS[phase] or phase
-		if phase == "Shop" then t = Rules.clock(Hud.left())
+		if Hud.soon() then t, title = "SOON!", "AUCTION"
+		elseif phase == "Shop" then t = Rules.clock(Hud.left())
 		elseif phase == "Auction" then
 			local lot = State.lot
 			if lot and lot.stage == "wait" then t, title = Rules.clock(lot.ends - State.now()), "TAKE PART!" -- it begins with the first player who comes
@@ -189,15 +198,24 @@ local function buildTop() -- the bar
 	end)
 	Screens.on(function(_, mode) gui.Enabled = not mode end)
 end
+function Hud.corners()
+	local touch = Ui.touch()
+	for i, f in { left, right } do
+		f.AnchorPoint = Vector2.new(i - 1, touch and 0 or 1)
+		f.Position = UDim2.new(i - 1, i == 1 and 14 or -14, touch and 0.14 or 1, touch and 0 or -14)
+	end
+end
 local function buildSides() -- the big buttons left and right
 	local gui
 	side, gui = Ui.layer("HudSide", 2)
-	local left = Ui.box(side, { name = "Left", at = UDim2.new(0, 14, 0.14, 0), box = { 84, 290 } })
+	left = Ui.box(side, { name = "Left", box = { WIDE, 280 } }) -- three big ones
 	Ui.list(left, { gap = 14 })
-	local right = Ui.box(side, { name = "Right", at = UDim2.new(1, -14, 0.14, 0), pin = { 1, 0 }, box = { 84, 290 } })
+	right = Ui.box(side, { name = "Right", box = { WIDE, 262 } }) -- two big ones and the gear
 	Ui.list(right, { gap = 14 })
+	Hud.corners()
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(Hud.corners)
 	local function big(parent, name, o)
-		parts[name] = Ui.button(parent, { name = name, icon = o.icon, isize = 56, small = o.word, color = o.color, box = { 84, 84 }, order = o.order, key = o.key, click = o.click, hide = true })
+		parts[name] = Ui.button(parent, { name = name, icon = o.icon, isize = 56, small = o.word, color = o.color, box = { WIDE, 84 }, order = o.order, key = o.key, click = o.click, hide = true })
 		return parts[name]
 	end
 	big(left, "stock", { icon = "box", word = "ITEMS", color = "orange", order = 1, key = Enum.KeyCode.Q, click = function() Screens.toggle("Stock") end })
@@ -206,15 +224,15 @@ local function buildSides() -- the big buttons left and right
 	big(right, "auction", { icon = "hammer", word = "AUCTION", color = "royal", order = 1, key = Enum.KeyCode.T, click = function() Hud.auction() end })
 	big(right, "shop", { icon = "shop", word = "MY SHOP", color = "blue", order = 2, key = Enum.KeyCode.H, click = home })
 	big(right, "gear", { icon = "gear", word = "", color = "gray", order = 3, click = function() Screens.toggle("Settings") end })
-	parts.gear.gui.Size = UDim2.fromOffset(66, 62)
+	parts.gear.gui.Size = UDim2.fromOffset(66, 66)
 	State.on("phase", function(phase)
 		local now = phase == "Bell" or phase == "Auction"
 		parts.clock.BackgroundColor3 = now and Ui.C.royal or Ui.C.navy
 		parts.auction:set({ glow = now })
 	end)
 	-- how many things are in the back room. His trophies stay there, they are nothing to do
-	local dot = Ui.plate(parts.stock.gui, { color = "red", round = 13, ink = 2.5, at = { -6, -8 }, box = { 30, 26 }, z = 7, name = "Dot", hide = true })
-	local n = Ui.text(dot, { text = "", size = 17, z = 8, ink = false })
+	local dot = Ui.plate(parts.stock.gui, { color = "red", round = 13, ink = 2.5, at = { -6, -10 }, box = { 36, 30 }, z = 7, name = "Dot", hide = true })
+	local n = Ui.text(dot, { text = "", size = 21, z = 8, ink = false })
 	State.on("items", function(items)
 		local c = 0
 		for _, item in items do if item.at == "back" and not item.trophy then c += 1 end end

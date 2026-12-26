@@ -221,10 +221,14 @@ return function(t)
 			show("Book", { id = id })
 			bench:open({ key = id, id = id })
 			bench:set({ tests = { weight = "1 g", uv = { mark = "star", at = "nowhere" }, serial = "1" } })
-			for what, row in bench.guide.rows do t.equal({ fact(what).Word.Text, fact(what).Text.Text }, { row.word, row.text.Text }, id) end
+			for what, row in bench.guide.rows do
+				t.equal({ fact(what).Word.Text, fact(what).Text.Text }, { row.word, row.text.Text }, id)
+				t.equal({ fact(what).Text.AutoLocalize, row.text.AutoLocalize }, { what ~= "label", what ~= "label" }, "Roblox may translate everything but the letters that stand on the thing")
+			end
 			for tool, what in Config.FINDS do
 				bench:tool(tool)
 				t.equal({ fact(what).Word.Text, "Book: " .. fact(what).Text.Text }, { bench.title.Text, bench.should.Text }, id)
+				t.equal(bench.value.AutoLocalize, what ~= "serial", "nor its number")
 			end
 			local texts = {}
 			for _, x in labels("Book") do
@@ -452,6 +456,8 @@ return function(t)
 		t.equal(clock.When.Text, "STARTS IN"); t.near(seconds(), Config.DAY.SHOP + Config.DAY.BELL, 1.6)
 		workspace:SetAttribute("NextAuction", State.now() + 47) -- the clock goes on while the window is open
 		soon(function() return math.abs(seconds() - 47) < 1.6 end, "it does not tick")
+		workspace:SetAttribute("Waits", true); soon(function() return clock.When.Text == "STARTS" and clock.Time.Text == "SOON!" end, "only beginners are here")
+		workspace:SetAttribute("Waits", nil); soon(function() return clock.When.Text == "STARTS IN" end, "it goes on")
 		till("Bell")
 		t.equal(clock.When.Text, "THE BELL RINGS!"); t.near(seconds(), Config.DAY.BELL, 1.6)
 		till("Auction")

@@ -259,9 +259,9 @@ return function(t)
 			Profiles.tell(me, { extra = {} }); t.ok(Ui.seen(p.send.gui), "thing " .. i)
 		end
 	end)
-	t.test("item: a proven fake says how many people it has fooled", function()
+	t.test("item: a proven fake says how many bidders it has fooled", function()
 		fresh(2)
-		for _, q in { { nil, "It is a FAKE. This is wrong:" }, { 0, "It is a FAKE. This is wrong:" }, { 1, "It is a FAKE. It fooled 1 person!" }, { 1234, "It is a FAKE. It fooled 1,234 people!" } } do
+		for _, q in { { nil, "It is a FAKE. This is wrong:" }, { 0, "It is a FAKE. This is wrong:" }, { 1, "It is a FAKE. It fooled 1 bidder!" }, { 1234, "It is a FAKE. It fooled 1,234 bidders!" } } do
 			local item = give({ fake = true }, nil, { state = "fake", fooled = q[1] })
 			for _, at in { "back", 101 } do
 				Stock.move(me, item.uid, at)
@@ -270,8 +270,13 @@ return function(t)
 			Stock.remove(me, item.uid)
 		end
 		open("Item", { uid = give({ fake = true }, nil, TROPHY).uid })
-		t.ok(reads("Item", "It fooled 3 people!")); t.ok(reads("Item", "It is a FAKE. That is proven!"), "a trophy says it in its big sentence, once is enough")
+		t.ok(reads("Item", "It fooled 3 bidders!")); t.ok(reads("Item", "It is a FAKE. That is proven!"), "a trophy says it in its big sentence, once is enough")
 		open("Item", { uid = give({ fake = true }, nil, { state = "fake", trophy = true }).uid }); t.ok(reads("Item", "You keep it as a trophy!"), "it has fooled nobody")
+		local twice = give({ fake = true, seen = { "count", "label" } }, nil, { state = "fake" })
+		open("Item", { uid = twice.uid })
+		local words, book = {}, Catalog.items[twice.id]
+		for _, x in Ui.home.ItemScreen:GetDescendants() do if x:IsA("TextLabel") and x.Text ~= "" and Ui.seen(x) then words[x.Text] = x.AutoLocalize end end
+		t.equal({ words[book.count[2]], words[book.label[2]] }, { true, false }, "Roblox translates the sentence, but not the letters on the thing")
 	end)
 	t.test("item: the price on the button is the price on the shelf", function()
 		for _, o in { {}, { id = "yeti350", wear = "dirty" }, { id = "henryslostcrown" }, { odd = "count" } } do
@@ -602,6 +607,14 @@ return function(t)
 			t.ok(reads("Tonight", "You have nothing to SEND yet."))
 		end
 	end)
+	t.test("tonight: a controller always starts somewhere", function()
+		local choose, chosen = Ui.choose, nil
+		function Ui.choose(x) chosen = x and (x.gui or x) end
+		fresh(1); open("Tonight"); t.equal(chosen, Screens.cross(), "there is nothing to SEND"); t.ok(chosen); Screens.close(); t.equal(chosen, nil)
+		local a = give(); open("Tonight"); t.equal(chosen, Screens.get("Tonight").pile.cards[a.uid].gui)
+		Screens.close(); day("Bell"); local p = open("Tonight"); t.equal(chosen, p.stage.gui); day("Shop")
+		Ui.choose = choose
+	end)
 	t.test("tonight: whom Roblox does not let trade sees no items. His calls count, and he finds the stage", function()
 		fresh(2)
 		local a = give()
@@ -622,6 +635,9 @@ return function(t)
 		give()
 		local p = open("Tonight")
 		local function there() return Ui.seen(p.stage.gui) end
+		t.ok(reads("Tonight", "THE BELL RINGS IN"))
+		workspace:SetAttribute("Waits", true); soon(function() return reads("Tonight", "SOON!") end, "only beginners are here"); t.no(reads("Tonight", "RINGS IN"))
+		workspace:SetAttribute("Waits", nil); soon(function() return reads("Tonight", "THE BELL RINGS IN") end, "it goes on")
 		t.no(there()); day("Bell"); t.ok(there())
 		day("Auction"); t.no(there(), "nobody knows yet how far they are")
 		for _, q in { { "wait", nil, true }, { "wait", 0, true }, { "inspect", 1, true }, { "reveal", 4, true }, { "inspect", 5, false }, { "over", 5, false } } do

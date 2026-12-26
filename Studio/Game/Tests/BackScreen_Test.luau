@@ -66,12 +66,12 @@ return function(t)
 	local function done(n, back) soon(function() return count("Thing") + count("More") == n and (not back or Ui.seen(Ui.home.BackScreen.Root.Panel.Body.Top.Fakes.Stamp)) end, n .. " things") end
 
 	t.test("it waits until no other window is open, and only the newest one comes", function()
-		clean()
+		clean(); State.due = true
 		Screens.open("Stock")
-		Net.send(me, "away", sold(1)); Net.send(me, "away", sold(2))
+		Net.send(me, "away", sold(1)); task.wait(0.05); State.due = true; Net.send(me, "away", sold(2))
 		task.wait(0.3); t.equal(Screens.now, "Stock")
 		Screens.close()
-		soon(function() return Screens.now == "Back" end, "now")
+		soon(function() return Screens.now == "Back" end, "now"); task.wait(0.05); t.equal(State.due, nil, "now the hand may point at the auction")
 		done(2)
 		Screens.close()
 		task.wait(1.6); t.equal(Screens.now, nil, "the older one has nothing new to say")
@@ -80,6 +80,16 @@ return function(t)
 		task.wait(0.5); t.equal(Screens.now, nil, "he stands at the auction")
 		State.set("lotMe", false)
 		soon(function() return Screens.now == "Back" end, "he has gone home")
+	end)
+	t.test("he has got his place at the auction: it waits until the show is over, his first item would tear it away", function()
+		clean()
+		State.set("day", 5); State.set("phase", "Bell"); t.ok(require(Client.Hud).stand())
+		State.due = true; Net.send(me, "away", sold(1))
+		task.wait(1.6); t.equal(Screens.now, nil, "the bell still rings, he waits at his stand")
+		State.set("phase", "Auction"); State.set("lot", { run = "big", n = 1, of = 5, stage = "bid" }); State.set("lotMe", { run = "big", n = 1 })
+		task.wait(0.5); t.equal(Screens.now, nil)
+		State.set("lot", false); State.set("lotMe", false); State.set("day", 6); State.set("phase", "Shop")
+		soon(function() return Screens.now == "Back" and State.due == nil end, "it is over, and the hand may point at AUCTION again")
 	end)
 	t.test("a tap that was meant for something else closes nothing", function()
 		clean()
@@ -243,7 +253,7 @@ return function(t)
 			-- the winners. Under them his shelf and his next Eye Rank
 			local Results, all = Screens.get("Results"), {}
 			State.results = { eyes = { name = "Patrick_Grandmaster7", by = 7, n = 5 }, bluff = { name = "Ann", by = me.UserId, id = "patrickgrandmaster", n = 12 }, bargain = { name = "Cat", by = 8, id = "machinoman", price = 1234500, worth = 2345600 } }
-			for i, q in { { 0, 0, 24, "for your shelf!", "SPOTTER: 1 point" }, { 4, 0, 25, "4 of 4 are empty", "APPRAISER: 225 points" }, { 0, 3, 800, "Good time for a break!", "MASTER: 1,200 points" }, { 0, 4, 2000, "Full! It sells", "MASTER!" } } do -- so many things in the back room, on the shelf, Eye Points, the words
+			for i, q in { { 0, 0, 24, "for your shelf!", "SPOTTER: 1 to go" }, { 4, 0, 25, "4 of 4 are empty", "APPRAISER: 225 to go" }, { 0, 3, 800, "Good time for a break!", "MASTER: 1,200 to go" }, { 0, 4, 2000, "Full! It sells", "MASTER!" } } do -- so many things in the back room, on the shelf, Eye Points, the words
 				clean(1)
 				for _ = 1, q[1] do give() end
 				for k = 1, q[2] do give(k) end

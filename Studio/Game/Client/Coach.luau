@@ -34,7 +34,7 @@ local WIDE, HIGH, EDGE = 498, 78, 12 -- units: the plate between the two sides, 
 local STREET = { 520, 74, 14 } -- the same while he walks around
 local GLASS, REST = 58, 14 -- the words begin behind the magnifying glass and end before the edge
 local HAND, REACH = 78, 99 -- how big the hand is, and how far it reaches from its button (Arrow)
-local TABS = { lesson = { 58, 26, 17 }, hint = { 64, 30, 21 } } -- width, height, letters
+local TABS = { lesson = { 64, 30, 21 }, hint = { 64, 30, 21 } } -- width, height, letters
 local OVER = 12 -- so much of the tab lies on the plate, the rest stands out
 local says = {} -- [who] = { o = what he wants, born = since when, since = when he could see it, wait = seconds until the hand comes }
 local bench -- the one that makes room for the plate now

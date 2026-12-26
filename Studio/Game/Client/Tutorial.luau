@@ -6,8 +6,10 @@
 
 	Tutorial.start()
 ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
+local Game = ReplicatedStorage:WaitForChild("Game")
+local SHOPS = require(ReplicatedStorage:WaitForChild("MarketLayout")).SHOPS -- where the shops stand
 local Config, Rules, Lines = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules")), require(Game:WaitForChild("Lines"))
 local Folder = script.Parent
 local Ui, State, Screens, Line, Coach = require(Folder.Ui), require(Folder.State), require(Folder.Screens), require(Folder.Line), require(Folder.Coach)
@@ -29,12 +31,19 @@ local open = false -- the card is there
 local asked = false -- the small auction is on its way, or it is over
 local profit -- { words, till }: his card is sold
 local seen = false -- the camera has turned to the shelf already
+local lay -- his card: we have seen it in the back room while the three prices stood there
 
 ---------------------------------------------------------------- where things are
 local function marker(name)
 	local map, plot = workspace:FindFirstChild("Map"), State.me.plot
 	local shop = map and plot and map:FindFirstChild("Shops") and map.Shops:FindFirstChild("Shop " .. plot)
 	return shop and shop:FindFirstChild(name, true)
+end
+local function counter() -- where his customer stands. A weak phone has forgotten his shop when he is far away from it: then the big arrow gets the place out of the plan of the market, and he finds his way back
+	local real, q = marker("InspectSpot"), SHOPS[State.me.plot]
+	if real or not q then return real end
+	local cf = q.cf * CFrame.new(4, 4.7, 4.2) * CFrame.Angles(0, math.pi, 0) -- there it is in every shop, on every level
+	return { CFrame = cf, Position = cf.Position }
 end
 local function row(bench, what) return bench.guide.rows[what].gui.Tap end -- he taps on a line, not on its WRONG!
 local function lines(bench) -- -> how many lines he has tapped, and the first one that he has not
@@ -50,7 +59,7 @@ end
 
 ---------------------------------------------------------------- what to do now: the o of Coach.say, or nothing. o.off = these buttons of the auction have to wait
 local function customer(key) -- nobody is talking
-	local here = { world = marker("InspectSpot"), up = 5 }
+	local here = { world = counter(), up = 5 }
 	if Folk.waiting(State.me.plot) then
 		here.key = back and "again" or key
 		here.text = SAY[here.key]
@@ -60,8 +69,14 @@ local function customer(key) -- nobody is talking
 	return here
 end
 local function receipt(d, p) -- the talk is over, its last page still stands there
-	if d.over.how == "bought" and Ui.seen(p.normal.gui) then return { key = "price", text = SAY.price, ui = p.normal.gui, side = "left" } end
-	return { key = "next page", ui = p.next.gui, side = "left" }
+	if d.over.how ~= "bought" or not Ui.seen(p.normal.gui) then return { key = "next page", ui = p.next.gui, side = "left" } end
+	local item = State.items[d.over.uid]
+	if item and item.at == "back" then lay = item.uid
+	elseif lay == d.over.uid then -- he has thought about it so long that the server has put it onto the shelf itself. This page has no other way out, so it closes
+		Screens.close("Counter")
+		return nil
+	end
+	return { key = "price", text = SAY.price, ui = p.normal.gui, side = "left" }
 end
 
 local STEPS = {
@@ -133,7 +148,9 @@ local function build()
 	root = Ui.layer("Tutorial", 45, "device")
 	local sure = 0
 	skip = Ui.button(root, { name = "Skip", text = "SKIP", color = "gray", size = 21, box = { 96, 66 }, hide = true, hint = false, click = function(me)
-		if os.clock() < sure then State.ask("tut", { act = "skip" }) return end
+		local left = sure - os.clock()
+		if left > 2.5 then return end -- a double tap: he has not read the question yet
+		if left > 0 then State.ask("tut", { act = "skip" }) return end
 		sure = os.clock() + 3
 		me:set({ text = "SURE?", color = "red" })
 		task.delay(3, function() me:set({ text = "SKIP", color = "gray" }) end)
@@ -150,6 +167,7 @@ local function build()
 		Ui.text(f, { text = q[2], size = 22, wrap = true, line = 0.92, at = { 8, 82 }, box = UDim2.new(1, -16, 0, 50), fit = true })
 	end
 	go = Ui.button(p.body, { name = "Go", text = "LET'S GO!", color = "green", size = 32, at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { 290, 76 }, key = Enum.KeyCode.E, click = function()
+		if asked then return end -- a second tap: the small auction is on its way already
 		asked = true
 		if not State.ask("tut", { act = "next" }) then asked = false end
 	end })
@@ -214,7 +232,7 @@ function Tutorial.start()
 			return
 		end
 		if not step then return end
-		step, shown, profit = nil, nil, nil
+		step, shown, profit, lay = nil, nil, nil, nil
 		if clock then clock:Disconnect(); clock = nil end
 		showCard(false)
 		skip.gui.Visible = false

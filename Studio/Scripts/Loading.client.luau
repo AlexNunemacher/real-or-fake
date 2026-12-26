@@ -45,7 +45,7 @@ local function brick(letter, x, y, size, color, turn)
 	round(face, 16)
 	make("UIGradient", face, { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(206, 200, 226)) })
 	studs(face, size / 4, 0.2, 16)
-	local t = make("TextLabel", face, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = letter, FontFace = FONT, TextSize = size * 0.74, TextColor3 = CREAM, ZIndex = 2 })
+	local t = make("TextLabel", face, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = letter, FontFace = FONT, TextSize = size * 0.74, TextColor3 = CREAM, ZIndex = 2, AutoLocalize = false }) -- one letter is no word that Roblox could translate
 	make("UIStroke", t, { Color = INK, Thickness = 6, LineJoinMode = Enum.LineJoinMode.Round })
 	table.insert(letters, { gui = lip, x = x, y = y, turn = turn })
 	return t

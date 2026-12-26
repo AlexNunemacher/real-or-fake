@@ -161,6 +161,7 @@ function S:text(cf, w, h, str, o)
 	o = o or {}
 	o.pps, o.dist = math.clamp(44 / u, 30, 400), math.clamp(260 * u, 40, 260)
 	if o.lit == nil then o.lit = true end -- words take the light of the place, only lamps and screens shine
+	o.raw = true -- Roblox translates words for players from other countries. On these things one wrong letter is a clue, so their words stay as they are
 	if self.log then table.insert(self.log.texts, { cf = self.b.origin * grow(cf, u), w = w, h = h, str = str, o = o, limb = self.li }) end
 	return self.b:text(grow(cf, u) * CF(0, 0, -0.019), w * u, h * u, str, o) -- the sheet with the words is 0.05 studs thick, also on a small item. Pushed back, or the letters would hover in front of their plate
 end

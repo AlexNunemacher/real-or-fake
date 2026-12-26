@@ -527,7 +527,7 @@ function Check.same()
 			if d:IsA("Texture") then add(n(d.StudsPerTileU), n(d.StudsPerTileV), n(d.OffsetStudsU), n(d.OffsetStudsV)) end
 		elseif d:IsA("GuiObject") then add(d.Size, d.Position, d.AnchorPoint, n(d.Rotation), d.BackgroundColor3:ToHex(), n(d.BackgroundTransparency), d.Visible, d.ZIndex)
 			if d:IsA("TextLabel") then add(d.Text, d.TextColor3:ToHex(), d.FontFace.Family, d.FontFace.Weight.Name, d.TextScaled, n(d.TextSize)) elseif d:IsA("ImageLabel") then add(d.Image, d.ImageColor3:ToHex()) end
-		elseif d:IsA("SurfaceGui") then add(d.Face.Name, n(d.PixelsPerStud), d.CanvasSize, d.Enabled, n(d.LightInfluence), n(d.MaxDistance))
+		elseif d:IsA("SurfaceGui") then add(d.Face.Name, n(d.PixelsPerStud), d.CanvasSize, d.Enabled, n(d.LightInfluence), n(d.MaxDistance), d.AutoLocalize)
 		elseif d:IsA("Light") then add(n(d.Brightness), d.Color:ToHex(), d.Shadows, d.Enabled)
 		elseif d:IsA("ValueBase") then add((d :: any).Value)
 		elseif d:IsA("LuaSourceContainer") then add((d :: any).Source)
@@ -593,7 +593,8 @@ function Check.fakes()
 			if p:IsA("BasePart") then
 				local s, c, a, u = p.Size, p.Position, p.CFrame.LookVector, p.CFrame.UpVector
 				table.insert(t, table.concat({ p:IsA("MeshPart") and p.MeshId or p.ClassName, p.Color:ToHex(), p.Material.Name, p.MaterialVariant, n(p.Transparency), n(s.X), n(s.Y), n(s.Z), n(c.X), n(c.Y), n(c.Z), n(a.X), n(a.Y), n(a.Z), n(u.X), n(u.Y), n(u.Z) }, " "))
-			elseif p:IsA("TextLabel") then table.insert(t, p.Text .. " " .. p.TextColor3:ToHex()) end
+			elseif p:IsA("TextLabel") then table.insert(t, p.Text .. " " .. p.TextColor3:ToHex())
+			elseif p:IsA("SurfaceGui") and p.AutoLocalize then wrong("Roblox would translate the words on it", id) end
 		end
 		f:ClearAllChildren()
 		table.sort(t)

@@ -102,8 +102,8 @@ return function(t)
 	t.test("the newspaper: the biggest news wins", function()
 		Bus.fire("phase", "Shop", 0, 1)
 		Bus.fire("fooled", ann, {}, 1); t.equal(headline(), "WHO SPOTS THE FIRST FAKE?")
-		Bus.fire("fooled", ann, {}, 4); t.equal(headline(), "ANN FOOLED 4 PEOPLE!")
-		Bus.fire("caught", cat, { fake = { tier = "Perfect" } }, "customer"); t.equal(headline(), "ANN FOOLED 4 PEOPLE!", "smaller")
+		Bus.fire("fooled", ann, {}, 4); t.equal(headline(), "ANN FOOLED 4 BIDDERS!")
+		Bus.fire("caught", cat, { fake = { tier = "Perfect" } }, "customer"); t.equal(headline(), "ANN FOOLED 4 BIDDERS!", "smaller")
 		Bus.fire("sold", cat, {}, 12300, "auction"); t.equal(headline(), "CAT GOT $12.3K TONIGHT!")
 		Bus.fire("claimed", ann, {}, "odd"); t.equal(headline(), "CAT GOT $12.3K TONIGHT!")
 		Bus.fire("phase", "Shop", 0, 2); Bus.fire("claimed", ann, {}, "odd"); t.equal(headline(), "CAT GOT $12.3K TONIGHT!")
@@ -113,7 +113,7 @@ return function(t)
 		Bus.fire("rank", ann, 5); t.equal(headline(), "CAT WON A MYTHIC!")
 	end)
 	t.test("the newspaper: no name beside something that was lost, and nothing about what a fake has brought", function()
-		Bus.fire("phase", "Shop", 0, 6); Bus.fire("fooled", ann, {}, 2); t.equal(headline(), "ANN FOOLED 2 PEOPLE!")
+		Bus.fire("phase", "Shop", 0, 6); Bus.fire("fooled", ann, {}, 2); t.equal(headline(), "ANN FOOLED 2 BIDDERS!")
 		Bus.fire("phase", "Shop", 0, 8) -- two days later: now everything that is news at all is bigger
 		local dear = { id = "machinoman", state = "fake", fake = { tier = "Good" } }
 		for what, fire in {
@@ -121,7 +121,7 @@ return function(t)
 			["he has bought a fake"] = function() Bus.fire("bought", cat, dear, 90000, "auction") end,
 			["an angry buyer"] = function() Bus.fire("returned", ann, dear, 90000) end, ["a shopper laughed"] = function() Bus.fire("laughed", ann, dear, 90000) end,
 			["a wrong call"] = function() Bus.fire("called", ann, false, dear, "lot") end, ["a wrong guess"] = function() Bus.fire("card", ann, false, 7, 1) end,
-		} do fire(); t.equal(headline(), "ANN FOOLED 2 PEOPLE!", what) end
+		} do fire(); t.equal(headline(), "ANN FOOLED 2 BIDDERS!", what) end
 		Bus.fire("sold", ann, { id = "machinoman" }, 90000, "auction"); t.equal(headline(), "ANN GOT $90K TONIGHT!", "a real one is news")
 	end)
 	t.test("every name fits", function()

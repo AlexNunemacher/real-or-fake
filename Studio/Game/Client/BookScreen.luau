@@ -234,7 +234,7 @@ local function buildPage(body)
 		local tool = Config.TOOL_OF[q[1]]
 		Ui.icon(row, tool or "glass", { at = UDim2.new(0, 5, 0.5, 0), pin = { 0, 0.5 }, box = { 30, 30 }, z = 2 })
 		Ui.text(row, { name = "Word", text = q[2], size = 22, color = BROWN, ink = false, align = "left", at = { 42, 0 }, box = UDim2.new(0, 124, 1, 0), z = 2 })
-		local text = Ui.text(row, { name = "Text", size = 26, color = "ink", ink = false, align = "left", at = { 170, 0 }, box = UDim2.new(1, -212, 1, 0), z = 2 })
+		local text = Ui.text(row, { name = "Text", size = 26, color = "ink", ink = false, align = "left", at = { 170, 0 }, box = UDim2.new(1, -212, 1, 0), z = 2, raw = q[1] == "label" })
 		local lock = tool and Ui.icon(row, "lock", { name = "Lock", at = UDim2.new(1, -5, 0.5, 0), pin = { 1, 0.5 }, box = { 30, 30 }, z = 2 })
 		gui.facts[q[1]] = { gui = row, text = text, lock = lock }
 	end

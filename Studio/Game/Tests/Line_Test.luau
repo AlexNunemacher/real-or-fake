@@ -94,6 +94,15 @@ return function(t)
 		fresh()
 		Screens.open("Counter"); t.ok(Line.free("hint"), "in a talk he needs them most"); ask("window"); ask("news"); soon(1, 0.5); t.equal(names(), { "news" }); Screens.close(); soon(2, 3)
 	end)
+	t.test("he has his place at the auction: no window opens now, his first item would tear it away", function()
+		fresh()
+		local Hud, waits = require(Client.Hud), true
+		local was = Hud.waits
+		function Hud.waits() return waits end
+		ask("window"); ask("card"); ask("news"); soon(1, 0.5); task.wait(1.5); t.equal(names(), { "news" }, "a message is no window")
+		waits = false; soon(3, 5); t.equal(names(), { "news", "window", "card" })
+		Hud.waits = was
+	end)
 	t.test("too late, or not true any more: it does not come", function()
 		fresh()
 		Line.hold(1)

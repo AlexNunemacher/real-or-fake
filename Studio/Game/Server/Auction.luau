@@ -310,12 +310,13 @@ local function finish() -- the evening is over: what had no turn goes back
 		forget(player)
 		toast(player, "Your " .. called(item) .. (came and " had no turn tonight. Next time you go first!" or " is back. Come to the stage when the bell rings!"))
 	end
-	local best, players = big.run:results(), 0
+	local best, players, stays = big.run:results(), 0, {}
 	best.day = Clock.day
+	for _, p in big.run.people do stays[p.id] = true end
 	for _ in big.here do players += 1 end
-	for _, player in big.here do
+	for id, player in big.here do
 		Net.send(player, "results", best)
-		Bus.fire("night", player, players)
+		if stays[id] then Bus.fire("night", player, players) end -- whoever has gone home before has not seen it until the end
 	end
 end
 local function seat(player) -- where he stands during the show: at his bid stand, or at the big desk when it is his evening

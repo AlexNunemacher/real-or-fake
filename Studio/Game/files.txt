@@ -4,6 +4,7 @@ Game/Client/BackScreen.luau
 Game/Client/Bench.luau
 Game/Client/BookScreen.luau
 Game/Client/Coach.luau
+Game/Client/Corners.luau
 Game/Client/CounterScreen.luau
 Game/Client/DailyScreen.luau
 Game/Client/Folk.luau
@@ -40,6 +41,7 @@ Game/Client/View.luau
 Game/Client/World.luau
 Game/Server/Auction.luau
 Game/Server/AuctionRun.luau
+Game/Server/Badges.luau
 Game/Server/Boards.luau
 Game/Server/Bots.luau
 Game/Server/Bus.luau

@@ -9,13 +9,22 @@ return function(t)
 	local now, said = 100, {}
 	function Notes.time() return now end
 	function Notes.say(text) table.insert(said, text) end
+	local room = Notes.room()
+	function Notes.room() return 50 end
 	Notes.start()
+	function Notes.room() return 8 end
 	local fire = Bus.fire
 	local function heard() local out = table.clone(said); table.clear(said); return out end
 	local function step(p, name, after) now += after; fire("step1", p, name) end
 	local function talk(p, how, fake, tip) fire("over", p, { over = { how = how }, item = { fake = fake and { tier = "Good" } or nil }, tip = tip }) end
 	local function come(name) local p = Fake.player(name); fire("step1", p, "joined"); fire("ready", p, {}); return p end
 	local function line(name) for _, text in Notes.lines() do if string.find(text, name .. ":", 1, true) == 1 then return text end end; return nil end
+
+	t.test("Roblox lets in more people than there are shops: the first line of the server says so", function()
+		local first = heard()
+		t.equal(#first, 1); t.ok(string.find(first[1], "50 people may come in here, but there are only 8 shops", 1, true), first[1])
+		t.equal(room, 0, "the file on the PC says nothing")
+	end)
 
 	t.test("the first visit: how long until the robot, until his shop is open, and which step was the slowest", function()
 		local ann = come("Ann"); t.equal(line("Ann"), "Ann: here 0:00 | his last step: joined")

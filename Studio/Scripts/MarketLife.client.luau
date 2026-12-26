@@ -4,6 +4,7 @@
 	Reads from workspace (the server writes these):
 	  Look         "Day", "Bell" or "Night"   the light fades to that look
 	  NextAuction  server time when the next auction starts
+	  Waits        true: only beginners are here, the shop time stands still. The signs say SOON! instead of a time
 	  DayLength    seconds of one market day (the big clock turns once per day)
 	  Host         name of the player who hosts the next auction, or nothing
 	  HostLights   the colors that he has chosen for the bulbs and the beams of the stage (Config.SHOW.lights), or nothing
@@ -131,13 +132,14 @@ local function tickClock()
 	end
 	local open, host = workspace:GetAttribute("Look") == "Night", workspace:GetAttribute("Host") -- the signs tell everybody the truth
 	local over = open and workspace:GetAttribute("Phase") == "Results" -- still night, but all items are sold (Server/Clock)
-	local clock = string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
+	local waits = not open and workspace:GetAttribute("Waits") -- only beginners are here: the time stands still, and nobody knows for how long
+	local clock = waits and "SOON!" or string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
 	local now = over and "OVER!" or open and "OPEN!" or clock
-	write(titles, over and "SEE YOU SOON!" or open and "COME IN!" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
+	write(titles, over and "SEE YOU SOON!" or open and "COME IN!" or waits and "GET READY!" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
 	write(countdown, now)
 	write(times, now)
-	write(words, open and "AUCTION IS" or "AUCTION IN")
-	write(lines, over and "THE AUCTION IS OVER!" or host and host ~= "" and "HOST: " .. string.upper(host) or open and "THE AUCTION IS OPEN!" or "AUCTION IN " .. clock)
+	write(words, open and "AUCTION IS" or waits and "AUCTION" or "AUCTION IN")
+	write(lines, over and "THE AUCTION IS OVER!" or host and host ~= "" and "HOST: " .. string.upper(host) or open and "THE AUCTION IS OPEN!" or waits and "THE AUCTION COMES SOON!" or "AUCTION IN " .. clock)
 end
 
 ------------------------------------------------------------------ the round emblem behind the auction item: quiet until the game says what the item was

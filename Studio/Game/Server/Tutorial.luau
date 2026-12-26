@@ -230,6 +230,7 @@ function Tutorial.start(now)
 			if STEPS[q.n] == "robot" and how == "sent" then done(player, q) elseif how == "bought" then q.had = true end
 		elseif g and g.uid == deal.item.uid then -- however it ended
 			local data = Profiles.get(player)
+			if g.n == 1 and how == "bought" then deal.item.state = "real"; Stock.touch(player, deal.item) end -- the scratched shoe: the help has told him that it is real, so his things say the same
 			data.first.guests = g.n
 			Profiles.tell(player, { first = data.first })
 			Bus.fire("guest", player, g.n)
