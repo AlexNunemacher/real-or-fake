@@ -104,12 +104,12 @@ return function(t)
 			local function look(page) task.wait(); task.wait(); walls.tidy("Counter", name .. ", " .. page, bad, { letter = 16, finger = 42 }) end
 			comes(REAL); look("talk"); comes(REAL, { fixed = true, kind = "stall", who = "Rusty" }); look("stall")
 			comes({ id = "empresseugenia", fake = false, wear = false }, { ask = 28500, low = 20000 }); look("dear")
-			comes(FAKE); assert(Net.call("deal", me, { act = "wrong", what = "count" })); assert(Net.call("deal", me, { act = "stamp" })); soon(function() return Ui.seen(parts.send.gui) end); look("caught")
+			comes(FAKE); assert(Net.call("deal", me, { act = "wrong", what = "count" })); assert(Net.call("deal", me, { act = "stamp" })); soon(function() return Ui.seen(parts.send.gui) end); task.wait(0.4); look("caught") -- the red row has jumped up for a moment
 			Stock.earn(me, 200, "test"); comes(REAL); press(parts.buy); soon(on); look("bought")
 			comes(REAL); press(parts.no); soon(on); look("no")
 		end
 		walls.screen(Walls.PHONE)
-		table.sort(bad); for i = 1, #bad, 12 do t.log("not good", { table.unpack(bad, i, math.min(i + 11, #bad)) }) end
+		t.equal(bad, {})
 	end)
 	t.equal(require(Server.Bus).errors, 0); t.equal(d.secret, nil)
 end
