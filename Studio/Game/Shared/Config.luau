@@ -201,8 +201,8 @@ Config.OFFERS = {
 	{ id = "gold", kind = "pass", asset = 0, robux = 299, page = "looks", icon = "goldcard", after = "auction", wear = "stamp", name = "Gold Card", text = "Gold sign, gold stamp, gold bids, and one free show to host every week!" },
 }
 Config.BADGES = { -- the badges of Roblox stand on his profile. asset = its number at Roblox, 0 = not made yet, then nothing happens. goal = so much of it (Server/Badges counts it out of his saved game). A new one needs a line there
-	{ id = "open", asset = 0, goal = 1, icon = "shop", name = "My Own Shop", text = "Finish the lesson and open your shop." },
-	{ id = "caught", asset = 0, goal = 10, icon = "stamp", name = "Sharp Eyes", text = "Catch 10 fakes at your counter." },
+	{ id = "open", asset = 0, goal = 1, icon = "shop", name = "My Own Shop", text = "Open your own shop." },
+	{ id = "caught", asset = 0, goal = 10, icon = "stamp", name = "Sharp Eyes", text = "Catch 10 fakes." },
 	{ id = "fooled", asset = 0, goal = 1, icon = "happy", name = "Fooled You!", text = "Somebody at the auction believes your fake." },
 	{ id = "card", asset = 0, goal = 1, icon = "eye", name = "Golden Eye", text = "Fill a stamp card at the Fake of the Day." },
 	{ id = "shop", asset = 0, goal = 4, icon = "crown", name = "The Gallery", text = "Own the biggest shop of the market." },

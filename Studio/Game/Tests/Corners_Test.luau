@@ -93,6 +93,20 @@ return function(t)
 		return fn({ GetService = function(_, name) return own[name] or game:GetService(name) end }, module, require)
 	end
 
+	t.test("Reduce Motion: no coins fly over the screen, and no rays turn", function()
+		local T, was = run(Client.Toasts, {}), Ui.calm -- the real one: the test device has its own Toasts.big
+		T.start()
+		local layer = Ui.home.Toasts.Root
+		local function count() return #layer:GetChildren() end
+		local function rays() return layer.Big:FindFirstChildOfClass("ImageLabel").Rotation end
+		local none = count()
+		T.fly(5); task.wait(0.3); t.ok(count() > none, "normally coins fly"); d.soon(function() return count() == none end, "all have landed", 3)
+		T.big({ title = "SPOTTER!", text = "New Eye Rank!" }); task.wait(0.4); t.ok(rays() > 1, "and the rays turn"); layer.Big:Destroy()
+		function Ui.calm() return true end
+		T.fly(5); task.wait(0.3); t.equal(count(), none, "no coins")
+		T.big({ title = "SPOTTER!", text = "New Eye Rank!" }); task.wait(0.4); t.equal(rays(), 0, "the rays stand still"); layer.Big:Destroy()
+		Ui.calm = was
+	end)
 	t.test("another language in the middle of the game: the texts that are there already may shrink too, only the clues stay as they are", function()
 		local spoke, changed = signal()
 		local me = { LocaleId = "en-us", GetPropertyChangedSignal = function(_, name) assert(name == "LocaleId", name); return spoke end }

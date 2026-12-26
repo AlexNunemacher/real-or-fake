@@ -55,6 +55,7 @@ end
 
 function Toasts.fly(n, from)
 	if not root or not Hud.parts.coins then return end
+	if Ui.calm() then Ui.sound("coin") return end -- the number of his coins runs anyway
 	local goal = Hud.parts.coins
 	local s = Ui.scale
 	local to = (goal.AbsolutePosition + Vector2.new(24, goal.AbsoluteSize.Y / 2) - root.AbsolutePosition) / s
@@ -79,7 +80,7 @@ function Toasts.big(o)
 	Line.took("rank", BIG)
 	local f = Ui.box(root, { at = UDim2.fromScale(0.5, 0.42), pin = { 0.5, 0.5 }, box = { 520, 300 }, name = "Big", z = 10 })
 	local rays = Ui.make("ImageLabel", f, { BackgroundTransparency = 1, Image = Ui.PICTURES.rays, ImageColor3 = Ui.color(o.color or "yellow"), ImageTransparency = 0.25, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(620, 620), ZIndex = 1 })
-	Ui.tween(rays, 4, { Rotation = 90 }, "Linear")
+	if not Ui.calm() then Ui.tween(rays, 4, { Rotation = 90 }, "Linear") end
 	Ui.icon(f, o.icon or "star", { at = UDim2.fromScale(0.5, 0.3), pin = { 0.5, 0.5 }, box = { 170, 170 }, z = 3 })
 	Ui.text(f, { text = o.title, size = 54, font = "sign", ink = 6, at = UDim2.fromScale(0, 0.56), box = UDim2.new(1, 0, 0, 60), z = 4, fit = true })
 	Ui.text(f, { text = o.text or "", size = 27, ink = 4, valign = "top", at = UDim2.fromScale(0, 0.79), box = UDim2.new(1, 0, 0, 60), z = 4, fit = true })

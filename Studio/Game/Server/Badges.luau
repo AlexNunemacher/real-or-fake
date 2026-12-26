@@ -19,6 +19,7 @@ local DONE = { -- [id] = how much of it he has done
 	shop = function(data) return data.shop end,
 }
 local has = {} -- [player] = { [asset] = true }. Nothing = Roblox has not said yet which ones he has
+local said = {} -- [what went wrong] = true: the log of the server says it once, not again for every player
 
 Badges.roblox = {
 	owns = function(player, list)
@@ -26,16 +27,19 @@ Badges.roblox = {
 		for _, q in BadgeService:GetUserBadgesAsync(player.UserId, list) do his[q.BadgeId] = true end
 		return his
 	end,
-	give = function(player, asset) BadgeService:AwardBadgeAsync(player.UserId, asset) end,
+	give = function(player, asset) assert(BadgeService:AwardBadgeAsync(player.UserId, asset), "Roblox has not given number " .. asset) end,
 }
 
 local function ask(player, what, x) -- waits
+	local ok, answer
 	for try = 1, TRIES do
-		local ok, answer = pcall(Badges.roblox[what], player, x)
+		ok, answer = pcall(Badges.roblox[what], player, x)
 		if ok then return answer end
 		task.wait(REST)
 		if not Profiles.get(player) then return nil end
 	end
+	local text = "Badges, " .. what .. ": " .. tostring(answer) .. ". Is a number wrong, or a badge not enabled?"
+	if not said[text] then said[text] = true; warn(text) end
 	return nil
 end
 local function look(player)
@@ -54,6 +58,7 @@ function Badges.start()
 	for _, q in Config.BADGES do if q.asset > 0 then table.insert(list, q.asset) end end
 	if #list == 0 then return end
 	Bus.on("ready", function(player)
+		if not Profiles.safe(player) then return end -- his saved game could not be read: Profiles has made one up, and in that one the lesson is over
 		task.spawn(function()
 			local his = ask(player, "owns", list)
 			if his and Profiles.get(player) then has[player] = his; look(player) end

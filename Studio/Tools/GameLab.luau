@@ -206,7 +206,10 @@ end
 -- what a test may leave behind
 local function sweep()
 	local shared = game:GetService("ReplicatedStorage")
-	for _, q in { { workspace, "GameTest" }, { workspace, "GameWorld" }, { workspace, "GamePrompts" }, { workspace, "GameFolk" }, { shared, "Live" }, { shared, "GameNet" } } do local x = q[1]:FindFirstChild(q[2]); if x then x:Destroy() end end
+	for _, q in { { workspace, "GameTest" }, { workspace, "GameWorld" }, { workspace, "GamePrompts" }, { workspace, "GameFolk" }, { shared, "Live" }, { shared, "GameNet" }, { shared, "ScreenButtons" }, { shared, "Inspect" } } do
+		local x = q[1]:FindFirstChild(q[2])
+		while x do x:Destroy(); x = q[1]:FindFirstChild(q[2]) end -- there may be more than one
+	end
 	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Waits", "Special", "Reveal", "Drops", "Host", "HostMusic", "HostLights" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
 end
 

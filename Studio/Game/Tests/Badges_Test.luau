@@ -6,8 +6,9 @@ local Game = game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Fake = require(script.Parent.Fake)
 	local Config, Bus, Profiles, Badges = require(Game.Config), require(Server.Bus), require(Server.Profiles), require(Server.Badges)
-	local games, owned, given, asked, broken = {}, {}, {}, 0, false
+	local games, owned, given, asked, broken, unread = {}, {}, {}, 0, false, {}
 	function Profiles.get(player) return games[player] end
+	function Profiles.safe(player) return games[player] ~= nil and not unread[player.Name] end
 	function Badges.roblox.owns(player, list)
 		asked += 1
 		if broken then error("no answer") end
@@ -70,6 +71,26 @@ return function(t)
 		owned[cat], games[cat] = { [101] = true, [103] = true }, Profiles.new()
 		games[cat].first.open, games[cat].stats.caught, games[cat].stats.fooled = true, 50, 7
 		Bus.fire("ready", cat, games[cat]); task.wait(); t.equal(got(), { "Cat 102" })
+	end)
+
+	t.test("his saved game could not be read, so the server has made one up in which the lesson is over: that one earns nothing", function()
+		unread.Fay = true
+		local before = asked
+		local fay = come("Fay", function(data) data.first.open, data.stats.caught = true, 50 end); t.equal(got(), {}); t.equal(asked, before)
+		Bus.fire("caught", fay, {}, "counter"); t.equal(got(), {})
+	end)
+
+	t.test("what Roblox itself is asked, and what counts as a no", function()
+		local answer = true
+		local service = {
+			AwardBadgeAsync = function(_, user, asset) t.equal({ user, asset }, { 7, 101 }); return answer end,
+			GetUserBadgesAsync = function(_, user, list) t.equal({ user, list }, { 7, { 101, 102 } }); return { { BadgeId = 102, AwardedDate = 0 } } end,
+		}
+		local fn = assert(loadstring("local game, script, require = ...; " .. t.text(Server.Badges), "Badges"))
+		local real, him = fn({ GetService = function(_, name) return name == "BadgeService" and service or game:GetService(name) end }, Server.Badges, require).roblox, { UserId = 7 }
+		t.equal(real.owns(him, { 101, 102 }), { [102] = true })
+		real.give(him, 101)
+		answer = false; t.throws(function() real.give(him, 101) end, "not given: then it is tried again, and the log says so")
 	end)
 
 	t.test("Roblox does not answer, or he goes home: the game goes on", function()
