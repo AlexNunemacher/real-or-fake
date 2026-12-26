@@ -499,8 +499,8 @@ return function(t)
 	t.test("tonight: a hint that is true", function()
 		fresh(1)
 		for i, q in {
-			{ {}, { from = "customer", state = "real" }, "The market doubles your price!" }, { {}, { from = "auction", state = "real" }, "It is real." }, { { fake = true }, { from = "customer", state = "fake" }, "Will they believe it?" },
-			{ {}, { from = "stall" }, "Real? You get double. Fake? Fool them!" }, { { fake = true }, { from = "stall" }, "Real? You get double. Fake? Fool them!" }, { {}, { from = "gift" }, "Real or fake?" },
+			{ {}, { from = "customer", state = "real" }, "The market pays extra for it!" }, { {}, { from = "auction", state = "real" }, "It is real." }, { { fake = true }, { from = "customer", state = "fake" }, "Will they believe it?" },
+			{ {}, { from = "stall" }, "Real? You get extra. Fake? Fool them!" }, { { fake = true }, { from = "stall" }, "Real? You get extra. Fake? Fool them!" }, { {}, { from = "gift" }, "Real or fake?" },
 		} do
 			local item = give(q[1], "auction", q[2])
 			Screens.open("Tonight")

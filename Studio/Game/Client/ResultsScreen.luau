@@ -22,7 +22,7 @@ local EARLY = 0.6 -- it opens by itself. A tap that was meant for something else
 local HEAD, NAME, FACT, BUTTON, GAP = 44, 48, 56, 76, 14 -- how high things are. The picture takes what is left
 local CARDS = { -- which part, title, picture, colour, what stands there when nobody has won it
 	{ "eyes", "BEST EYES", "eye", "teal", "Nobody was right.\nThat was hard!" },
-	{ "bluff", "BEST BLUFF", "happy", "pink", "Nobody was fooled.\nSharp eyes!" },
+	{ "bluff", "BEST BLUFF", "happy", "pink", "No bluff tonight.\nTry one tomorrow!" },
 	{ "bargain", "BEST BARGAIN", "tag", "orange", "No bargain tonight.\nGood for sellers!" },
 }
 local gui, cards = {}, {}

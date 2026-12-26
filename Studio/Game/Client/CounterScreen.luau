@@ -106,7 +106,7 @@ function Counter.build(root)
 	local caught = Ui.box(side, { name = "Caught", hide = true })
 	gui.caught = caught
 	button(caught, "send", { text = "SEND AWAY", small = "", size = 25, color = "green", at = UDim2.new(0, 0, 1, -96), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.E, click = function() act("send") end })
-	button(caught, "cheap", { text = "", small = "fool people at the auction", size = 23, color = "purple", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() act("cheap") end, refused = poor })
+	button(caught, "cheap", { text = "", small = "to fool the auction", size = 23, color = "purple", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() act("cheap") end, refused = poor })
 
 	-- page 3: it is over
 	local over = Ui.box(side, { name = "Over", hide = true })

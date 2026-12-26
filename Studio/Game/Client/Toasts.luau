@@ -89,11 +89,22 @@ function Toasts.start()
 	end)
 	State.on("back", function(v)
 		local text = v.text or "Your " .. Catalog.items[v.id].name .. " was a FAKE!" .. (v.price > 0 and " You paid " .. Rules.money(v.price) .. " back." or "")
-		local see = Screens.get("Item") ~= nil and v.uid ~= nil -- the item is in the back room again. A tap shows what was wrong with it
-		Toasts.show({ text = text .. (see and " Tap to see why!" or ""), kind = "bad", icon = "angry", long = true, click = see and function() Screens.open("Item", { uid = v.uid, look = true }) end or nil })
+		local see = Screens.get("Item") ~= nil and v.uid ~= nil and not Screens.busy() -- the item is in the back room again. A tap shows what was wrong with it, but not in the middle of a talk
+		Toasts.show({ text = text .. (see and " Tap to see why!" or ""), kind = "bad", icon = "angry", long = true, click = see and function()
+			if not Screens.open("Item", { uid = v.uid, look = true }) then State.say("Finish this first! It is in your back room.", "info", "box") end -- he has started to talk since then
+		end or nil })
+	end)
+	local told -- can his game be saved? What he knows. nil = nothing yet, at the start the news of the server tell him
+	State.on("safe", function(is)
+		is = is ~= false
+		if told ~= nil and is ~= told then
+			Toasts.show(is and { text = "Saving works again!", kind = "good", icon = "check" } or { text = "Roblox can't save your game right now. We keep trying!", kind = "bad", icon = "lock", long = true })
+		end
+		told = is
 	end)
 	State.on("rank", function(v)
 		local r = Config.RANKS[v.n]
+		if State.lotMe and State.lot and State.lot.stage == "reveal" then task.wait(Config.LOT.FALL + 0.8) end -- first the stamp has to come down: this would tell him that he was right, and hide it
 		Toasts.big({ title = string.upper(r.name) .. "!", text = "New Eye Rank" .. (v.gift and v.gift > 0 and " and " .. Rules.money(v.gift) or ""), icon = "eye", color = "yellow" })
 		if v.gift and v.gift > 0 then Toasts.fly(12) end
 	end)

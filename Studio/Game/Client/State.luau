@@ -109,8 +109,17 @@ function State.start()
 	State.ready = true
 	for k, v in State.me do fire(k, v) end
 	for _, k in { "me", "items", "deal", "lot", "lotMe", "daily" } do if State[k] ~= nil then fire(k, State[k]) end end
-	for _, n in all.news or {} do fire("toast", n) end
-	if all.away then fire("away", all.away) end
+	task.spawn(function() -- what he has to know from the time when he was away. Behind the first picture (Scripts/Loading) nobody could read it, and all at once neither
+		local player = Players.LocalPlayer -- nobody in a test
+		local gui, till = player and player:FindFirstChildOfClass("PlayerGui"), os.clock() + 45
+		while gui and gui:FindFirstChild("Loading") and os.clock() < till do task.wait(0.2) end
+		for _, n in all.news or {} do
+			n.long = true
+			fire("toast", n)
+			if gui then task.wait(1.2) end
+		end
+		if all.away then fire("away", all.away) end
+	end)
 	if all.tut then fire("tut", all.tut) end
 	return all
 end

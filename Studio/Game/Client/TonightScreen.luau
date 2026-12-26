@@ -17,11 +17,11 @@ local render
 
 local function open() return State.phase == nil or State.phase == "Shop" or State.phase == "Bell" end -- only then something can be sent in or taken back
 
-local function hint(v) -- the market doubles only what he bought from a customer or at a stall
-	local double = v.from == "customer" or v.from == "stall"
+local function hint(v) -- the market pays something extra only for a real thing that he bought from a customer or at a stall
+	local extra = v.from == "customer" or v.from == "stall"
 	if v.state == "fake" then return "Will they believe it?" end
-	if v.state == "real" then return double and "The market doubles your price!" or "It is real. They will want it!" end
-	return double and "Real? You get double. Fake? Fool them!" or "Real or fake? They will wonder!"
+	if v.state == "real" then return extra and "The market pays extra for it!" or "It is real. They will want it!" end
+	return extra and "Real? You get extra. Fake? Fool them!" or "Real or fake? They will wonder!"
 end
 
 ---------------------------------------------------------------- what the player wants
@@ -85,7 +85,7 @@ local WORDS = { Bell = "THE BELL RINGS!", Auction = "THE AUCTION IS ON!", Result
 local function clock()
 	gui.clock.Text = WORDS[State.phase] or "THE BELL RINGS IN"
 	local lot = State.phase == "Auction" and State.lot
-	gui.time.Text = lot and lot.stage ~= "wait" and "ITEM " .. lot.n .. " OF " .. lot.of or Rules.clock(State.left())
+	gui.time.Text = lot and (lot.stage == "wait" and "TAKE PART!" or "ITEM " .. lot.n .. " OF " .. lot.of) or Rules.clock(State.left())
 end
 local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else. Factory Errors are too precious, people bid at most twice the normal price
 	local mine, list = nil, {}

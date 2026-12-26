@@ -378,7 +378,7 @@ return function(t)
 			local body, c, w = Ui.home.ResultsScreen.Root.Panel.Body, Results.parts, State.results
 			t.equal({ body.Row.Visible, body.None.Visible }, { mask > 0, mask == 0 }, mask)
 			t.equal({ has(c.eyes, "Ben"), has(c.eyes, "1 right call!"), has(c.eyes, "Nobody was right") }, { w.eyes ~= nil, w.eyes ~= nil, w.eyes == nil }, mask)
-			t.equal({ has(c.bluff, "YOU!"), has(c.bluff, "fooled 3 people!"), has(c.bluff, "Nobody was fooled"), c.bluff.Crown.Visible }, { w.bluff ~= nil, w.bluff ~= nil, w.bluff == nil, w.bluff ~= nil }, mask)
+			t.equal({ has(c.bluff, "YOU!"), has(c.bluff, "fooled 3 people!"), has(c.bluff, "No bluff tonight"), c.bluff.Crown.Visible }, { w.bluff ~= nil, w.bluff ~= nil, w.bluff == nil, w.bluff ~= nil }, mask)
 			t.equal({ has(c.bargain, "Cat"), has(c.bargain, "$390"), has(c.bargain, "$1,000"), has(c.bargain, "No bargain") }, { w.bargain ~= nil, w.bargain ~= nil, w.bargain ~= nil, w.bargain == nil }, mask)
 			t.no(has(c.eyes, "YOU!") or has(c.bargain, "YOU!") or c.eyes.Crown.Visible or c.bargain.Crown.Visible, "that was somebody else")
 			t.equal(c.bluff.Place.Thumb:FindFirstChildWhichIsA("Model") ~= nil, w.bluff ~= nil, "a picture of the thing"); t.equal(c.eyes.Place.Thumb:FindFirstChildWhichIsA("Model"), nil)

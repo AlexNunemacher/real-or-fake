@@ -79,8 +79,7 @@ local function points_()
 	add("tonight", at("Boards", "Next items", "TonightSpot"), function() return "TONIGHT", "send your item", "hammer", "royal" end, open("Tonight"), { range = 10, up = 5 })
 	for i = 1, 8 do
 		add("stand", at("Yard", "Auction yard", "Bid stand " .. i, "BidSpot_" .. i), function()
-			local lot = State.lot
-			if State.phase == "Auction" and lot and lot.stage ~= "over" then return "TAKE PART", nil, "hammer", "royal" end
+			if State.phase == "Auction" and State.stage() then return "TAKE PART", nil, "hammer", "royal" end
 		end, function() State.ask("stand") end, { range = 8, up = 4 })
 	end
 	add("extras", at("Boards", "Auction extras", "ExtrasSpot"), function()

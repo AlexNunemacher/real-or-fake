@@ -75,10 +75,10 @@ return function(t)
 	---------------------------------------------------------------- what everybody gets to see
 	local box = {} -- [player] = what his device knows: { me, lot, lotMe, results, toasts = { text }, count = { [message] = n } }
 	local runs = {} -- [UserId] = his practice auction
-	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId said fx"), lotMe = words("right eye coins refund won") } -- only after the stamp
+	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId worth said fx"), lotMe = words("right eye coins refund won") } -- only after the stamp
 	local OPENLY = {
 		lot = words("run n of stage ends id level special seller sellerId line top topName topId bids small big calls callers people ran"),
-		lotMe = words("run n call tests left purse lead row next mine key lines"),
+		lotMe = words("run n call tests left purse lead skip row next mine key lines"),
 	}
 	local function device(all) return { me = all.me or {}, lot = all.lot, lotMe = all.lotMe, news = all.news, toasts = {}, count = {} } end
 	function Net.send(player, name, data)
@@ -536,6 +536,7 @@ return function(t)
 		stage("bid")
 		yes(cat, "stand")
 		t.equal({ box[cat].lotMe, box[cat].count.lotMe }, {}, "too late for this one, so his screen stays closed")
+		t.equal({ box[cat].toasts, box[ann].toasts }, { { "You are in! The next item comes in a moment." }, {} }, "but he hears that it has worked")
 		t.equal({ ask(cat, "call", { fake = true }) }, { false, "late" })
 		stage("inspect", LOT.COUNT)
 		t.ok(box[cat].lotMe, "but in for the next one")
@@ -545,6 +546,15 @@ return function(t)
 		refuse(ann, "stand", {}, LATE)
 		phase("Shop")
 		refuse(ann, "stand", {}, BELL)
+	end)
+	scene("who has gone home again while the bell rang is brought back when the show begins", function()
+		local ann, ben = come("Ann"), come("Ben")
+		phase("Bell"); yes(ann, "stand"); yes(ben, "stand"); yes(ben, "leave")
+		yes(ann, "go", { to = "shop" }); t.ok(Desk.open(ann, Deal.new({ kind = "counter", item = thing(), tools = {}, now = now, rng = dice, ask = 80, low = 60 })))
+		phase("Auction"); step()
+		local n = Shops.plot(ann)
+		t.equal(trips[#trips], { ann, workspace.Map.Yard["Auction yard"]["Bid stand " .. n]["BidSpot_" .. n].CFrame }); t.equal(Desk.deal(ann), nil, "the talk is put aside")
+		t.ok(box[ann].lotMe); t.equal({ box[ben].lotMe }, {}, "Ben did not want to")
 	end)
 	scene("stand ends a talk and brings him to the stand with the number of his shop, leave brings him home", function()
 		local ann = come("Ann")
@@ -574,7 +584,7 @@ return function(t)
 			table.insert(people, come(name))
 			yes(people[#people], "stand")
 		end
-		t.equal(#trips, Config.PLOTS, "everybody was brought to his stand")
+		t.equal(#trips, Config.PLOTS + 1, "everybody was brought to his stand, Ann once more when the show began")
 		stage("inspect", 2)
 		t.equal(#Auction.run.people, Config.PLOTS + AUCTION.botsLeast, "two computer bidders are always there")
 		for i = 3, 8 do yes(people[i], "leave") end
@@ -641,7 +651,8 @@ return function(t)
 		yes(ben, "stand"); yes(ann, "stand")
 		t.equal(trips[#trips], { ann, desk() })
 		phase("Auction"); step()
-		t.equal(trips[#trips], { ann, desk() })
+		local at = {}; for _, q in trips do at[q[1].Name] = q[2] end -- the show brings both to their places once more, in any order
+		t.equal(at.Ann, desk()); t.ok(at.Ben ~= desk())
 		t.equal({ spotOf(Auction.run, ann), spotOf(Auction.run, ben) }, { 9, Shops.plot(ben) })
 		t.equal({ Profiles.get(ann).extra.hosts, workspace:GetAttribute("HostMusic"), workspace:GetAttribute("HostLights") }, { 1, "jazz", "blue" })
 		say(ann, "real"); yes(ann, "leave"); yes(ann, "stand")

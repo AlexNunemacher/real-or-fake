@@ -54,10 +54,14 @@ local function build()
 	RunService.Heartbeat:Connect(function()
 		local phase = State.phase
 		if not phase then return end
-		local t
+		local t, title = nil, WORDS[phase] or phase
 		if phase == "Shop" then t = Rules.clock((workspace:GetAttribute("NextAuction") or State.ends or 0) - State.now())
-		elseif phase == "Auction" then t = State.lot and State.lot.n and State.lot.n .. " / " .. State.lot.of or ""
+		elseif phase == "Auction" then
+			local lot = State.lot
+			if lot and lot.stage == "wait" then t, title = Rules.clock(lot.ends - State.now()), "TAKE PART!" -- it begins with the first player who comes
+			else t = lot and lot.n .. " / " .. lot.of or "" end
 		else t = Rules.clock(State.left()) end
+		if word.Text ~= title then word.Text = title end
 		if t ~= shownText then
 			shownText = t
 			time.Text = t
@@ -65,7 +69,6 @@ local function build()
 		end
 	end)
 	State.on("phase", function(phase)
-		word.Text = WORDS[phase] or phase
 		clock.BackgroundColor3 = (phase == "Bell" or phase == "Auction") and Ui.C.royal or Ui.C.navy
 		if parts.auction then parts.auction:set({ glow = phase == "Bell" or phase == "Auction" }) end
 	end)

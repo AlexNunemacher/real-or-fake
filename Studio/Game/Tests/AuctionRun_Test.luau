@@ -31,7 +31,7 @@ return function(t)
 	end
 	local function fake(tier) return thing({ fake = true, tier = tier or "Decent" }) end
 
-	local SECRET = { "truth", "tier", "flaws", "busted", "fooled", "caught", "price", "winner", "winnerId", "said", "ran" }
+	local SECRET = { "truth", "tier", "flaws", "busted", "fooled", "caught", "price", "winner", "winnerId", "worth", "said", "ran" }
 	local MINE = { "right", "eye", "coins", "won" }
 	local function clean(run) -- what people get now holds nothing that they may not know
 		local view, over = run:view(), run.lot and run.lot.result
@@ -511,6 +511,19 @@ return function(t)
 		yes(nil, run:skip(CAT)); t.equal(run.stage, "inspect", "with the next step"); step(s); t.equal(run.stage, "bid"); t.near(run.ends, s.now + LOT.BID)
 		step(s); t.equal(run.stage, "bid", "everybody has to press again")
 	end)
+	t.test("a real seller holds nobody up: all of them only wait for his sentence", function()
+		local s, run = begun({ { item = thing(), seller = CAT }, { item = thing() } }, some(ANN, BEN, CAT))
+		run:call(ANN, false); run:skip(ANN); run:call(BEN, true); run:skip(BEN); step(s); t.equal(run.stage, "inspect", "Cat still thinks about it")
+		run:line(CAT, 1); step(s); t.equal(run.stage, "bid")
+		run:skip(ANN); step(s); t.equal(run.stage, "bid", "Ben can still bid"); raise(run, BEN); step(s); t.equal(run.stage, "reveal", "Ben leads, and Cat only watches")
+		stamp(s); step(s, 3); run:skip(ANN); run:skip(BEN); step(s); t.equal({ run.stage, run.n }, { "reveal", 1 }, "Cat still reads what happened"); run:skip(CAT); step(s); t.equal({ run.stage, run.n }, { "inspect", 2 })
+	end)
+	t.test("he pressed READY, but now they bid: he is not out", function()
+		local s, run = begun({ { item = thing() }, { item = thing() } }, some(ANN, BEN))
+		run:call(ANN, false); yes(nil, run:skip(ANN, 1, "inspect")); t.ok(run:mine(ANN).skip); to(s, "bid"); t.equal(run:mine(ANN).skip, nil)
+		quiet(s, function() no("late", run:skip(ANN, 1, "inspect")); no("late", run:skip(ANN, 2, "bid")) end)
+		raise(run, ANN); yes(nil, run:skip(BEN, 1, "bid")); step(s); t.equal(run.stage, "reveal")
+	end)
 	t.test("who comes has to press too, who goes does not hold up the others", function()
 		local s, run = begun({ { item = thing() } }, some(ANN, BEN))
 		run:call(ANN, false); run:skip(ANN); run:join(person(CAT)); run:leave(BEN); step(s); t.equal(run.stage, "inspect")
@@ -545,6 +558,14 @@ return function(t)
 		s, run = bidding({ { item = thing() } }, some(ANN, BEN, "bot1"), { finish = once })
 		local ends = run.ends; raise(run, ANN); run:skip(BEN); step(s); t.equal({ run.stage, run.ends }, { "bid", ends }, "there was enough time anyway")
 		wait(s, LOT.BID); t.equal({ run.stage, run.lot.topId }, { "reveal", "bot1" }, "she does not answer")
+	end)
+	t.test("who leads wants to go on, but as soon as somebody goes higher he can answer", function()
+		local s, run = bidding({ { item = thing() } }, some(ANN, BEN, "bot1"), { finish = once })
+		raise(run, ANN); yes(nil, run:skip(ANN)); t.ok(run:mine(ANN).skip); step(s); t.equal(run.stage, "bid", "Ben has not pressed")
+		raise(run, BEN); t.equal({ run:mine(ANN).skip, (run:next(ANN)) }, { nil, (Rules.nextBids("boltbot", run.lot.top)) }); no("late", run:skip(ANN, 1, "bid", true)) -- she wanted to say GO ON, not I'M OUT
+		raise(run, ANN); yes(nil, run:skip(ANN, 1, "bid", true))
+		wait(s, LOT.BID - 3); run:skip(BEN); step(s); t.equal({ run.stage, run.lot.topId, run:mine(ANN).skip }, { "bid", "bot1", nil }, "the computer has gone higher"); t.ok(run.ends - s.now >= 5 - 1e-6)
+		raise(run, ANN); t.equal(run.lot.topId, ANN)
 	end)
 	t.test("the drums: the stamp falls first, and everybody can see the result", function()
 		local s, run = begun({ { item = thing() }, { item = thing() } }, some(ANN, BEN))

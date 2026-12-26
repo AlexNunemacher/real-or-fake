@@ -4,7 +4,7 @@
 	Shops.start()                        Shops.step()
 	Shops.plot(player) -> 1..8 or nil    Shops.owner(plot) -> player or nil
 	Shops.spot(plot, "InspectSpot") -> CFrame or nil      a marker of the building that stands there now. Ask every time, a bigger shop is another building
-	Shops.level(player) -> 1 or 2        Shops.info(player) -> Config.SHOP[level]
+	Shops.level(player) -> 1 to 4        Shops.info(player) -> Config.SHOP[level]
 	Shops.near(player) -> bool           is he in his own shop? Without a character: Shops.nearInTests
 	Shops.go(player, "stalls") -> bool   brings him to "shop", "auction", "stalls", "tools" or "daily". Everybody gets his own spot there
 	Shops.put(player, cf)                brings him exactly there. cf lies on the floor

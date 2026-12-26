@@ -75,7 +75,7 @@ local function step(by)
 	task.delay(REST, function() if taps == mine then push() end end)
 end
 local function act(name, wish, sound, done) -- wish = fn() -> ok. The pressed button is gray until the answer is there
-	if busy or os.clock() - since < EARLY then return end
+	if busy or gui.ask.Visible or os.clock() - since < EARLY then return end -- while it asks "Really?" the keys of the buttons under it do nothing
 	local mine = run
 	busy = name
 	render()
@@ -169,10 +169,12 @@ local function buildLow(right)
 	local low = Ui.box(right, { name = "Low", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, LOW) })
 	local function closed() State.say("Wait for the new market day!", "info", "clock") end
 	local function add(name, o)
+		local why = o.refused
 		o.isize, o.size, o.wrap = 54, 26, true
+		o.refused = why and function() if not busy then why() end end -- it can also be gray only because an answer is on its way
 		button(low, name, o)
 	end
-	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() Screens.open("Look", { uid = uid, back = back }) end })
+	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() if not gui.ask.Visible then Screens.open("Look", { uid = uid, back = back }) end end })
 	add("send", { text = "SEND TO AUCTION", icon = "hammer", color = "royal", key = Enum.KeyCode.T, click = function()
 		act("send", function() return State.ask("send", { uid = uid }) end, "gavel", true)
 	end, refused = closed })

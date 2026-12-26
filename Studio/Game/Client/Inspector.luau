@@ -262,8 +262,9 @@ function Look:hands(glass)
 	if glass then
 		cons[#cons + 1] = glass.InputBegan:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-				fingers[i.UserInputType == Enum.UserInputType.Touch and i or "mouse"] = Vector2.new(i.Position.X, i.Position.Y)
-				count += 1
+				local key = i.UserInputType == Enum.UserInputType.Touch and i or "mouse"
+				if not fingers[key] then count += 1 end -- a finger that slides off the glass and back again is no second one
+				fingers[key] = Vector2.new(i.Position.X, i.Position.Y)
 				self.held, self.spin, gap = true, Vector2.zero, spread()
 			end
 		end)

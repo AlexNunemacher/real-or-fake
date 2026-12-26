@@ -1,4 +1,4 @@
--- The auction window on the device: my sentences, page by page, the throws after the stamp, and what the end of a show leaves behind.
+-- The auction window on the device: my sentences, page by page, buttons that lie where others were, the throws after the stamp, and what the end of a show leaves behind.
 -- The news about the item is made up here, in the same shape as Run:view() and Run:mine() in Server/AuctionRun
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
@@ -8,7 +8,8 @@ return function(t)
 	local Config, Lines, Net, Profiles = require(Game.Config), require(Game.Lines), require(Game.Net), require(Server.Profiles)
 	local SHOW = Config.SHOW
 	local no -- what the server answers: nil = yes, or a reason
-	for _, name in { "line", "throw", "call", "bid", "skip", "lotTest" } do Net.handle(name, { n = "int?", what = "word?", fake = "bool?", price = "int?", tool = "word?" }, function() return no == nil, no end) end
+	for _, name in { "line", "throw", "call", "bid", "skip", "lotTest" } do Net.handle(name, { n = "int?", what = "word?", fake = "bool?", price = "int?", tool = "word?", stage = "word?" }, function() return no == nil, no end) end
+	local CALM = 0.7 -- seconds: after this a new stage listens
 	local d = Device.new(t, { screens = { "Auction" }, start = { require(Server.Stock) } })
 	local me, Ui, State, Screens = d.me, d.Ui, d.State, d.Screens
 	local press, soon, said, quiet, wishes = d.press, d.soon, d.said, d.quiet, d.wishes
@@ -27,7 +28,7 @@ return function(t)
 	local function item(stage, own, lot, mine) -- the news about one item, first for everybody, then for me
 		local v = { run = "big", n = n, of = 5, stage = stage, ends = State.now() + 12, id = "boltbot", level = "Common", seller = own and "Ann" or "Rita", sellerId = own and me.UserId or "bot1", calls = 1, callers = 2, small = 20, big = 40,
 			people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita", spot = 2 } } }
-		for k, x in lot or {} do v[k] = x end
+		for k, x in lot or {} do v[k] = x or nil end -- false: the server does not send it
 		local m = { run = "big", n = n, mine = own, tests = {}, left = 2, purse = 300 }
 		for k, x in mine or {} do m[k] = x end
 		Net.send(me, "lot", v); Net.send(me, "lotMe", m)
@@ -53,7 +54,7 @@ return function(t)
 		new("inspect", true, nil, { lines = many })
 		soon(function() return lines()[1] == "Sentence 1" end)
 		press(parts.other); t.equal(lines(), { "Sentence 4", "Sentence 5", "Sentence 6" })
-		quiet(); press(parts.line2); t.equal(wishes("line"), { { n = 5 } })
+		quiet(); press(parts.line2); t.equal(wishes("line"), {}, "a tap that was meant for something else"); task.wait(CALM); press(parts.line2); t.equal(wishes("line"), { { n = 5 } })
 		press(parts.other); press(parts.other); press(parts.other); t.equal(lines(), { "Sentence 13", "-", "-" })
 		press(parts.other); t.equal(lines(), { "Sentence 1", "Sentence 2", "Sentence 3" })
 		press(parts.other); item("inspect", true, { calls = 2 }, { lines = many }); t.equal(lines()[1], "Sentence 4", "other news about the same item turn no page")
@@ -67,6 +68,35 @@ return function(t)
 		press(parts.other); t.equal(chosen, parts.line1); item("inspect", true, { line = "Sentence 5" }, { lines = many }); t.equal(chosen, nil, "he has said something")
 		item("bid", true, nil, { lines = many }); t.equal(chosen, nil, "nobody bids on his own item")
 		new("inspect", false); t.equal(chosen, parts.real); item("bid", false, nil, { call = "real" }); t.equal(chosen, parts.bid); stamp({ truth = "real" }); t.equal(chosen, nil)
+	end)
+	t.test("a late tap does nothing: where READY was lies I'M OUT, and where REAL was lies BID", function()
+		new("inspect", false, nil, { call = "fake" }); soon(function() return parts.skip.on end); t.equal(parts.skip.label.Text, "READY"); task.wait(CALM)
+		quiet(); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "inspect" } }); t.equal({ parts.skip.on, parts.skip.label.Text }, { false, "WAITING ..." }); press(parts.skip); t.ok(said("Waiting for the others!"))
+		item("bid", false, nil, { call = "fake" }); quiet(); t.equal(parts.skip.label.Text, "I'M OUT")
+		press(parts.skip); press(parts.bid); press(parts.more); press(parts.real); press(parts.fake); t.equal(#d.asked, 0); t.ok(parts.skip.on)
+		task.wait(CALM); press(parts.bid); t.equal(wishes("bid"), { { price = 20 } }); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "bid" } })
+		t.no(parts.bid.on); press(parts.bid); t.ok(said("You are out for this item!")); t.equal(#wishes("bid"), 1)
+	end)
+	t.test("the server says no: he may press again. And what he has pressed before a lost connection stays", function()
+		new("bid", false, nil, { call = "real" }); soon(function() return parts.skip.on end); task.wait(CALM)
+		no = "late"; press(parts.skip); task.wait(); t.ok(parts.skip.on); quiet(); press(parts.bid); soon(function() return said("Somebody was faster!") end); no = nil
+		item("bid", false, nil, { call = "real", skip = true }); t.no(parts.skip.on)
+	end)
+	t.test("who leads can only wait or go on, and when somebody goes higher he plays again", function()
+		new("bid", false, { top = 40, topId = me.UserId, topName = "Ann", small = 45, big = 60 }, { call = "real", lead = true }); soon(function() return parts.skip.label.Text == "GO ON" end); task.wait(CALM)
+		quiet(); press(parts.bid); t.ok(said("You are the highest bidder!")); press(parts.fake); t.equal(#d.asked, 0)
+		press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "bid", lead = true } }); t.no(parts.skip.on)
+		item("bid", false, { top = 45, topId = "bot1", topName = "Rita", small = 50, big = 70 }, { call = "real" }); t.equal({ parts.skip.on, parts.skip.label.Text, parts.bid.on }, { true, "I'M OUT", true })
+		quiet(); press(parts.skip); t.equal(#d.asked, 0, "he wanted to say GO ON"); task.wait(CALM)
+		quiet(); item("bid", false, { top = 200, topId = "bot1", topName = "Rita", small = false, big = false }, { call = "real" }); press(parts.bid); t.ok(said("Nobody can bid higher!"))
+		quiet(); item("bid", false, { top = 290, topId = "bot1", topName = "Rita", small = 320, big = 400 }, { call = "real" }); press(parts.bid); t.ok(said("That is more than you can spend!"))
+	end)
+	t.test("afterwards: what it is really worth, and NEXT", function()
+		new("inspect", false); stamp({ truth = "real", price = 40, worth = 70 }, { call = "real", right = true, won = true, coins = -30, eye = 10, row = 1, next = 60 })
+		t.no(Ui.seen(parts.next.gui)); soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); t.ok(reads("It is worth $70!")); t.equal(chosen, parts.next)
+		quiet(); press(parts.next); t.equal(#d.asked, 0, "he still bids in his head"); task.wait(CALM); press(parts.next); t.equal(wishes("skip"), { { n = n, stage = "reveal" } }); t.no(parts.next.on)
+		new("inspect", false); t.no(Ui.seen(parts.next.gui)); t.ok(d.words("Auction") ~= "")
+		stamp({ truth = "real", n = n, of = n }, { call = "real", right = true, row = 3, next = 80 }); soon(function() return reads("3 right calls in a row!") end, "the last one", 5); t.no(reads("Next one")); t.no(reads("+$80"))
 	end)
 	t.test("the real sentences fit on the buttons", function()
 		for _, list in Lines.all.more and { Lines.all.more } or {} do for _, text in list do t.ok(#text <= 44, text) end end

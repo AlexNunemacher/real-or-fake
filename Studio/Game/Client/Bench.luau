@@ -162,6 +162,7 @@ function Bench:tools(on)
 end
 
 function Bench:set(s)
+	if not self.id then return end -- nothing lies here
 	self.state = s
 	self.guide:set(self.id, { found = s.found or {}, tried = s.tried or {}, book = s.book, flaws = s.flaws, off = s.off, only = s.only })
 	rings(self)

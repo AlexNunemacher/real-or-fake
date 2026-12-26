@@ -22,12 +22,13 @@
 	run.lot           nil in "wait" and "over". Only for Bots and the server, never send it: item, seller, special, bots, top (highest bid), topId, bids (how many), late (seconds that late bids have added), result
 	run:join(person)  run:leave(id)  run:gone(id)      gone = he has left the server. Who only leaves the stage: his bid and his call still count, also for his row
 	                  Who comes back is the same person as before: purse, tests, call and row stay, only name, look and spot are taken from the new table
-	run:call(id, fake) -> true, "real" or "fake"       run:bid(id, price) -> true, price       run:line(id, n) -> true, the sentence       run:skip(id) -> true
+	run:call(id, fake) -> true, "real" or "fake"       run:bid(id, price) -> true, price       run:line(id, n) -> true, the sentence
+	run:skip(id, n, stage, lead) -> true               he wants to go on. n, stage, lead = what he saw when he pressed: when it is not so any more he meant something else
 	run:test(id, "scale") -> true, what the tool shows. The same tool again costs nothing
 	                  false, reason:   "late" (not possible any more, or the price is not good any more), "unknown", "again", or a sentence for the player
 	run:next(id)      -> small, big: every price from small to big that Rules.round gives is good for him now.   nil: he cannot bid
 	run:view()        -> lot, for everybody.  winner, winnerId, price: only when it was sold.  fooled: how many said REAL to a fake, 0 when it was busted.  caught: how many said FAKE to it.
-	                     said = { [id] = "real" or "fake" }: on its way to a device Roblox makes texts out of UserIds that are keys, there it is said[tostring(id)]
+	                     worth: what it is really worth.  said = { [id] = "real" or "fake" }: on its way to a device Roblox makes texts out of UserIds that are keys, there it is said[tostring(id)]
 	run:mine(id)      -> lotMe without key, or nil: he does not play in this lot.  won: he had the highest bid (he has it also when it was busted, then he pays nothing).
 	                     coins: his row, and + price for the seller, - price for the buyer. The bonus and the refund are not in it, only Auction knows them
 	run:results()     -> results without day. Only real players are in it
@@ -151,13 +152,16 @@ local function close(self)
 	self.lot, self.stage, self.ends = nil, "over", self.now
 	self.on("over")
 end
-local function agreed(self) -- does everybody who plays in this lot want to go on? Who leads the bids has nothing to do but wait
-	local pressed = false
+local function agreed(self) -- does everybody who plays in this lot want to go on? While they look and bid the seller has nothing to press, all of them only wait for his sentence. And who leads the bids can wait
+	local pressed, lot, stage = false, self.lot, self.stage
 	for _, p in self.people do
-		local me = self.lot.who[p.id]
+		local me = lot.who[p.id]
 		if me and not p.bot then
 			if me.skip then pressed = true
-			elseif self.stage ~= "bid" or self.lot.topId ~= p.id then return false end
+			elseif stage == "reveal" then return false
+			elseif p.id == lot.seller then
+				if stage == "inspect" and not lot.line then return false end
+			elseif stage == "inspect" or p.id ~= lot.topId then return false end
 		end
 	end
 	return pressed
@@ -261,9 +265,9 @@ function Run:line(id, n)
 	self.on("change")
 	return true, lot.line
 end
-function Run:skip(id)
+function Run:skip(id, n, stage, lead)
 	local me = part(self, id)
-	if not me then return false, "late" end
+	if not me or n and n ~= self.n or stage and stage ~= self.stage or lead and self.lot.topId ~= id then return false, "late" end
 	if self.stage == "inspect" and not me.call and self.lot.seller ~= id then return false, "Say REAL or FAKE first!" end
 	me.skip = true -- the next step looks if all have pressed
 	return true
@@ -291,6 +295,8 @@ function Run:bid(id, price)
 		lot.late += more
 		self.ends += more
 	end
+	local before = lot.topId and lot.who[lot.topId]
+	if before then before.skip = nil end -- he wanted to go on because he was the highest. Now he may answer
 	lot.top, lot.topId = price, id
 	lot.bids += 1
 	me.call = "real" -- who bids believes in it
@@ -320,7 +326,7 @@ function Run:view()
 	if not r then return out end -- everything below is a secret until the stamp
 	if r.ran then out.ran = r.ran return out end
 	out.truth, out.tier, out.flaws = r.truth, item.fake and item.fake.tier, Forge.flaws(item)
-	out.busted, out.fooled, out.caught, out.price, out.winnerId = r.busted, r.fooled, r.caught, r.price, r.winner
+	out.busted, out.fooled, out.caught, out.price, out.winnerId, out.worth = r.busted, r.fooled, r.caught, r.price, r.winner, Rules.value(item)
 	out.winner, out.fx = r.winner and out.topName, lot.fx
 	out.said = {}
 	for id, me in lot.who do out.said[id] = me.call end
@@ -332,7 +338,7 @@ function Run:mine(id)
 	local own = lot.seller == id
 	return {
 		run = self.id, n = lot.n, call = me.call, tests = Forge.tests(lot.item, me.tests), left = me.left, purse = p.purse,
-		lead = lot.topId == id or nil, row = p.row, next = ROW[math.min(p.row + 1, #ROW)], mine = own or nil, lines = own and lot.lines or nil,
+		lead = lot.topId == id or nil, skip = me.skip, row = p.row, next = ROW[math.min(p.row + 1, #ROW)], mine = own or nil, lines = own and lot.lines or nil,
 		right = me.right, eye = me.eye, coins = me.coins, won = me.won, -- these four come with the stamp
 	}
 end

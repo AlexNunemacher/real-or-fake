@@ -265,7 +265,7 @@ function Folk.waiting(plot)
 	local s = plot and live and live.Shops:FindFirstChild(tostring(plot))
 	if not s then return nil end
 	for _, x in s.Folk:GetChildren() do
-		if x:GetAttribute("Spot") == "counter" and x:GetAttribute("Role") == "seller" and State.now() - (x:GetAttribute("At") or 0) > WALK * 0.9 then return x end
+		if x:GetAttribute("Spot") == "counter" and x:GetAttribute("Role") == "seller" and State.now() - (x:GetAttribute("At") or 0) > WALK + 0.3 then return x end -- a little later than the server thinks, or it still says no
 	end
 	return nil
 end

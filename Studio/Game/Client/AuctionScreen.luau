@@ -4,7 +4,7 @@
 	The practice auction of the tutorial runs in the same screen, there the stamp comes down here. In the big one it comes down on the stage (Stage).
 
 	AuctionScreen.start()
-	AuctionScreen.parts      real, fake, bid, more, skip, exit, tools, guide, line1 .. line3, other (more sentences): for the arrow of the tutorial
+	AuctionScreen.parts      real, fake, bid, more, skip, next, exit, tools, guide, line1 .. line3, other (more sentences): for the arrow of the tutorial
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -18,6 +18,8 @@ local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
 local gui = { first = 0 } -- first: so many of my sentences are on the pages before
 local bench, lot, mine, shown = nil, nil, nil, {}
 local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Config.LOT.REVEAL }
+local CALM = 0.6 -- seconds: so long a new stage does not listen. Where READY was lies I'M OUT, and where REAL was lies BID: a late tap must not become one
+local calm = 0 -- until then no button listens
 
 local function practice() return lot and lot.run == "practice" end
 
@@ -25,6 +27,19 @@ local function practice() return lot and lot.run == "practice" end
 local function button(page, name, o)
 	parts[name] = Ui.button(page, o)
 	return parts[name]
+end
+local function late(page, name, o) -- a button whose place means something else in the next stage
+	local click, refused = o.click, o.refused
+	function o.click(me) if os.clock() >= calm then click(me) end end
+	function o.refused() if refused and os.clock() >= calm then refused() end end
+	return button(page, name, o)
+end
+local function out() return shown.skip or mine ~= nil and mine.skip or false end -- he has pressed READY, I'M OUT, GO ON or NEXT
+local function skip() -- the button is dark at once. A no: he may press again
+	local key, stage = shown.key, shown.stage
+	shown.skip = true
+	Auction.render()
+	if not State.ask("skip", { n = lot.n, stage = stage, lead = mine.lead }) and shown.key == key and shown.stage == stage then shown.skip = nil; Auction.render() end
 end
 
 function Auction.build(root)
@@ -69,16 +84,26 @@ function Auction.build(root)
 		if not mine or mine.call == (fake and "fake" or "real") then return end
 		if State.ask("call", { fake = fake }) then Ui.sound("page") end
 	end
-	button(play, "real", { text = "REAL", icon = "check", isize = 46, size = 30, color = "green", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() call(false) end })
-	button(play, "fake", { text = "FAKE", icon = "cross", isize = 46, size = 30, color = "red", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() call(true) end })
+	late(play, "real", { text = "REAL", icon = "check", isize = 46, size = 30, color = "green", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() call(false) end })
+	late(play, "fake", { text = "FAKE", icon = "cross", isize = 46, size = 30, color = "red", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() call(true) end,
+		refused = function() State.say("You are the highest bidder!", "good", "crown") end })
 	gui.purse = Ui.text(play, { text = "", size = 21, color = "cream", box = UDim2.new(1, 0, 0, 24), fit = true })
-	local function bid(price) if price and State.ask("bid", { price = price }) then Ui.sound("coin") end end
-	local function poor() if mine and mine.lead then State.say("You are the highest bidder!", "good", "crown") else State.say("That is more than you can spend!", "bad", "coin") end end
-	button(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = poor })
-	button(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function() bid(lot and lot.big) end, refused = poor })
-	button(play, "skip", { text = "READY", size = 23, color = "gray", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = function()
-		if State.ask("skip") then shown.skip = true; Auction.render() end
-	end, refused = function() State.say("Say REAL or FAKE first!", "info", "stamp") end })
+	local function bid(price)
+		if not price then return end
+		local ok, answer = State.ask("bid", { price = price })
+		if ok then Ui.sound("coin") elseif answer == "late" and lot and lot.stage == "bid" then State.say("Somebody was faster! Bid again.", "info", "hammer") end
+	end
+	local function whyNot(price) -- a gray bid button says why
+		if not lot or not mine then return end
+		if mine.lead then State.say("You are the highest bidder!", "good", "crown")
+		elseif out() then State.say("You are out for this item!", "info", "hammer")
+		elseif not price then State.say("Nobody can bid higher!", "info", "hammer")
+		else State.say("That is more than you can spend!", "bad", "coin") end
+	end
+	late(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = function() whyNot(lot and lot.small) end })
+	late(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function() bid(lot and lot.big) end, refused = function() whyNot(lot and lot.big) end })
+	late(play, "skip", { text = "READY", size = 23, color = "gray", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = skip,
+		refused = function() if out() then State.say("Waiting for the others!", "info", "clock") else State.say("Say REAL or FAKE first!", "info", "stamp") end end })
 
 	-- it is my own item: three sentences
 	local own = Ui.box(side, { name = "Own", hide = true })
@@ -87,7 +112,7 @@ function Auction.build(root)
 	Ui.text(card, { text = "YOUR ITEM!", size = 27, color = "ink", ink = false, font = "sign", at = { 10, 8 }, box = UDim2.new(1, -20, 0, 34), fit = true })
 	gui.owntext = Ui.text(card, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.92, at = { 10, 44 }, box = UDim2.new(1, -20, 1, -52), fit = true, valign = "top" })
 	for i = 1, 3 do
-		button(own, "line" .. i, { text = "", size = 21, color = i == 1 and "purple" or i == 2 and "blue" or "pink", wrap = true, at = UDim2.new(0, 0, 0, 130 + (i - 1) * 90), box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode[({ "One", "Two", "Three" })[i]], click = function()
+		late(own, "line" .. i, { text = "", size = 21, color = i == 1 and "purple" or i == 2 and "blue" or "pink", wrap = true, at = UDim2.new(0, 0, 0, 130 + (i - 1) * 90), box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode[({ "One", "Two", "Three" })[i]], click = function()
 			if State.ask("line", { n = gui.first + i }) then Ui.sound("page") end
 		end })
 	end
@@ -103,6 +128,7 @@ function Auction.build(root)
 	gui.overtext = Ui.text(over, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.95, at = { 14, 72 }, box = UDim2.new(1, -28, 0, 74), fit = true, valign = "top" })
 	gui.gains = Ui.box(over, { at = { 10, 148 }, box = UDim2.new(1, -20, 0, 38) })
 	Ui.list(gui.gains, { side = "x", gap = 8 })
+	late(over, "next", { text = "NEXT", size = 27, color = "blue", at = UDim2.new(1, 0, 0, -10), pin = { 1, 1 }, box = { 180, 66 }, key = Enum.KeyCode.E, click = skip, refused = function() State.say("Waiting for the others!", "info", "clock") end })
 	gui.row = Ui.text(over, { text = "", size = 21, color = "brown", ink = false, at = UDim2.new(0, 12, 1, -8), pin = { 0, 1 }, box = UDim2.new(1, -24, 0, 38), wrap = true, line = 0.9, fit = true })
 	-- the big word at the top while the stamp falls
 	gui.word = Ui.plate(root, { color = "navy", clear = 0.05, studs = 0.14, round = 20, at = UDim2.new(0.5, 0, 0, 14), pin = { 0.5, 0 }, box = { 470, 78 }, hide = true, z = 6, name = "Word" })
@@ -169,7 +195,7 @@ local function result()
 		elseif price then title, text = "SOLD!", "You get " .. Rules.money(m.coins or lot.price) .. "."
 		else title, text = "NOBODY WANTED IT", real and "It is back in your back room." or "It is back. Now everybody knows it is fake." end
 	elseif m.won then
-		if real then title, text = "REAL AND YOURS!", "You paid " .. price .. ". It is worth " .. Rules.money(lot.truth == "odd" and Rules.price(lot.id) * Config.ODD.times or Rules.price(lot.id)) .. "!"
+		if real then title, text = "REAL AND YOURS!", "You paid " .. price .. ". It is worth " .. Rules.money(lot.worth or Rules.price(lot.id)) .. "!"
 		elseif lot.busted then title, text = "BUSTED!", "It was fake. You pay nothing!"
 		else title, text = "YOU BOUGHT A FAKE!", (m.refund or 0) > 0 and "You paid " .. price .. ". The market gives you " .. Rules.money(m.refund) .. " back." or "You paid " .. price .. ". Look twice next time!" end
 	else
@@ -182,12 +208,18 @@ local function result()
 	Ui.clear(gui.gains)
 	if (m.coins or 0) ~= 0 then gain("coin", (m.coins > 0 and "+" or "-") .. Rules.money(math.abs(m.coins)), m.coins > 0) end
 	if (m.eye or 0) > 0 then gain("eye", "+" .. m.eye, true) end
-	gui.row.Text = lot.ran and "" or (m.row or 0) > 0 and (m.mine and "Your own item counts too: " .. m.row .. " in a row! " or m.row .. (m.row == 1 and " right call. " or " right calls in a row! ")) .. "Next one: +" .. Rules.money(m.next or 0) or "Next right call: +" .. Rules.money(m.next or 0)
+	local more = lot.n < lot.of and Rules.money(m.next or 0) -- after the last item the row is over
+	gui.row.Text = lot.ran and "" or (m.row or 0) > 0 and (m.mine and "Your own item counts too: " .. m.row .. " in a row!" or m.row .. (m.row == 1 and " right call." or " right calls in a row!")) .. (more and " Next one: +" .. more or "") or more and "Next right call: +" .. more or ""
 	gui.word.BackgroundColor3 = Ui.color(lot.ran and "navy" or real and "real" or "fake")
 	gui.wordtext.Text = lot.ran and "NO SALE!" or lot.truth == "odd" and "FACTORY ERROR!" or real and "IT IS REAL!" or lot.busted and "FAKE! BUSTED!" or "FAKE! " .. (lot.fooled or 0) .. " FOOLED!"
 	Ui.show(gui.word, true)
 	if not practice() and not lot.ran then Throws.offer(lot) end
-	task.delay(practice() and 0.5 or 1.4, function() if lot and (lot.truth or lot.ran) and Screens.now == "Auction" then Ui.show(gui.over, true) end end)
+	task.delay(practice() and 0.5 or 1.4, function()
+		if not lot or not (lot.truth or lot.ran) or Screens.now ~= "Auction" then return end
+		calm = os.clock() + CALM -- the key for BID is the same as for NEXT
+		Ui.show(gui.over, true)
+		Ui.choose(parts.next)
+	end)
 	Ui.sound(lot.ran and "page" or m.mine and (lot.busted and "bad" or price and "coins" or "page") or m.won and (real and "win" or "bad") or m.right and "good" or m.right == false and "bad" or "page")
 end
 
@@ -211,6 +243,7 @@ function Auction.render()
 	if shown.key ~= key or shown.stage ~= stage then
 		local new = shown.key ~= key
 		shown = { key = key, stage = stage, top = not new and shown.top or nil }
+		calm = os.clock() + CALM
 		gui.word.Visible, gui.over.Visible = false, false
 		Throws.hide()
 		if new then gui.first = 0 end -- the first three of my sentences
@@ -224,9 +257,9 @@ function Auction.render()
 	if looking then task.spawn(bring) elseif not practice() then bench:close() end
 	bench.guide.gui.Visible = looking or practice()
 	bench:tools(looking and not mine.mine)
-	gui.left.Visible = looking and not mine.mine and not bench.card.Visible
-	gui.lefttext.Text = mine.left == 0 and "No tests left" or mine.left == 1 and "1 test left" or mine.left .. " tests left"
 	bench:set({ tests = mine.tests, off = true, flaws = lot.flaws })
+	gui.left.Visible = looking and not mine.mine and not bench.card.Visible -- bench:set may have opened the card
+	gui.lefttext.Text = mine.left == 0 and "No tests left" or mine.left == 1 and "1 test left" or mine.left .. " tests left"
 	-- head, sentence, bids
 	gui.mid.Visible = looking or practice() and not lot.truth
 	parts.exit.gui.Visible = not practice()
@@ -246,6 +279,10 @@ function Auction.render()
 		gui.low.BackgroundColor3 = Ui.color("navy")
 	end
 	-- my side
+	if shown.lead and not mine.lead then shown.skip = nil; calm = os.clock() + CALM end -- he wanted to go on as long as he was the highest. Somebody has gone higher: now he may answer, and GO ON has become I'M OUT under his finger
+	shown.lead = mine.lead
+	local waits = out()
+	parts.next:set({ text = waits and "WAITING ..." or "NEXT", on = not waits, color = waits and "gray" or "blue" })
 	gui.play.Visible, gui.own.Visible = looking and not mine.mine, looking and mine.mine == true
 	if mine.mine then
 		local lines = mine.lines
@@ -264,9 +301,9 @@ function Auction.render()
 		parts.fake:set({ color = mine.call == "real" and "gray" or "red", glow = mine.call == "fake", on = not mine.lead })
 		local can = (mine.purse or 0)
 		gui.purse.Text = "You can spend " .. Rules.money(can)
-		parts.bid:set({ text = lot.small and Rules.money(lot.small) or "END", on = lot.small ~= nil and not mine.lead and lot.small <= can and not shown.skip, small = mine.lead and "YOU LEAD" or "BID" })
-		parts.more:set({ text = lot.big and Rules.money(lot.big) or "END", on = lot.big ~= nil and not mine.lead and lot.big <= can and not shown.skip })
-		parts.skip:set({ text = shown.skip and "WAITING ..." or stage == "bid" and "I'M OUT" or "READY", on = shown.skip == nil and (stage == "bid" or mine.call ~= nil), color = shown.skip and "gray" or stage == "bid" and "gray" or mine.call and "blue" or "gray" })
+		parts.bid:set({ text = lot.small and Rules.money(lot.small) or "END", on = lot.small ~= nil and not mine.lead and lot.small <= can and not waits, small = mine.lead and "YOU LEAD" or "BID" })
+		parts.more:set({ text = lot.big and Rules.money(lot.big) or "END", on = lot.big ~= nil and not mine.lead and lot.big <= can and not waits })
+		parts.skip:set({ text = waits and "WAITING ..." or stage == "inspect" and "READY" or mine.lead and "GO ON" or "I'M OUT", on = not waits and (stage == "bid" or mine.call ~= nil), color = not waits and (stage == "inspect" and mine.call or mine.lead) and "blue" or "gray" })
 	end
 	-- the stamp has come down
 	if (lot.truth or lot.ran) and not shown.over then

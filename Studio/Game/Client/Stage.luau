@@ -42,17 +42,24 @@ local function write(screen, part, text)
 	local label = x and x:FindFirstChildWhichIsA("TextLabel", true)
 	if label and label.Text ~= text then label.Text = text end
 end
+local function short(name) -- the first 12 letters of a name. Some letters are more than one byte long, they must not be cut in the middle
+	local n = utf8.len(name)
+	return n and n > 12 and string.sub(name, 1, utf8.offset(name, 13) - 1) or name
+end
 local function screens()
 	if not lot then
-		if own then own = false; write("BidScreen", "Title", "TOP BID"); write("BidScreen", "Body", "$ ?") end -- the other one belongs to MarketLife again
+		if own then -- the show is over. From the next day on the left one belongs to MarketLife again
+			own = false
+			write("LotScreen", "Title", "AUCTION IS"); write("LotScreen", "Body", "OVER!"); write("BidScreen", "Title", "TOP BID"); write("BidScreen", "Body", "$ ?")
+		end
 		return
 	end
 	own = true
 	local left = tostring(math.ceil(math.max(lot.ends - State.now(), 0)))
 	local a, b, c, d = lot.special and "SPECIAL!" or "ITEM " .. lot.n .. "/" .. lot.of, left, "TOP BID", lot.top and Rules.money(lot.top) or "$ ?"
-	if lot.stage == "wait" then a, d = "STARTS IN", "$ ?"
+	if lot.stage == "wait" then a, c, d = "TAKE PART!", "WHO IS IN?", "$ ?" -- it begins with the first player who comes. When the time is over and nobody is there it is cancelled
 	elseif lot.stage == "inspect" then c, d = "CALLS", lot.calls .. "/" .. lot.callers
-	elseif lot.stage == "bid" then c = lot.topName and string.upper(string.sub(lot.topName, 1, 12)) or "FIRST BID"
+	elseif lot.stage == "bid" then c = lot.topName and string.upper(short(lot.topName)) or "FIRST BID"
 	elseif lot.ran then a, b, c, d = "NO", "SALE!", "SELLER", "LEFT"; if lot.ran == "bidder" then c = "BIDDER" end
 	elseif felt then
 		a, b = "IT IS", lot.truth == "fake" and "FAKE!" or "REAL!"

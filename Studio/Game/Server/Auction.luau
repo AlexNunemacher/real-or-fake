@@ -322,8 +322,11 @@ local function phases(phase)
 		Auction.run = big.run
 		local show = Offers.begin(crowd)
 		big.host = show and show.player.UserId -- when his connection breaks he comes back as another player object, and it is still his evening
-		if show then seat(show.player) end -- the first one in the line has not come? Then the next one hosts, and he stands at his bid stand
-		for player in crowd do join(player) end
+		for player in crowd do -- somebody has gone home again while the bell rang, or talks at a stall: the show begins, he comes too. And the first one in the line of the hosts may be missing, then the next one stands at the big desk now
+			Desk.close(player)
+			seat(player)
+			join(player)
+		end
 		crowd = {}
 	end
 end
@@ -459,6 +462,7 @@ function Auction.start(now)
 		if run then
 			join(player)
 			tell(big)
+			if run.lot and not run:mine(player.UserId) then toast(player, "You are in! The next item comes in a moment.", "good") end -- he sees nothing of this one, only the stage
 		else crowd[player] = true end
 		return true
 	end))
@@ -476,7 +480,7 @@ function Auction.start(now)
 	Net.handle("call", { fake = "bool" }, playing(function(run, player, data) return run:call(player.UserId, data.fake) end))
 	Net.handle("lotTest", { tool = "word" }, playing(function(run, player, data) return run:test(player.UserId, data.tool) end))
 	Net.handle("line", { n = "int" }, playing(function(run, player, data) return run:line(player.UserId, data.n) end))
-	Net.handle("skip", {}, playing(function(run, player) return run:skip(player.UserId) end))
+	Net.handle("skip", { n = "int?", stage = "word?", lead = "bool?" }, playing(function(run, player, data) return run:skip(player.UserId, data.n, data.stage, data.lead) end))
 	Net.handle("throw", { what = "word" }, function(player, data) -- roses, confetti and tomatoes, when the stamp has come down
 		local run, id = big and big.run, player.UserId
 		local r = run and run.stage == "reveal" and run.lot.result

@@ -125,12 +125,14 @@ local function tickClock()
 		end
 	end
 	local open, host = look() == "Night", workspace:GetAttribute("Host")
+	local over = open and workspace:GetAttribute("Phase") == "Results" -- still night, but all items are sold (Server/Clock)
 	local clock = string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
-	write(titles, open and "AUCTION" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
-	write(countdown, open and "OPEN!" or clock)
-	write(times, open and "OPEN!" or clock)
+	local now = over and "OVER!" or open and "OPEN!" or clock
+	write(titles, over and "AUCTION IS" or open and "AUCTION" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
+	write(countdown, now)
+	write(times, now)
 	write(words, open and "AUCTION IS" or "AUCTION IN")
-	write(lines, host and host ~= "" and "HOST: " .. string.upper(host) or open and "THE AUCTION IS OPEN!" or "AUCTION IN " .. clock)
+	write(lines, over and "THE AUCTION IS OVER!" or host and host ~= "" and "HOST: " .. string.upper(host) or open and "THE AUCTION IS OPEN!" or "AUCTION IN " .. clock)
 end
 
 ------------------------------------------------------------------ the round emblem behind the auction item: quiet until the game says what the item was
@@ -231,8 +233,8 @@ each("Pigeon", function(m)
 	pigeons[m] = r
 end, function(m) pigeons[m] = nil end)
 
-local tails = {}
-each("Cat", function(m) local t = here(m) and m:FindFirstChild("Tail", true); if t then tails[t] = t.CFrame end end)
+local tails = {} -- [cat] = { its tail, where it is at home }
+each("Cat", function(m) local t = here(m) and m:FindFirstChild("Tail", true); if t then tails[m] = { t, t.CFrame } end end, function(m) tails[m] = nil end)
 
 local function movePigeon(r, t)
 	local home = r.home
@@ -399,8 +401,8 @@ RunService.Heartbeat:Connect(function()
 			local s = t + b.seed
 			place(b, b.home * CFrame.new(math.sin(s * 0.11) * 7, math.sin(s * 0.27) * 2.4, math.cos(s * 0.09) * 5) * CFrame.Angles(0, math.sin(s * 0.07) * 0.25, 0))
 		end
-		for tail, home in tails do
-			moves.part(tail, home * CFrame.new(0, 0, 0.95) * CFrame.Angles(0, -0.45 + math.sin(t * 1.9) * 0.4, 0) * CFrame.new(0, 0, -0.95))
+		for _, q in tails do
+			moves.part(q[1], q[2] * CFrame.new(0, 0, 0.95) * CFrame.Angles(0, -0.45 + math.sin(t * 1.9) * 0.4, 0) * CFrame.new(0, 0, -0.95))
 		end
 	end
 	for _, r in moons do

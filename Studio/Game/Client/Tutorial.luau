@@ -25,6 +25,7 @@ local step, shown, since = nil, nil, 0 -- the step, the key of the sentence, sin
 local root, hint, text, count, skip, card, go
 local open = false -- the card is there
 local asked = false -- the small auction is on its way
+local room -- { bench, its space below before our sentence stood there }
 
 ---------------------------------------------------------------- where things are
 local function marker(name)
@@ -113,7 +114,8 @@ local STEPS = {
 		elseif lot.stage == "inspect" then
 			if mine.call then return "ready", "Nobody can see your call. Tap READY!", { ui = p.skip.gui, side = "left" } end
 			return "call", "Find the mistake. Then say REAL or FAKE!"
-		elseif mine.call == "fake" then return "out", "You said FAKE. So do not bid!", { ui = p.skip.gui, side = "left" } end
+		elseif mine.call == "fake" then return "out", "You said FAKE. So do not bid!", { ui = p.skip.gui, side = "left" }
+		elseif not mine.call then return "sure", "Not sure? Then do not bid!", { ui = p.skip.gui, side = "left" } end -- he has said nothing in time
 		return "bid", "You said REAL. Do you want it? Then bid!", { ui = p.bid.gui, side = "left", wait = 3 }
 	end,
 }
@@ -161,9 +163,11 @@ local function look()
 	hint.Size = inside and UDim2.fromOffset(math.min(free - 30, 560), 78) or UDim2.fromOffset(520, 74)
 	local under = mode == "Auction" and 94 * small + 10 or 12 -- there lies the highest bid
 	hint.Position = inside and UDim2.new(0, left + free / 2, 1, -under) or UDim2.new(0.5, 0, 1, -14)
-	if hint.Visible and inside then
-		local bench = mode == "Counter" and Counter.bench or Auction.bench
-		if bench then bench.low = (under + 78 + 6) / small end -- the item makes room for it
+	local bench = inside and (mode == "Counter" and Counter.bench or Auction.bench) or nil
+	if room and (room[1] ~= bench or not hint.Visible) then room[1].low = room[2]; room = nil end -- the sentence is gone, the item gets its room back
+	if hint.Visible and bench then -- the item makes room for it
+		room = room or { bench, bench.low or 8 }
+		bench.low = (under + 78 + 6) / small
 	end
 	local x = hint.Visible and o.side == "left" and o.ui -- a button beside the sentence: the hand lies over the end of the card, so the words stop before it
 	local beside = x and x.AbsolutePosition.Y < hint.AbsolutePosition.Y + hint.AbsoluteSize.Y and x.AbsolutePosition.Y + x.AbsoluteSize.Y > hint.AbsolutePosition.Y
@@ -203,6 +207,7 @@ function Tutorial.start()
 		local all = step == "auction" and shown ~= "card" -- he has done all of it, or he skipped it
 		step, shown = nil, nil
 		if clock then clock:Disconnect(); clock = nil end
+		if room then room[1].low = room[2]; room = nil end
 		Arrow.off()
 		Counter.wait(nil)
 		hint.Visible, skip.gui.Visible, card.Visible, open = false, false, false, false
