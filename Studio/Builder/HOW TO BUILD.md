@@ -78,15 +78,15 @@ A curved shape is drawn by code. In the building mode of Studio you see it at on
 2. Roblox version, with `execute_luau`:
 ```lua
 local Publish = require(game.ServerStorage.MapBuilder.Publish)
-print(Publish.collect())    -- looks through all items and says how many shapes have no number yet
-print(Publish.run(600))     -- uploads them, at most 10 minutes long. Call it again until 0 are left
+task.spawn(function() shared.up = Publish.all(1500) end)  -- draws one item after the other and uploads what is new. Too long for one call of the tool
+return Publish.state()      -- how far it is, as often as you like. shared.up says at the end if it is finished. If not, start it again: it goes on where it stopped
 return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 1, 2, ...
 ```
-   The first line of `run` says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
+   The report says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
 3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
 4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
-- **The first big upload** (2026-12-24): 2,253 shapes, the parts that only fakes have included. 2,236 of them went up in one go in 15 minutes, four at a time, without an error. `collect` alone takes 3 minutes. Roblox showed no limit for this kind of upload. Only one Studio at a time, two are too much for the memory.
-- **Later changes are quick:** on the same day 146 new and changed shapes went up in 66 seconds. `collect` finds them by itself. An old drawing stays in the account, it is only not used any more.
+- **The first big upload** (2026-12-24): 2,253 shapes, the parts that only fakes have included. 2,236 of them went up in one go in 15 minutes, four at a time, without an error. Roblox showed no limit for this kind of upload. Only one Studio at a time, two are too much for the memory. All drawings at once are too much as well (2026-12-25: Studio took 1.5 GB more), so `Publish.all` forgets every drawing as soon as it is uploaded.
+- **Later changes are quick:** on the same day 146 new and changed shapes went up in 66 seconds. `Publish.all` finds them by itself. An old drawing stays in the account, it is only not used any more.
 - **Only the name of a shape changes, not its drawing?** Then nothing is uploaded: change the name in `ShapeIds.luau`, keep the lines sorted, and do the same in the Roblox version by code. `changes_for_roblox.pl` leaves this file out. Compare length and check number of both at the end.
 - **Not uploaded yet?** The collectibles look right while you build. After closing and opening the place their curved parts are plain blocks. Nothing is lost: build everything again (`nil`) and `Install`, that takes two minutes and needs no file server when you call `require(game.ServerStorage.MapBuilder.Build).run(nil)`.
 - **Are the shapes on Roblox really the right ones?** Compared once for every one of them: load each one back with `AssetService:CreateEditableMeshAsync` and compare its number of triangles, area, middle and color with `Publish.collect()`. A shape comes back turned by 180 degrees and shrunk into a cube of size 1.

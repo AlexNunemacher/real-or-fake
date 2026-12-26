@@ -18,6 +18,7 @@ local ShopBoutique = {}
 local V, CF = Vector3.new, CFrame.new
 local DECO = { solid = false, shadow = false }
 local SOFT = { solid = false }
+local FLAT = { solid = true, shadow = false } -- things on the walls inside. Solid, or the camera of a player who stands at the wall would slip behind them
 local GLOW = { solid = false, shadow = false, tag = "WindowGlow", name = "Glow" }
 local LAMP = { solid = false, shadow = false, tag = "LampGlow", name = "Glow" }
 local function bump(b, shadow) return { solid = false, shadow = shadow or false, bump = b } end -- for odd sizes: studs of exactly this size
@@ -325,18 +326,18 @@ function ShopBoutique.build(parent, origin, o)
 		end
 	end
 	-- a certificate in a golden frame
-	i:box(3, 6.2, -10.85, 4, 4.4, 0.3, accent, "Smooth", DECO)
-	i:box(3, 6.45, -10.75, 3.5, 3.9, 0.3, C.cream, "Smooth", DECO)
+	i:box(3, 6.2, -10.85, 4, 4.4, 0.3, accent, "Smooth", FLAT)
+	i:box(3, 6.45, -10.75, 3.5, 3.9, 0.3, C.cream, "Smooth", FLAT)
 	i:text(CF(3, 9.1, -10.56), 3.4, 2.2, "VERY\nHONEST*", { lines = 2, stroke = false, color = C.navy, pad = 0.02 })
 	i:text(CF(3, 7.2, -10.56), 3.3, 1.4, "*says\nmy mom", { lines = 2, stroke = false, color = C.curtain, pad = 0.02 })
 	-- double door to the back room
-	i:box(8.5, 1, -10.8, 6, 9, 0.7, trim, "Smooth", DECO)
+	i:box(8.5, 1, -10.8, 6, 9, 0.7, trim, "Smooth", FLAT)
 	for _, x in { -1, 1 } do
-		i:box(8.5 + x * 1.25, 1.2, -10.5, 2.4, 8.4, 0.5, M, "Smooth", DECO)
-		i:box(8.5 + x * 1.25, 5, -10.4, 1.6, 4, 0.5, trim, "Smooth", DECO)
+		i:box(8.5 + x * 1.25, 1.2, -10.5, 2.4, 8.4, 0.5, M, "Smooth", FLAT)
+		i:box(8.5 + x * 1.25, 5, -10.4, 1.6, 4, 0.5, trim, "Smooth", FLAT)
 		i:box(8.5 + x * 0.3, 3.7, -10.2, 0.3, 0.8, 0.5, accent, "Smooth", DECO)
 	end
-	i:box(8.5, 10.5, -10.6, 7.2, 1.8, 0.5, C.ink, "Smooth", DECO)
+	i:box(8.5, 10.5, -10.6, 7.2, 1.8, 0.5, C.ink, "Smooth", FLAT)
 	i:text(CF(8.5, 11.4, -10.3), 6.6, 1.5, "BACK ROOM", { color = C.gold, strokeW = 0.04 })
 	b:marker("DoorBack", 8.5, 1.2, -8, 0)
 	-- three show stands for the favourites: two along the wall like in the Corner Shop, one at the front corner for the people on the street
@@ -364,7 +365,7 @@ function ShopBoutique.build(parent, origin, o)
 	-- curtains at the side windows
 	for _, s in { -1, 1 } do
 		i:box(s * 11.6, 11.2, -3, 0.6, 1, 8.4, accent, "Smooth", DECO)
-		for _, z in { -6.3, 0.3 } do i:box(s * 11.55, 4.6, z, 0.6, 6.6, 1.2, L, "Smooth", DECO) end
+		for _, z in { -6.3, 0.3 } do i:box(s * 11.55, 4.6, z, 0.6, 6.6, 1.2, L, "Smooth", DECO) end -- soft: a wide thing on a stand may touch them
 	end
 	-- a light ceiling with a hollow for the chandelier: nothing hangs lower than y = 14
 	i:span(-12, 16, 3, 12, 18, 5, C.cream, "Plain", DECO)
