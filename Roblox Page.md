@@ -21,11 +21,13 @@ Can you spot the fake?
 🤖 Find 30 collectibles: robots, cards, sneakers, cars, ducks and handheld games. Can you find all four Mythics?
 🔨 Every 6 minutes the bell rings. Everybody meets at the stage, calls REAL or FAKE in secret and bids. Then the big stamp comes down!
 🤫 Got a good fake? Send it in and try to fool the whole market.
-📅 Fake of the Day: one item, one guess, the same for every player in the world.
+📅 Fake of the Day: one item, one guess, the same for every player in the world. Seven guesses fill your stamp card!
 
 Good eyes win here. Coins are earned, never sold, and nothing for Robux helps you win.
+
+For parents: this is a guessing game about looking closely. Everybody knows that some things are fake, and nobody can lose anything real.
 ```
-About 720 characters. If the page says it is too long, take out the line about the Fake of the Day first.
+About 890 characters. If the page says it is too long, take out the line about the Fake of the Day first.
 
 ## Pictures
 | | What it shows | Words |

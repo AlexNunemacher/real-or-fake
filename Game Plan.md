@@ -255,7 +255,7 @@ So on paper a sharp player earns about 4 times more per customer than a guesser.
 ## 9. Lessons from Yoink
 - The first win must be **guaranteed**. The first Koi could be lost.
 - Hints must match the real control ("HOLD" was shown for a tap).
-- Nothing should repeat a long scene. Every reveal can be skipped. At the auction it takes 8 seconds and ends sooner when everybody at the stage presses NEXT.
+- Nothing should repeat a long scene. Every reveal can be skipped. At the auction it takes 11 seconds, because a slow reader needs time for the result. It ends sooner when everybody at the stage presses NEXT.
 - No Robux popup in the first session.
 - Always leave the player something to do right after the tutorial.
 - Send only what changed to the player, never the whole save.
