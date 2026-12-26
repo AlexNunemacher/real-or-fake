@@ -9,15 +9,22 @@ Back to [[Game Plan]] · [[Change Log - Real or Fake]]
 
 _Two tests with real people decide if this game is fun. No numbers and no computer player can answer that. You need about 2 and a half hours and 5 friends aged 16+. At least 4 of them have to be online at the same time for Test 2._
 
-## Let them in (10 minutes, only you can do this)
-The game stays private the whole time, as long as you never press **Continue** in step 1.
-1. Open the Roblox version in Studio, then **File, Publish.** Friends and phones always play the last *published* version, not the last saved one
-   - 🛑 A window may offer **Invite** and **Continue**. Press **Invite**. Continue asks about age-restricted content, and the button Publish after that question opens the game for everybody aged 16+. If you see something else, close the window and show me a picture of it
-2. **File, Invite early testers.** Up to 10 friends. Roblox only shows friends of about your age, for all others you become trusted friends first
-3. **Server size 8.** Studio: **File, Experience Settings, Places.** The market has 8 shops, and now up to 60 people may come onto one server. Number nine would be sent away. The log warns you too (see *Where the numbers stand*)
-4. Try it on your own phone before anybody else does
+## Let them in (15 minutes, only you can do this)
+The game stays private the whole time, as long as you never press **Continue** in step 2.
+1. **Open the Roblox version in Studio** (not the file on the PC) and set three things:
+   - **Server size 8:** File, Experience Settings, Places. The market has 8 shops, and now up to 60 people may come onto one server. Number nine would be sent away. The log warns you too (see *Where the numbers stand*)
+   - **Avatars on R15 only:** File, Avatar Settings, the button with the three dots
+   - **Roblox's new chat:** click *TextChatService* in the Explorer, then set *ChatVersion* to *TextChatService* in the Properties window
+2. **File, Publish.** Friends and phones always play the last *published* version, not the last saved one
+   - 🛑 A window may offer **Invite** and **Continue**. Press **Invite**. If a list of friends opens, invite nobody yet. Continue asks about age-restricted content, and the button Publish after that question opens the game for everybody aged 16+. If you see something else, close the window and show me a picture of it
+3. **Try it on your own phone** before anybody else does
    - The very first start is the slowest, because the phone fetches every shape for the first time. I can't see that in Studio. Count the seconds until you can tap SERVE!, and look if something is still missing then: the shop, the customer, the thing on the counter
-   - On a computer with 3 or more people on the server: do the chat (upper left) and the list of players (upper right) lie on one of our buttons? They should not. My pictures from Studio never show Roblox's own windows
+   - Leave the game and come back after a minute. Are your coins and things still there? In Studio nothing is ever saved, so this is the first time the game does it for real
+4. **File, Invite early testers.** Up to 10 people. Invite 7, then 5 come
+   - Tell them **two days before:** they need a finished *age check* at Roblox (you too), they have to be your friend there, and they need the Roblox *app*, not the browser
+   - Are you 18 or older? Then you can invite friends from 16 on. With 16 or 17: friends from 13 on. Everybody else has to be a *trusted friend* first
+   - *Can't invite* sometimes comes without a reason. That is what the two spare people are for
+   - When 3 or more people are on the server, look on a computer: do the chat (upper left) or the list of players (upper right) lie on one of our buttons? They should not. My pictures from Studio never show Roblox's own windows
 
 ## Test 1: is spotting fakes fun?
 One person at a time, 20 minutes each. Let them share their screen, and **don't help**. Every "what do I do now?" is a gift: write it down.

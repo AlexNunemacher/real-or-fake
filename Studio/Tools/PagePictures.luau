@@ -6,6 +6,8 @@
 	require(m)("clear")               takes everything away again
 
 	Scenes: question, stamp, spot, shop, market, and for the icon: iconreal, iconfake (the same place, page_stitch.py half puts the halves together)
+	clip = one thing alone, for the short videos (Tools/clip_make.py), on the server of a RUNNING game, so that the thing moves:
+	{ item = "boltbot", fake = { count = true }, color = "blue", at = CFrame.new(0, 600, 0) }. No fake = the real one. Put this module into ServerStorage before Play
 	The picture has to be 1920 x 1080, but screen_capture gives only 1286 x 764. So: { words = false } as the second argument, then the four zoomed pictures that
 	Tools/page_stitch.py plan asks for, join them with page_stitch.py make, and write the big word on it with Tools/page_words.ps1.
 	Or by hand: a simulated screen of 1920 x 1080 (StudioDeviceSimulatorService), with the words of this file.
@@ -25,13 +27,13 @@ return function(scene, o)
 	shared.pageHidden = {}
 	local mb = ServerStorage.MapBuilder
 	local Light = require(mb.Light)
-	Light.apply("Day")
+	if scene ~= "clip" then Light.apply("Day") end -- the running game has its own light
 	if scene == "clear" then return "the page pictures are gone" end
 
 	local Kit, Items, Landmark, Visitors = require(mb.Kit), require(mb.Collection), require(mb.Landmark), require(mb.Visitors)
 	local C, shade = Kit.C, Kit.shade
 	local plot = Instance.new("Folder"); plot.Name = "Plot_page"; plot.Parent = workspace
-	local b = Kit.new("Page", plot, CF(X, 0, 0))
+	local b = Kit.new("Page", plot, o.at or CF(X, 0, 0))
 	local SOFT = { solid = false, shadow = false }
 
 	local function hide(m) for _, p in m:GetDescendants() do if p:IsA("BasePart") then shared.pageHidden[p] = p.Transparency; p.Transparency = 1 elseif p:IsA("SurfaceGui") then p.Enabled = false; shared.pageHidden[p] = nil end end end
@@ -59,7 +61,7 @@ return function(scene, o)
 	end
 	local function stand(at, d, col) -- a round place to stand on
 		local s = b:sub("Stand", at)
-		s:cyl(0, -1.6, 0, d, 1.6, col, "Plain", SOFT)
+		s:cyl(0, -1.6, 0, d, 1.15, col, "Plain", SOFT) -- ends below the white top: two tops at the same height would flicker
 		s:cyl(0, -0.5, 0, d + 0.8, 0.5, C.white, "Smooth", { solid = false })
 		return s
 	end
@@ -182,6 +184,17 @@ return function(scene, o)
 		guest("sheep", 2, CF(-8, 0, 19) * ry(150), 130)
 		words("YOUR SHOP!", 0.2, 0.12, -3, C.yellow)
 		return out(V(-14, 9.5, 41), V(1, 12.5, 0))
+	elseif scene == "clip" then
+		local col = C[o.color or "blue"]
+		burst(CF(0, 7, -16), 62, 16, function() return shade(col, 0.82) end, function() return shade(col, 1.12) end)
+		b:box(0, -3.6, 4, 90, 2, 40, C.woodLight, "Plain", SOFT)
+		stand(CF(0, 0, 0), o.stand or 12, C.navy)
+		local thing = Items.place(b, o.item, CF(0, 0, 0), o.wide or 12, o.high or 11, o.deep or 12, { full = true, turn = o.turn, fake = o.fake })
+		local n = 0
+		for _, x in thing:GetDescendants() do if x:IsA("BasePart") then n += 1 end end
+		thing:AddTag("Item") -- from here on ItemIdle moves it, like everything in the game
+		thing:SetAttribute("Parts", n)
+		return out(V(0, 7.4, 30), V(0, 5.6, 0))
 	elseif scene == "market" then
 		return eye(V(0, 38, 128), V(0, 10, -30)) -- before the first trees, the stage in the middle
 	end

@@ -66,7 +66,7 @@ return function(t)
 		press(parts.looks); t.equal(rows(), { "kit", "gold" })
 		Bus.fire("sold", me, { id = "boltbot" }, 90, "auction")
 		soon(function() return #rows() == 5 end); t.equal(rows(), { "kit", "stars", "thunder", "fireworks", "gold" })
-		press(parts.show); t.equal(rows(), { "throws5", "throws25", "host", "lines" })
+		press(parts.show); t.equal(rows(), { "throws5", "throws25", "host" })
 	end)
 	t.test("the prices come from Roblox, once. What Roblox does not sell stays SOON!", function()
 		table.clear(looked)
@@ -124,8 +124,9 @@ return function(t)
 		soon(function() return word("stars") == "ON" end, "he sees at once what he has bought"); t.equal(word("fireworks"), "OFF")
 		press(parts.fireworks); soon(function() return word("fireworks") == "ON" end); t.equal(word("stars"), "OFF"); t.equal(extra().look.fx, "fireworks")
 		press(parts.fireworks); soon(function() return word("fireworks") == "OFF" end); t.equal(extra().look.fx, nil)
-		open("Offers", "show"); owns[asset.lines] = true; State.tell("offer", { act = "open" })
-		soon(function() return reads("YOURS!") end); t.no(Ui.seen(parts.lines.gui), "there is nothing to put on")
+		local wear = list.thunder.wear
+		list.thunder.wear = nil; owns[asset.thunder] = true; State.tell("offer", { act = "open" })
+		soon(function() return reads("YOURS!") end); t.no(Ui.seen(parts.thunder.gui), "there is nothing to put on"); list.thunder.wear, owns[asset.thunder] = wear, nil; State.tell("offer", { act = "open" })
 	end)
 	t.test("a free trial: he wears it at once, sees the price and can keep it", function()
 		quiet(); table.clear(prompts)
@@ -159,7 +160,7 @@ return function(t)
 		press(parts.music_happy); t.equal(wishes(), { { act = "host", music = "happy", lights = "party" } })
 		local show = Offers.begin({ [me] = true }); t.equal({ show.music, show.lights }, { "happy", "party" })
 		soon(function() return word("turn") ~= "IN LINE!" end); t.equal(extra().hosts, 0)
-		press(parts.back); t.equal(rows(), { "throws5", "throws25", "host", "lines" }); t.equal(heard[#heard], "nothing"); t.equal(chosen, parts.throws5)
+		press(parts.back); t.equal(rows(), { "throws5", "throws25", "host" }); t.equal(heard[#heard], "nothing"); t.equal(chosen, parts.throws5)
 	end)
 	t.test("he has a show already: he takes his turn without paying", function()
 		pay("host"); table.clear(prompts)
@@ -238,14 +239,14 @@ return function(t)
 	function Ui.show(x, is) x.Visible = is end -- from here on without the little jump: only the finished window can be measured
 	local all, off = {}, { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0 }
 	for i, q in Config.OFFERS do all[i] = q.id end
-	local rich = { throws = 1234, hosts = 2, owns = { kit = true, gold = true, stars = true, thunder = true, fireworks = true, lines = true }, show = all, look = { stamp = "gold", fx = "thunder" }, waits = 7 }
+	local rich = { throws = 1234, hosts = 2, owns = { kit = true, gold = true, stars = true, thunder = true, fireworks = true }, show = all, look = { stamp = "gold", fx = "thunder" }, waits = 7 }
 	local function with(v, o) v = table.clone(v); for k, x in o do v[k] = x end return v end
 	for name, size in Walls.sizes do
 		t.test("everything can be read and pressed on " .. name, function()
 			local bad = {}
 			walls.screen(size)
 			for note, q in { ["first day"] = { off, 1, true }, ["for sale"] = { with(off, { show = all }), 1, true }, ["soon"] = { with(off, { show = all, throws = 3 }), 1, false }, ["everything"] = { rich, 8, true },
-				["in line"] = { with(rich, { turn = 1 }), 8, true }, ["a trial"] = { with(rich, { trial = { gold = true, stars = true, lines = true } }), 8, true }, ["far in line"] = { with(off, { show = all, turn = 12, waits = 12 }), 8, true }, ["a long line"] = { with(off, { show = all, waits = 12 }), 8, true } } do
+				["in line"] = { with(rich, { turn = 1 }), 8, true }, ["a trial"] = { with(rich, { trial = { gold = true, stars = true } }), 8, true }, ["far in line"] = { with(off, { show = all, turn = 12, waits = 12 }), 8, true }, ["a long line"] = { with(off, { show = all, waits = 12 }), 8, true } } do
 				people = q[2]
 				sell(q[3])
 				Profiles.tell(me, { extra = q[1] })

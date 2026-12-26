@@ -121,7 +121,7 @@ return function(t)
 		})
 		t.equal(run:mine(ANN), { run = "big", n = 1, tests = {}, left = AUCTION.tests, purse = COINS, row = 0, next = ROW[1] })
 		local ben = run:mine(BEN)
-		t.equal({ ben.mine, #ben.lines, run:mine(ANN).lines }, { true, 3 })
+		t.equal({ ben.mine, #ben.lines, run:mine(ANN).lines }, { true, #Lines.all.pitch })
 		to(s, "bid"); yes(big, run:bid(ANN, big))
 		local view, ann = run:view(), run:mine(ANN)
 		t.equal({ view.top, view.topName, view.topId, view.bids, view.calls, ann.lead, ann.call }, { big, "Ann", ANN, 1, 1, true, "real" }); t.equal({ view.small, view.big }, { Rules.nextBids("boltbot", big) })
@@ -576,11 +576,11 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- the seller's sentence
-	t.test("the seller says one of three sentences", function()
+	t.test("the seller says one of his twelve sentences, in the small one there are three", function()
 		local s, run = begun({ { item = thing(), seller = ANN }, { item = thing(), line = "It was in an old box." } }, some(ANN, BEN))
 		local lines, ends = run:mine(ANN).lines, run.ends
 		t.ok(lines[1] ~= lines[2] and lines[2] ~= lines[3] and lines[1] ~= lines[3])
-		no("This is not your item!", run:line(BEN, 1)); for _, n in { 0, 4, -1, 1.5, 1e12 } do no("unknown", run:line(ANN, n)) end
+		no("This is not your item!", run:line(BEN, 1)); for _, n in { 0, #lines + 1, -1, 1.5, 1e12 } do no("unknown", run:line(ANN, n)) end
 		t.equal(run:view().line, nil); yes(lines[2], run:line(ANN, 2)); no("again", run:line(ANN, 2)); no("again", run:line(ANN, 1)); t.equal({ run:view().line, run.ends }, { lines[2], ends })
 		to(s, "bid"); no("late", run:line(ANN, 1)); t.equal(run:view().line, lines[2]); onward(s)
 		t.equal({ run:view().line, run:mine(ANN).lines }, { "It was in an old box." }); no("This is not your item!", run:line(ANN, 1))

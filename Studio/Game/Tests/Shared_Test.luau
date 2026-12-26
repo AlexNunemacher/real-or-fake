@@ -84,8 +84,20 @@ return function(t)
 			for _, s in list do t.ok(#s <= 60, key .. " is too long: " .. s) end
 			t.no(string.find(Lines.say(rng, key, { name = "Boltbot", price = "$80" }), "[{}]"), key)
 		end
-		local a = Lines.three(rng, "pitch", {})
+		local a, rest = Lines.three(rng, "pitch")
 		t.ok(a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3])
+		t.equal({ #a, #a + #rest }, { 3, #Lines.all.pitch }); for _, s in a do t.no(table.find(rest, s), s) end
+	end)
+	t.test("the sentences that one player shows to others keep the rules of Roblox for ready-made ones", function()
+		local list = require(Game.Lines).all.pitch
+		t.ok(#list <= 12, "at most 12 in the whole game"); t.ok(#list >= 6)
+		for i, s in list do
+			local _, words = string.gsub(s, "%S+", "")
+			t.ok(#s <= 40 and words <= 8, "too long: " .. s)
+			t.no(string.find(s, "[%.!%?{}]"), "no end marks, no questions, nothing to fill in: " .. s)
+			for _, w in { "mom", "dad", "mother", "father", "grandma", "grandpa", "brother", "sister", "uncle", "aunt", "cousin", "family", "friend", "trust", "please", "hurry", "quick", "last", "you " } do t.no(string.find(" " .. string.lower(s) .. " ", "%f[%a]" .. w .. (string.find(w, " ") and "" or "s?%f[%A]")), w .. ": " .. s) end
+			t.equal(table.find(list, s), i, "twice: " .. s)
+		end
 	end)
 	t.test("what the game says to a beginner can be read at once: at most 8 words and 40 letters", function()
 		local Lines = require(Game.Lines)

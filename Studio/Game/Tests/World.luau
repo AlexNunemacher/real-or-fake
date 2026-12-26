@@ -42,6 +42,7 @@ function World.new(t, o)
 	local began = os.time() - w.now
 	function w.m.Profiles.time() return math.floor(began + w.now + w.slept) end
 	function w.m.Offers.policy() return {} end -- nobody asks Roblox about people made of numbers
+	function w.m.Auction.passes() return true end
 	for i, name in ORDER do if w.m[name] and w.m[name].rng then w.m[name].rng = Random.new((o.seed or 1) * 100 + i) end end
 	for _, name in ORDER do if w.m[name] then w.m[name].start(w.now) end end
 	-- every coin that comes or goes has a reason. The statistics show where the money comes from

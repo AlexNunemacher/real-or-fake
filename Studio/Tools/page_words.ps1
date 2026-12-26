@@ -1,6 +1,7 @@
 # REAL OR FAKE - puts the big word on a picture for the Roblox page, in the letters of the game, with the white edge of a sticker.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File page_words.ps1 -In a.png -Out b.png -Text "SPOT IT!" [-Size 0.24] [-Y 0.14] [-X 0.5] [-Tilt -4] [-Color FFD23F]
 # Size, Y and X count in heights and widths of the picture: 0.24 = a line is a quarter as high as the picture. -Text "" only copies.
+# -In none:1080x400 : no picture, only the words on nothing (transparent, for videos), so big. For a second line take the result as -In once more
 # "RED BLUE" in two colors: -Text "REAL|OR|FAKE?" -Color "4BD15B|FFFFFF|FF4B4B" - one color for every piece between the lines, with a space between the pieces
 param([string]$In, [string]$Out, [string]$Text = "", [double]$Size = 0.24, [double]$Y = 0.14, [double]$X = 0.5, [double]$Tilt = 0, [string]$Color = "FFD23F", [string]$Ink = "1B1440")
 Add-Type -AssemblyName System.Drawing
@@ -9,13 +10,13 @@ if (-not $font) { throw "the font Montserrat-Black.ttf is not on this PC. It com
 $fonts = New-Object System.Drawing.Text.PrivateFontCollection
 $fonts.AddFontFile($font.FullName)
 $family = $fonts.Families[0]
-$source = [System.Drawing.Image]::FromFile($In)
-$w, $h = $source.Width, $source.Height
-$pic = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+$source = $null
+if ($In -match '^none:(\d+)x(\d+)$') { $w, $h, $kind = [int]$Matches[1], [int]$Matches[2], "Format32bppArgb" }
+else { $source = [System.Drawing.Image]::FromFile($In); $w, $h = $source.Width, $source.Height; $kind = $(if ([System.Drawing.Image]::IsAlphaPixelFormat($source.PixelFormat)) { "Format32bppArgb" } else { "Format24bppRgb" }) }
+$pic = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::$kind)
 $g = [System.Drawing.Graphics]::FromImage($pic)
 $g.SmoothingMode = "AntiAlias"; $g.InterpolationMode = "HighQualityBicubic"; $g.PixelOffsetMode = "HighQuality"
-$g.DrawImage($source, 0, 0, $w, $h)
-$source.Dispose()
+if ($source) { $g.DrawImage($source, 0, 0, $w, $h); $source.Dispose() } else { $g.Clear([System.Drawing.Color]::Transparent) }
 function Hex($s) { [System.Drawing.ColorTranslator]::FromHtml("#$s") }
 if ($Text -ne "") {
 	$em = $Size * $h / 1.22
@@ -43,10 +44,11 @@ if ($Text -ne "") {
 		$brush = New-Object System.Drawing.SolidBrush((Hex $color)); $g.FillPath($brush, $path)
 		$g.Restore($s)
 	}
-	Edge $all "FFFFFF" 0.030 0.012
-	Edge $all "FFFFFF" 0.030 0.0
-	Edge $all $Ink 0.019 0.012
-	Edge $all $Ink 0.019 0.0
+	Edge $all "FFFFFF" 0.034 0.012
+	Edge $all "FFFFFF" 0.034 0.0
+	Edge $all $Ink 0.0235 0.012
+	Edge $all $Ink 0.0235 0.006
+	Edge $all $Ink 0.0235 0.0
 	# the holes of O, A and R: ink, not the white of the sticker
 	$walk = New-Object System.Drawing.Drawing2D.GraphicsPathIterator($all)
 	$one = New-Object System.Drawing.Drawing2D.GraphicsPath([System.Drawing.Drawing2D.FillMode]::Winding)

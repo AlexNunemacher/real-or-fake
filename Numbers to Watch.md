@@ -10,7 +10,7 @@ Back to [[Game Plan]] · [[Change Log - Real or Fake]] · Before the launch: [[T
 _The game counts by itself how far new players get and why they leave. This page says where to look and what to do. Roblox only counts in the published game, never in Studio, and shows it about a day later._
 
 ## Where to look
-🛑 Roblox shows them only after you press **Activate Analytics** on the page of the game. That needs a confirmed email and 2-step login. Some numbers only come when more than 10 people play every day, for 7 days.
+🛑 Roblox shows them only after you press **Activate Analytics** on the page of the game. That needs a confirmed email and 2-step login. Some numbers only come after 7 days in a row with more than 10 players and 10 hours of play.
 
 create.roblox.com, **Creations**, the game, then **Analytics** in the menu on the left:
 
@@ -42,6 +42,7 @@ Always repair the **first big drop** before anything else. Every later step gets
 
 - **The marks are my own guess.** Nobody publishes real ones for Roblox games. After the first 200 players your own numbers are better than mine
 - Whoever skips the lesson counts as if they had done it. The number `Skip` says how many that are
+- **Look at people from ads separately.** In one game more than half of them were gone after 15 seconds, in another 86 in 100 did the first step
 
 ## 2. Do they come back?
 | | Middle of the big games | A good aim for us |
@@ -50,7 +51,7 @@ Always repair the **first big drop** before anything else. Every later step gets
 | Back after a week | 2 in 100 | 3 in 100 |
 | One visit | 7 to 10 minutes | 13 minutes |
 
-- "Big games" have over a million players a month. With enough players Roblox shows you by itself how games like yours do
+- "Big games" have over a million players a month. In the middle of the **simulation games** 8 in 100 come back the next day, in the best tenth 15 (December 2026, from another developer's page). With enough players Roblox shows you by itself how games like yours do
 - 🛑 **Fewer than a third of the visits last 10 minutes?** Then repair the first visit. New reasons to come back don't help a game that people leave early
 
 ## 3. The game's own numbers (Explore)
@@ -71,6 +72,6 @@ Always repair the **first big drop** before anything else. Every later step gets
 - **200 new players:** can still be wrong by 7 in 100. 50 people say nothing at all
 - **Change one thing,** then compare whole weeks. Two changes at once and you never know which one it was
 - To see 10 or 12 in 100 come back you need about 3,800 new players for each version. So don't trust small steps
-- Compare only people who came the same way. Those from adverts seem to leave faster
+- Compare only people who came the same way. In one game visits were half as long while its ads ran, and half as many came back the next day
 
 Tell me the numbers of part 1 and 2 after the first week, then I can say what to change first.

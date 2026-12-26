@@ -77,6 +77,17 @@ return function(t)
 		new("inspect", true, nil, { lines = many }); t.equal(lines()[1], "Sentence 1", "a new item begins at the first page")
 		item("bid", true, nil, { lines = many }); t.equal(lines(), { "-", "-", "-" }); t.no(Ui.seen(parts.other.gui))
 	end)
+	t.test("the filter of Roblox needs a moment: all sentences are gray until the answer is there", function()
+		local four = { parts.line1, parts.line2, parts.line3, parts.other }
+		local function bright() local out = {}; for i, b in four do out[i] = b.on end return out end
+		new("inspect", true, nil, { lines = many }); soon(function() return lines()[1] == "Sentence 1" end); task.wait(CALM)
+		quiet(); d.slow = true; press(parts.line1); t.equal(bright(), { false, false, false, false })
+		press(parts.line2); press(parts.other); t.equal({ wishes("line"), lines()[1] }, { { { n = 1 } }, "Sentence 1" }, "nothing else counts meanwhile")
+		item("inspect", true, { calls = 2 }, { lines = many }); t.equal(bright(), { false, false, false, false }, "other news do not wake them")
+		d.slow = false; soon(function() return parts.line1.on end); t.equal(bright(), { true, true, true, true }, "Roblox did not like it: he can choose another one")
+		quiet(); d.slow = true; press(parts.line3); new("inspect", true, nil, { lines = many }); t.equal(bright(), { true, true, true, true }, "the next item does not wait for the old answer")
+		d.slow = false; task.wait(0.1); t.equal(bright(), { true, true, true, true })
+	end)
 	t.test("a controller always starts on a button that is there", function()
 		new("inspect", true, nil, { lines = many }); soon(function() return lines()[1] == "Sentence 1" end); t.equal(chosen, parts.line1)
 		chosen = parts.line3; item("inspect", true, { calls = 2 }, { lines = many }); t.equal(chosen, parts.line3, "other news do not take him away")
@@ -92,6 +103,111 @@ return function(t)
 		task.wait(CALM); press(parts.bid); t.equal(wishes("bid"), { { price = 20 } }); press(parts.skip); t.equal(wishes("skip"), {}, "alone with computer bidders it would end the bids at once")
 		task.wait(OUT - CALM); press(parts.skip); t.equal(wishes("skip"), { { n = n, stage = "bid" } })
 		t.no(parts.bid.on); press(parts.bid); t.ok(said("You are out for this item!")); t.equal(#wishes("bid"), 1)
+	end)
+	-- real fingers: they touch what lies there, nobody tells them which button that is
+	local REAL, FAKE = { { "call", { fake = false } } }, { { "call", { fake = true } } }
+	local was = {} -- where the buttons lay before the bids began
+	local function under(at) -- nil: only the glass of the item
+		for _, name in { "real", "fake", "bid", "more", "skip" } do
+			local g = parts[name].gui
+			local x, y = at.X - g.AbsolutePosition.X, at.Y - g.AbsolutePosition.Y
+			if Ui.seen(g) and x >= 0 and y >= 0 and x <= g.AbsoluteSize.X and y <= g.AbsoluteSize.Y then return parts[name] end
+		end
+		return nil
+	end
+	local function lifts(b, i) i.UserInputState = Enum.UserInputState.End; b.ended(i); task.spawn(b.fire, i); b.from, b.at = nil, nil end
+	local function down(at) -- a finger comes down -> lift it, its input
+		local i, b = { UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(at.X, at.Y, 0) }, under(at)
+		if b then b.began(i) else Auction.missed(i) end
+		return function() if b then lifts(b, i) end end, i
+	end
+	local function tap(at, long) local up = down(at); if long then task.wait(long) end up() end
+	local function key(b) task.spawn(b.fire, "key"); b.from, b.at = nil, nil end
+	local function middle(name) return was[name][1] + was[name][2] / 2 end
+	local function lies() for _, name in { "real", "fake", "skip" } do was[name] = { parts[name].gui.AbsolutePosition, parts[name].gui.AbsoluteSize } end end
+	local function begins(call, more, mine) -- he looks, and then the bids begin
+		task.wait(0.13) -- two taps on the same button in 0.12 seconds are one
+		n += 1
+		for _, stage in { "inspect", "bid" } do
+			local m = { call = call }
+			for k, x in mine or {} do m[k] = x end
+			item(stage, false, more, m)
+			if stage == "inspect" then lies() end
+		end
+		quiet()
+	end
+	t.test("a call in the last moment counts, also when the bids have just begun", function()
+		begins(); t.equal(under(middle("real")), parts.bid); tap(middle("real")); t.equal(d.asked, REAL, "BID lies where REAL was")
+		begins(); t.equal(under(middle("fake")), parts.more); tap(middle("fake")); t.equal(d.asked, FAKE, "BIG BID lies where FAKE was")
+		begins(); t.equal(under(middle("skip")), parts.skip); tap(middle("skip")); t.equal(d.asked, {}, "READY was no call")
+		begins(); key(parts.bid); key(parts.skip); t.equal(d.asked, {}); key(parts.fake); t.equal(d.asked, FAKE, "the key F always means FAKE")
+		begins(nil, { small = 320, big = 400 }); t.no(parts.bid.on); tap(middle("real")); t.equal(d.asked, REAL, "a gray BID"); t.no(said("That is more than you can spend!"))
+		begins("real"); tap(middle("fake")); t.equal(d.asked, {}, "he has called already, so he wants to bid"); key(parts.fake); t.equal(d.asked, FAKE)
+		begins(); task.wait(CALM); tap(middle("real")); t.equal(d.asked, { { "bid", { price = 20 } } }, "now it is BID")
+		begins(); tap(middle("real"), CALM); t.equal(d.asked, REAL, "his finger came down in the first moment, he only lifts it later")
+		begins("real"); tap(middle("real"), CALM); t.equal(d.asked, {}, "the same, but he has called already: it is no bid")
+		begins("real", { top = 40, topId = me.UserId, topName = "Ann", small = 45, big = 60 }, { lead = true }); task.wait(CALM); quiet()
+		item("bid", false, { top = 45, topId = "bot1", topName = "Rita", small = 50, big = 70 }); tap(middle("real")); t.equal(d.asked, {}, "somebody goes higher: that is long after the first moment")
+		new("bid", false); quiet(); tap(middle("real")); t.equal(d.asked, {}, "he comes in the middle, there was no REAL before")
+	end)
+	t.test("wherever his finger lands on the old REAL and FAKE, also in the gaps between the small buttons", function()
+		local gaps = 0
+		for _, run in { "big", "practice" } do
+			for _, name in { "real", "fake" } do
+				for i = 0, 8 do
+					begins(nil, { run = run, of = 2 })
+					local q = was[name]
+					local at = q[1] + q[2] * Vector2.new(({ 0.02, 0.5, 0.98 })[i % 3 + 1], ({ 0.02, 0.5, 0.98 })[i // 3 + 1])
+					if not under(at) then gaps += 1 end
+					tap(at); t.equal(d.asked, name == "real" and REAL or FAKE, run .. " " .. name .. " " .. i)
+				end
+			end
+		end
+		t.ok(gaps > 2, "there are gaps, and " .. gaps .. " of these fingers have found one")
+		begins("real", { run = "practice", of = 2 }); tap(middle("real")); t.equal(d.asked, {}, "he has called already")
+		begins(nil, { run = "practice", of = 2 }); task.wait(CALM); t.no(under(middle("real"))); tap(middle("real")); t.equal(d.asked, {}, "later he only turns the item")
+	end)
+	t.test("his finger lies on it when the bids begin, and when they end", function()
+		local function lie(name, stage, mine, more) task.wait(0.13); new(stage, false, more, mine); lies(); quiet(); return down(middle(name)) end
+		local up, i = lie("fake", "inspect"); item("bid", false); task.wait(); t.equal(d.asked, FAKE); up()
+		up = lie("fake", "inspect", { call = "real" }); item("bid", false, nil, { call = "real" }); task.wait(); t.equal(d.asked, {}, "the call he has made stays"); up()
+		up, i = lie("fake", "inspect"); i.UserInputState = Enum.UserInputState.End; item("bid", false); task.wait(); t.equal(d.asked, {}, "the finger is gone, only the button has not heard it"); up()
+		up, i = lie("fake", "inspect"); i.UserInputState = Enum.UserInputState.Change; item("bid", false); task.wait(); t.equal(d.asked, FAKE, "it moves a little"); up()
+		up = lie("fake", "bid", { call = "real" }); item("reveal", false, nil, { call = "real" }); task.wait(); t.equal(d.asked, FAKE, "he changes his mind in the last moment"); i = parts.fake.finger; up()
+		up = lie("real", "bid"); item("reveal", false); task.wait(); t.equal(d.asked, REAL, "and a first call too"); up()
+		up = lie("fake", "bid", { call = "real", lead = true }, { top = 40, topId = me.UserId, topName = "Ann" }); quiet(); item("reveal", false, nil, { call = "real", lead = true }); task.wait(); t.equal(d.asked, {}, "who has bid the most believes in it"); up()
+		lie("real", "bid")(); quiet(); item("reveal", false); task.wait(); t.equal(d.asked, {}, "he has lifted it before")
+	end)
+	t.test("a finger that slides over a button while he turns the item does not press it", function()
+		new("inspect", false); lies(); quiet()
+		local slides = { UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Change, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(middle("fake").X, middle("fake").Y, 0) }
+		parts.fake.began(slides); t.no(parts.fake.held); item("bid", false); task.wait(); t.equal(d.asked, {})
+		Auction.missed(slides); t.equal(d.asked, {}, "and on the glass neither"); parts.fake.ended(slides)
+		parts.bid.at = nil; parts.bid.began(slides); task.wait(CALM); key(parts.bid); t.equal(wishes("bid"), { { price = 20 } }, "a key has its own moment")
+	end)
+	t.test("a controller: A means the button where he stood", function()
+		local Chosen = Ui.chosen
+		function Ui.chosen() return chosen and chosen.gui end
+		local function A(b, long)
+			local i = { UserInputType = Enum.UserInputType.Gamepad1, UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.ButtonA, Position = Vector3.zero }
+			b.began(i); if long then task.wait(long) end lifts(b, i)
+		end
+		begins(); t.equal(chosen, parts.bid); A(parts.bid); t.equal(d.asked, REAL, "he stood on REAL")
+		begins("real"); A(parts.bid, CALM); t.equal(d.asked, {}, "pressed too early and held: no bid"); task.wait(0.13); A(parts.bid); t.equal(d.asked, { { "bid", { price = 20 } } })
+		task.wait(0.13); n += 1; item("inspect", false); chosen = parts.fake; item("bid", false); quiet(); A(parts.bid); t.equal(d.asked, FAKE, "he stood on FAKE")
+		task.wait(0.13); n += 1; item("inspect", false); chosen = parts.skip; item("bid", false); quiet(); A(parts.bid); t.equal(d.asked, {}, "he stood on READY")
+		Ui.chosen = Chosen
+	end)
+	t.test("BID: he pays the price he has seen, never one that came under his finger", function()
+		local function higher(top) item("bid", false, { top = top, topId = "bot1", topName = "Rita", small = top + 20, big = top + 60 }, { call = "real" }) end
+		begins("real"); task.wait(CALM); t.equal(under(middle("real")), parts.bid)
+		for i, name in { "bid", "more" } do
+			local at = parts[name].gui.AbsolutePosition + parts[name].gui.AbsoluteSize / 2
+			higher(100 * i); task.wait(0.25); quiet()
+			local up = down(at); task.wait(0.05); higher(100 * i + 20); up(); t.equal(d.asked, {}, name); t.ok(said("Somebody was faster! Bid again."))
+			quiet(); task.wait(0.13); tap(at); t.equal(d.asked, {}, "nobody reads that fast"); t.ok(said("Somebody was faster! Bid again."))
+			quiet(); task.wait(0.25); tap(at); t.equal(d.asked, { { "bid", { price = 100 * i + (i == 1 and 40 or 80) } } }); t.no(said("faster"))
+		end
 	end)
 	t.test("alone with computer bidders: he waits for nobody, so a second tap says nothing about others", function()
 		local alone = { { id = me.UserId, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita", spot = 3 }, { id = "bot2", name = "Max", spot = 4 } }
@@ -124,7 +240,7 @@ return function(t)
 		stamp({ truth = "real", n = n, of = n }, { call = "real", right = true, row = 3, next = 80 }); soon(function() return reads("3 right calls in a row!") end, "the last one", 5); t.no(reads("Next one")); t.no(reads("+$80"))
 	end)
 	t.test("the real sentences fit on the buttons", function()
-		for _, list in Lines.all.more and { Lines.all.more } or {} do for _, text in list do t.ok(#text <= 44, text) end end
+		for _, text in Lines.all.pitch do t.ok(#text <= 44, text) end
 	end)
 
 	---------------------------------------------------------------- the small auction, and his first real one
@@ -137,6 +253,7 @@ return function(t)
 			new("inspect", false, HOST); t.equal({ reads("came by ship"), sees("Middle", "Bubble"), Auction.bench.top }, { all, all, all and 138 or 84 }, note)
 			t.equal({ Ui.seen(parts.tools.scale.gui), reads("2 tests left") }, { all, all }, note); t.ok(reads("ITEM " .. n .. " OF 999")); t.ok(bar()); t.ok(Ui.seen(parts.real.gui)); t.ok(Ui.seen(parts.fake.gui))
 			new("inspect", false, { line = "My cat likes it!" }); t.ok(reads("Ben: My cat likes it!"), "a player is always heard")
+			new("inspect", true, nil, { lines = many }); t.equal({ lines(), Ui.seen(parts.other.gui) }, { { "Sentence 1", "Sentence 2", "Sentence 3" }, all }, note)
 			item("bid", false, HOST, { call = "real" }); t.equal({ reads("You can spend"), Ui.seen(parts.more.gui), Ui.seen(parts.tools.scale.gui), reads("tests left"), reads("came by ship") }, { all, all, all, all, all }, note); t.ok(Ui.seen(parts.bid.gui)); t.ok(Ui.seen(parts.skip.gui))
 			stamp({ truth = "real" }, { call = "real", right = true, row = 2, next = 40 }); soon(function() return reads("YOU WERE RIGHT!") end, note, 5); t.equal({ reads("in a row"), reads("Next one") }, { all, all }, note)
 		end

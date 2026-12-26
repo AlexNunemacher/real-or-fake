@@ -9,6 +9,7 @@
 	AuctionScreen.simple() -> bool             the small auction of the lesson, or his first real one: no tests, no purse, no BIG BID, no row, and the host says nothing
 	AuctionScreen.wait({ "skip" } or nil)      lesson: these buttons are not there yet, nil = all of them again. real, fake, skip
 	AuctionScreen.low(bool)                    lesson and hints: false = the plate at the bottom is away, a sentence stands there
+	AuctionScreen.missed(input)                a finger that came down beside all buttons, on the glass of the item
 ]]
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -26,8 +27,10 @@ local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Conf
 local SMALL = 2 -- so many things the small auction has. Who comes back after the first one gets only the second
 local CALM = 0.6 -- seconds: so long a new stage does not listen. Where READY was lies I'M OUT, and where REAL was lies BID: a late tap must not become one
 local OUT = 1.5 -- seconds: I'M OUT listens even later. Who is alone with computer bidders ends the bids with it at once, so one late tap on READY would take them away from him
+local QUICK = 0.2 -- seconds: nobody reads a new price faster than this. Who presses BID earlier still meant the old one
 local WHY = 2 -- so many mistakes of a fake are named after the stamp
 local calm = 0 -- until then no button listens
+local before = nil -- the bids have just begun: { till, spots = { real = { place, size }, fake = { place, size } }, chosen }, where the two lay until now and where a controller stood
 local away = nil -- { the thing on the stage, where it stands }. While its copy floats in front of him nobody needs it, together they look like two
 local later, low = {}, true -- buttons that are not there yet (Auction.wait), and is the plate at the bottom there (Auction.low)?
 
@@ -44,11 +47,38 @@ local function button(page, name, o)
 	parts[name] = Ui.button(page, o)
 	return parts[name]
 end
+local function call(fake)
+	if not mine or mine.call == (fake and "fake" or "real") then return end
+	if State.ask("call", { fake = fake }) then Ui.sound("page") end
+end
+local function touched(b) -- his finger lies on it just now. The input itself knows that best: a button that goes away under a finger may never hear that the finger is gone
+	local is = b.held and b.finger and b.finger.UserInputState
+	return is == Enum.UserInputState.Begin or is == Enum.UserInputState.Change
+end
+local function lay(from, at) -- the bids have just begun, and he still wanted to say REAL or FAKE: he means what lay under his finger a moment ago (controller: where it stood). Only when he has not called yet
+	if not lot or lot.stage ~= "bid" or not mine or mine.mine or mine.call or not before or at > before.till then return end
+	for what, q in before.spots do
+		local x, y = from.Position.X - q[1].X, from.Position.Y - q[1].Y
+		local hit = x >= 0 and y >= 0 and x <= q[2].X and y <= q[2].Y
+		if from.KeyCode == Enum.KeyCode.ButtonA then hit = before.chosen == parts[what].gui end
+		if hit then return call(what == "fake") end
+	end
+end
+function Auction.missed(i) -- where the big REAL lay, the small buttons of the bids leave gaps. There a finger lands on the glass
+	if i.UserInputState == Enum.UserInputState.Begin and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then lay(i, os.clock()) end
+end
 local function late(page, name, o) -- a button whose place means something else in the next stage
 	local click, refused = o.click, o.refused
-	local function ready() return os.clock() >= calm + (name == "skip" and lot and lot.stage == "bid" and mine and not mine.lead and OUT - CALM or 0) end
-	function o.click(me) if ready() then click(me) end end
-	function o.refused() if refused and ready() then refused() end end
+	local function pressed() return parts[name].at or os.clock() end -- a finger that came down in the first moment and is lifted after it is still too early
+	local function meant() -- too early for this button. A key says itself if it means REAL or FAKE
+		local from = parts[name].from
+		if from == "key" then
+			if (name == "real" or name == "fake") and lot and lot.stage == "bid" and mine and not mine.mine then call(name == "fake") end
+		elseif from then lay(from, pressed()) end
+	end
+	local function ready() return pressed() >= calm + (name == "skip" and lot and lot.stage == "bid" and mine and not mine.lead and OUT - CALM or 0) end
+	function o.click(me) if ready() then click(me) else meant() end end
+	function o.refused() if not ready() then meant() elseif refused then refused() end end
 	return button(page, name, o)
 end
 local function out() return shown.skip or mine ~= nil and mine.skip or false end -- he has pressed READY, I'M OUT, GO ON or NEXT
@@ -102,6 +132,7 @@ function Auction.build(root)
 		test = function(tool) return (State.ask("lotTest", { tool = tool })) end,
 	})
 	Auction.bench = bench
+	bench.glass.InputBegan:Connect(Auction.missed)
 	bench:room("low", 100)
 	parts.guide, parts.tools = bench.guide, bench.buttons
 	gui.left = Ui.plate(side, { color = "navy", clear = 0.08, round = 9, ink = 2.5, studs = 0.12, stud = 14, shine = false, at = UDim2.new(0.5, 0, 0, 72), pin = { 0.5, 0 }, box = { 150, 28 }, name = "Left" }) -- on a plate: the signs of the stage hang behind it
@@ -110,17 +141,14 @@ function Auction.build(root)
 	-- my call and my bids
 	local play = Ui.box(side, { name = "Play" })
 	gui.play = play
-	local function call(fake)
-		if not mine or mine.call == (fake and "fake" or "real") then return end
-		if State.ask("call", { fake = fake }) then Ui.sound("page") end
-	end
 	late(play, "real", { text = "REAL", icon = "check", isize = 46, size = 30, color = "green", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() call(false) end })
 	late(play, "fake", { text = "FAKE", icon = "cross", isize = 46, size = 30, color = "red", box = UDim2.new(1, 0, 0, 80), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() call(true) end,
 		refused = function() State.say("You are the highest bidder!", "good", "crown") end })
 	gui.purse = Ui.text(play, { text = "", size = 21, color = "cream", box = UDim2.new(1, 0, 0, 24), fit = true })
-	local function bid(price)
+	local function bid(me, price)
 		if not price then return end
-		local ok, answer = State.ask("bid", { price = price })
+		local ok, answer = false, "late"
+		if (me.at or os.clock()) >= (shown.priced or 0) + QUICK then ok, answer = State.ask("bid", { price = price }) end -- otherwise a new price has come under his finger. He pays only one that he has seen
 		if not ok and answer == "late" and lot and lot.stage == "bid" then State.say("Somebody was faster! Bid again.", "info", "hammer") end
 	end
 	local function whyNot(price) -- a gray bid button says why
@@ -130,8 +158,8 @@ function Auction.build(root)
 		elseif not price then State.say("Nobody can bid higher!", "info", "hammer")
 		else State.say("That is more than you can spend!", "bad", "coin") end
 	end
-	late(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function() bid(lot and lot.small) end, refused = function() whyNot(lot and lot.small) end })
-	late(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function() bid(lot and lot.big) end, refused = function() whyNot(lot and lot.big) end })
+	late(play, "bid", { text = "", small = "BID", size = 31, color = "yellow", box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode.E, click = function(me) bid(me, lot and lot.small) end, refused = function() whyNot(lot and lot.small) end })
+	late(play, "more", { text = "", small = "BIG BID", size = 26, color = "orange", box = UDim2.new(1, 0, 0, 70), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function(me) bid(me, lot and lot.big) end, refused = function() whyNot(lot and lot.big) end })
 	late(play, "skip", { text = "READY", size = 23, color = "gray", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 56), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = skip,
 		refused = function() if out() then waiting() else State.say("Say REAL or FAKE first!", "info", "stamp") end end })
 
@@ -143,7 +171,12 @@ function Auction.build(root)
 	gui.owntext = Ui.text(card, { text = "", size = 21, color = "ink", ink = false, wrap = true, line = 0.92, at = { 10, 44 }, box = UDim2.new(1, -20, 1, -52), fit = true, valign = "top" })
 	for i = 1, 3 do
 		late(own, "line" .. i, { text = "", size = 21, color = i == 1 and "purple" or i == 2 and "blue" or "pink", wrap = true, at = UDim2.new(0, 0, 0, 130 + (i - 1) * 90), box = UDim2.new(1, 0, 0, 82), key = Enum.KeyCode[({ "One", "Two", "Three" })[i]], click = function()
-			if State.ask("line", { n = gui.first + i }) then Ui.sound("page") end
+			local was, n = shown, gui.first + i
+			was.says = true -- all four are gray until the answer is there: the text filter of Roblox may need a moment
+			Auction.render()
+			if State.ask("line", { n = n }) then Ui.sound("page") end
+			was.says = nil
+			if shown == was then Auction.render() end
 		end })
 	end
 	button(own, "other", { text = "OTHERS", icon = "arrow", isize = 40, size = 22, color = "gray", at = { 0, 400 }, box = UDim2.new(1, 0, 0, 66), key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonR1, click = function()
@@ -346,6 +379,13 @@ function Auction.render()
 		Throws.hide()
 		if new then gui.first = 0 end -- the first three of my sentences
 		if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
+		before = stage == "bid" and not new and not mine.mine and { till = calm, spots = {}, chosen = Ui.chosen() } or nil
+		local ends = stage == "reveal" and not new and not mine.mine
+		for _, what in (before or ends) and { "real", "fake" } or {} do
+			local b = parts[what]
+			if before and Ui.seen(b.gui) then before.spots[what] = { b.gui.AbsolutePosition, b.gui.AbsoluteSize } end
+			if touched(b) and b.on and (ends or not mine.call) then task.defer(call, what == "fake") end -- his finger lies on it just now. When the bids end he may still change his mind: the server listens until the stamp
+		end
 		layout(stage)
 		choose()
 		if stage == "reveal" then if not lot.ran and not lot.truth then Ui.sound("drums") end elseif new then Ui.sound(lot.special and "magic" or "lot") elseif stage == "bid" then Ui.sound("gavel") end
@@ -382,7 +422,7 @@ function Auction.render()
 		gui.lowtitle.Text = lot.top and (mine.lead and "YOU LEAD!" or "TOP BID: " .. (lot.topName or "")) or "FIRST BID"
 		gui.lowtext.Text = lot.top and Rules.money(lot.top) or "Who starts?"
 		if shown.top ~= lot.top then
-			shown.top = lot.top
+			shown.top, shown.priced = lot.top, os.clock()
 			if lot.top then Ui.pop(gui.low, 1.14); Ui.sound(mine.lead and "bid" or (shown.lead or shown.passed) and "outbid" or "tick") end -- my bid, somebody goes higher than I, or two others
 			shown.passed = nil
 		end
@@ -407,9 +447,10 @@ function Auction.render()
 		for i = 1, 3 do
 			local words = choose and lines[gui.first + i]
 			parts["line" .. i].gui.Visible = words ~= nil and words ~= false
-			if words then parts["line" .. i]:set({ text = words }) end
+			if words then parts["line" .. i]:set({ text = words, on = not shown.says }) end
 		end
-		parts.other.gui.Visible = choose and #lines > 3
+		parts.other.gui.Visible = choose and #lines > 3 and not simple
+		parts.other:set({ on = not shown.says })
 		local first = choose and gui.first or nil
 		if shown.first ~= first then shown.first = first; Ui.choose(first and parts.line1) end -- a controller starts at the first sentence, on every page
 	else

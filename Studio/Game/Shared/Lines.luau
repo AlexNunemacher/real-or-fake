@@ -5,7 +5,7 @@
 	Lines.say(rng, "hello", { name = "Boltbot", price = "$80" })     one of the sentences, {name} and {price} are filled in. A fourth argument true: only one or two words (Lines.short)
 	Lines.fill(Lines.lesson.send, { price = "$10" })                 fills in one sentence
 	Lines.lesson, Lines.hints                                        what the game itself says to a beginner: at most 8 words and 40 letters, Tests/Shared_Test counts them
-	Lines.three(rng, "pitch", { ... })                               three different ones, for the seller at the auction
+	Lines.three(rng, "pitch") -> { three different ones }, { the others }     for the seller at the auction
 	Lines.names                                                      names for computer bidders
 	Lines.keepers                                                    { Toys = "Hopper", ... } the keepers of the six stalls
 	Lines.all[key]                                                   all sentences of a key
@@ -16,7 +16,11 @@
 	                    panic (stamped FAKE), sent (sent away), offended (it was a Factory Error), bye (no thanks), gone (no hearts left), time (took too long), later (the talk is put aside)
 	      stall keeper: stall (hello), stallfine (nothing is wrong there), stallgone (no hearts left), stallfake (you caught a fake), stallsold (somebody else was faster)
 	      shopper:      love (buys), expensive, maybe (does not buy), laugh (sees at once that it is fake), angry (brings a fake back)
-	      auction:      pitch (the seller chooses one of three), more (ten more for who has bought them), house (the host about a thing of the game), special (the host about the special item)
+	      auction:      pitch (the seller chooses one), house (the host about a thing of the game), special (the host about the special item)
+
+	PITCH is the only list of sentences that one player shows to others, and Roblox has rules for that ("Preset system guidelines", create.roblox.com/docs/chat/preset-system-guidelines):
+	at most 12 in the whole game, about the game, no . ! ? at the end, no question, no family and no friends, nobody is pressed or hurried. Each one goes through the text filter of Roblox
+	when he says it (Auction.passes), and nobody can say one more than once in 10 seconds (one for one item). Tests/Shared_Test looks if they keep the rules.
 ]]
 local Lines = {}
 Lines.all = {
@@ -57,15 +61,9 @@ Lines.all = {
 	laugh = { "Ha ha! That one is FAKE!", "Hey, this is not real!", "Look closer! That is a fake!" },
 	angry = { "You sold me a FAKE!", "I want my money back!", "This is not real! Money back!" },
 	-- the auction
-	pitch = {
-		"My grandma swears it is real!", "I found it in my attic!", "It is the best one I have!", "A famous singer owned this. Maybe.", "Look at it. Just look at it!",
-		"I would never lie to you. Never!", "One owner. One very old owner.", "I looked at it for an hour. Twice.", "It even smells real!", "My dog guards it every night.",
-		"If it is fake, I'll eat my hat!", "Be quick! I may change my mind.", "It is from a very small museum.", "Trust me. I own a shop!", "It was a gift from a wizard.",
-		"I sleep next to it every night.", "Everybody says it is real. Everybody!", "My parrot says it is real.",
-	},
-	more = { -- Seller Lines, bought with Robux (Offers)
-		"This one has its own fan club!", "My cat chose it. My cat is never wrong.", "I polished it with my best sock!", "It comes with a free high five!", "Even my goldfish remembers it!",
-		"I cried when I put it on this table.", "Pirates looked for this for years!", "It was in a movie. Far in the back.", "Would this face lie to you?", "Whoever has it dances better. Trust me!",
+	pitch = { -- the rules stand at the top
+		"It came here on a pirate ship", "A wizard used to own this one", "I polished it with my best sock", "This is as real as it gets", "It fell straight from the moon", "It has its own fan club",
+		"Look how nicely it shines", "The best piece in my shop", "Check every line in your book", "A museum would love this one", "My parrot guards it every night", "It even smells like treasure",
 	},
 	house = { "It was in an old box without a name.", "Somebody left this at the door.", "We found it behind the popcorn machine.", "It was in the lost and found.", "Nobody knows where this comes from!" },
 	special = { "And now: the special item of the day!", "The big one! Look very closely!", "Things like this come only once a day!" },
@@ -103,9 +101,9 @@ local function one(rng, list) return list[math.min(math.floor(rng:NextNumber() *
 local function fill(text, words) return (string.gsub(text, "{(%a+)}", function(k) return words and words[k] or "it" end)) end
 Lines.fill = fill
 function Lines.say(rng, key, words, short) return fill(short and Lines.short[key] or one(rng, Lines.all[key]), words) end
-function Lines.three(rng, key, words)
+function Lines.three(rng, key)
 	local rest, out = table.clone(Lines.all[key]), {}
-	for i = 1, 3 do local q = one(rng, rest); table.remove(rest, table.find(rest, q)); out[i] = fill(q, words) end
-	return out
+	for i = 1, 3 do out[i] = one(rng, rest); table.remove(rest, table.find(rest, out[i])) end
+	return out, rest
 end
 return Lines

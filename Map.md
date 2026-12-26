@@ -179,10 +179,10 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - The giant collectibles on the roofs throw no shadow. Nobody sees it up there, and it cost 100,000 triangles.
 - **From far away every collectible turns into one simple piece** without movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
 - **What would only be a dot is not drawn at all** (new 2026-12-26). On a phone that begins at about 130 studs for things on a shelf, on a computer screen at about 340. Together with the lighter copies this saves a quarter: the view over the whole map needed 589,000 triangles before.
-- This PC: a steady 60 pictures a second in all these places, day and night. The slowest single picture took 19 thousandths of a second.
+- This PC: a steady 60 pictures a second in all places of this table, day and night, and with the eight biggest shops by day. The slowest single picture took 19 thousandths of a second.
 - 13,489 parts, 2,375 of them cast a shadow.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
-- **A weak phone, simulated** (little memory, graphics level 3 of 21, 2026-12-26): at most 238 draw calls and 233,000 triangles, that is half of the limit. Such a phone draws no shadows and forgets far away houses by itself.
+- **A weak phone, simulated** (little memory, graphics level 3 of 21, 2026-12-26), in the normal market: at most 238 draw calls and 233,000 triangles, a bit less than half of the limit. Such a phone draws no shadows and leaves out small things far away. For this test our tool also told the game to forget what is further than 130 studs away, so a real phone may need a bit more. Eight of the biggest shops were not measured this way.
 - **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 
 ![[29 On a phone - arrival.jpg|400]] ![[21 On a phone - auction.jpg|400]]
@@ -269,7 +269,8 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 ## 9. Still open
 - [ ] Look at it on your own phone. First press File, Publish in Studio: a phone shows the last published version, not the last saved one. The game stays private as long as you never press **Continue** in that window → [[Test Day]]
 - [ ] **Server size: 60 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
-- [ ] **Avatars: R15 only** (File, Experience Settings, Avatar). The [[Monetization Plan]] needs it for the higher 18+ rate
+- [ ] **Avatars: R15 only** (File, Avatar Settings, the button with the three dots). The [[Monetization Plan]] needs it for the higher 18+ rate
+- [ ] **Roblox's new chat:** click *TextChatService* in the Explorer, then set *ChatVersion* to *TextChatService* in the Properties window. Do it before you publish. No script may change that
 - [ ] The waterfall has no sound yet. You can hear the fountain, people and birds by day, crickets and a murmur at the stage during the auction, the bell, and the crowd after the stamp: it cheers, laughs, says "oh!" or is sad with you (step 13 of the [[Game Plan]]). Nobody has listened to all of it critically yet → [[Test Day]]
 - [x] Shop levels 3 and 4 (Boutique, Gallery)
 - [ ] Try SLIM on the houses and the bell tower. Weak phones then still see far buildings ([Roblox page](https://create.roblox.com/docs/workspace/streaming/slim)). It only works in the Roblox version, not in the local file

@@ -17,6 +17,13 @@ return function(t)
 	local LOT, DAY, AUCTION, ROW = Config.LOT, Config.DAY, Config.AUCTION, Config.AUCTION.row
 	function Offers.policy(player) if player.Name == "Kim" then error("no answer") end return { IsPaidItemTradingAllowed = player.Name ~= "Jon" } end -- what Roblox says about him
 	Offers.wait = function() coroutine.yield() end -- and whoever got no answer never asks again
+	local filter = { asked = {} } -- the text filter of Roblox. slow: it needs a moment, no: it does not like it, broken: no answer at all
+	function Auction.passes(player, text)
+		table.insert(filter.asked, { player.Name, text })
+		if filter.slow then coroutine.yield() end
+		if filter.broken then error("no answer") end
+		return not filter.no
+	end
 	local UNSAFE, LEARN = "Your saved game is not here right now. Please join again later.", "Finish your first day first!"
 	local LATE, BELL, STAGE, OPEN, WAITS = "Too late for tonight!", "Wait for the bell!", "Everybody here has seen it. Try it on your next visit!", "Your last sale is not finished yet!", "It waits for the auction."
 	local OWN, TOP, POOR, PURSE = "This is your own item!", "You are the highest bidder!", "Not enough coins!", "That is more than you can spend!"
@@ -731,20 +738,45 @@ return function(t)
 		refuse(ann, "throw", { what = "tomato" }, "Tomatoes are only for busted fakes!"); yes(ann, "throw", { what = "confetti" }); refuse(ann, "throw", { what = "rose" }, "You have no throws left!")
 		phase("Shop"); refuse(ann, "throw", { what = "rose" }, "late")
 	end)
-	scene("the seller has more to say, her own effect and golden signs. Nobody sees the effect before the stamp", function()
+	scene("the seller has twelve sentences, her own effect and golden signs. Nobody sees the effect before the stamp", function()
 		local ann, ben = come("Ann"), come("Ben")
-		for _, id in { "lines", "stars", "gold" } do t.ok(Offers.gift(ann, id)) end
+		for _, id in { "stars", "gold" } do t.ok(Offers.gift(ann, id)) end
 		local item = put(ann)
 		yes(ann, "send", { uid = item.uid })
 		evening(ann, ben)
-		t.equal({ #box[ann].lotMe.lines, box[ben].lotMe.lines }, { 3 + 10, nil })
+		t.equal({ #box[ann].lotMe.lines, box[ben].lotMe.lines }, { 12, nil })
 		local all = {}
 		for _, text in box[ann].lotMe.lines do t.no(all[text], "twice: " .. text); all[text] = true end
-		yes(ann, "line", { n = 13 }, box[ann].lotMe.lines[13]); t.equal(box[ben].lot.line, box[ann].lotMe.lines[13])
+		-- before anybody reads it, the filter of Roblox has seen it
+		table.clear(filter.asked); refuse(ben, "line", { n = 1 }, "This is not your item!"); refuse(ann, "line", { n = 13 }, "unknown"); t.equal(filter.asked, {})
+		filter.no = true; refuse(ann, "line", { n = 12 }, "Try another one!"); filter.no = nil; filter.broken = true; refuse(ann, "line", { n = 12 }, "Try another one!"); filter.broken = nil
+		t.equal(box[ben].lot.line, nil); table.clear(filter.asked)
+		yes(ann, "line", { n = 12 }, box[ann].lotMe.lines[12]); t.equal(box[ben].lot.line, box[ann].lotMe.lines[12]); t.equal(filter.asked, { { "Ann", box[ann].lotMe.lines[12] } })
+		refuse(ann, "line", { n = 1 }, "again"); t.equal(#filter.asked, 1)
 		for _, p in box[ben].lot.people do t.equal(p.gold, p.id == ann.UserId or nil) end
 		t.equal(box[ben].lot.fx, nil)
 		stamp(); t.equal({ box[ann].lot.fx, box[ben].lot.fx }, { "stars", "stars" })
 		stage("inspect", 2); stamp(); t.equal(box[ben].lot.fx, nil, "a thing of the game has no effect")
+	end)
+	scene("the filter of Roblox needs a moment: a second press does nothing, and a late sentence never lands on the next item", function()
+		local function slowly(player, n) -- he asks, and the answer is not there yet
+			local w = {}
+			filter.slow = true; w.thread = task.spawn(function() w.got = { ask(player, "line", { n = n }) } end); filter.slow = nil
+			return w
+		end
+		local ann, ben = come("Ann"), come("Ben")
+		yes(ann, "send", { uid = put(ann).uid }); yes(ben, "send", { uid = put(ben).uid })
+		evening(ann, ben)
+		local one, two = ann, ben
+		if box[ben].lotMe.mine then one, two = ben, ann end
+		table.clear(filter.asked)
+		local text, w = box[one].lotMe.lines[2], slowly(one, 2)
+		t.equal({ w.got, box[two].lot.line }, {}, "nobody reads it before the answer is there"); refuse(one, "line", { n = 3 }, "late"); t.equal(#filter.asked, 1)
+		task.spawn(w.thread); t.equal(w.got, { true, text }); t.equal(box[two].lot.line, text)
+		stage("inspect", 2); t.ok(box[two].lotMe.mine)
+		w = slowly(two, 1); stage("inspect", 3)
+		local line = box[one].lot.line
+		task.spawn(w.thread); t.equal(w.got, { false, "late" }); t.equal(box[one].lot.line, line)
 	end)
 	scene("Roblox does not let him trade: he looks and calls, but he does not bid and sends nothing in", function()
 		local jon, ann = come("Jon"), come("Ann")
@@ -1735,7 +1767,7 @@ return function(t)
 			send = { { uid = 5 }, { uid = {} }, { uid = "a b" }, { uid = "" }, { uid = string.rep("x", 41) }, { uid = "\255" } },
 			call = { {}, { fake = "yes" }, { fake = 1 } },
 			lotTest = { {}, { tool = "tier" }, { tool = "weight" }, { tool = "fake" }, { tool = 1 } },
-			line = { {}, { n = 0 }, { n = 4 }, { n = 1.5 }, { n = -1 }, { n = "1" }, { n = 1e12 } },
+			line = { {}, { n = 0 }, { n = 13 }, { n = 1.5 }, { n = -1 }, { n = "1" }, { n = 1e12 } },
 			bid = { {}, { price = 0 }, { price = 1 }, { price = -5 }, { price = 40.5 }, { price = 0 / 0 }, { price = math.huge }, { price = "40" }, { price = 1e12 } },
 		}
 		local GOOD = { call = { fake = true }, lotTest = { tool = "lamp" }, line = { n = 1 }, skip = {}, bid = { price = 40 } }

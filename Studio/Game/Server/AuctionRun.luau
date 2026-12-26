@@ -4,13 +4,13 @@
 	Auction is built on top of it, Bots are the computer bidders. The rules in words: HOW THE GAME CODE WORKS.md, section 8.
 
 	local run = AuctionRun.new({ id = "big" or "practice", of = 5, people = { person, ... }, rng = rng, now = now, finish = Bots.finish,
-		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real", easy = true, more = { "..." }, fx = "stars" } end, on = function(what, data) end })
+		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real", easy = true, fx = "stars" } end, on = function(what, data) end })
 	    of        so many lots
 	    finish    makes all calls and bids that the computer bidders still want to make. Called before "inspect" ends and before "bid" ends early
 	    next      asked right before lot n begins.  seller = id of the person who has sent it in, nil = a thing of the game.  sellerName is only needed for somebody who is not here.
 	              line = what the host says about a thing of the game.  bots = "real" or "fake": what all computer bidders call, nil = everybody what he thinks
 	              easy = the seller hears after the stamp that they went easy on him: his first own fake (Auction)
-	              more = sentences that the seller can choose besides his three.  fx = the effect that everybody sees when the stamp has come down
+	              fx = the effect that everybody sees when the stamp has come down
 	    on        "lot" a lot begins   "change" something in view or mine is different   "stamp" the result is there (data = result, see below)   "over" all lots are done, or nobody came.
 	              Always exactly one of them, and view and mine are new after each. new itself tells nothing, the first lot begins with the first step
 	person = { id = UserId or "bot1", name = "Ann", bot = true, look = "bear_2", spot = 1..8, purse = 450, tests = 2, gold = true }
@@ -142,8 +142,9 @@ end
 local function begin(self) -- the next lot
 	local q = self.bring(self.n + 1)
 	local seller = q.seller and find(self.all, q.seller)
-	local lines = q.seller and Lines.three(self.rng, "pitch", { name = Catalog.items[q.item.id].name }) or nil
-	if lines then table.move(q.more or {}, 1, #(q.more or {}), #lines + 1, lines) end
+	local lines, rest = nil, nil -- what the seller can say: three that are different every time, and then all the others. In the small one only the three
+	if q.seller then lines, rest = Lines.three(self.rng, "pitch") end
+	if lines and not self.practice then table.move(rest, 1, #rest, #lines + 1, lines) end
 	self.n += 1
 	self.lot = {
 		n = self.n, item = q.item, seller = q.seller, sellerName = q.sellerName or seller and seller.name, special = q.special or nil, bots = q.bots, easy = q.easy or nil,

@@ -1,8 +1,8 @@
-# REAL OR FAKE - the pictures of the 5 passes, 4 products and 5 badges (512 x 512). Roblox shows them as a circle, so everything important lies inside it.
+# REAL OR FAKE - the pictures of the 4 passes, 4 products and 5 badges (512 x 512). Roblox shows them as a circle, so everything important lies inside it.
 #   python -I -B offer_pictures.py <folder with the big icons> <Art/Interface/Stud.png> <folder for the results> [name name ...]
-#   for example the results into Art/Roblox Page/Offers. The names are the ids in Config.OFFERS (kit, throws5, ...), nothing = all nine. About 20 seconds
+#   for example the results into Art/Roblox Page/Offers. The names are the ids in Config.OFFERS (kit, throws5, ...), nothing = all eight. About 20 seconds
 #   The badges need their names: b_open b_caught b_fooled b_card b_shop (Config.BADGES), into Art/Roblox Page/Badges
-# The big icons are our own: Art/Icons/make_icons.py with ICON_BIG=2 and ICON_FOLDER draws shop star rose confetti tomato box mic speech happy bolt spark goldcard stamp eye hammer glass cross crown.
+# The big icons are our own: Art/Icons/make_icons.py with ICON_BIG=2 and ICON_FOLDER draws shop star rose confetti tomato box mic happy bolt spark goldcard stamp eye hammer glass cross crown.
 # The studs and the light are ours too, nothing is copied. Needs numpy (the Python of Blender has it), ffmpeg, and page_words.ps1 beside it for "x5" and "x25".
 import math, os, subprocess, sys
 import numpy as np
@@ -173,10 +173,6 @@ def host():
     img = beam(img, 0.10, 26, C["pink"], 0.55); img = beam(img, 0.90, -26, C["yellow"], 0.55)
     img = put(img, I("star"), 0.225, 0.40, 0.21, -14); img = put(img, I("star"), 0.735, 0.70, 0.24, 12); img = put(img, I("star"), 0.40, 0.205, 0.14, 8)
     return put(img, I("mic"), 0.515, 0.49, 0.62, 0, glow=C["white"]), C["gold"]
-def lines():
-    img = ground(C["green"], C["teal"], stud, 0.3)
-    img = put(img, I("speech"), 0.555, 0.385, 0.60, 3)
-    return put(img, I("happy"), 0.345, 0.685, 0.37, -8), C["white"]
 def stars():
     img = ground(C["blue"], C["navy"], stud, 0)
     q = [(0.70, 0.27, 0.17, 12), (0.24, 0.37, 0.19, -12), (0.77, 0.60, 0.21, 16), (0.36, 0.76, 0.20, -6)]
@@ -228,10 +224,10 @@ def b_shop():
     return put(img, I("crown"), 0.5, 0.275, 0.33, 0), C["gold"]
 
 
-ALL = dict(kit=kit, throws5=throws5, throws25=throws25, host=host, lines=lines, stars=stars, thunder=thunder, fireworks=fireworks, gold=gold)
+ALL = dict(kit=kit, throws5=throws5, throws25=throws25, host=host, stars=stars, thunder=thunder, fireworks=fireworks, gold=gold)
 BADGES = dict(b_open=b_open, b_caught=b_caught, b_fooled=b_fooled, b_card=b_card, b_shop=b_shop)
 WORDS = dict(throws5=("x5", 0.70, 0.695), throws25=("x25", 0.665, 0.765)) # the word and where its middle lies
-NAMES = dict(kit="Grand Opening Kit", throws5="5 Throws", throws25="25 Throws", host="Host a Show", lines="Seller Lines", stars="Star Shower",
+NAMES = dict(kit="Grand Opening Kit", throws5="5 Throws", throws25="25 Throws", host="Host a Show", stars="Star Shower",
              thunder="Thunder Slam", fireworks="Fireworks", gold="Gold Card", b_open="My Own Shop", b_caught="Sharp Eyes", b_fooled="Fooled You", b_card="Golden Eye", b_shop="The Gallery")
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(out, exist_ok=True)

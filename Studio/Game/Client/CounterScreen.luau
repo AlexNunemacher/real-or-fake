@@ -70,7 +70,7 @@ end
 local function button(page, name, o)
 	for _, key in { "click", "refused" } do
 		local fn = o[key]
-		o[key] = fn and function(me) if os.clock() >= calm then fn(me) end end
+		o[key] = fn and function(me) if (me and me.at or os.clock()) >= calm then fn(me) end end -- at: a finger counts from the moment it came down
 	end
 	parts[name] = Ui.button(page, o)
 	return parts[name]

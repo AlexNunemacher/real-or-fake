@@ -14,7 +14,7 @@
 	THE FIRST OWN FAKE of a player on the big stage (data.first.believed): all computer bidders believe it, when it is Common or Rare and nobody else of flesh and blood takes part.
 	He shall see once how it feels. The screen says so after the stamp (lotMe.easy), and the Bus gets no "fooled".
 ]]
-local CollectionService = game:GetService("CollectionService")
+local CollectionService, TextService = game:GetService("CollectionService"), game:GetService("TextService")
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
 local S = script.Parent
@@ -297,7 +297,7 @@ local function bring(n)
 	local easy = seller and gentle(item, seller) or nil
 	return {
 		item = item, special = last, seller = seller and seller.UserId, line = not seller and Lines.say(Auction.rng, last and "special" or "house") or nil, bots = easy and "real", easy = easy,
-		more = seller and Offers.has(seller, "lines") and Lines.all.more or nil, fx = seller and Offers.look(seller, "fx") or nil,
+		fx = seller and Offers.look(seller, "fx") or nil,
 	}
 end
 local function finish() -- the evening is over: what had no turn goes back
@@ -432,6 +432,10 @@ local function playing(fn) -- in the show where he is
 	end
 end
 
+function Auction.passes(player, text) -- the sentences are our own, but Roblox wants every ready-made one that a player shows to others to go through its filter
+	return TextService:FilterStringAsync(text, player.UserId):GetNonChatStringForBroadcastAsync() == text
+end
+
 function Auction.start(now)
 	clock = now or 0
 	Clock.busy = Auction.busy
@@ -506,7 +510,18 @@ function Auction.start(now)
 	end)
 	Net.handle("call", { fake = "bool" }, playing(function(run, player, data) return run:call(player.UserId, data.fake) end))
 	Net.handle("lotTest", { tool = "word" }, playing(function(run, player, data) return run:test(player.UserId, data.tool) end))
-	Net.handle("line", { n = "int" }, playing(function(run, player, data) return run:line(player.UserId, data.n) end))
+	Net.handle("line", { n = "int" }, playing(function(run, player, data)
+		local lot, id = run.lot, player.UserId
+		if not run.practice and run.stage == "inspect" and lot.seller == id and lot.lines[data.n] and not lot.line then -- in the small one nobody else reads it
+			if lot.asked then return false, "late" end
+			lot.asked = true
+			local ok, good = pcall(Auction.passes, player, lot.lines[data.n])
+			lot.asked = nil
+			if not ok or not good then return false, "Try another one!" end
+			if run.lot ~= lot then return false, "late" end -- the answer of Roblox took too long
+		end
+		return run:line(id, data.n)
+	end))
 	Net.handle("skip", { n = "int?", stage = "word?", lead = "bool?" }, playing(function(run, player, data) return run:skip(player.UserId, data.n, data.stage, data.lead) end))
 	Net.handle("throw", { what = "word" }, function(player, data) -- roses, confetti and tomatoes, when the stamp has come down
 		local run, id = big and big.run, player.UserId

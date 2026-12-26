@@ -20,6 +20,8 @@
 	return P.tour()             the same for the seven places of the table in Map.md, chapter 5. Takes about a minute. Play for half a minute first: Studio raises its graphics level slowly
 	return P.scene()            how many things are there, which scripts hold the most memory, and which things lie in the memory although they are nowhere in the game (leftovers).
 	                            Also on the Server. Twice with some minutes of play between them: what grows?
+	P.film(from, to, 34, 20)    for pictures and videos: holds the camera there for 20 seconds, looks at to, 34 = field of view, and hides all our windows. P.film() ends it at once
+	P.film(from, to, 34, 20, { from = , to = , view = , over = 6, keep = true })    the camera glides to the second place within 6 seconds. keep = our windows stay
 	P.mute()                    the noises that Roblox itself makes for my character
 ]]
 local GuiService, Players, RunService, Stats = game:GetService("GuiService"), game:GetService("Players"), game:GetService("RunService"), game:GetService("Stats")
@@ -360,6 +362,32 @@ function P.scene()
 	table.insert(out, string.format("%d things are nowhere in the game", lost.Size))
 	for _, q in big(lost.Children, 14) do table.insert(out, string.format("  %s %d: %s", q.Name, q.Size, names(q.Children, 5))) end
 	return table.concat(out, "\n")
+end
+
+local film -- ends the shot that runs now
+function P.film(from, to, view, seconds, o)
+	if film then film() end
+	if not from then return "the camera is free again" end
+	o, view, seconds = o or {}, view or 40, seconds or 20
+	local cam, hidden, t0 = workspace.CurrentCamera, {}, os.clock()
+	local kind, was = cam.CameraType, cam.FieldOfView
+	for _, g in o.keep and {} or me.PlayerGui:GetDescendants() do if g:IsA("LayerCollector") and g.Enabled then table.insert(hidden, g); g.Enabled = false end end
+	RunService:BindToRenderStep("PlayLabFilm", Enum.RenderPriority.Last.Value, function()
+		local k = math.clamp((os.clock() - t0) / (o.over or seconds), 0, 1)
+		k = k * k * (3 - 2 * k)
+		cam.CameraType, cam.FieldOfView = Enum.CameraType.Scriptable, view + ((o.view or view) - view) * k
+		cam.CFrame = CFrame.lookAt(from:Lerp(o.from or from, k), to:Lerp(o.to or to, k))
+	end)
+	local function done()
+		if film == nil then return end
+		film = nil
+		RunService:UnbindFromRenderStep("PlayLabFilm")
+		cam.CameraType, cam.FieldOfView = kind, was
+		for _, g in hidden do g.Enabled = true end
+	end
+	film = done
+	task.delay(seconds, function() if film == done then done() end end)
+	return string.format("filming for %d s, %d windows hidden", seconds, #hidden)
 end
 
 function P.mute()

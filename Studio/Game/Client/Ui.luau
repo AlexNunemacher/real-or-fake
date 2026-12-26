@@ -20,7 +20,9 @@
 	Ui.panel(p, { title, icon, color = "blue", close = fn, also = KeyCode })     dark plate with a coloured header    -> { gui, body, title }  put things into body. also = the key that opened it closes it too
 	Ui.paper(p, { })                                             cream paper for the Guidebook, receipts, price tags                 -> Frame
 	Ui.button(p, { text, color = "green", icon, click = fn, key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonX, small = "under the text", size = text size, listen = false: only shows the key })
-	        -> { gui, set = function(self, { text, color, icon, small, on, glow }) }   on = false: gray, says nothing when pressed (or calls refused = fn)
+	        -> { gui, set = function(self, { text, color, icon, small, on, glow }) }   on = false: gray, says nothing when pressed (or calls refused = fn). from = who has pressed it: "key" (also a controller button), or the finger or the mouse (an InputObject).
+	           at = when it was pressed (os.clock): a finger counts from the moment it came down, not when it is lifted. held = a finger lies on it, finger = its input.
+	           began(input), ended(input), fire(input or "key") = what Roblox calls, a test can call them too
 	Ui.bar(p, { color, back })                                   -> { gui, set = function(self, 0..1) }
 	Ui.level(p, "Epic", { })                                     the coloured word tag of a level       -> Frame
 	Ui.row(p, { n = 5, icon = "star", empty = "starempty", step = 26, size = 30 })     stars, hearts    -> { gui, set = function(self, 3.5) }
@@ -366,11 +368,10 @@ function Ui.button(p, o)
 	end
 	layout()
 	hint(face, o)
-	local me = { gui = b, face = face, label = label, on = o.on ~= false, color = c }
-	local down = false
+	local me = { gui = b, face = face, label = label, on = o.on ~= false, color = c, held = false }
 	local function press(is)
-		if down == is then return end
-		down = is
+		if me.held == is then return end
+		me.held = is
 		TweenService:Create(face, TweenInfo.new(0.06), { Position = UDim2.fromOffset(0, is and 5 or 0) }):Play()
 	end
 	local function paint()
@@ -378,19 +379,25 @@ function Ui.button(p, o)
 		face.BackgroundColor3, lip.BackgroundColor3 = q, shade(q, -0.45)
 		label.TextTransparency = me.on and 0 or 0.25
 	end
-	local last = 0
-	local function fire()
-		if os.clock() - last < 0.12 then return end -- a double tap is one tap
-		last = os.clock()
+	local last, down = 0, nil -- down: when the finger, the mouse button or the A of a controller came down
+	local function tip(i) return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 end
+	function me.began(i) -- a finger that only slides over the button comes here too, with the state Change: whoever turns an item crosses many buttons and presses none of them
+		if i.UserInputState ~= Enum.UserInputState.Begin then return end
+		if tip(i) then down, me.finger = os.clock(), i; press(true) elseif i.KeyCode == Enum.KeyCode.ButtonA then down = os.clock() end
+	end
+	function me.ended(i) if tip(i) then press(false) end end
+	function me.fire(from)
+		local now = os.clock()
+		if now - last < 0.12 then return end -- a double tap is one tap
+		last, me.from, me.at = now, from, from and from ~= "key" and (tip(from) or from.KeyCode == Enum.KeyCode.ButtonA) and down or now
 		if not me.on then Ui.sound("no"); Ui.shake(b); if o.refused then o.refused() end return end
 		Ui.sound(o.sound or "tap")
 		if o.click then o.click(me) end
 	end
-	b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then press(true) end end)
-	b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then press(false) end end)
-	b.MouseEnter:Connect(function() if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then TweenService:Create(face, TweenInfo.new(0.1), { Position = UDim2.fromOffset(0, down and 5 or -2) }):Play() end end)
-	b.MouseLeave:Connect(function() down = false; TweenService:Create(face, TweenInfo.new(0.1), { Position = UDim2.new() }):Play() end)
-	b.Activated:Connect(fire)
+	b.InputBegan:Connect(me.began); b.InputEnded:Connect(me.ended)
+	b.MouseEnter:Connect(function() if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then TweenService:Create(face, TweenInfo.new(0.1), { Position = UDim2.fromOffset(0, me.held and 5 or -2) }):Play() end end)
+	b.MouseLeave:Connect(function() me.held = false; TweenService:Create(face, TweenInfo.new(0.1), { Position = UDim2.new() }):Play() end)
+	b.Activated:Connect(me.fire)
 	local ring = make("Frame", b, { Name = "Chosen", BackgroundTransparency = 1, Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), Visible = false })
 	Ui.round(ring, r + 5); Ui.ink(ring, 5, "yellow")
 	b.SelectionImageObject = make("Frame", nil, { BackgroundTransparency = 1 })
@@ -398,7 +405,7 @@ function Ui.button(p, o)
 	b.SelectionLost:Connect(function() ring.Visible = false end)
 	if (o.key or o.pad) and o.listen ~= false then
 		made += 1
-		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); fire() end, n = made, also = o.also }
+		pressable[b] = { o.key, o.pad, function() press(true); task.delay(0.08, press, false); me.fire("key") end, n = made, also = o.also }
 		b.Destroying:Once(function() pressable[b] = nil end)
 	end
 	local glow
@@ -640,5 +647,6 @@ end
 function Ui.controller() return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad end
 function Ui.touch() return UserInputService.PreferredInput == Enum.PreferredInput.Touch end
 function Ui.choose(x) if Ui.controller() then GuiService.SelectedObject = x and (x.gui or x) end end -- controller: start here
+function Ui.chosen() return GuiService.SelectedObject end -- where the controller stands now, nil = nowhere
 
 return Ui

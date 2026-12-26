@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local LONGEST, LEAST = 40, 2.6 -- seconds
+local CALM = game:GetService("GuiService").ReducedMotionEnabled -- he has switched on Reduce Motion in the settings of Roblox: the letters just stand there
 local STUD, GLASS = "rbxassetid://113942572941408", "rbxassetid://127018934855953"
 local INK, CREAM, GREEN, RED, GOLD, BLUE = Color3.fromRGB(30, 28, 48), Color3.fromRGB(255, 243, 220), Color3.fromRGB(66, 208, 92), Color3.fromRGB(242, 60, 70), Color3.fromRGB(255, 196, 46), Color3.fromRGB(58, 132, 255)
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
@@ -78,12 +79,13 @@ local nextTip, n = 0, math.random(#TIPS)
 local moving = RunService.RenderStepped:Connect(function()
 	local t = os.clock() - t0
 	for i, q in letters do -- they drop in one after the other, then they sway a little
+		if CALM then break end
 		local k = math.clamp((t - i * 0.07) / 0.45, 0, 1)
 		local fall = (1 - k) ^ 3
 		q.gui.Position = UDim2.fromOffset(q.x, q.y - fall * 620 + math.sin(t * 1.7 + i * 0.8) * 4)
 		q.gui.Rotation = q.turn + fall * 40 + math.sin(t * 1.3 + i) * 1.6
 	end
-	local a = t * 0.75 -- the magnifying glass wanders over the letters
+	local a = CALM and 0.573 or t * 0.75 -- the magnifying glass wanders over the letters. 0.573 = it stays on the one that stands on its head
 	glass.Position = UDim2.fromOffset(500 + math.sin(a) * 330, 262 + math.sin(a * 2) * 92)
 	glass.Visible = t > 1.1
 	if t >= nextTip then
@@ -95,7 +97,7 @@ end)
 
 repeat task.wait(0.1) until os.clock() - t0 > LONGEST or player:GetAttribute("Ready") and os.clock() - t0 > LEAST
 TweenService:Create(all, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { GroupTransparency = 1 }):Play()
-TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = scale.Scale * 1.25 }):Play()
+if not CALM then TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = scale.Scale * 1.25 }):Play() end
 task.wait(0.5)
 moving:Disconnect()
 gui:Destroy()

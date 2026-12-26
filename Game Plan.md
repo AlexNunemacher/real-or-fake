@@ -158,7 +158,7 @@ A server sees a Mythic about every 40 minutes, and half of them are fake. All My
 
 Each lot, 39 seconds:
 1. **Inspect (16s).** Everyone sees the item in plain white light. Each player gets **two tool tests** (three with popcorn, 60 coins at the SNACKS stall), with any tool, even one they do not own yet. Only they see the result. In the small auction of the lesson and in your first real one the tools are not there yet, so there is less to learn at once.
-2. The seller picks one of three ready-made lines, for example "My grandma swears it is real!", "I found it in my attic!" or "Trust me. I own a shop!" No typing, so it works for players without chat.
+2. The seller picks a ready-made sentence, for example "It came here on a pirate ship", "A wizard used to own this one" or "Check every line in your book". Three are there at once, the button OTHERS shows more. No typing, so it works for players without chat. There are exactly 12, because [Roblox allows no more](https://create.roblox.com/docs/chat/preset-system-guidelines).
 3. Everyone secretly calls **REAL** or **FAKE**. Right calls earn Eye Points, even if you don't bid. Right calls in a row also bring coins: 10, 20, 40, 80, 150.
 4. **Bid (12s).** Who bids says REAL. A bid in the last 3 seconds adds 3 seconds, at most 6 for one item.
 5. **Reveal (11s).** Drum roll, after 3 seconds the stamp, crowd reaction, then a paper that says what it means for you. The rest is time to read it.
@@ -228,7 +228,6 @@ When you have all tools, the biggest shop and the best rank, the next goal on th
 |---|---|
 | Crowd Throws (roses, confetti, tomatoes) | 29 for 5, 119 for 25 |
 | Grand Opening Kit | 49 |
-| Seller Lines | 49 |
 | Host a Show | 59 |
 | Reveal Effects (3) | 49, 79, 99 |
 | Gold Card (VIP) | 299 |
@@ -249,9 +248,9 @@ When you have all tools, the biggest shop and the best rank, the next goal on th
 | Buys everything, haggles | gains 7% of V |
 | Spots every fake, haggles | gains **26% of V** |
 
-So on paper a sharp player earns about 4 times more per customer than a guesser. The real numbers are in `Config.luau`. They were tuned with a simulation of whole days on a full server (`Studio/Game/Tests/World_Test.luau`). After six days there a guesser owned coins and goods for about 1,300, players who look closely for about 2,100.
+So on paper a sharp player earns about 4 times more per customer than a guesser. The real numbers are in `Config.luau`. They were tuned with a simulation of whole days on a full server (`Studio/Game/Tests/World_Test.luau`). After six market days there (a bit less than 40 minutes of play, measured on 2026-12-25) a guesser owned coins and goods for about 1,300, players who look closely for about 2,100.
 
-**How fast the bigger shops come,** for somebody who plays 20 minutes a day (calculated 2026-12-26, `Studio/Game/Tests/Economy_Test.luau`):
+**How fast the bigger shops come,** for somebody who plays 20 minutes a day. Here a day is a real day (calculated 2026-12-26, `Studio/Game/Tests/Economy_Test.luau`):
 
 | | After the first day | Corner Shop | Boutique | Gallery |
 |---|---|---|---|---|
@@ -279,7 +278,7 @@ In a test the Gallery is the step that takes longest, on a full server a few day
 - **Auction safety:** an item that is sent in is locked, and it stays in the seller's save until it is paid. If the server crashes, it is in the back room again on the next visit (or the coins are there, if the sale was already written down). No copies, no losses.
 - **Roblox systems in use:** Input Action System for keys and controller, PreferredInput for button hints, the new Audio API, player IDs in save keys, PolicyService (who may trade), AnalyticsService (the first visit step by step, coins, calls, offers).
 - **Not in use yet:** ConfigService, which changes numbers live. For now a number is changed in `Config.luau` and the game is published again.
-- **Avatars:** must be set to **R15 only** (Experience Settings, Avatar). Still to do, see [[Map]], section 9. Roblox pays the higher rate for US players aged 18+ only then.
+- **Avatars:** must be set to **R15 only** (File, Avatar Settings). Still to do, see [[Map]], section 9. Roblox pays the higher rate for US players aged 18+ only then.
 - Read the current Roblox guides before building each step. They change often.
 
 ## 11. Look and sound (all new)
@@ -301,7 +300,7 @@ In a test the Gallery is the step that takes longest, on a full server a few day
 | 2 | **Inspection prototype:** one table, gray models, scale, stamps | M | Works on phone and PC |
 | 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each. How it goes: [[Test Day]] | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
 | 3 | **Auction:** calls, bids, reveal, 5 items per evening. The holes in section 6 are closed. Still open: send the question to Roblox ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
-| 🚦 | **TEST 2: is fooling people fun?** 4 or more real people. How it goes: [[Test Day]] | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
+| 🚦 | **TEST 2: is fooling people fun?** 4 or more real people. How it goes: [[Test Day]] | | People laugh or argue, 30-60% of fakes get sold, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
 | 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
 | 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |
@@ -314,7 +313,7 @@ In a test the Gallery is the step that takes longest, on a full server a few day
 | 12 | **Items for launch:** 30 items in 6 families (robots, cards, sneakers, cars, ducks, handheld games), 4 Mythics among them → [[Item List]]. 17 more are ready as four weekly drops. ✅ **The models of all 47 are finished** (2026-12-24), each with a real and a fake version. Price, texts and serial numbers are in the game too, and so are the UV lamp and the serial book | L | Every item has at least 5 kinds of fake |
 | 13 | **Sound and effects:** stamp, drum roll, crowd | S | The reveal feels great with your eyes closed |
 | 14 | **Robux shop** | S | Nothing sold gives answers or luck, and the list in the [[Monetization Plan]], section 9, is ticked off |
-| 15 | **Playtest, then launch to 16+.** Also icon, pictures and text for the page at Roblox ([[Roblox Page]]). The game already counts what we need for the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |
+| 15 | **Playtest, then launch to 16+.** Day by day: [[Launch Plan]]. Also icon, pictures and text for the page at Roblox ([[Roblox Page]]) and [[Short Videos]]. The game already counts what we need for the [[Monetization Plan]], section 8 | M | No blocker bugs, first weekly drop is ready |
 
 **If Test 1 fails:** change the items and tools once, test again, then stop.
 **If Test 2 fails:** don't build the plain shop version. That is the one that keeps failing.
@@ -330,8 +329,8 @@ The first version had five lessons and took more than five minutes. An average v
 
 **Then the real game, with a safety net:**
 - **Two arranged customers.** One brings a scratched shoe: find the scratches and the price falls. The other one brings a good fake. Catch it, keep it, and send it to the auction with one tap.
-- **The market clock waits for beginners:** during the whole lesson, and after it at most 2:30 for these two customers. Then the bell comes within 45 seconds. If other people are already playing here, nothing waits for you, and nothing is taken from you either.
-- **Your first own fake in a real auction** gets an easy audience of bots, one single time, and only when no other real player takes part. The game says so honestly.
+- **The market clock waits while only beginners are here:** during the whole lesson, and after it at most 2:30 for these two customers. When you are alone, the bell then comes within 45 seconds. If somebody who knows the game is here too, nothing waits for you, and nothing is taken from you either.
+- **Your first own fake in a real auction** gets an easy audience of bots, one single time, when it is a Common or Rare item and no other real player takes part. The game says so honestly.
 - **Seven small tips** come at the moment you need them (your first bell, your first call, your first offer ...), one at a time, and never again once you know it. TIPS AGAIN in the settings brings them back.
 
 Who knows the game already can press SKIP, from step 2 on. Who leaves in the middle goes on where they were. The times are measured with a test that reads as slowly as a 9 year old, not with real players yet.
@@ -343,7 +342,7 @@ Who knows the game already can press SKIP, from step 2 on. Who leaves in the mid
 - 30 items in 6 families and 5 levels, Common to Mythic ([[Item List]]). 3 tools, all 7 checks
 - Haggling, shelves, 4 shop levels, Eye Rank, Collection
 - Fake of the Day
-- Launch shop: Crowd Throws, Grand Opening Kit, Seller Lines, Host a Show, 3 Reveal Effects, Gold Card
+- Launch shop: Crowd Throws, Grand Opening Kit, Host a Show, 3 Reveal Effects, Gold Card
 
 **First update:** Color Wheel, Shop Themes and Collector Bundle (then the paint shop gets its job), Wanted board. Until then both places have a sign SOON!
 **Later:** Fake Files, restoring items, seasons, private markets.
@@ -358,7 +357,7 @@ Who knows the game already can press SKIP, from step 2 on. Who leaves in the mid
 | Too small to see on a phone | Big items, two fingers bring them closer. The test on a real phone is still open |
 | Someone copies it | Launch small and update weekly |
 | Pawn Shop Empire takes off first | On 2026-12-23 it was 19 days old and had got most of its players in one day. Check it weekly |
-| Roblox says no to the auction | Ask before the game goes public. A softer version is ready in the [[Monetization Plan]], section 6 |
+| Roblox says no to the auction | Ask before the game goes public. A softer version is described in the [[Monetization Plan]], section 6. It is not built yet |
 | Rating questions | Bidding uses earned coins only. A 16+ launch asks only one question. The gambling question comes with the full form, before younger players may join |
 
 ## 15. Open questions for you

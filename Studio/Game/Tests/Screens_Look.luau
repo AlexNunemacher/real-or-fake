@@ -34,7 +34,7 @@ local FULL = {
 	{ "seagull300", "back", { paid = 4300, wear = "scratched" } }, { "empresseugenia", "back", { paid = 900 } }, { "bleepo", "back", { paid = 5, state = "fake", flaws = { count = "There are 3 buttons" } } },
 	{ "walthum", "back", { paid = 250, sticker = "REAL" } }, { "boltbot", "back", { paid = 5, state = "fake", trophy = true, flaws = { count = "Only 5 big rivets" } } }, { "manxter", "back", { from = "gift" } }, { "gameandclock", "back", { paid = 980 } },
 }
-local ALL = { "kit", "throws5", "throws25", "host", "lines", "stars", "thunder", "fireworks", "gold" }
+local ALL = { "kit", "throws5", "throws25", "host", "stars", "thunder", "fireworks", "gold" }
 local ME = {
 	empty = { coins = 60, shop = 1, tools = {}, eye = 0, settings = { music = 0, sound = 10, voice = 0, buzz = false }, extra = { throws = 0, hosts = 0, owns = {}, show = { "kit" }, look = {}, waits = 0 } },
 	normal = { coins = 1250, shop = 1, tools = { scale = true, lamp = true }, eye = 140, send = "u8", settings = { music = 5, sound = 8, voice = 8, buzz = true },

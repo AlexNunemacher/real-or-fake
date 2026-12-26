@@ -7,7 +7,7 @@
 	It also keeps the street light for phones: an item that is far away is shown as one single part (the part "Far", made by Bake.luau)
 	instead of its 4 to 140 parts. How far that is depends on its size: a watch on a shelf changes at about 35 studs, a car on a roof at 100.
 	Also this simple copy has about 1,200 triangles, and 160 things can stand in eight big shops. So what would be only a dot on this screen is not drawn at all:
-	on a phone the things on a shelf from about 130 studs, on a computer never.
+	on a phone the things on a shelf from about 130 studs, on a computer from about 340.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

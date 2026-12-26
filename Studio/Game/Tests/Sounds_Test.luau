@@ -52,6 +52,12 @@ return function(t)
 			end
 		end
 	end)
+	t.test("the crowd does not cheer for somebody who has paid too much", function()
+		local dear = { truth = "real", price = 200, worth = 100 }
+		t.equal(Rules.crowd(dear, { won = true, right = true }), "aww"); t.equal(Rules.crowd(dear, { right = true }), "cheer", "the others"); t.equal(Rules.crowd(dear, nil), "cheer", "somebody who only watches")
+		t.equal(Rules.crowd({ truth = "real", price = 100, worth = 100 }, { won = true }), "cheer", "a fair price"); t.equal(Rules.crowd({ truth = "real", price = 200 }, { won = true }), "cheer", "nobody knows what it is worth")
+		t.equal(Rules.crowd({ truth = "odd", price = 200, worth = 100 }, { won = true }), "magic")
+	end)
 	t.test("the numbers in the list make sense", function()
 		for name, q in List do
 			if song(name) then

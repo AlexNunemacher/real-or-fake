@@ -70,9 +70,9 @@ function Rules.nextBids(id, top) -- the two bid buttons: a small and a big one. 
 	local big = math.min(math.max(Rules.round(top * (1 + Config.AUCTION.jump)), small), most)
 	return small, big
 end
-function Rules.crowd(lot, me) -- what the people say when the stamp has come down: the name of a sound. lot = its truth, busted and fooled, me = the part of this player or nil
+function Rules.crowd(lot, me) -- what the people say when the stamp has come down: the name of a sound. lot = its truth, busted and fooled, price and worth, me = the part of this player or nil
 	if lot.truth == "odd" then return "magic" end -- a Factory Error: nobody has ever seen one
-	if lot.truth ~= "fake" then return "cheer" end
+	if lot.truth ~= "fake" then return me and me.won and lot.price and lot.worth and lot.price > lot.worth and "aww" or "cheer" end -- he has paid more than it is worth: he hears no cheering
 	local fooled = (lot.fooled or 0) > 0 and not lot.busted
 	if me and me.mine then return fooled and "cheer" or "aww" end -- it is his own fake: nobody laughs at him
 	return (fooled or me and (me.won or me.right == false)) and "gasp" or "laugh" -- and nobody laughs at somebody who has believed it too

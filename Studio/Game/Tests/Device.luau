@@ -70,6 +70,7 @@ function Device.new(t, o)
 		end
 		d.m.Models.off = true
 		function d.m.Offers.policy() return {} end -- nobody asks Roblox about somebody who is not there
+		function d.m.Auction.passes() return true end
 		for _, name in ORDER do d.m[name].start(d.now) end
 		function d.run(seconds)
 			while seconds > 0 do
