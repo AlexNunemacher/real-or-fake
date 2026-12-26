@@ -48,19 +48,26 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 | Copy | Rebuild |
 |---|---|
 | Local file `Studio/Real or Fake.rbxl` (it is in the GitHub repo) | As above, then `save_place` |
-| Roblox version (private game, Team Create) | The tool may not read `localhost` there, so the scripts go over by copy and paste, see below. Then `require(game.ServerStorage.MapBuilder.Build).run(nil)`, `require(game.ServerStorage.MapBuilder.Install).run()`, `save_place` |
+| Roblox version (private game, Team Create) | The tool may not read `localhost` there, so everything goes over by copy and paste, see below. `save_place` at the end |
+
+**The finished build into the Roblox version** (5 minutes, needs the mouse. The best way after a full build, because both copies are the same down to the last part):
+1. Local place, built and saved: write down what `require(game.ServerStorage.MapBuilder.Check).same()` says. Select `workspace.Map` and, in `ServerStorage`, `ShopLevels`, `Collectibles` and `MapBuilder` (by script, with `Selection:Set`). Edit, Copy.
+2. Close it, open the Roblox place in the same Studio. Make an empty folder in `ServerStorage` and select it. Edit, Paste Into.
+3. Count what came: every folder must have as many things as in the local place. Only then delete the four old ones, move the new ones to their places and delete the empty folder.
+4. `require(game.ServerStorage.MapBuilder.Install).run()`. It puts the market's scripts and the whole game code in place, out of `MapBuilder`. It also makes the stud pictures of special sizes, because they do not come along with a copy.
+5. `Check.same()` again: every line must be the same as in the local place. Then `save_place`, and play one minute there.
 
 **Changed scripts into the Roblox version** (the normal way, no copy and paste, no mouse):
 1. `perl Studio/Tools/changes_for_roblox.pl <commit>` in the folder `Real or Fake`. The commit is the one whose scripts the Roblox version has now. It writes a small script with only the changed lines: `Studio/Export/changes_for_roblox.luau`.
 2. Run its text in the Roblox version with `execute_luau`. Every script is checked: it is only changed when length and check number are the ones of the file on the disk. The game code (`Studio/Game`) goes the same way and is put in place at once.
 3. Good for small changes. More than about 100,000 letters are too much for the tool: then all scripts at once, see below.
 
-**All scripts into the Roblox version** (about 3 minutes, needs the mouse):
+**Only the scripts, but all of them** (about 3 minutes, needs the mouse):
 1. Local place: `Reload` with `{}`. It loads every file into `ServerStorage.MapBuilder`, also the texts of the market's scripts (`MapBuilder.Scripts`) and of the whole game code (`MapBuilder.Code`). Select this one folder, Edit, Copy.
 2. Close it, open the Roblox place. Make an empty folder in `ServerStorage` and select it. Edit, Paste Into Selected.
 3. Delete the old `MapBuilder`, move the new one to its place, delete the empty folder. Only new copies count, Studio remembers old ones.
 
-**At the end, build everything in one go in both copies** (`nil`, no names). Piece by piece, some parts end up hundredths of a stud apart, because the flicker repair then moves them in another order. After a full build both maps are exactly the same.
+**When you build in both copies, build everything in one go** (`nil`, no names). Piece by piece, some parts end up hundredths of a stud apart, because the flicker repair then moves them in another order. After a full build both maps are exactly the same.
 
 - Order: file on disk, local place, Roblox place, then GitHub: `git add -- <the files>`, `git commit`, `git -c credential.helper=manager push` in the folder `Real or Fake`.
 - Without the file server, `Install` takes the game scripts from `MapBuilder.Scripts` and says so.

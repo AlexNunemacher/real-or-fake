@@ -160,11 +160,16 @@ function Kit.exact(b) -- the name of a stud picture in exactly this size, for wo
 	for _, q in BUMPS do if math.abs(math.log(q / b)) < math.abs(math.log(near / b)) then near = q end end
 	return bumpName(near)
 end
--- at the end of a full build: stud pictures of exact sizes that no part uses any more are thrown away
+-- at the end of a full build, and when the map was copied into another place (the pictures do not come along):
+-- stud pictures of exact sizes that are missing are made, and those that no part uses any more are thrown away
 function Kit.tidyMaterials()
 	local used, n = {}, 0
 	for _, where in { workspace, game:GetService("ServerStorage"), game:GetService("ReplicatedStorage") } do
 		for _, p in where:GetDescendants() do if p:IsA("BasePart") then used[p.MaterialVariant] = true end end
+	end
+	for name in used do
+		local size = tonumber(string.match(name, "^StudExact(%d+)$"))
+		if size then Kit.exact(size / 10000) end
 	end
 	for _, v in MaterialService:GetChildren() do
 		if used[v.Name] then n += 1 elseif not MAPS[v.Name] and string.find(v.Name, "^%a+%d+$") then v:Destroy() end

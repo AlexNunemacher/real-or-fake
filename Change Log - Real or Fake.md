@@ -8,9 +8,66 @@ Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
 
 _Newest first. One entry per session. "Left to do" at the bottom is always the current list._
 
-> **Where it stands (2026-12-25):** the map and all 47 collectibles are finished. Most of the game code is written, but it has **never run as one game** and is not in the Roblox version yet. Next: finish the missing pieces and play the first whole day.
+> **Where it stands (2026-12-25, night):** the whole game runs, from the first customer to the auction. Everything has the same studs, all tests pass, and the finished game is in your private Roblox version. Nothing is public and nothing is on sale. Next: tutorial, player retention, sound.
 
-## 2026-12-25: everything saved after a crash, new plan
+## 2026-12-25, day and evening: the whole game runs, one stud look for everything
+You asked for safe testing, the missing pieces, the same studs everywhere, smaller windows when you inspect something, and everything that was left on the list.
+
+### Play it
+- [x] **The game code is in the place and a whole day was played:** first customer, haggling, shelf, stalls, tools, Fake of the Day, bell, auction, results, bigger shop. On the computer, and the main windows at phone size too
+- [x] **All windows are there:** counter, look, my items, one item, tonight, auction, bigger shop, Guidebook, tools, Fake of the Day, travel map, results, settings, Robux shop
+- [x] **Eight players over several days** are played by a test: nobody loses or doubles an item or a coin
+
+### The same studs everywhere
+- [x] **Map:** walls, floors, signs, price tags and trims have studs that fit. Before, 6,981 of 11,234 parts had none. Now it is 319 of 11,193, and those are letters, faces and glass
+- [x] **All 47 collectibles** have the same studs as the houses, on every face. Smooth on purpose: glass, lenses, clock faces, screens, eyes and printed words, so you can read them. All 1,749 new shapes are uploaded
+- [x] **Every window** shows them too
+- [x] The places where the Guidebook points ("look here") were measured again for all 47
+
+### Inspecting
+- [x] **Smaller windows, bigger middle.** The item is always as big as the free space allows, on every screen. It never hides behind a window again
+
+### Bigger shops
+- [x] **Level 3, the Boutique** (15,000 coins): a fashion house with balconies and a steep roof. 12 shelf places, 3 show stands
+- [x] **Level 4, the Gallery** (60,000 coins): a little museum with marble columns and a dome. 16 shelf places, 4 show stands
+- [x] **Precious things wait longer** for a buyer in a bigger shop. Who does not want to wait goes to the auction. Without this a big shop earned too much
+
+### Robux shop (built, nothing is on sale)
+- [x] **All nine offers work:** throws, Grand Opening Kit, Seller Lines, three stamp effects, host a show, Gold Card. Never coins, never answers → [[Monetization Plan]]
+- [x] They say SOON! until the passes and products exist at Roblox
+
+### Weekly drops and the Roblox page
+- [x] **Four drops are ready:** teddies, cameras, watches, crowns (17 items). You write a date into one line, the rest happens by itself on every server
+- [x] **Name, text and picture plan** for the page → [[Roblox Page]]
+
+### Plan and game compared
+Fresh readers put every promise of the plan beside the finished game. What was missing is in now:
+- [x] **Every new Eye Rank** gives the frame of your stamp a new color, for free
+- [x] **The Guidebook** also counts real things you win or sell at the auction, and tells you when a new one gets in. Last goal in the game: find all collectibles
+- [x] **A fake on your show stand** tells everybody how many people it fooled
+- [x] **The board at the stage** shows all five things of the evening. The paint shop and the Wanted board say SOON!
+- [x] **A small check on players who are never wrong.** It only sends you a number
+- [x] **The plans say what the game really does,** also the text for Roblox about the auction. Please read that one again before you send it
+
+### Mistakes found and fixed
+- [x] **Two memory eaters.** One test ran in an endless loop until Studio had 13.7 GB. That is very likely what crashed the PC in the night. In the evening Studio's own script checker never finished one of our files and took up to 34 GB. Both are cured, and there is a tool that finds such files
+- [x] **A review of the whole game** by fresh readers found about 40 real mistakes. The worst ones: buying a thing nobody had seen by tapping twice, coming too late to an own auction, paying for a bigger shop that was not built yet. All are fixed and most have a test
+
+### Tests
+- [x] **All 42 tests pass** (818 checks), one after the other in the finished place
+- [x] **The whole map is checked:** no way out, no spot where you get stuck, nothing in the way, nothing flickers
+- [x] **Played by hand** on the computer, and the main windows at the size of an iPhone 16. No errors
+- [x] **Speed:** the heaviest view needs 433,000 of our limit of 500,000 triangles, and this PC shows a steady 60 pictures a second
+- [ ] **Not good enough yet:** when all eight players own the biggest shop and it is full of goods, it is 600,000. Fine on this PC, not tested on a weak phone → [[Map]], section 5
+
+| Where | What is in it |
+|---|---|
+| **This PC** and `Studio/Real or Fake.rbxl` | Everything |
+| **GitHub** | Everything in this folder, except the item photos and [[Item Sources]] (on purpose) |
+| **Roblox** (private) | The finished game. Compared piece by piece with the file: all the same (version 40). **Not published,** so nobody can see it, your phone neither |
+| **GitHub, second private repo** `roblox-notes` | All other notes of the vault |
+
+## 2026-12-25, morning: everything saved after a crash, new plan
 The PC crashed at about 2:34 AM while the game code was being tested. It is the same crash code (0xD1) as on 2026-12-16, when the old storage driver was the reason. Studio was using more and more memory right before it, which means a lot of work for the drive. So that is probably what started it, but it is not proven.
 - [x] **Nothing in the files is broken.** The 16 files that were not on GitHub yet are there now
 - [x] **The Roblox version is complete:** map and all items are there, saved again as version 32. Its scripts were compared with this folder: all the same, except three small changes and two new files that belong to the game code
@@ -235,76 +292,58 @@ Roblox version 7. The game is private: only you can open it.
 ---
 
 # Left to do
-Rewritten 2026-12-25. "Step" is the number in the [[Game Plan]], section 12.
+Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], section 12.
 
 ## Only you can do these
 - [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, so do it first
-- [ ] **Find 5 testers aged 16+.** Needed for part 4. At least 4 of them should be online at the same time for Test 2
+- [ ] **Find 5 testers aged 16+.** Needed for "Is it fun?". At least 4 of them should be online at the same time for Test 2
 - [ ] **Server size to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
 - [ ] **Decide if the GitHub page stays public.** Everybody can read the plans and scripts there, also how the fakes are made
-- [ ] **Look at the game on your phone,** after part 3. First press File, Publish to Roblox in Studio: a phone shows the last *published* version. The game stays private
+- [ ] **Look at the game on your phone.** First press File, Publish to Roblox in Studio: a phone shows the last *published* version. The game stays private
+- [ ] **Say yes to the 5 passes and 4 products** of the Robux shop. Roblox never lets anybody delete them, so I don't create them without you
+- [ ] **Dates for the first weekly drops,** when you know the launch day
 - [ ] Optional: a subtitle such as "Real or Fake: Auction Night", because a game "[💎] Real or Fake?" exists (0 players)
 
-## What the code can do already
-Written, but never played as one game. "Tested" means its own small tests passed at the last run.
-
+## What the game can do
 | Part | Step | State |
 |---|---|---|
-| Making items and fakes, haggling, customers, shelves and shoppers, market stalls | 1, 4, 4b | tested |
-| Saving, coins, no lost or copied items | 11 | tested |
-| Auction rules with computer bidders | 3 | rules tested. The part that runs the evening (`Auction.luau`) has no test |
-| Eye Rank, Fake of the Day, leaderboards, first visit | 9, 10 | tested |
-| Shops for players (`Shops.luau`) | 4b | newest file, not tested |
-| Screens: counter, auction, look, stock, item, tonight, upgrade | 8 | written, seven of thirteen |
-| Sounds | 13 | list and player written, nobody has listened to them in the game |
-| Robux shop | 14 | not started |
+| Items and fakes, haggling, customers, shelves, stalls | 1, 4, 4b | works, tested, played |
+| Saving, coins, no lost or copied items | 11 | works, tested |
+| Auction with computer bidders and players | 3 | works, tested, played |
+| Eye Rank, Fake of the Day, leaderboards, first day | 9, 10 | works, tested, played |
+| Four shop buildings per player | 4b | works, tested, played |
+| All windows | 8 | work, tested, played |
+| Robux shop | 14 | works, tested. Nothing is on sale yet |
+| Weekly drops | 14 | ready, no date yet |
+| Sounds | 13 | in the game, but nobody has listened to them critically |
 
 ## The plan, in this order
-**Goal: a version you can play, as early as possible.** Nothing new is added before both tests with real people.
+**Next, as you said: tutorial, player retention, sound.**
+- [ ] **Tutorial:** a new player catches a fake within 60 seconds, without help (step 9). A test already plays the whole first day by following the hand (`FirstDay_Test`)
+- [ ] **Player retention:** reasons to come back tomorrow
+- [ ] **Sound:** the reveal feels great with your eyes closed (step 13)
 
-**Part 1. Make testing safe**
-- [ ] Find the test that used up the memory. Until then no long tests
-- [ ] Run one test at a time, and let the test tool stop by itself when Studio gets too big
-- [ ] Save to GitHub after every finished file
-
-**Part 2. Finish the missing pieces**
-- [ ] Shops: finish and test
-- [ ] Auction evening and sales: write the tests, also for a crash in the middle of a sale
-- [ ] Three tests to repair: Spots (1 of 23 fails, the grape Bleepo), Models (gave no result), World (a whole evening with 8 players, does not start)
-- [ ] Six screens: Guidebook, tools, Fake of the Day, results, settings, travel
-
-**Part 3. First version you can play**
-- [ ] Put the code into the place file and play one whole day: customer, haggle, shelf, stall, bell, auction, results
-- [ ] Leave and come back: coins and items are still there
-- [ ] Check it at phone size and with 2 or more test players
-- [ ] Copy it to the private Roblox game. Then all three places are the same again
-
-**Part 4. Is it fun?**
+**Is it fun?** Nothing big is added before both tests with real people.
 - [ ] 🚦 **Test 1: spotting fakes.** 5 people, 20 items each. Goal: right calls rise from about 55% to 75%, and 4 of 5 want more. If not, change items and tools once and test again. Still not fun? Then stop
 - [ ] 🚦 **Test 2: fooling people.** 4 or more people. Goal: 30-60% of fakes get sold, and most want another round. If not, don't build the plain shop version
-
-**Part 5. Make it good**
 - [ ] Prices and fake rates, with the numbers from the tests (step 5)
-- [ ] Look and speed on a real, weak phone (step 7)
-- [ ] First 5 minutes: a new player catches a fake within 60 seconds, without help (step 9)
-- [ ] Sound: the reveal feels great with your eyes closed (step 13)
+- [ ] Look and speed on a real, weak phone (step 7). First suspect: eight big shops full of goods. The way out is known: hide the goods in shops that are far away
 
-**Part 6. Launch to 16+**
-- [ ] Robux shop, then the 7 points in the [[Monetization Plan]], section 9 (step 14)
-- [ ] Have the item names and the shapes of cars, shoes and watches checked
-- [ ] Icon, pictures and text for the Roblox page, first weekly drop, counting the numbers from the [[Monetization Plan]], section 8
+**Launch to 16+**
+- [ ] The 7 points in the [[Monetization Plan]], section 9 (step 14)
+- [ ] Have the item names and the shapes of cars, shoes and watches checked. Closest to real brands: Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag, Rollo Submarino
+- [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Left out today to be quicker. So were new pictures for these notes: many still show the look of 2026-12-24
 - [ ] **You:** Roblox's content questionnaire, and the final yes to go public
 
 ## After launch
-- [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the paint shop gets its job)
+- [ ] **Look at the numbers** from the [[Monetization Plan]], section 8. The game counts them already
+- [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the paint shop gets its job), Wanted board
 - [ ] **Month 2:** gifts, private markets
-- [ ] **Weekly drops:** 25 more items are built and waiting → [[Item List]]
-- [ ] **Later:** Fake Files, Wanted board, restoring items, seasons
+- [ ] **Weekly drops:** 17 items are built and waiting → [[Item List]]
+- [ ] **Later:** Fake Files, restoring items, seasons
 
 ## The map, later
-- [ ] Shop levels 3 and 4: Boutique, Gallery
 - [ ] Try SLIM: weak phones then see far buildings in a simple version
-- [ ] Speed on a real, weak phone
 - [ ] What is behind the boards in the cave (first event)
 - [ ] A Christmas version, if you want one

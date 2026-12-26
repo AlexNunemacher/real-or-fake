@@ -282,3 +282,4 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 ![[30 Show windows with the Mythics.jpg|400]] ![[31 Real and fake at the stalls.jpg|400]]
 
 The phone pictures 21, 22 and 29 are from the day before, with the first simple goods.
+**Nearly all pictures show the look of 2026-12-24.** Since then all collectibles have studs, and signs and trims have studs that fit. Only 33 and 34 are newer.
