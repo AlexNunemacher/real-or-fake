@@ -38,7 +38,7 @@ local function goods() -- the nearest thing on a stall that he can pay
 	if aim and aim[1].Parent and not aim[1]:GetAttribute("Sold") then return aim[2] end
 	aim = nil
 	local live, map = ReplicatedStorage:FindFirstChild("Live"), workspace:FindFirstChild("Map")
-	local c = Players.LocalPlayer.Character
+	local c = Players.LocalPlayer and Players.LocalPlayer.Character
 	local at, best = c and c:GetPivot().Position, math.huge
 	for _, s in at and live and map and live.Stalls:GetChildren() or {} do
 		local stall = map.Stalls:FindFirstChild("Stall " .. s.Name)
@@ -82,10 +82,14 @@ local STEPS = {
 		for _, item in State.items do
 			if item.id == "winklo" and item.from == "customer" then
 				if type(item.at) == "number" then return "watch", "Somebody wants your card! Watch the shelf." end
-				back = back or item.at == "back"
+				if item.at == "back" then back = item.uid end
 			end
 		end
-		if back and Screens.now == "Stock" then return "choose", "Tap your card and choose a price." end
+		if back and Screens.now == "Stock" then
+			local card = Screens.get("Stock").pile.cards[back]
+			return "choose", "Tap your card and choose a price.", { ui = card and card.gui, wait = 2 }
+		end
+		if back and Screens.now == "Item" then return "sale", nil, { ui = Screens.get("Item").parts.normal.gui, side = "above", wait = 1 } end
 		if back then return "shelf", "Put your card on the shelf!", { world = marker("ShelfSlot_2"), up = 3.4 } end
 		return customer("The next one! Tap SERVE!")
 	end,
@@ -150,8 +154,9 @@ local function look()
 	if not step then return end
 	local key, words, o = afterwards()
 	if not key then key, words, o = STEPS[step]() end
-	o = o or {}
 	local mode = Screens.now
+	if mode and not Screens.busy() and key ~= "choose" and key ~= "sale" then key, words, o = "out", nil, { ui = Screens.cross(), wait = mode == "Book" and 12 or 3 } end -- a window that he does not need any more: the hand shows the way out
+	o = o or {}
 	if key ~= shown then
 		shown, since = key, os.clock()
 		if words then text.Text = words; Ui.pop(hint, 1.07) end

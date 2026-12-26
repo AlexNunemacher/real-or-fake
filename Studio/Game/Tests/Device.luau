@@ -4,6 +4,7 @@
 	local d = Device.new(t, { screens = { "Stock", "Item" }, start = { Stock } })
 		starts these server modules, then Profiles, lets the player d.me in and builds the device. Wishes that belong to a module you do not start: answer them with
 		Net.handle before you call it (without `hello`, Device does that)
+	Device.new(t, { screens = ..., start = "all" })     the whole server, on its own clock:  d.m.Stock = a server module, d.now = the time, d.run(5) = five seconds go by
 	d.me, d.Ui, d.State, d.Screens, d.Toasts
 	d.open("Stock", args) -> screen.parts     opens it and waits: in the first 0.3 seconds a window does not listen
 	d.press(button)                           what a finger does. An error when the button is not on the screen
@@ -19,6 +20,7 @@ local Server = game:GetService("ServerScriptService").Game
 local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Game
 local Game = game:GetService("ReplicatedStorage").Game
 local Device = {}
+local ORDER = { "Live", "Drops", "Stock", "Boards", "Stats", "Progress", "Models", "Shops", "Desk", "Extras", "Offers", "Counter", "Shoppers", "Stalls", "Auction", "Daily", "Tutorial", "Clock" } -- as in Main. Profiles is the last one
 
 local function copy(v) -- a message is never the same table on both sides
 	if type(v) ~= "table" then return v end
@@ -58,7 +60,26 @@ function Device.new(t, o)
 
 	---------------------------------------------------------------- the server
 	Net.handle("hello", {}, function(player) return true, Bus.helloFor(player) end)
-	for _, module in o.start or {} do module.start() end
+	if o.start == "all" then
+		require(Server.Store).memory()
+		d.m, d.now = { Profiles = Profiles }, workspace:GetServerTimeNow()
+		for i, name in ORDER do
+			d.m[name] = require(Server[name])
+			if d.m[name].rng then d.m[name].rng = Random.new(100 + i) end
+		end
+		d.m.Models.off = true
+		function d.m.Offers.policy() return {} end -- nobody asks Roblox about somebody who is not there
+		for _, name in ORDER do d.m[name].start(d.now) end
+		function d.run(seconds)
+			while seconds > 0 do
+				d.now += math.min(seconds, 0.2)
+				seconds -= 0.2
+				for _, name in ORDER do if d.m[name].step then d.m[name].step(d.now) end end
+				if Profiles.step then Profiles.step(d.now) end
+				t.breathe()
+			end
+		end
+	else for _, module in o.start or {} do module.start() end end
 	Profiles.start()
 	Profiles.enter(d.me)
 
@@ -81,6 +102,7 @@ function Device.new(t, o)
 	end
 	local State, Screens, Toasts = require(Client.State), require(Client.Screens), require(Client.Toasts)
 	d.Ui, d.State, d.Screens, d.Toasts = Ui, State, Screens, Toasts
+	if d.m then function State.now() return d.now end end
 	function Toasts.big(q) table.insert(d.big, q) end
 	for _, name in o.screens do Screens.add(require(Client[name .. "Screen"])) end
 	State.start()

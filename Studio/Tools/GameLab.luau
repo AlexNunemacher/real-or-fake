@@ -112,7 +112,7 @@ function Lab.pc() -- asks the file server: MB that Studio has really taken, MB o
 end
 local function guard(seconds)
 	local g = { began = os.clock(), pause = os.clock(), first = Lab.memory(), over = false, stop = nil }
-	local turns, looked = 0, g.began
+	local turns, looked, seen, since = 0, g.began, nil, g.began
 	function g.turn() -- every loop calls this at the beginning of every turn
 		if g.over then coroutine.yield() end -- the run has ended long ago. Nobody wakes this thread up any more, so it is gone
 		if g.stop then error(g.stop, 0) end -- also a pcall around the first error does not help it
@@ -121,9 +121,10 @@ local function guard(seconds)
 		local t = os.clock()
 		if t - looked < 0.1 then return end
 		looked = t
+		if seen ~= g.pause then seen, since = g.pause, t end -- the first turn after a pause: from here on it is this loop that runs. What stood still before was somebody else's work
 		local grown = Lab.memory() - g.first
 		if t - g.began > seconds then g.stop = "stopped after " .. seconds .. " seconds, in this loop"
-		elseif t - g.pause > QUIET then g.stop = "stopped, because Studio stood still for " .. QUIET .. " seconds. Does this loop ever end? If it does, it needs t.breathe()"
+		elseif t - since > QUIET then g.stop = "stopped, because Studio stood still for " .. QUIET .. " seconds. Does this loop ever end? If it does, it needs t.breathe()"
 		elseif grown > MORE then g.stop = "stopped because Studio has grown by " .. grown .. " MB, in this loop" end
 		if g.stop then error(g.stop, 0) end
 	end
@@ -201,8 +202,8 @@ end
 -- what a test may leave behind
 local function sweep()
 	local shared = game:GetService("ReplicatedStorage")
-	for _, q in { { workspace, "GameTest" }, { workspace, "GameWorld" }, { shared, "Live" }, { shared, "GameNet" } } do local x = q[1]:FindFirstChild(q[2]); if x then x:Destroy() end end
-	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Special", "Reveal" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
+	for _, q in { { workspace, "GameTest" }, { workspace, "GameWorld" }, { workspace, "GamePrompts" }, { workspace, "GameFolk" }, { shared, "Live" }, { shared, "GameNet" } } do local x = q[1]:FindFirstChild(q[2]); if x then x:Destroy() end end
+	for _, k in { "Phase", "PhaseEnds", "Day", "DayLength", "NextAuction", "Look", "Special", "Reveal", "Drops", "Host", "HostMusic", "HostLights" } do workspace:SetAttribute(k, nil) end -- nothing of a test is saved with the place
 end
 
 function Lab.clean() -- what the tests have left in the place itself

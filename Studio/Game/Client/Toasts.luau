@@ -32,7 +32,7 @@ function Toasts.show(o)
 		local b = Ui.make("TextButton", f, { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, ZIndex = 6 })
 		b.Activated:Once(function() Ui.sound("tap"); q.till = 0; o.click() end)
 	end
-	if #shown > MOST then shown[1].till = 0 end
+	for i = 1, #shown - MOST do shown[i].till = 0 end
 	Ui.sound(o.kind == "good" and "good" or o.kind == "bad" and "bad" or "note")
 	if o.coins and o.coins > 0 then Toasts.fly(math.clamp(math.floor(o.coins / 40) + 3, 4, 14)) end
 	task.spawn(function()

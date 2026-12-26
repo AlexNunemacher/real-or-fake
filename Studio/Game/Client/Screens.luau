@@ -13,6 +13,7 @@
 	Screens.toggle("Stock")        Screens.now -> name or nil      Screens.busy() -> true while a mode runs
 	Screens.on(fn)                 fn(name or nil, mode) after every change: HUD and prompts hide themselves
 	Screens.walk(bool)             may the player walk? The modes turn it off
+	Screens.cross() -> gui or nil  the red cross of the window that is open now
 ]]
 local Players = game:GetService("Players")
 local Ui = require(script.Parent.Ui)
@@ -82,6 +83,11 @@ function Screens.open(name, args)
 	tell()
 	screen.open(args)
 	return true
+end
+function Screens.cross()
+	local b = Screens.now and built[Screens.now]
+	local panel = b and b.root:FindFirstChild("Panel")
+	return panel and panel:FindFirstChild("Close", true) or nil
 end
 function Screens.toggle(name, args)
 	if Screens.now == name then Screens.close() else Screens.open(name, args) end
