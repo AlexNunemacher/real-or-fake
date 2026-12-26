@@ -29,7 +29,6 @@ local function go(name)
 	if name == "auction" and State.stage() then ok, why = State.ask("stand") else ok, why = State.ask("go", { to = name }) end
 	busy = nil
 	if ok then
-		Ui.sound("whoosh")
 		Screens.close("Travel")
 		return
 	end

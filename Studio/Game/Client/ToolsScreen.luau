@@ -36,7 +36,7 @@ local function buy(p, q)
 	busy[q.id] = nil
 	render()
 	if not ok then return end
-	Ui.sound("coins")
+	Ui.sound("pay")
 	Ui.pop(gui.rows[q.id].gui, 1.05)
 	if Screens.now == "Tools" and now == p then choose() end -- the button he stood on is gone
 end

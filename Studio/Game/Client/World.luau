@@ -203,7 +203,13 @@ local function back(v)
 	if bad > 0 then task.delay(3, function() State.say(bad .. (bad == 1 and " fake came" or " fakes came") .. " back while you were away.", "bad", "angry") end) end
 end
 
+local NOISE = { ShopBuilding = { "Falling", "build" }, Pigeon = { "Flying", "wings" } } -- what Scripts/MarketLife moves on this device can be heard: a new shop falls into place, a pigeon flies up. tag = { attribute, sound }
 function World.start()
+	for tag, q in NOISE do
+		local function listen(m) m:GetAttributeChangedSignal(q[1]):Connect(function() if m:GetAttribute(q[1]) then Ui.sound(q[2], { at = m:GetPivot().Position }) end end) end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(listen)
+		for _, m in CollectionService:GetTagged(tag) do listen(m) end
+	end
 	State.on("away", function(v) task.delay(1.2, back, v) end)
 	task.spawn(function()
 		local live = ReplicatedStorage:WaitForChild("Live")

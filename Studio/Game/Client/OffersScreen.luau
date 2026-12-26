@@ -205,7 +205,7 @@ local function buildHost(body)
 		if me().hosts > 0 then
 			if busy then return end
 			busy, asked = "host", os.clock()
-			if State.ask("offer", { act = "host", music = picks.music, lights = picks.lights }) then Ui.sound("bell") end
+			if State.ask("offer", { act = "host", music = picks.music, lights = picks.lights }) then Ui.sound("win") end
 			busy = nil
 			render()
 		else buy(list.host) end

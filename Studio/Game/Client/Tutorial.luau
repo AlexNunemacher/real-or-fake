@@ -197,6 +197,7 @@ function Tutorial.start()
 		if type(v) == "number" then return end -- that is me.tut: how many steps are done. Only the message says what to do
 		if v then
 			if not root then build() end
+			if step and step ~= v.step then Ui.sound("done") end
 			step, asked = v.step, false
 			count.Text = v.n .. " / " .. v.of
 			Hud.only(ALLOWED[step][1])

@@ -23,7 +23,7 @@ local function build()
 	busy = false
 	if ok then
 		Screens.close("Upgrade")
-		Toasts.big({ title = string.upper(new.name) .. "!", text = "Your shop has room for more now!", icon = "shop", color = "blue" })
+		Toasts.big({ title = string.upper(new.name) .. "!", text = "Your shop has room for more now!", icon = "shop", color = "blue", sound = "win" })
 	else render() end
 end
 

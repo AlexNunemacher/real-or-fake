@@ -18,8 +18,9 @@
 	bench:close()
 	bench.look (Inspector), bench.guide (Guide), bench.buttons[tool], bench.shown
 	Bench.LEFT, Bench.RIGHT        how much room the two sides take. Like every number here in the units of a small layer (Ui.layer): Ui.size / Ui.small is the whole screen
-	Bench.slam(root, "FAKE", bench)    my big stamp comes down in the middle, with the look and the effect that I wear (State.me.extra.look)   -> CanvasGroup
+	Bench.slam(root, "FAKE", bench, { sound = "slam", done = fn })    my big stamp comes down in the middle, with the look and the effect that I wear (State.me.extra.look)   -> CanvasGroup
 	                                   who wears no bought stamp has a frame in the color of his Eye Rank (Config.RANKS)
+	                                   sound: nothing = "stamp"       done: it has hit the table. It never comes when the stamp was taken away before
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
@@ -172,7 +173,8 @@ function Bench:set(s)
 end
 
 ---------------------------------------------------------------- the stamp comes down
-function Bench.slam(root, word, bench)
+Bench.SLAM = 0.16 -- seconds: so long the small stamp falls
+function Bench.slam(root, word, bench, o)
 	local look = State.me.extra and State.me.extra.look or {}
 	local _, rank = Rules.rank(State.me.eye or 0)
 	local at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0)
@@ -180,13 +182,13 @@ function Bench.slam(root, word, bench)
 	local k = Ui.make("UIScale", s, { Name = "Move", Scale = 2.6 })
 	s.GroupTransparency = 1
 	Ui.tween(s, 0.1, { GroupTransparency = 0 })
-	Ui.tween(k, 0.16, { Scale = 1 }, "Quad", "In").Completed:Once(function()
-		Ui.sound("stamp")
+	Ui.tween(k, Bench.SLAM, { Scale = 1 }, "Quad", "In").Completed:Once(function()
+		if not s.Parent then return end
+		Ui.sound(o and o.sound or "stamp")
 		if bench and bench.look then bench.look:shake() end
-		if s.Parent then
-			Ui.shake(s)
-			if look.fx then Fx.screen(root, look.fx, at) end
-		end
+		Ui.shake(s)
+		if look.fx then Fx.screen(root, look.fx, at) end
+		if o and o.done then o.done() end
 	end)
 	return s
 end

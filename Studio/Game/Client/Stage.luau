@@ -14,7 +14,8 @@ local Tools = require(ReplicatedStorage:WaitForChild("MarketTools"))
 local Ui, State, Inspector, View, Fx = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Inspector), require(script.Parent.View), require(script.Parent.Fx)
 local Stage = {}
 
-local FALL = Config.LOT.FALL
+local FALL, CROWD = Config.LOT.FALL, Config.LOT.CROWD
+local SWISH, EARLY = 0.42, 0.04 -- seconds before the hit: the air in front of the stamp, it is silent again when he hits. The hit itself: a loudspeaker is always a little late, and too late is worse than too early
 local TABLE = Vector3.new(0, 9, -112) -- where the item stands
 local FAR = 230 -- studs: from further away nobody sees the show
 local STAY, BACK = 2.3, 0.8 -- seconds: the stamp rests on the item, and flies home
@@ -23,7 +24,7 @@ local sin, cos, abs, clamp, rad = math.sin, math.cos, math.abs, math.clamp, math
 
 local moves = Tools.mover()
 local lot -- of the big auction, nil = nothing is going on
-local hitAt, felt -- when the stamp of this lot hits. felt = it has hit already
+local hitAt, felt, boom -- when the stamp of this lot hits. felt = it has hit already, boom = it could be heard already
 local wobble -- since when both stamps shake
 
 local function at(...) -- a thing of the map, if it has been streamed in
@@ -113,6 +114,7 @@ local function burst(real) -- confetti, or a red cloud
 	for _, e in bits[real and "real" or "fake"] do task.delay(0.03, e.Emit, e, real and 26 or 18) end -- in the moment when it is made it does not listen yet
 end
 
+
 local shaking = 0 -- until when the camera shakes
 local function hit()
 	felt = true
@@ -121,8 +123,8 @@ local function hit()
 	local real = lot.truth ~= "fake"
 	burst(real)
 	if lot.fx then Fx.play(lot.fx, TABLE + Vector3.new(0, 3, 0)) end -- the seller has bought this show
-	Ui.sound("stamp")
-	task.delay(0.2, Ui.sound, real and "cheer" or "aww")
+	local mine = State.lotMe
+	task.delay(CROWD, Ui.sound, Rules.crowd(lot, mine), { at = TABLE })
 	screens()
 end
 
@@ -268,7 +270,7 @@ local function news(v)
 	local now = lot and lot.n .. lot.stage
 	local t = os.clock()
 	if not lot or key ~= now then
-		if not lot or lot.stage ~= "reveal" then wobble, hitAt, felt = nil, nil, nil; for _, s in stamps do s.goal = nil end end
+		if not lot or lot.stage ~= "reveal" then wobble, hitAt, felt, boom = nil, nil, nil, nil; for _, s in stamps do s.goal = nil end end
 		if lot and lot.stage == "reveal" and not lot.truth and not lot.ran then wobble = t end
 		key = now
 	end
@@ -276,7 +278,12 @@ local function news(v)
 	if lot and lot.truth and not hitAt then
 		-- somebody who joins afterwards sees the result, but no old show
 		local late = State.now() - (lot.ends - Config.LOT.REVEAL + Config.LOT.STAMP)
-		if late > 2 then hitAt, felt = t - 60, true else hitAt = t + FALL; for _, s in stamps do s.goal = top() end end
+		if late > 2 then hitAt, felt, boom = t - 60, true, true
+		else
+			hitAt = t + FALL
+			for _, s in stamps do s.goal = top() end
+			if near() then task.delay(FALL - SWISH, Ui.sound, "fall", { at = TABLE }) end
+		end
 	end
 	if lot and old and lot.topId ~= before and lot.topId and folk[lot.topId] then folk[lot.topId].up = t end
 	before = lot and lot.topId
@@ -289,6 +296,10 @@ function Stage.start()
 	local slow, last = 0, 0
 	RunService.PreRender:Connect(function()
 		local t = os.clock()
+		if hitAt and not boom and t >= hitAt - EARLY and lot then
+			boom = true
+			if near() then Ui.sound("slam", { at = TABLE, shake = State.lotMe ~= nil }) end -- only the hands of those who take part feel it
+		end
 		if hitAt and not felt and t >= hitAt and lot then hit(); calls() end
 		camera(t)
 		if lot == nil and home then

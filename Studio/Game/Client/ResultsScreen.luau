@@ -10,7 +10,7 @@
 ]]
 local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
-local Rules = require(Game:WaitForChild("Rules"))
+local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
 local Results = { name = "Results", mode = false, parts = {} }
 local parts = Results.parts
@@ -116,7 +116,9 @@ end
 
 function Results.start()
 	local cheer, newest = 0, nil -- cheer = until then the middle of the screen belongs to the new rank
-	State.on("rank", function() cheer = os.clock() + CHEER end)
+	State.on("rank", function() -- at the auction it waits for the stamp first (Toasts)
+		cheer = os.clock() + CHEER + (State.lotMe and State.lot and State.lot.stage == "reveal" and Config.LOT.FALL + Config.LOT.REST or 0)
+	end)
 	State.on("results", function(r)
 		newest = r
 		if not r then return end

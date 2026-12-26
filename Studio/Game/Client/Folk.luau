@@ -3,6 +3,7 @@
 	every device lets them walk by itself. Nothing here decides anything.
 
 	Folk.start()
+	Folk.at(plot) -> figure folder or nil           who stands at this counter, or is on his way to it
 	Folk.waiting(plot) -> figure folder or nil      somebody stands at this counter and has arrived: he can be served
 	A figure: Look (which body), Role, Spot (where he should be), At (server time when he started walking), Item, Mood, Say, SayAt
 	All places are in the space of the shop: x right, z to the street (the same as in Builder/Shop.luau).
@@ -20,6 +21,7 @@ local WALK = Config.CUSTOMERS.walk
 local SAY = 4.2 -- seconds a bubble stays
 local CLOSE = 16 -- studs: nearer than this a bubble does not grow any more, or it would fill the whole screen
 local GROUND, FLOOR = 0.2, 1.2 -- street and shop
+local DOOR = 13.5 -- z: here he goes over the front step
 local MOODS = { happy = "happy", angry = "angry", panic = "sweat", love = "heart" } -- icon over the head
 local A = CFrame.Angles
 local sin, cos, abs, clamp, rad = math.sin, math.cos, math.abs, math.clamp, math.rad
@@ -151,7 +153,7 @@ local function add(folder, plot, fr, far)
 	local late = State.now() - (folder:GetAttribute("At") or 0)
 	if f.spot == "out" and late > 0.5 then m:Destroy() return end -- he was already leaving
 	send(f)
-	if late > WALK then f.pos, f.path, f.turn = f.path[#f.path], {}, f.yaw -- he came long ago
+	if late > WALK then f.pos, f.path, f.turn, f.rung = f.path[#f.path], {}, f.yaw, true -- he came long ago
 	else
 		local d = (f.path[1] - f.pos) * Vector3.new(1, 0, 1)
 		f.turn = math.deg(math.atan2(-d.X, -d.Z))
@@ -211,6 +213,10 @@ local function move(f, t, dt)
 			f.step += go
 		end
 	else f.speed += (0 - f.speed) * math.min(dt * 10, 1) end
+	if not f.rung and f.pos.Z < DOOR then -- the bell on the door, when he comes in. Only in my shop, and quieter while I talk to somebody
+		f.rung = true
+		if f.role == "seller" and f.plot == State.me.plot then Ui.sound("door", { at = f.frame * Vector3.new(4, 4, 10), volume = Screens.now == "Counter" and 0.4 or 1 }) end
+	end
 	local dy = (turnTo - f.turn + 180) % 360 - 180
 	f.turn += dy * math.min(dt * 9, 1)
 
@@ -260,14 +266,15 @@ local function words(f, now) -- the bubble
 end
 
 ---------------------------------------------------------------- everybody
-function Folk.waiting(plot)
+function Folk.at(plot)
 	local live = ReplicatedStorage:FindFirstChild("Live")
 	local s = plot and live and live.Shops:FindFirstChild(tostring(plot))
-	if not s then return nil end
-	for _, x in s.Folk:GetChildren() do
-		if x:GetAttribute("Spot") == "counter" and x:GetAttribute("Role") == "seller" and State.now() - (x:GetAttribute("At") or 0) > WALK + 0.3 then return x end -- a little later than the server thinks, or it still says no
-	end
+	for _, x in s and s.Folk:GetChildren() or {} do if x:GetAttribute("Spot") == "counter" and x:GetAttribute("Role") == "seller" then return x end end
 	return nil
+end
+function Folk.waiting(plot)
+	local x = Folk.at(plot)
+	return x and State.now() - (x:GetAttribute("At") or 0) > WALK + 0.3 and x or nil -- a little later than the server thinks, or it still says no
 end
 
 local function choose() -- who is close enough to be drawn
@@ -304,7 +311,7 @@ function Folk.start()
 	home = Ui.home or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 	local place = workspace:FindFirstChild("GameFolk") or Ui.make("Folder", workspace, { Name = "GameFolk" })
 	place:ClearAllChildren()
-	local last, slow, tick, guest = os.clock(), 0, 0, nil
+	local last, slow, tick = os.clock(), 0, 0
 	return RunService.Heartbeat:Connect(function()
 		local t = os.clock()
 		if t - last < 1 / 32 then return end
@@ -314,9 +321,6 @@ function Folk.start()
 		if t > slow then
 			slow = t + 0.4
 			choose()
-			local x = Folk.waiting(State.me.plot) -- somebody new stands at my counter: the bell on the door
-			if x and x ~= guest and figures[x] and figures[x].near ~= false and not Screens.busy() then Ui.sound("door") end
-			guest = x
 		end
 		local now = State.now()
 		for _, f in figures do

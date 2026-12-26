@@ -6,8 +6,8 @@
 	                                    what a customer brings. level = of the shop, tools = of the player, last = what the customer before him had
 	Forge.stall(rng, special, taken)    something for the stalls. special = true: the better thing of the day
 	Forge.special(rng, taken)           the last thing of an auction
+	Forge.house(rng, taken)             what the game puts into the auction when the players send in too little
 	    taken = { winklo = true }       none of these, as long as something else of the right level is left
-	Forge.house(rng)                    what the game puts into the auction when the players send in too little
 	Forge.daily(day)                    the Fake of the Day, the same on every server
 	Forge.make(rng, { ... })            a certain item. What you leave out is decided by chance:
 	    id = "boltbot" or level = "Common"
@@ -129,7 +129,7 @@ function Forge.customer(rng, o)
 end
 -- tools = {}: everybody can look at the things on the stalls and at the Fake of the Day, also without a tool. So no Perfect ones
 function Forge.stall(rng, special, taken) return Forge.make(rng, { id = choose(rng, special and Config.STALL.special or GOODS, taken), tools = {} }) end
-function Forge.house(rng) return Forge.make(rng, { id = choose(rng, Config.AUCTION.house) }) end
+function Forge.house(rng, taken) return Forge.make(rng, { id = choose(rng, Config.AUCTION.house, taken) }) end
 function Forge.special(rng, taken) return Forge.make(rng, { id = choose(rng, Config.AUCTION.special, taken) }) end
 function Forge.daily(day)
 	Rules.drops(day) -- at midnight a new family has to be here first, or this server picks another thing than the others

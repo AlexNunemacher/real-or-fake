@@ -296,6 +296,9 @@ function Lab.run(files, name, seconds, want)
 		if #said < 200 then table.insert(said, (kind == Enum.MessageType.MessageOutput and "" or kind.Name .. ": ") .. text) end
 	end)
 	local t = Lab.kit(g)
+	function t.text(module) return map[module] and get(map[module]) end -- the file behind a module, as it is on the disk now. nil = not one of ours
+	local drawn = 0 -- pictures. A monitor that has gone to sleep gets none: then nothing moves, and every test with an animation fails
+	local eye = game:GetService("RunService").PreRender:Connect(function() drawn += 1 end)
 	local finished, trouble = false, nil
 	local thread = task.spawn(function()
 		local ok, err = xpcall(function()
@@ -311,8 +314,9 @@ function Lab.run(files, name, seconds, want)
 	trouble = g.stop or trouble
 	task.wait(0.1)
 	g.over = true
-	con:Disconnect()
+	con:Disconnect(); eye:Disconnect()
 	sweep()
+	if os.clock() - t0 > 1 and drawn < (os.clock() - t0) * 5 then table.insert(out, "ATTENTION: Studio has drawn only " .. drawn .. " pictures. The monitor sleeps or the window is covered: tests with animations fail then. Wake it with Studio/Tools/awake.ps1") end
 	for _, line in t.lines do table.insert(out, line) end
 	if trouble then table.insert(out, "ERROR  " .. tostring(trouble)) end
 	if #said > 0 then table.insert(out, "--- printed:"); for _, s in said do table.insert(out, s) end end

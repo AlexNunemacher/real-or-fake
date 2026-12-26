@@ -47,7 +47,7 @@ local function root(screen)
 	return built[screen.name]
 end
 
-function Screens.close(name)
+function Screens.close(name, quiet) -- quiet: the next one opens in the same moment, that sound is enough
 	local screen = Screens.now and all[Screens.now]
 	if not screen or name and name ~= screen.name then return end
 	Screens.now = nil
@@ -56,7 +56,7 @@ function Screens.close(name)
 	if screen.close then task.spawn(screen.close) end
 	if screen.mode then Screens.walk(true); b.gui.Enabled = false
 	else
-		Ui.sound("close")
+		if not quiet then Ui.sound("close") end
 		if panel then
 			Ui.show(panel, false)
 			task.delay(0.15, function() if Screens.now ~= screen.name then b.gui.Enabled = false end end)
@@ -70,7 +70,7 @@ function Screens.open(name, args)
 	local screen = assert(all[name], "no screen " .. tostring(name))
 	if Screens.now == name then if screen.open then screen.open(args) end return true end
 	if Screens.busy() and not screen.mode then return false end
-	if Screens.now then Screens.close() end
+	if Screens.now then Screens.close(nil, true) end
 	local b = root(screen)
 	Screens.now = name
 	b.gui.Enabled = true

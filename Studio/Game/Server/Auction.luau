@@ -270,7 +270,8 @@ local function bring(n)
 	crew()
 	local last, item, seller = n == LOT.COUNT, nil, nil
 	if last then item = special else item, seller = turn() end
-	item = item or Forge.house(Auction.rng)
+	item = item or Forge.house(Auction.rng, big.shown)
+	big.shown[item.id] = true
 	item.ran = game.JobId -- never again on this server, whoever has it: everybody has seen the truth
 	present(item, n)
 	return {
@@ -322,6 +323,7 @@ local function phases(phase)
 		workspace:SetAttribute("Special", Catalog.items[special.id].level)
 	elseif phase == "Auction" then
 		big = open("big", LOT.COUNT, {}, bring, finish)
+		big.shown = special and { [special.id] = true } or {} -- the game never brings the same kind twice in one evening
 		Auction.run = big.run
 		local show = Offers.begin(crowd)
 		big.host = show and show.player.UserId -- when his connection breaks he comes back as another player object, and it is still his evening

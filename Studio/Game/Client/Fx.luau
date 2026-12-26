@@ -42,8 +42,8 @@ function play.stars(at, k) -- a shower of stars, and some that jump out of the i
 	local e = rain(high, Ui.ICONS.star, { box = true, size = 1.7 * k, last = 0.9, speed = { 9 * k, 14 * k }, wide = 8, fall = 6, life = { 1.5, 2 } })
 	emit(rain(low, Ui.ICONS.star, { size = 1.5 * k, speed = { 14 * k, 24 * k }, fall = 26, drag = 1, life = { 1, 1.6 } }), 16)
 	for i = 0, 8 do task.delay(i * 0.22, emit, e, 6) end
-	Ui.sound("find")
-	task.delay(0.5, Ui.sound, "sparkle")
+	Ui.sound("find", { at = at })
+	task.delay(0.5, Ui.sound, "sparkle", { at = at })
 end
 function play.thunder(at, k) -- lightning strikes three times beside the item
 	local function bolt(to, from)
@@ -68,7 +68,7 @@ function play.thunder(at, k) -- lightning strikes three times beside the item
 			local to = at + V(x, x == 0 and 1.5 or -3, x == 0 and -2.5 or 1) * k
 			bolt(to, to + V(rnd:NextNumber(-5, 5), 24, -2) * k)
 			flash(k)
-			Ui.sound("thunder")
+			Ui.sound("thunder", { at = to })
 		end)
 	end
 end
@@ -81,13 +81,13 @@ function play.fireworks(at, k) -- five rockets go up behind the item
 			Debris:AddItem(p, 4)
 			local tail = rain(p, Ui.PICTURES.stud, { color = Ui.color("yellow"), glow = 0.5, size = 0.45 * k, speed = { 1, 3 }, fall = 10, life = { 0.25, 0.5 } })
 			tail.Rate, tail.Enabled = 60, true
-			Ui.sound("rocket")
+			Ui.sound("rocket", { at = from })
 			Ui.tween(p, 0.5, { CFrame = CFrame.new(to) }, "Quad").Completed:Wait()
 			if not p.Parent then return end
 			tail.Enabled, p.Transparency = false, 1
 			emit(rain(p, Ui.PICTURES.stud, { color = color, glow = 0.45, size = 1 * k, last = 0.3, speed = { 22 * k, 26 * k }, fall = 14, drag = 2.4, life = { 0.9, 1.3 } }), 38)
 			emit(rain(p, Ui.PICTURES.stud, { color = Ui.color("white"), glow = 0.7, size = 0.6 * k, speed = { 6 * k, 12 * k }, fall = 8, drag = 2, life = { 0.5, 0.8 } }), 12)
-			Ui.sound("bang")
+			Ui.sound("bang", { at = to })
 		end)
 	end
 end

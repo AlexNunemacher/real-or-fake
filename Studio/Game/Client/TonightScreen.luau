@@ -39,7 +39,7 @@ local function tap(v)
 	if v.ran then Ui.sound("no"); State.say(Lines.seen, "info", "hammer", true) return end
 	if not open() then Ui.sound("no"); State.say("Wait for the new market day!", "info", "clock") return end
 	if v.at == "auction" then act("back", function() return State.ask("send", {}) end, "shelf") -- nothing goes there tonight
-	else act(v.uid, function() return State.ask("send", { uid = v.uid }) end, "gavel") end
+	else act(v.uid, function() return State.ask("send", { uid = v.uid }) end, "send") end
 end
 
 ---------------------------------------------------------------- building
@@ -74,7 +74,7 @@ function Tonight.build(root)
 	Ui.grid(gui.scroll, { cell = { 100, 100 }, gap = 8, align = "left" }).CellSize = UDim2.new(1 / 6, -8, 0, Ui.phone and 100 or 116)
 	gui.empty = Ui.text(gui.list, { name = "Empty", size = 25, line = 1.1, hide = true })
 	parts.stage = Ui.button(right, { name = "Stage", text = "GO TO THE STAGE", icon = "bell", isize = 64, size = 38, color = "gold", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, BIG), z = 3, key = Enum.KeyCode.E, click = function()
-		if act("stage", function() return State.ask("stand") end, "gavel") then Screens.close("Tonight") end
+		if act("stage", function() return State.ask("stand") end, "none") then Screens.close("Tonight") end -- the flight has its own sound (View)
 	end })
 	Tonight.pile = Stock.newPile(tap)
 	for _, key in { "items", "phase", "lot" } do State.on(key, function() render() end) end

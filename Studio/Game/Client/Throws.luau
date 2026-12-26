@@ -49,16 +49,16 @@ end
 ---------------------------------------------------------------- one throw. Where it lands is by chance on every device, only the look of the floor differs
 local function land(what, m, at)
 	if what == "rose" then -- lies on the floor round the table
-		Ui.sound("pop")
+		Ui.sound("pop", { at = at })
 		keep(m)
 	elseif what == "confetti" then
 		m:Destroy()
 		burst(at, PAPER, 9, 34)
-		Ui.sound("pop")
+		Ui.sound("pop", { at = at })
 	else
 		m:Destroy()
 		burst(at, { "fake", "red" }, 9, 16)
-		Ui.sound("splat")
+		Ui.sound("splat", { at = at })
 		local s = Throws.pattern("splat")
 		if not s then return end
 		s = s:Clone()
@@ -78,7 +78,7 @@ function Throws.fly(what, from)
 	local last = what == "rose" and CFrame.Angles(0, a * 5, 0) * CFrame.Angles(math.rad(88), 0, 0) or CFrame.new()
 	m:PivotTo(CFrame.new(from))
 	m.Parent = workspace
-	Ui.sound("whoosh")
+	Ui.sound("whoosh", { at = from })
 	local t0, key = os.clock(), lotKey
 	local con
 	con = RunService.PreRender:Connect(function()

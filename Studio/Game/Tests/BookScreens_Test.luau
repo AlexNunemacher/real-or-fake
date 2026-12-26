@@ -326,7 +326,7 @@ return function(t)
 		t.equal({ p.scale.on, #d.told }, { false, 0 })
 		d.slow = false
 		soon(function() return line("tools", "scale").Place.Have.Visible and line("tools", "book").Place.Have.Visible end, "both are mine")
-		t.equal({ Stock.coins(me), Profiles.get(me).tools, Ui.seen(p.scale.gui), Ui.seen(p.lamp.gui), d.sound }, { 450, { scale = true, book = true }, false, true, "coins" })
+		t.equal({ Stock.coins(me), Profiles.get(me).tools, Ui.seen(p.scale.gui), Ui.seen(p.lamp.gui), d.sound }, { 450, { scale = true, book = true }, false, true, "pay" })
 		t.ok(reads("Tools", "YOU HAVE IT!")); t.no(reads("Tools", "You have every tool!"))
 		Stock.earn(me, 5000, "test")
 		press(p.lamp)

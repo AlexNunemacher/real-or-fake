@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
-local Bench, Inspector = require(script.Parent.Bench), require(script.Parent.Inspector)
+local Bench, Inspector, Toasts = require(script.Parent.Bench), require(script.Parent.Inspector), require(script.Parent.Toasts)
 local Daily = { name = "Daily", mode = true, parts = {} }
 local parts = Daily.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
@@ -84,7 +84,7 @@ local function finish(o, fresh) -- fresh: he has guessed right now, so it is a l
 			if now ~= mine then return end
 			now.told = true
 			render()
-			Ui.sound(o.right and "win" or "aww")
+			Ui.sound(o.right and "win" or "bad")
 			Ui.count(gui.coins, 0, o.coins, function(n) return "+" .. Rules.money(n) end)
 			task.delay(0.35, function() if now == mine then Ui.sound("coins") end end)
 		end)
@@ -126,11 +126,13 @@ local function vote()
 	local mine = now
 	voting = true
 	render()
+	Toasts.hush(8) -- a new Eye Rank comes before the answer. It would tell him that he was right
 	local ok, answer = State.ask("vote", { fake = mine.pick == "fake" })
 	voting = false
-	if not now then return end -- he has left. When he comes back State.daily knows the result
+	if not now then Toasts.hush(0) return end -- he has left. When he comes back State.daily knows the result
 	local d = State.daily
 	local o = ok and answer or d.done and d.day == mine.day and known(d) -- the server has counted it, only the answer got lost
+	Toasts.hush(o and TELL + 1.5 or 0)
 	if now.day ~= mine.day or now.over then render() -- he has come back, and he sees the new one or his result already
 	elseif o then
 		finish(o, true)

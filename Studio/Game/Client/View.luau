@@ -8,7 +8,7 @@
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Hud, Screens = require(script.Parent.Hud), require(script.Parent.Screens)
+local Ui, Hud, Screens = require(script.Parent.Ui), require(script.Parent.Hud), require(script.Parent.Screens)
 local View = {}
 local JUMP, FAST = 14, 60 -- studs from one step to the next, and what somebody may run or fall in a second: a slow moment of the device is no jump
 local HOME, BACK, OWN = { 85, 14 }, { 0, 14 }, { 0, 0 } -- side and down. OWN = through his own eyes
@@ -38,7 +38,10 @@ function View.start()
 		local body = Players.LocalPlayer.Character
 		local part = body and body:FindFirstChild("HumanoidRootPart")
 		if not part then return end
-		if last and (part.Position - last).Magnitude > JUMP + FAST * dt then jumped = true end
+		if last and (part.Position - last).Magnitude > JUMP + FAST * dt then -- the server has carried him somewhere
+			jumped = true
+			Ui.sound("whoosh")
+		end
 		last = part.Position
 		if jumped and workspace.CurrentCamera.CameraType == Enum.CameraType.Custom and not Screens.busy() then -- the counter and the stage have their own camera, so it waits for them
 			jumped = false

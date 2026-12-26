@@ -47,7 +47,7 @@ function State.stage()
 	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
 end
 
-function State.say(text, kind, icon, long) fire("toast", { text = text, kind = kind or "info", icon = icon, long = long }) end -- a small message made on this device. long = true: it stays longer
+function State.say(text, kind, icon, long) fire("toast", { text = text, kind = kind or "info", icon = icon, long = long, now = true }) end -- a small message made on this device: the answer to a tap, so it never waits. long = true: it stays longer
 function State.ask(name, data)
 	local ok, answer = Net.ask(name, data)
 	if not ok and type(answer) == "string" then

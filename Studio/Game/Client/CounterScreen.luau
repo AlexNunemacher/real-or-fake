@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Bench, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Bench), require(script.Parent.Inspector)
+local Folk, Toasts = require(script.Parent.Folk), require(script.Parent.Toasts)
 local Counter = { name = "Counter", mode = true, parts = {} }
 local parts = Counter.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
@@ -19,6 +20,8 @@ local gui = {}
 local bench, view, busy = nil, nil, false
 local offer = 0
 local CALM = 0.6 -- seconds: so long a new page does not listen. BUY lies where NEXT was, and an impatient second tap would buy something that nobody has seen
+local AFTER = 0.35 -- seconds after the stamp: the sound that says how it went
+local QUIET = 1.7 -- seconds after the end of a talk without any message: first he sees what it was, then a new Eye Rank may come
 local BLIND = 6 -- seconds: before he can see the thing he cannot buy it. After this time he may, whatever keeps it away
 local calm = 0 -- until then no button listens
 local seen = false -- the thing is there
@@ -33,7 +36,9 @@ local function act(what, more)
 	busy = true
 	local data = more or {}
 	data.act = what
+	Toasts.hush(6)
 	local ok, answer = State.ask("deal", data)
+	Toasts.hush(view and view.over and QUIET or 0)
 	busy = false
 	return ok, answer
 end
@@ -41,8 +46,10 @@ local function wrong(what)
 	local before = view and view.hearts
 	local ok, reason = act("wrong", { what = what })
 	if not ok then if reason == "again" then gui.guide:shake(what) end return end
-	if view and before and view.hearts < before then Ui.sound("heart"); if bench.look then bench.look:shake() end; Ui.shake(gui.hearts.gui)
-	else Ui.sound("find") end
+	if view and before and view.hearts < before then Ui.sound("heart"); if bench.look then bench.look:shake() end; Ui.shake(gui.hearts.gui) return end
+	local n = 0
+	for _ in view and view.found or {} do n += 1 end
+	Ui.sound("find", { step = n }) -- every further mistake one note higher
 end
 
 ---------------------------------------------------------------- building
@@ -146,17 +153,21 @@ function Counter.price(uid, i) -- FAST, NORMAL, SLOW
 end
 
 ---------------------------------------------------------------- show the talk
-local function say(text)
+local function say(text, me) -- me: I say it myself
 	if gui.said == text then return end
 	gui.said = text
+	if text and text ~= "" and not me then
+		local guest = view.kind == "counter" and Folk.at(State.me.plot)
+		Ui.sound("talk", { who = view.who or guest and guest:GetAttribute("Look") or "dog", text = text, mood = view.mood })
+	end
 	gui.say.Text = text or ""
 	gui.say.MaxVisibleGraphemes = 0
 	Ui.tween(gui.say, math.clamp(#(text or "") * 0.022, 0.1, 0.7), { MaxVisibleGraphemes = utf8.len(text or "") or 0 }, "Linear").Completed:Once(function() gui.say.MaxVisibleGraphemes = -1 end)
 	Ui.pop(gui.bubble, 1.06)
 end
-local function stamp(word)
+local function stamp(word, done)
 	if gui.stamp then gui.stamp:Destroy() end
-	gui.stamp = word and Bench.slam(gui.root, word, bench) or nil
+	gui.stamp = word and Bench.slam(gui.root, word, bench, { done = done }) or nil
 end
 
 local function mat(clear) -- takes the light copies on the counter away, only on this device: also the one the next customer brings while the result still stands here
@@ -185,6 +196,7 @@ local function bring() -- the model of this talk. It can take a moment until it 
 		if model and Inspector.ready(model) and mine() then
 			mat(true)
 			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0, low = bench.low })
+			Ui.sound("lay")
 			seen = true
 			render()
 			return
@@ -208,6 +220,7 @@ local OVER = { -- title and text. r = it was real
 	time = function(r) return "TOO SLOW!", r and "It was REAL." or "It was FAKE!" end,
 	offended = function() return "FACTORY ERROR!", "It came like that from the factory. It was real and worth a fortune!" end,
 }
+local SOUND = { bought = "pay", cheap = "pay", sent = "win", left = "bad", time = "bad", offended = "bad" } -- how it went, as a sound. After "no thanks": good if it was a fake, and nothing if it was real
 local LATER = { "MAYBE LATER", "It stays here. Real or fake? Nobody tells you!" }
 local STALL = { refused = LATER, time = LATER, left = { "NOT TODAY!", "This keeper sells you nothing until tomorrow." }, sent = { "FAKE CAUGHT!", "Into the bin with it! You get a reward." } } -- here nobody tells the truth, the thing is still for sale
 local function finish()
@@ -224,8 +237,11 @@ local function finish()
 	gui.prices.Visible = sell and true or false
 	if sell then for i, n in { "fast", "normal", "slow" } do parts[n]:set({ text = Rules.money(Counter.price(o.uid, i)) }) end end
 	parts.next:set({ text = sell and "KEEP IT" or view.kind == "counter" and "NEXT" or "DONE", color = sell and "gray" or "green" })
-	if o.truth then stamp(o.truth == "fake" and "FAKE" or "REAL"); if bench.look then bench.look:home() end end
-	Ui.sound(o.how == "bought" and "coins" or o.how == "sent" and "win" or o.how == "cheap" and "coins" or "page")
+	local sound = SOUND[o.how] or not o.truth and "page" or o.truth == "fake" and "good" or "none"
+	if o.truth and bench.look then bench.look:home() end
+	if o.truth and not gui.stamped then -- first the stamp, then the music
+		stamp(o.truth == "fake" and "FAKE" or "REAL", function() task.delay(AFTER, function() if view and view.over == o then Ui.sound(sound) end end) end)
+	else Ui.sound(sound) end -- he has stamped it himself already
 end
 
 local function choose() -- where a controller starts: in the tutorial some of the buttons are not there, or not yet
@@ -282,6 +298,7 @@ function render()
 		if gui.lastask then
 			Ui.count(parts.buy.label, gui.lastask, v.ask, function(n) return "BUY " .. Rules.money(n) end, 0.5)
 			if v.ask > gui.lastask then Ui.shake(parts.buy.gui) else Ui.pop(parts.buy.gui, 1.08) end -- you pointed at something that is fine: more expensive now
+			task.delay(0.25, Ui.sound, v.ask > gui.lastask and "dearer" or "cheaper") -- first the heart or the mistake
 		else parts.buy:set({ text = "BUY " .. Rules.money(v.ask) }) end
 		gui.lastask = v.ask
 		local least, most = limits()
@@ -325,8 +342,10 @@ function Counter.open()
 		gui.clock = RunService.Heartbeat:Connect(function()
 			if os.clock() > slow then slow = os.clock() + 0.25; bell() end
 			if view and view.ends and not view.over then
-				local left = math.max(view.ends - State.now(), 0) / Config.CUSTOMERS.talk
-				gui.time:set(left, left < 0.2 and "red" or "yellow")
+				local left = math.max(view.ends - State.now(), 0)
+				gui.time:set(left / Config.CUSTOMERS.talk, left < Config.CUSTOMERS.talk * 0.2 and "red" or "yellow")
+				local s = math.ceil(left)
+				if s ~= gui.second then gui.second = s; if s > 0 and s < 4 then Ui.sound("hurry", { step = 4 - s }) end end
 			end
 		end)
 	end
@@ -344,7 +363,7 @@ function Counter.next() -- the next customer comes up while you stay at the coun
 	local mine = view
 	gui.over.Visible = false
 	stamp(nil)
-	say("Next, please!")
+	say("Next, please!", true)
 	for _ = 1, 9 do
 		if view ~= mine or Screens.now ~= "Counter" then return end
 		local ok, reason = State.ask("serve")

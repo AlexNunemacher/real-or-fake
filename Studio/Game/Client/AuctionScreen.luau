@@ -20,8 +20,13 @@ local bench, lot, mine, shown = nil, nil, nil, {}
 local LONG = { inspect = Config.LOT.INSPECT, bid = Config.LOT.BID, reveal = Config.LOT.REVEAL }
 local CALM = 0.6 -- seconds: so long a new stage does not listen. Where READY was lies I'M OUT, and where REAL was lies BID: a late tap must not become one
 local calm = 0 -- until then no button listens
+local away = nil -- { the thing on the stage, where it stands }. While its copy floats in front of him nobody needs it, together they look like two
 
 local function practice() return lot and lot.run == "practice" end
+local function aside(model) -- takes the thing off the stage, only on this device. nothing = it is back
+	if away then pcall(function() away[1].Parent = away[2] end); away = nil end -- pcall: the server may have taken it away meanwhile
+	if model then away = { model, model.Parent }; model.Parent = nil end
+end
 
 ---------------------------------------------------------------- building
 local function button(page, name, o)
@@ -91,7 +96,7 @@ function Auction.build(root)
 	local function bid(price)
 		if not price then return end
 		local ok, answer = State.ask("bid", { price = price })
-		if ok then Ui.sound("coin") elseif answer == "late" and lot and lot.stage == "bid" then State.say("Somebody was faster! Bid again.", "info", "hammer") end
+		if not ok and answer == "late" and lot and lot.stage == "bid" then State.say("Somebody was faster! Bid again.", "info", "hammer") end
 	end
 	local function whyNot(price) -- a gray bid button says why
 		if not lot or not mine then return end
@@ -167,6 +172,7 @@ local function bring() -- it can take a moment until all of it is here
 		if cam then at = CFrame.lookAlong(cam.Position + cam.CFrame.LookVector * 9, -cam.CFrame.LookVector * Vector3.new(1, 0, 1)) end
 	end
 	bench:open({ key = key, id = lot.id, model = model, at = at, low = 100, top = bench.top, color = "royal" })
+	if not practice() then aside(model) end
 end
 
 ---------------------------------------------------------------- what is shown
@@ -210,6 +216,14 @@ local function result()
 	if (m.eye or 0) > 0 then gain("eye", "+" .. m.eye, true) end
 	local more = lot.n < lot.of and Rules.money(m.next or 0) -- after the last item the row is over
 	gui.row.Text = lot.ran and "" or (m.row or 0) > 0 and (m.mine and "Your own item counts too: " .. m.row .. " in a row!" or m.row .. (m.row == 1 and " right call." or " right calls in a row!")) .. (more and " Next one: +" .. more or "") or more and "Next right call: +" .. more or ""
+	-- how it went for me, as a sound. After the stamp and the first of the crowd
+	local sound = "page"
+	if lot.ran then sound = "page"
+	elseif m.mine then sound = lot.busted and "none" or price and (real and "sale" or "sly") or "page" -- busted: the people have said it already
+	elseif m.won then sound = real and "win" or lot.busted and "page" or "bad"
+	elseif m.right ~= nil then sound = m.right and "good" or "bad" end
+	local key = shown.key
+	task.delay(lot.ran and 0 or Config.LOT.TELL, function() if shown.key == key and shown.stage == "reveal" then Ui.sound(sound, { step = m.row }) end end)
 	gui.word.BackgroundColor3 = Ui.color(lot.ran and "navy" or real and "real" or "fake")
 	gui.wordtext.Text = lot.ran and "NO SALE!" or lot.truth == "odd" and "FACTORY ERROR!" or real and "IT IS REAL!" or lot.busted and "FAKE! BUSTED!" or "FAKE! " .. (lot.fooled or 0) .. " FOOLED!"
 	Ui.show(gui.word, true)
@@ -217,10 +231,10 @@ local function result()
 	task.delay(practice() and 0.5 or 1.4, function()
 		if not lot or not (lot.truth or lot.ran) or Screens.now ~= "Auction" then return end
 		calm = os.clock() + CALM -- the key for BID is the same as for NEXT
+		if shown.key == key then Ui.sound("page", { volume = 0.6 }) end
 		Ui.show(gui.over, true)
 		Ui.choose(parts.next)
 	end)
-	Ui.sound(lot.ran and "page" or m.mine and (lot.busted and "bad" or price and "coins" or "page") or m.won and (real and "win" or "bad") or m.right and "good" or m.right == false and "bad" or "page")
 end
 
 local function layout(stage) -- the call buttons are big while you look, and make room for the bids
@@ -242,7 +256,7 @@ function Auction.render()
 	local stage = lot.stage
 	if shown.key ~= key or shown.stage ~= stage then
 		local new = shown.key ~= key
-		shown = { key = key, stage = stage, top = not new and shown.top or nil }
+		shown = { key = key, stage = stage, top = not new and shown.top or nil, line = not new and shown.line or nil }
 		calm = os.clock() + CALM
 		gui.word.Visible, gui.over.Visible = false, false
 		Throws.hide()
@@ -250,11 +264,11 @@ function Auction.render()
 		if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
 		layout(stage)
 		if mine.mine or stage ~= "inspect" and stage ~= "bid" then Ui.choose(nil) else Ui.choose(stage == "inspect" and parts.real or parts.bid) end
-		if new then Ui.sound("bell") elseif stage == "bid" then Ui.sound("gavel") elseif stage == "reveal" then Ui.sound("drums") end
+		if stage == "reveal" then if not lot.ran and not lot.truth then Ui.sound("drums") end elseif new then Ui.sound(lot.special and "magic" or "lot") elseif stage == "bid" then Ui.sound("gavel") end
 	end
 	local looking = stage == "inspect" or stage == "bid"
 	-- the item, or the stage
-	if looking then task.spawn(bring) elseif not practice() then bench:close() end
+	if looking then task.spawn(bring) elseif not practice() then aside(); bench:close() end
 	bench.guide.gui.Visible = looking or practice()
 	bench:tools(looking and not mine.mine)
 	bench:set({ tests = mine.tests, off = true, flaws = lot.flaws })
@@ -268,18 +282,28 @@ function Auction.render()
 	gui.bubble.Visible = lot.line ~= nil and looking
 	bench.top = gui.bubble.Visible and 138 or 84 -- the item makes room for what the seller says
 	if lot.line then gui.say.Text = (lot.seller and lot.seller .. ": " or "") .. lot.line end
+	if lot.line and looking and shown.line ~= lot.line then
+		shown.line = lot.line
+		Ui.sound("talk", { who = lot.seller or "Ann", text = lot.line })
+	end
 	if stage == "bid" then
 		gui.lowtitle.Text = lot.top and (mine.lead and "YOU LEAD!" or "TOP BID: " .. (lot.topName or "")) or "FIRST BID"
 		gui.lowtext.Text = lot.top and Rules.money(lot.top) or "Who starts?"
-		if shown.top ~= lot.top then shown.top = lot.top; if lot.top then Ui.pop(gui.low, 1.14); Ui.sound(mine.lead and "coin" or "tick") end end
+		if shown.top ~= lot.top then
+			shown.top = lot.top
+			if lot.top then Ui.pop(gui.low, 1.14); Ui.sound(mine.lead and "bid" or (shown.lead or shown.passed) and "outbid" or "tick") end -- my bid, somebody goes higher than I, or two others
+			shown.passed = nil
+		end
 		gui.low.BackgroundColor3 = Ui.color(mine.lead and "real" or "navy")
 	else
 		gui.lowtitle.Text = "SECRET CALLS"
 		gui.lowtext.Text = lot.calls .. " of " .. lot.callers
+		if shown.calls and lot.calls > shown.calls then Ui.sound("tick", { volume = 0.5 }) end -- one more has decided
+		shown.calls = lot.calls
 		gui.low.BackgroundColor3 = Ui.color("navy")
 	end
 	-- my side
-	if shown.lead and not mine.lead then shown.skip = nil; calm = os.clock() + CALM end -- he wanted to go on as long as he was the highest. Somebody has gone higher: now he may answer, and GO ON has become I'M OUT under his finger
+	if shown.lead and not mine.lead then shown.skip, shown.passed = nil, true; calm = os.clock() + CALM end -- (my part comes before the new bid) he wanted to go on as long as he was the highest. Somebody has gone higher: now he may answer, and GO ON has become I'M OUT under his finger
 	shown.lead = mine.lead
 	local waits = out()
 	parts.next:set({ text = waits and "WAITING ..." or "NEXT", on = not waits, color = waits and "gray" or "blue" })
@@ -308,9 +332,21 @@ function Auction.render()
 	-- the stamp has come down
 	if (lot.truth or lot.ran) and not shown.over then
 		shown.over = true
-		if practice() and lot.truth then gui.stamp = Bench.slam(gui.root, lot.truth == "fake" and "FAKE" or "REAL", bench); if bench.look then bench.look:home() end end
-		if practice() or lot.ran then result()
-		else task.delay(Config.LOT.FALL, function() if lot and lot.run .. "_" .. lot.n == key and lot.stage == "reveal" and Screens.now == "Auction" then result() end end) end -- the big stamp has to fall first
+		local function here() return lot and lot.run .. "_" .. lot.n == key and lot.stage == "reveal" and Screens.now == "Auction" end
+		local function fallen() -- the words come together with the stamp, not before it
+			if not here() then return end
+			if practice() then task.delay(Config.LOT.CROWD, Ui.sound, Rules.crowd(lot, mine)) end
+			result()
+		end
+		if lot.ran then result()
+		elseif practice() then -- the small one hits after the same breath as the big one on the stage
+			task.delay(Config.LOT.FALL - 0.42, function() if here() then Ui.sound("fall") end end)
+			task.delay(Config.LOT.FALL - Bench.SLAM, function()
+				if not here() then return end
+				gui.stamp = Bench.slam(gui.root, lot.truth == "fake" and "FAKE" or "REAL", bench, { sound = "slam", done = fallen })
+				if bench.look then bench.look:home() end
+			end)
+		else task.delay(Config.LOT.FALL, fallen) end -- the big one on the stage
 	end
 end
 
@@ -325,11 +361,16 @@ function Auction.open()
 			if not lot or not lot.ends or not LONG[lot.stage] then return end
 			local left = math.max(lot.ends - State.now(), 0)
 			gui.time:set(math.min(left / (practice() and lot.stage == "inspect" and Config.LOT.PRACTICE or LONG[lot.stage]), 1), left < 3.5 and "red" or "yellow")
+			local s = math.ceil(left) -- the last three seconds tick, but only for somebody who can still do something
+			if s == shown.second then return end
+			shown.second = s
+			if s > 0 and s < 4 and mine and not mine.mine and not out() and (lot.stage == "bid" and not mine.lead or lot.stage == "inspect" and not mine.call) then Ui.sound("hurry", { step = 4 - s }) end
 		end)
 	end
 end
 function Auction.close()
 	if gui.clock then gui.clock:Disconnect(); gui.clock = nil end
+	aside()
 	if bench then bench:close() end
 	if gui.stamp then gui.stamp:Destroy(); gui.stamp = nil end
 	gui.over.Visible, gui.word.Visible = false, false

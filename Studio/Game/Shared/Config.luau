@@ -22,6 +22,8 @@ Config.LOT = {
 	PRACTICE = 60, -- so long INSPECT takes in the small auction of the tutorial. The player ends it himself with READY
 	STAMP = 3, -- so long after the start of the reveal the stamp comes down. Only then the truth leaves the server
 	FALL = 0.55, -- so long the big stamp on the stage needs to come down. Nobody writes or lights up the truth before that
+	CROWD = 0.22, TELL = 0.75, -- when it has hit: so much later the people cheer or laugh, and so much later comes the sound that says how it went for me. All at once would only be noise
+	REST = 2.4, -- and so long no message and no new rank comes: the stamp has the stage for itself
 	LATE = 3, -- a bid in the last 3 seconds gives everybody 3 more seconds ...
 	LATE_MOST = 6, -- ... but never more than 6 seconds in one lot
 }

@@ -229,7 +229,7 @@ local pigeons = {}
 each("Pigeon", function(m)
 	if not here(m) then return end
 	local r = rig(m)
-	r.seed, r.mode, r.turn = rnd:NextNumber(0, 20), "idle", 0
+	r.seed, r.mode, r.turn, r.bird = rnd:NextNumber(0, 20), "idle", 0, m
 	pigeons[m] = r
 end, function(m) pigeons[m] = nil end)
 
@@ -269,6 +269,7 @@ local function watchPigeons(t)
 				r.dir = away.Magnitude > 0.1 and away.Unit or Vector3.xAxis
 				r.dir = (CFrame.Angles(0, rnd:NextNumber(-0.6, 0.6), 0) * r.dir)
 				r.mode, r.t0 = "fly", t + rnd:NextNumber(0, 0.18)
+				r.bird:SetAttribute("Flying", t) -- only on this device: now it can be heard (World in the game code)
 			end
 		elseif r.mode == "away" and t - r.t0 > 12 + r.seed * 0.4 then
 			local _, d = closest(r.home.Position)
@@ -360,6 +361,7 @@ each("ShopBuilding", function(m)
 		if up >= 1.1 and p.CanCollide then r.solid[i] = true; p.CanCollide = false end -- falling bricks never push a player
 	end
 	sites[m] = r
+	m:SetAttribute("Falling", true) -- only on this device: now it can be heard (World in the game code)
 end, function(m) sites[m] = nil end)
 local function buildUp(m, r, t)
 	for i, p in r.parts do

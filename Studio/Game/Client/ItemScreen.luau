@@ -181,7 +181,7 @@ local function buildLow(right)
 	end
 	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() if not gui.ask.Visible and os.clock() - since >= EARLY then Screens.open("Look", { uid = uid, back = back }) end end })
 	add("send", { text = "SEND TO AUCTION", icon = "hammer", color = "royal", key = Enum.KeyCode.T, click = function()
-		act("send", function() return State.ask("send", { uid = uid }) end, "gavel", true)
+		act("send", function() return State.ask("send", { uid = uid }) end, "send", true)
 	end, refused = function()
 		local v = State.items[uid]
 		if v and v.ran then State.say(Lines.seen, "info", "hammer", true) else closed() end
@@ -208,7 +208,7 @@ local function buildAsk(body)
 	gui.asktext = Ui.text(paper, { size = 29, color = "ink", ink = false, at = { 16, 72 }, box = UDim2.new(1, -32, 0, 56), fit = true, wrap = true, z = 2 })
 	button(paper, "away", { text = "THROW AWAY", icon = "trash", isize = 42, size = 21, color = "red", wrap = true, at = UDim2.new(0, 16, 1, -16), pin = { 0, 1 }, box = { 190, 70 }, z = 2, click = function()
 		question(false)
-		act("trash", function() return State.ask("scrap", { uid = uid }) end, "coin")
+		act("trash", function() return State.ask("scrap", { uid = uid }) end, "bin")
 	end })
 	button(paper, "keep", { text = "KEEP IT", icon = "heart", isize = 50, size = 34, color = "green", at = UDim2.new(1, -16, 1, -16), pin = { 1, 1 }, box = { 320, 84 }, z = 2, click = function() question(false) end })
 end

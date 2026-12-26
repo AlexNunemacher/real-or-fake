@@ -68,7 +68,7 @@ local function claim(what)
 	if ok then
 		if bench.look then bench.look:home() end
 		if answer == "odd" then
-			Toasts.big({ title = "FACTORY ERROR!", text = "It is REAL and worth " .. Rules.money(Rules.price(id) * Config.ODD.times) .. "!", icon = "spark", color = "gold" })
+			Toasts.big({ title = "FACTORY ERROR!", text = "It is REAL and worth " .. Rules.money(Rules.price(id) * Config.ODD.times) .. "!", icon = "spark", color = "gold", sound = "magic" })
 		else
 			local words = answer == "fake" and "It is a FAKE." or "Nothing is wrong there."
 			State.say(words .. (paid > 0 and " You pay " .. Rules.money(paid) .. "." or ""), "bad", "coin")
