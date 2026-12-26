@@ -215,7 +215,7 @@ function Boards.wanted(parent, cf)
 	-- thick posts on stone feet, half hidden by the board: between the tower and the railing are only 12 studs
 	for _, x in { -4.75, 4.75 } do
 		b:box(x, 0, 0, 2, 1, 3, C.stoneDark, "Stone", CORE)
-		b:box(x, 1, -0.25, 2, 8.75, 2, W, "Plain", CORE)
+		b:box(x, 0.75, -0.25, 2, 9, 2, W, "Plain", CORE)
 	end
 	-- cork in a dark frame, planks on the back
 	b:box(0, 1.5, 0.5, 10, 5, 1, c(236, 182, 122), "Plain", CORE)
@@ -411,7 +411,7 @@ function Boards.extras(parent, cf)
 	for _, q in { { -2.2, 1.6 }, { 1.9, 2.2 }, { 2.7, 1.1 } } do b:box(q[1], 12.5, 0.4, q[2], 0.3, 1.4, C.fakeDark, "Smooth", DECO) end
 	-- the poster behind the counter
 	b:box(0, 4, -0.5, 9, 5.75, 1, C.gold, "Smooth", { solid = true })
-	b:box(0, 4.3, -0.3, 8.4, 5.2, 1, C.curtain, "Smooth", DECO)
+	b:box(0, 4.3, -0.3, 8.2, 5.2, 1, C.curtain, "Smooth", DECO)
 	b:text(CF(0, 8.1, 0.23), 8.2, 2.7, "BE THE\nHOST!", { lines = 2, strokeW = 0.1, pad = 0.03, name = "HostOffer" })
 	b:box(0, 5.6, -0.2, 7.8, 1.3, 1, C.ink, "Smooth", DECO)
 	b:text(CF(0, 6.25, 0.33), 7.6, 1.2, "NEXT HOST: YOU?", { color = C.gold, stroke = false, pad = 0.03, name = "NextHost" })

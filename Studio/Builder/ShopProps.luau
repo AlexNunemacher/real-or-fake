@@ -18,8 +18,8 @@ local function rx(d) return CFrame.Angles(math.rad(d), 0, 0) end
 
 local function foot(b, name, cf, M)
 	local s = b:sub(name, cf)
-	s:box(0, 0, 0, 4, 1, 3.4, shade(M, 0.72), "Plain", BODY)
-	s:box(0, 1, 0, 4.4, 0.4, 3.8, C.white, "Smooth", SOFT)
+	s:box(0, 0, 0, 4, 1, 3, shade(M, 0.72), "Plain", BODY)
+	s:box(0, 1, 0, 4.4, 0.4, 3.6, C.white, "Smooth", SOFT)
 	return s:sub("Top", CF(0, 1.4, 0))
 end
 local function star(s, x, y, z, d, col)
@@ -40,7 +40,7 @@ end
 
 function Props.card(b, cf, M) -- a stack of booster boxes and three cards
 	local s = foot(b, "Prop card boxes", cf, M)
-	for i, q in { { C.red, 6, 3.3 }, { C.blue, -9, 3.1 }, { C.royal, 12, 2.9 } } do
+	for i, q in { { C.red, 6, 3.2 }, { C.blue, -9, 3.2 }, { C.royal, 12, 2.8 } } do
 		local k = s:sub("Box" .. i, CF(0, (i - 1) * 1.2, 0) * ry(q[2]))
 		k:box(0, 0, 0, q[3], 1.2, 2.4, q[1], "Smooth", { solid = true, turn = true })
 		k:box(0, 0.9, 0, q[3] + 0.06, 0.18, 2.46, C.white, "Smooth", DECO)
@@ -59,12 +59,12 @@ function Props.duck(b, cf, M) -- a bath tub with three ducks
 	s:box(0, 0.5, 0, 4, 1.9, 3, C.white, "Smooth", BODY)
 	s:box(0, 2.2, 0, 4.5, 0.4, 3.5, C.white, "Smooth", SOFT)
 	s:box(0, 1.1, 0, 4.08, 0.5, 3.08, M, "Smooth", DECO)
-	s:box(0, 2.3, 0, 3.7, 0.4, 2.7, C.water, "Plain", DECO)
+	s:box(0, 2.3, 0, 4, 0.4, 3, C.water, "Plain", DECO)
 	for i, q in { { -1.15, 0.5, 20, 1 }, { 1.15, 0.55, -24, 1 }, { 0, -0.5, 4, 1.45 } } do
 		local d = s:sub("Duck" .. i, CF(q[1], 2.6, q[2]) * ry(q[3]))
 		local k, BEAK = q[4], c(255, 122, 30)
 		d:box(0, 0, -0.2 * k, 0.95 * k, 0.6 * k, 1.25 * k, C.yellow, "Smooth", DECO)
-		d:box(0, 0.4 * k, -0.85 * k, 0.55 * k, 0.45 * k, 0.35 * k, C.yellow, "Smooth", DECO)
+		d:box(0, 0.4 * k, -0.85 * k, 0.5 * k, 0.5 * k, 0.5 * k, C.yellow, "Smooth", DECO)
 		d:box(0, 0.5 * k, 0.15 * k, 0.72 * k, 0.95 * k, 0.72 * k, C.yellow, "Smooth", DECO)
 		d:box(0, 0.72 * k, 0.72 * k, 0.5 * k, 0.2 * k, 0.55 * k, BEAK, "Smooth", DECO)
 		for _, x in { -0.24, 0.24 } do d:box(x * k, 1.02 * k, 0.5 * k, 0.15 * k, 0.2 * k, 0.08 * k, C.ink, "Smooth", DECO) end
@@ -75,9 +75,9 @@ end
 function Props.crown(b, cf, M) -- a crown on a cushion
 	local s = foot(b, "Prop crown", cf, M)
 	s:box(0, 0, 0, 2.2, 1.2, 2.2, C.white, "Plain", BODY)
-	s:box(0, 1.2, 0, 2.9, 0.35, 2.7, C.gold, "Smooth", SOFT)
-	s:box(0, 1.5, 0, 3, 0.7, 2.6, C.curtain, "Smooth", SOFT)
-	for _, x in { -1.5, 1.5 } do for _, z in { -1.3, 1.3 } do s:ball(x, 1.75, z, 0.5, C.gold, "Smooth", DECO) end end
+	s:box(0, 1.2, 0, 2.8, 0.35, 2.8, C.gold, "Smooth", SOFT)
+	s:box(0, 1.5, 0, 3, 0.75, 3, C.curtain, "Smooth", SOFT)
+	for _, x in { -1.5, 1.5 } do for _, z in { -1.5, 1.5 } do s:ball(x, 1.75, z, 0.5, C.gold, "Smooth", DECO) end end
 	s:cyl(0, 2.2, 0, 2.3, 0.75, C.gold, "Smooth", SOFT)
 	s:cyl(0, 2.3, 0, 2.4, 0.2, C.goldDark, "Smooth", DECO)
 	for i = 0, 5 do
@@ -92,8 +92,8 @@ function Props.sneaker(b, cf, M) -- a leaning tower of shoe boxes
 	local s = foot(b, "Prop shoe boxes", cf, M)
 	for i, q in { { C.orange, C.white, 4, 0 }, { C.white, C.red, -10, 0.15 }, { C.navyLight, C.yellow, 8, -0.1 } } do
 		local k = s:sub("Box" .. i, CF(q[4], (i - 1) * 1.15, 0) * ry(q[3]))
-		k:box(0, 0, 0, 3.3, 0.85, 2, q[1], "Smooth", { solid = true, turn = true })
-		k:box(0, 0.78, 0, 3.5, 0.37, 2.2, q[2], "Smooth", SOFT)
+		k:box(0, 0, 0, 3.2, 0.8, 2, q[1], "Smooth", { solid = true, turn = true })
+		k:box(0, 0.75, 0, 3.6, 0.4, 2.4, q[2], "Smooth", SOFT)
 		k:box(-0.9, 0.2, 1.02, 0.9, 0.42, 0.1, C.cream, "Smooth", DECO)
 	end
 	require(script.Parent.Collection).place(s, "skyhoopster1", CF(0, 3.45, 0), 3.6, 3, 2.6)
@@ -104,11 +104,11 @@ function Props.teddy(b, cf, M) -- an open toy chest
 	local D = shade(M, 0.72)
 	s:box(0, 0, 0, 4, 2, 2.8, M, "Plain", BODY)
 	for _, x in { -1.55, 1.55 } do s:box(x, 0, 0, 0.5, 2.1, 3, C.gold, "Smooth", DECO) end
-	s:box(0, 1.85, 0, 4.3, 0.4, 3.1, D, "Smooth", SOFT)
+	s:box(0, 1.85, 0, 4.4, 0.4, 3.2, D, "Smooth", SOFT)
 	s:box(0, 0.95, 1.4, 0.8, 0.8, 0.3, C.gold, "Smooth", DECO)
 	local lid = s:sub("Lid", CF(0, 2.2, -1.4) * rx(-68))
 	lid:box(0, 0, 1.4, 4, 0.7, 2.8, M, "Plain", { solid = false, turn = true })
-	for _, x in { -1.55, 1.55 } do lid:box(x, -0.05, 1.4, 0.5, 0.82, 2.9, C.gold, "Smooth", DECO) end
+	for _, x in { -1.55, 1.55 } do lid:box(x, -0.15, 1.4, 0.5, 1, 3, C.gold, "Smooth", DECO) end
 	-- a bear looks out
 	local FUR, SNOUT = c(178, 108, 60), c(236, 196, 146)
 	local t = s:sub("Bear", CF(-0.6, 2.1, 0.1) * ry(12))
@@ -145,11 +145,11 @@ end
 function Props.handheld(b, cf, M) -- an arcade machine
 	local s = b:sub("Prop arcade machine", cf)
 	local D = shade(M, 0.6)
-	s:box(0, 0, -0.3, 2.6, 2.6, 2.6, M, "Plain", BODY)
+	s:box(0, 0, -0.3, 2.7, 2.7, 2.7, M, "Smooth", BODY)
 	s:box(0, 2.6, -0.8, 2.6, 2.9, 1.6, M, "Smooth", BODY)
 	for _, x in { -1.45, 1.45 } do
-		s:box(x, 0, -0.3, 0.35, 2.8, 2.9, D, "Smooth", SOFT)
-		s:box(x, 2.8, -0.75, 0.35, 2.9, 2, D, "Smooth", SOFT)
+		s:box(x, 0, -0.3, 0.35, 2.8, 2.8, D, "Smooth", SOFT)
+		s:box(x, 2.8, -0.75, 0.35, 2.8, 2, D, "Smooth", SOFT)
 	end
 	s:part(CF(0, 3.55, 0.1) * rx(-14), V(2.3, 1.9, 0.3), C.ink, "Smooth", DECO)
 	s:part(CF(0, 3.55, 0.2) * rx(-14), V(1.95, 1.55, 0.3), c(28, 60, 74), "Neon", DECO)
@@ -157,12 +157,12 @@ function Props.handheld(b, cf, M) -- an arcade machine
 	s:box(0, 5, 0.15, 2.7, 0.8, 1, C.lamp, "Neon", { solid = false, shadow = false, tag = "LampGlow" })
 	s:letters("OOPS", CF(0, 5.4, 0.62), 0.12, 0.12, C.ink, "Smooth", { gap = 1, shadow = false })
 	-- desk with stick and buttons
-	s:part(CF(0, 2.7, 0.75) * rx(12), V(2.6, 0.35, 1.2), C.navy, "Smooth", DECO)
+	s:part(CF(0, 2.75, 0.75) * rx(12), V(2.7, 0.35, 1.2), C.navy, "Smooth", DECO)
 	s:cyl(-0.65, 2.8, 0.75, 0.18, 0.6, C.stone, "Smooth", DECO)
 	s:ball(-0.65, 3.5, 0.75, 0.5, C.red, "Smooth", DECO)
 	for i, col in { C.yellow, C.blue } do s:cyl(0.1 + i * 0.45, 2.75, 0.8, 0.36, 0.25, col, "Smooth", DECO) end
-	s:box(0, 0.7, 1, 1.1, 1.2, 0.14, C.navy, "Smooth", DECO)
-	s:box(0, 1.35, 1.05, 0.16, 0.4, 0.12, C.gold, "Smooth", DECO)
+	s:box(0, 0.7, 1.05, 1.1, 1.2, 0.14, C.navy, "Smooth", DECO)
+	s:box(0, 1.35, 1.1, 0.16, 0.4, 0.12, C.gold, "Smooth", DECO)
 end
 
 function Props.build(parent, origin) -- all eight in a row, for a look

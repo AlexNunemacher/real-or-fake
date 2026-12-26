@@ -287,7 +287,7 @@ local function restPlace(b, cf, col, flower)
 	for i, x in { -6, 6 } do
 		s:box(x, 0, 0, 3, 2, 3, C.white, "Plain", { solid = true })
 		s:box(x, 2, 0, 3.4, 0.5, 3.4, col, "Smooth", DECO)
-		s:box(x, 2.3, 0, 2.6, 0.5, 2.6, C.grassDark, "Leaf", DECO)
+		s:box(x, 2.3, 0, 3, 0.5, 3, C.grassDark, "Leaf", DECO)
 		for k, q in { { 0.7, 0.7 }, { -0.7, 0.5 }, { 0, -0.7 } } do s:flower(x + q[1], 2.6, q[2], 0.5 + (i + k) % 3 * 0.35, k == 2 and C.white or flower) end
 	end
 end
@@ -421,17 +421,17 @@ function Decor.build(parent)
 
 	-------------------------------------------------------------- hedges where the market ends: nobody should bump into thin air
 	local H = b:sub("Hedges")
-	local function hedge(x0, z0, x1, z1, h, k) H:span(x0, -0.5, z0, x1, h, z1, k and shade(C.grassDark, k) or C.grassDark, "Leaf", { solid = true }) end
+	local function hedge(x0, z0, x1, z1, h, k) H:span(x0, h % 1 == 0 and -1 or -0.5, z0, x1, h, z1, k and shade(C.grassDark, k) or C.grassDark, "Leaf", { solid = true }) end
 	local P = Layout.PLAY
 	for _, s in { -1, 1 } do
-		hedge(s * 112.5, P.z0 - 3, s * 84, P.z0, 3.5) -- behind the photo spot and the factory
+		hedge(s * 113, P.z0 - 3, s * 84, P.z0, 3.5) -- behind the photo spot and the factory
 		hedge(s * 84, P.z0 - 3, s * 53, P.z0, 4, 1.08)
 		H:span(s * 110, -0.5, P.z0, s * 53, 0.5, P.z0 + 0.75, C.stoneDark, "Plain", DECO)
 		hedge(s * 53, P.z0, s * 50, P.z0 + 3, 4) -- the way behind the stage wings
-		hedge(s * 112.5, -89, s * 103, -86, 4) -- both ends of the lane behind the shops
-		hedge(s * 112.5, 98, s * 103, 101, 4)
+		hedge(s * 113, -89, s * 103, -86, 4) -- both ends of the lane behind the shops
+		hedge(s * 113, 98, s * 103, 101, 4)
 	end
-	hedge(112.5, P.z0, 107, -110, 3.5) -- beside the factory
+	hedge(113, P.z0, 107, -110, 3.5) -- beside the factory
 	local n = H:sub("Joke", CF(-76, 0, P.z0 + 0.6) * yaw(6))
 	for _, x in { -2.6, 2.6 } do n:box(x, 0, 0, 0.5, 4, 0.5, C.woodDark, "Smooth", DECO) end
 	n:box(0, 2.6, 0.2, 7.4, 2.7, 0.4, C.woodLight, "Smooth", DECO)

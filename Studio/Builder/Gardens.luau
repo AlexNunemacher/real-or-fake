@@ -43,7 +43,7 @@ end
 ------------------------------------------------------------------ what every garden has: lawn, kerb, path, wall with a lamp, hedges or fences, a bench
 local function plot(b, n, o)
 	local g = b:sub("Plot")
-	g:span(-10, -0.5, -11.5, 10, TOP, 11, C.grass, "Tile", { solid = true, shadow = false })
+	g:span(-10, -0.5, -12, 10, TOP, 11, C.grass, "Tile", { solid = true, shadow = false })
 	for _, s in { -1, 1 } do
 		g:span(s * 10, -0.5, -11.5, s * 11, 0.6, 12, C.white, "Smooth", { solid = true, shadow = false })
 		g:span(s * 4, -0.5, 11, s * 10, 0.6, 12, C.white, "Smooth", { solid = true, shadow = false })
@@ -58,7 +58,7 @@ local function plot(b, n, o)
 	g:span(-4, -0.5, 0, 4, 0.45, 12, C.stone, "Stone", { solid = true, shadow = false })
 	-- the wall at the back
 	local w = b:sub("Garden wall", CF(0, 0, -12.5))
-	w:box(0, -0.5, 0, 26, 1.5, 2.5, C.stoneDark, "Stone", HARD)
+	w:box(0, -1, 0, 26, 2, 3, C.stoneDark, "Stone", HARD)
 	w:box(0, 1, 0, 26, 4, 1.5, o.wall, "Brick", HARD)
 	w:box(0, 5, 0, 26, 0.75, 2.5, C.white, "Smooth", SOFT)
 	for _, x in { -12, 0, 12 } do

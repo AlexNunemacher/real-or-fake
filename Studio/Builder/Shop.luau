@@ -43,7 +43,7 @@ function Shop.build(parent, origin, o)
 		w:span(s * 13, 5, -11, s * 12, 10, -6, wallCol, mat, W)
 		w:span(s * 13, 5, 0, s * 12, 10, 5, wallCol, mat, W)
 		w:span(s * 12.7, 5, -6, s * 12.3, 10, 0, C.glass, "Glass", { solid = true, shadow = false, t = 0.55 })
-		for _, z in { -6.25, 0.25 } do w:box(s * 12.5, 4.5, z, 1.75, 6, 0.75, trim, "Smooth", DECO) end
+		for _, z in { -6.25, 0.25 } do w:box(s * 12.5, 4.5, z, 1.75, 6, 0.6, trim, "Smooth", DECO) end
 		w:box(s * 12.5, 9.95, -3, 1.75, 0.8, 7.25, trim, "Smooth", DECO)
 		w:box(s * 12.6, 4.25, -3, 2.5, 0.8, 8, trim, "Smooth", DECO)
 		w:box(s * 12.5, 5, -3, 0.5, 5, 0.4, trim, "Smooth", DECO)
@@ -54,8 +54,8 @@ function Shop.build(parent, origin, o)
 		w:box(s * 12.5, 15, -11.5, 3, 1, 3, trim, "Plain", { solid = false })
 		local q = w:sub("Side window", CFrame.new(s * 13, 0, -3) * CFrame.Angles(0, math.rad(s * 90), 0))
 		q:awning(0, 12.9, 0, 9, 2.4, 1.8, M, trim, { stripe = 3, tag = "Theme_Awning", rail = D, tips = 2, flap = 0.4 })
-		q:box(0, 3, 0.85, 7, 1.2, 1.3, C.wood, "Smooth", { solid = false })
-		q:box(0, 4.1, 0.85, 6.6, 0.3, 1, C.grassDark, "Leaf", DECO)
+		q:box(0, 3, 0.85, 7.5, 1.25, 1.25, C.wood, "Smooth", { solid = false })
+		q:box(0, 4.1, 0.85, 7, 0.3, 1, C.grassDark, "Leaf", DECO)
 		for k = -1, 1 do q:bloom(CFrame.new(k * 2.2, 4.35, 0.95) * CFrame.Angles(0.5, k, 0), k == 0 and C.white or C.yellow) end
 		-- inside: coloured lower panel and rail
 		w:span(s * 12, 1, -11, s * 11.5, 4, 5, M, "Plain", DECO)
@@ -94,12 +94,12 @@ function Shop.build(parent, origin, o)
 	f:span(-14, 13, 7, 14, 16, 10, M, "Plain", { tag = "Theme_Sign" })
 	f:span(-14.5, 12.5, 6.75, 14.5, 13.05, 10.35, trim, "Smooth", { solid = false })
 	f:span(-14.5, 16, 6.5, 14.5, 17, 10.5, trim, "Plain", { solid = false })
-	f:box(0, 13.25, 10, 17, 2.5, 0.35, C.ink, "Smooth", DECO)
+	f:box(0, 13.25, 10, 17, 2.5, 0.4, C.ink, "Smooth", DECO)
 	f:text(CFrame.new(0, 14.5, 10.25), 16, 2.2, "OPENING SOON", { name = "OwnerName", color = C.white, strokeW = 0.05 })
 	for _, s in { -1, 1 } do -- the shop number, big enough for the other side of the square
 		f:box(s * 11.25, 13, 10.05, 3, 3, 0.4, C.lamp, "Smooth", DECO)
 		f:box(s * 11.25, 13.25, 10.2, 2.5, 2.5, 0.4, C.navy, "Smooth", DECO)
-		f:letters(tostring(o.n or 1), CFrame.new(s * 11.25, 14.5, 10.35), 0.44, 0.3, trim, "Smooth", { name = "Number", shadow = false })
+		f:text(CFrame.new(s * 11.25, 14.5, 10.44), 2.4, 2.4, tostring(o.n or 1), { name = "Number", color = C.white, strokeW = 0.04, pad = 0 }) -- painted: 3 and 6 in blocks looked like an E from far away
 	end
 	f:awning(0, 12.78, 10.25, 27, 4.583, 2, M, trim, { stripe = 3, tag = "Theme_Awning", rail = D, edge = Shop.EDGES[((o.n or 1) - 1) % 3 + 1] })
 
@@ -112,7 +112,7 @@ function Shop.build(parent, origin, o)
 	-- a small roof tower lifts the giant item above the letters
 	local style = o.style or 1
 	local top = style == 1 and 28 or style == 2 and 30 or 25.5
-	b:span(-6, 17, 0, 6, top - 1, 8, wallCol, mat, { solid = false, tag = "Theme_Wall" })
+	b:span(-6, top - 1 - math.ceil(top - 18), 0, 6, top - 1, 8, wallCol, mat, { solid = false, tag = "Theme_Wall" }) -- whole studs, the rest is in the roof
 	b:span(-7, top - 1, -1, 7, top, 8.9, trim, "Plain", { solid = false })
 	b:span(-6.5, 17, -0.5, 6.5, 18, 8.4, D, "Plain", { solid = false, shadow = false })
 	for _, s in { -1, 1 } do
@@ -128,7 +128,7 @@ function Shop.build(parent, origin, o)
 		for _, s in { -1, 1 } do r:box(s * 13, 17, 8.5, 2, 2, 2, accent, "Plain", { solid = false }); r:box(s * 13, 19, 8.5, 1, 1, 1, trim, "Plain", DECO) end
 	elseif style == 2 then -- half round crown behind the letters
 		r:arc(0, 16.2, 8, 11, 0, 180, 13, 2, 2, { M, trim }, "Plain", { solid = false })
-		r:box(0, 26.1, 8, 2, 2, 2.5, accent, "Plain", DECO)
+		r:box(0, 26.1, 8, 2, 2, 3, accent, "Plain", DECO)
 	elseif style == 3 then -- twin towers with pointed roofs and flags
 		for _, s in { -1, 1 } do
 			local x = s * 12
@@ -142,9 +142,9 @@ function Shop.build(parent, origin, o)
 			r:box(x, 18, 10.05, 1.6, 2, 0.3, C.lamp, "Neon", DECO)
 		end
 	else -- tiled roof strip with little dormers
-		r:slope(0, 21, 5.5, 28.9, 5, 4, 1, 0, D, "Roof", { solid = false })
-		r:slope(0, 21, 5.5, 28.9, 5, 4, 1, 180, D, "Roof", { solid = false })
-		r:box(0, 20.75, 5.5, 30, 1, 2, trim, "Plain", { solid = false })
+		r:slope(0, 20.6, 5.5, 29, 4.8, 3.6, 1, 0, D, "Roof", { solid = false }) -- 6 long
+		r:slope(0, 20.6, 5.5, 29, 4.8, 3.6, 1, 180, D, "Roof", { solid = false })
+		r:box(0, 20.35, 5.5, 30, 1, 2, trim, "Plain", { solid = false })
 		for _, s in { -1, 1 } do for _, yaw in { 0, 180 } do r:wedge(s * 13.5, 17, yaw == 0 and 7.75 or 3.25, 1, 3.6, 4.5, yaw, trim, "Plain", DECO) end end
 	end
 	if o.name then
@@ -155,7 +155,7 @@ function Shop.build(parent, origin, o)
 	local i = b:sub("Inside")
 	-- counter: 12 wide, front panel with cream squares under a thin gold strip
 	i:box(4, 1, 4, 13, 0.5, 3.5, D, "Smooth", { solid = false })
-	i:box(4, 1.5, 4, 12, 2.5, 3, M, "Plain", { solid = true, tag = "Theme_Counter" })
+	i:box(4, 1, 4, 12, 3, 3, M, "Plain", { solid = true, tag = "Theme_Counter" })
 	for _, x in { 0, 4, 8 } do i:box(x, 1.75, 5.5, 3, 2, 0.4, C.cream, "Plain", DECO) end
 	i:box(4, 3.76, 5.5, 12.2, 0.2, 0.3, accent, "Smooth", DECO)
 	i:box(4, 4, 4, 13, 0.5, 4, C.woodLight, "Plain", { solid = true })
@@ -166,7 +166,7 @@ function Shop.build(parent, origin, o)
 	-- wall shelves: two boards, eight slots. They end left of the owner: behind the owner's back is only a flat sign, so nothing hangs in the camera
 	for row = 0, 1 do
 		local y = 5.5 + row * 4
-		i:box(-5.5, y, -9.75, 12, 0.5, 2.5, C.woodLight, "Plain", { solid = false })
+		i:box(-5.5, y, -9.75, 12, 0.5, 2.5, C.woodLight, "Smooth", { solid = false })
 		for _, x in { -11, -5.5, 0 } do i:box(x, y - 1, -10.3, 0.6, 1, 1.6, C.woodDark, "Smooth", DECO) end
 		for k = 1, 4 do
 			local x = -11.5 + (k - 0.5) * Shop.SLOT
@@ -182,7 +182,7 @@ function Shop.build(parent, origin, o)
 	i:box(8.5, 1, -10.8, 6, 9, 0.7, trim, "Smooth", DECO)
 	i:box(8.5, 1, -10.5, 5, 8, 0.6, C.wood, "Plank", DECO)
 	i:box(10.2, 4.8, -10.1, 0.5, 0.5, 0.5, accent, "Smooth", DECO)
-	i:box(8.5, 10.5, -10.6, 7, 1.8, 0.5, C.ink, "Smooth", DECO)
+	i:box(8.5, 10.5, -10.6, 7.2, 1.8, 0.5, C.ink, "Smooth", DECO)
 	i:text(CFrame.new(8.5, 11.4, -10.3), 6.6, 1.5, "BACK ROOM", { color = C.gold, strokeW = 0.04 })
 	b:marker("DoorBack", 8.5, 1.2, -8, 0)
 	-- two show stands for the favourites, close to the wall: beside the counter 6 studs stay free
@@ -219,9 +219,9 @@ function Shop.build(parent, origin, o)
 	local q = e:sub("Next", CFrame.new(-side * 13, 0.1, 12.4) * CFrame.Angles(0, math.rad(-side * 8), 0))
 	Parts.blueprint(q, CFrame.new(), 3, M)
 	q:box(0, 0, 1, 5, 1, 2, M, "Plain", { solid = true })
-	q:box(0, 0.9, 1, 4.4, 0.3, 1.4, C.grassDark, "Leaf", DECO)
+	q:box(0, 0.9, 1, 4.2, 0.3, 1.2, C.grassDark, "Leaf", DECO)
 	for k, col in ({ { trim, C.yellow, L }, { C.yellow, trim, C.orange }, { C.pink, trim, C.yellow } })[((o.n or 1) - 1) % 3 + 1] do q:bloom(CFrame.new((k - 2) * 1.5, 1.25, 1 + k % 2 * 0.3) * CFrame.Angles(0.4, k, 0), col) end
-	e:box(side * 14.3, 10.5, 10.6, 0.5, 0.5, 5.2, C.navy, "Smooth", DECO)
+	e:box(side * 14.3, 10.5, 10.5, 0.5, 0.5, 5, C.navy, "Smooth", DECO)
 	e:box(side * 14.3, 10, 11.6, 0.25, 0.5, 0.25, C.navy, "Smooth", DECO)
 	e:box(side * 14.3, 7, 11.6, 0.5, 3, 2.6, trim, "Smooth", { solid = false })
 	e:box(side * 14.3, 7.25, 11.6, 0.7, 2.5, 2.1, M, "Smooth", DECO)

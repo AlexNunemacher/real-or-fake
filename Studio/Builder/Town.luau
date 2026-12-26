@@ -481,7 +481,7 @@ function Town.build(parent)
 		local h = b:sub("Hedge")
 		for i = 0, 3 do
 			local z, odd = Layout.PLAY.z0 + i * 74, i % 2 == 1
-			h:span(s * X, -0.5, z, s * (X + 3), odd and 3.5 or 3, z + 74, odd and shade(C.grassDark, 1.08) or C.grassDark, "LeafBig", DECO)
+			h:span(s * X, odd and -0.5 or -1, z, s * (X + 4), odd and 3.5 or 3, z + 74, odd and shade(C.grassDark, 1.08) or C.grassDark, "LeafBig", DECO)
 		end
 		for i, z in spots do for k = -1, 1 do -- three blossoms per place
 			h:bloom(CFrame.new(s * X, 1.1 + (k + i) % 2 * 0.9 + i % 3 * 0.15, z + k * 1.7) * CFrame.Angles(0, 0, s * math.pi / 2), ({ C.pink, C.yellow, C.white })[(i + (k == 0 and 1 or 0)) % 3 + 1], 1.1)

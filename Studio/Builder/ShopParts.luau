@@ -25,28 +25,28 @@ ShopParts.PLANS = {
 		".W.....W.W.W.",
 		"WWWWWWWWWWWWW",
 	},
-	[3] = { -- two floors, windows with round tops, a steep roof
+	[3] = { -- a steep roof, a floor with three tall windows, below it the open shop with its counter
 		"...WWWWWWW...",
 		"..W.......W..",
-		".WWWWWWWWWWW.",
-		".W.W.W.W.W.W.",
-		".W.W.W.W.W.W.",
+		".W.........W.",
+		"WWWWWWWWWWWWW",
+		".WW.WW.WW.WW.",
+		".WW.WW.WW.WW.",
 		"WWWWWWWWWWWWW",
 		".W.........W.",
-		".W.WWWWW.W.W.",
-		".W.W...W.W.W.",
+		".W...WWWWW.W.",
 		"WWWWWWWWWWWWW",
 	},
-	[4] = { -- a dome, a gable, columns
-		".....WWW.....",
-		"...WW...WW...",
-		"..WWWWWWWWW..",
-		".....WWW.....",
-		"...WWW.WWW...",
-		".WWWWWWWWWWW.",
-		"..W.W.W.W.W..",
-		"..W.W.W.W.W..",
-		"..W.W.W.W.W..",
+	[4] = { -- a dome, in front of it a gable with an eye, columns in pairs
+		"....WWWWW....",
+		"..WW.....WW..",
+		"..W.......W..",
+		"..W..WWW..W..",
+		"...WW.W.WW...",
+		".WW.......WW.",
+		"WWWWWWWWWWWWW",
+		".W.W.....W.W.",
+		".W.W.....W.W.",
 		"WWWWWWWWWWWWW",
 	},
 }
@@ -74,8 +74,8 @@ function ShopParts.desk(i, M)
 		i:box(x, 5.1, 4.6, 0.5, 0.7, 0.5, C.woodDark, "Smooth", DECO)
 		i:box(x, 5.7, 4.6, 0.8, 0.5, 0.8, C.wood, "Smooth", DECO)
 	end
-	i:cyl(4, 1.15, 8.6, 5, 0.15, C.white, "Smooth", DECO)
-	i:cyl(4, 1.15, 8.6, 4, 0.25, M, "Plain", DECO)
+	i:cyl(4, 1, 8.6, 5, 0.3, C.white, "Smooth", DECO)
+	i:cyl(4, 1, 8.6, 4, 0.4, M, "Plain", DECO)
 	i:cyl(4, 1, 0.2, 2.4, 0.5, C.gold, "Smooth", DECO); i:cyl(4, 1.5, 0.2, 0.7, 1.4, C.navy, "Smooth", DECO); i:cyl(4, 2.8, 0.2, 2.2, 0.6, M, "Smooth", DECO)
 end
 
@@ -84,7 +84,7 @@ function ShopParts.blueprint(b, cf, level, M)
 	for _, s in { -1, 1 } do p:box(s * 1.9, 0, -0.35, 0.5, 6.4, 0.5, C.wood, "Smooth", DECO) end
 	p:box(0, 1.9, 0, 5.6, 4.6, 0.4, C.white, "Smooth", { solid = false })
 	p:box(0, 2.2, 0.1, 5, 4, 0.4, Color3.fromRGB(38, 92, 178), "Smooth", DECO)
-	p:box(0, 6.5, -0.05, 5.8, 0.4, 0.6, M, "Smooth", DECO)
+	p:box(0, 6.5, -0.05, 6, 0.5, 0.5, M, "Smooth", DECO)
 	p:pixels(ShopParts.PLANS[level], { W = Color3.fromRGB(214, 232, 255) }, CFrame.new(0, 3.85, 0.3), 0.31, 0.12, "Smooth", { shadow = false })
 	p:text(CFrame.new(0, 5.75, 0.36), 4.6, 0.75, "NEXT LEVEL", { strokeW = 0 })
 	return p

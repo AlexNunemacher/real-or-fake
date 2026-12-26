@@ -101,26 +101,49 @@ local function faces(class, s, shape)
 	if class == "WedgePart" then return { { s.X, s.Y, 1 }, { s.X, s.Z, 1 }, { s.X, math.sqrt(s.Y ^ 2 + s.Z ^ 2), 1 }, { s.Y, s.Z, 0.5 } } end
 	return { { s.X, s.Y, 1 }, { s.X, s.Z, 1 }, { s.Y, s.Z, 1 } }
 end
+local function share(size, class, shape, b) -- how much of the part shows cut studs or none at all, 0 to 1
+	local bad, all = 0, 0
+	for _, f in faces(class, size, shape) do
+		local w, h = f[1], f[2]
+		local thin = math.min(w, h)
+		local a = w * h * f[3] * math.clamp(thin / 0.5, 0.15, 1) -- narrow edges are hardly seen
+		all += a
+		bad += a * (thin < b * 0.78 and 1 or math.min(cut(w, b) * math.min(1, b / w) + cut(h, b) * math.min(1, b / h), 1))
+	end
+	return bad / all
+end
+-- A box may also grow or shrink a hair, so that its row of studs ends clean. Nobody sees less than a tenth of a stud, but everybody sees half a stud
+local HAIR = 0.09
+local function hair(d, b)
+	local r = d / b % 1
+	if r <= 0.22 or r >= 0.78 or d < b then return 0 end
+	local less, more = (r - 0.2) * b, (0.8 - r) * b
+	local by = less < more and -less or more
+	return math.abs(by) <= math.min(HAIR, d * 0.12) and by or 0
+end
 local fits = {}
-function Kit.fit(size, class, shape) -- size of one stud for this part. nil = the part is too small for any
+function Kit.fit(size, class, shape) -- size of one stud for this part, and by how much the part changes (nil = not at all). nil = the part is too small for any
 	local key = string.format("%.2f %.2f %.2f %s", size.X, size.Y, size.Z, shape and shape.Name or class or "Part")
 	if fits[key] == nil then
-		local best, least = nil, 0.5
+		local best, least, change = nil, 0.5, nil
 		for _, b in BUMPS do
-			local bad, all = 0, 0
-			for _, f in faces(class, size, shape) do
-				local w, h = f[1], f[2]
-				local thin = math.min(w, h)
-				local a = w * h * f[3] * math.clamp(thin / 0.5, 0.15, 1) -- narrow edges are hardly seen
-				all += a
-				bad += a * (thin < b * 0.78 and 1 or math.min(cut(w, b) * math.min(1, b / w) + cut(h, b) * math.min(1, b / h), 1))
-			end
-			local s = bad / all + 0.08 * math.abs(math.log(b, 2))
-			if s < least then best, least = b, s end
+			local by = (class or "Part") == "Part" and not shape and Vector3.new(hair(size.X, b), hair(size.Y, b), hair(size.Z, b)) or Vector3.zero
+			local bad = share(size + by, class, shape, b)
+			local s = bad + (bad > 0 and 0.04 or 0) + 0.08 * math.abs(math.log(b, 2)) + (by ~= Vector3.zero and 0.01 or 0) -- a bit smaller but whole is better than one cut row
+			if s < least then best, least, change = b, s, by ~= Vector3.zero and by or nil end
 		end
-		fits[key] = best or false
+		fits[key] = best and { best, change } or false
 	end
-	return fits[key] or nil
+	local f = fits[key]
+	if f then return f[1], f[2] end
+	return nil
+end
+-- "Plain" has studs of the normal size. Only a box that would show half studs gets the next size that fits. Big floors and walls stay, there one row does not count
+local function plainFit(size)
+	if share(size, "Part", nil, 1) <= 0.05 then return 1 end
+	local b, by = Kit.fit(size, "Part", nil)
+	if not b or b < 0.5 then return 1 end
+	return b, by
 end
 function Kit.exact(b) -- the name of a stud picture in exactly this size, for words and pictures made of blocks. While building it is made when it is missing
 	for _, q in BUMPS do if math.abs(q / b - 1) < 0.004 then return bumpName(q) end end
@@ -160,9 +183,16 @@ local function raw(class, parent, cf, size, col, mat, o, shape)
 	p.Color = mat == "Neon" and col == C.lamp and C.lampGlow or col -- Neon shines about twice as bright as its colour
 	if shape then p.Shape = shape end
 	if mat == "Smooth" or mat == "Fit" then
-		local b = o and o.bump or Kit.fit(size, class, shape)
+		local b, by = o and o.bump, nil
+		if not b then b, by = Kit.fit(size, class, shape) end
 		p.Material = b and Enum.Material.Plastic or Enum.Material.SmoothPlastic
 		if b then p.MaterialVariant = Kit.exact(b) end
+		if by then p.Size = size + by end
+	elseif (mat or "Plain") == "Plain" and class == "Part" and not shape and not (o and (o.bump or o.t == 1)) then
+		local b, by = plainFit(size)
+		p.Material = Enum.Material.Plastic
+		p.MaterialVariant = Kit.exact(b)
+		if by then p.Size = size + by end
 	else
 		local m = MAT[mat or "Plain"]
 		if not m then error("unknown material " .. tostring(mat)) end
@@ -510,11 +540,11 @@ function B:awning(cx, y, cz, w, out, drop, colA, colB, o)
 		-- hanging edge with round tips
 		local edge = { solid = false, shadow = false }
 		if o.edge == "square" then -- long and short tabs
-			local long = i % 2 == 1 and 2.4 or 1.7
+			local long = i % 2 == 1 and 2.5 or 1.5
 			s:box(x, -drop - 0.25 - long, out - 0.1, sw, long, 0.4, col, "Smooth", edge)
 		elseif o.edge == "point" then -- pennants
-			s:box(x, -drop - 1, out - 0.1, sw, 0.75, 0.4, col, "Smooth", edge)
-			for _, q in { -1, 1 } do s:wedgeCF(CFrame.new(x + q * sw / 4, -drop - 1.8, out - 0.1) * CFrame.Angles(0, 0, math.pi) * CFrame.Angles(0, q * math.pi / 2, 0), Vector3.new(0.4, 1.6, sw / 2), col, "Smooth", edge) end
+			s:box(x, -drop - 1.25, out - 0.1, sw, 1, 0.4, col, "Smooth", edge)
+			for _, q in { -1, 1 } do s:wedgeCF(CFrame.new(x + q * sw / 4, -drop - 2, out - 0.1) * CFrame.Angles(0, 0, math.pi) * CFrame.Angles(0, q * math.pi / 2, 0), Vector3.new(0.4, 1.5, sw / 2), col, "Smooth", edge) end
 		else
 			-- tips = round tips per stripe, flap = length of the straight part above them.
 			-- More and smaller tips hang less far down: that keeps faces behind a counter visible
