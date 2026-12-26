@@ -6,7 +6,9 @@
 	require(m)("clear")               takes everything away again
 
 	Scenes: question, stamp, spot, shop, market, and for the icon: iconreal, iconfake (the same place, the halves are put together afterwards)
-	Take the picture with a simulated screen of 1920 x 1080 (StudioDeviceSimulatorService). words = false leaves the big word out.
+	The picture has to be 1920 x 1080, but screen_capture gives only 1286 x 764. So: { words = false } as the second argument, then the four zoomed pictures that
+	Tools/page_stitch.py plan asks for, join them with page_stitch.py make, and write the big word on it with Tools/page_words.ps1.
+	Or by hand: a simulated screen of 1920 x 1080 (StudioDeviceSimulatorService), with the words of this file.
 	NEVER save the place while a scene stands there: some scenes change the light and hide things on the stage.
 ]]
 local ServerStorage, StarterGui = game:GetService("ServerStorage"), game:GetService("StarterGui")
@@ -181,7 +183,7 @@ return function(scene, o)
 		words("YOUR SHOP!", 0.2, 0.12, -3, C.yellow)
 		return out(V(-14, 9.5, 41), V(1, 12.5, 0))
 	elseif scene == "market" then
-		return eye(V(0, 44, 182), V(0, 12, 0))
+		return eye(V(0, 38, 128), V(0, 10, -30)) -- before the first trees, the stage in the middle
 	end
 	error("no scene " .. tostring(scene))
 end

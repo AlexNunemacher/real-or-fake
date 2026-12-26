@@ -199,6 +199,8 @@ print(Check.fakes())                            -- builds every item with every 
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 | `MakeSpots.luau`, `merge_spots.pl` | Find the places of the mistakes on every collectible and put them into `Studio/Game/Shared/Spots.luau`. Needed after every change of a shape. See `HOW TO BUILD ITEMS.md` |
 | `PagePictures.luau` | Builds the scenes for the pictures of the Roblox page. Never save the place while one stands there |
+| `page_stitch.py`, `page_words.ps1` | Studio only gives pictures of 1286 x 764. The first one joins four zoomed ones into one sharp picture of 1920 x 1080, the second one writes the big words on it in the letters of the game. How to: first lines of both files |
+| `PlayLab.luau` | Eyes for a playtest through the tools: reads the screen as text, measures loudness, triangles and speed. `P.tour()` measures the seven places of `Map.md`, chapter 5 |
 | `TypeTest.luau` | Finds the file on which the type checker of Studio never ends. Only for the day when Studio suddenly takes gigabytes. Never in the game itself, see its head |
 
 ## Try a change without touching the real map

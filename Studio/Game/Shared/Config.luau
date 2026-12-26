@@ -19,7 +19,7 @@ Config.DAY = { SHOP = 150, BELL = 15, RESULTS = 15, LENGTH = 360, WAIT = 30, SOO
 -- as long as everybody here is a beginner the shop time stands still, also for his two arranged guests, but for them at most GUESTS seconds. Then at most SOON seconds of it are left: his first auction is near
 Config.LOT = {
 	COUNT = 5, -- four from players, the last one is the special item of the game
-	INSPECT = 16, BID = 12, REVEAL = 8,
+	INSPECT = 16, BID = 12, REVEAL = 11, -- the paper with the result comes 5 seconds after the start of the reveal: the rest is time to read it. NEXT ends it
 	PRACTICE = 60, -- so long every stage of the small auction in the lesson waits for him. He ends it himself: READY, his first bid, I'M OUT, NEXT
 	QUIET = 3.2, -- ... only his own fake sells by itself: it is over so long after the last bid of the computers
 	STAMP = 3, -- so long after the start of the reveal the stamp comes down. Only then the truth leaves the server

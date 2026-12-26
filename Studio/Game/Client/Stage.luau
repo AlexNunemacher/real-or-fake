@@ -60,7 +60,7 @@ local function screens()
 	local a, b, c, d = lot.special and "SPECIAL!" or "ITEM " .. lot.n .. "/" .. lot.of, left, "TOP BID", lot.top and Rules.money(lot.top) or "$ ?"
 	if lot.stage == "wait" then a, c, d = "TAKE PART!", "WHO IS IN?", "$ ?" -- it begins with the first player who comes. When the time is over and nobody is there it is cancelled
 	elseif lot.stage == "inspect" then c, d = "CALLS", lot.calls .. "/" .. lot.callers
-	elseif lot.stage == "bid" then c = lot.topName and string.upper(short(lot.topName)) or "FIRST BID"
+	elseif lot.stage == "bid" then c = lot.topName and (type(lot.topId) == "string" and "BOT " or "") .. string.upper(short(lot.topName)) or "FIRST BID" -- a computer has a text as id
 	elseif lot.ran then a, b, c, d = "NO", "SALE!", "SELLER", "LEFT"; if lot.ran == "bidder" then c = "BIDDER" end
 	elseif felt then
 		a, b = "IT IS", lot.truth == "fake" and "FAKE!" or "REAL!"
