@@ -57,7 +57,8 @@ About 890 characters. If the page says it is too long, take out the line about t
 2. **Thumbnails**, tab **Home Page** → **Edit active thumbnails** → upload all five, leave 2 to 5 of them on **Active** → **Save changes** → **Start**. Roblox then tries them out and shows everybody the one that works best for them. In Roblox's own test games won 8.5% on average with it. Leave several switched on, also later
 3. Tab **Experience Detail Page** → the same five, in the order of the table
 - Roblox looks at every picture first. That can take a while, so do it before the launch day
-- **On the launch day:** a short **video** of the real game. Roblox shows it before all pictures and also on its front page. Two known games in Roblox's own test got 30% and 41% more plays there with one. Roblox takes it only **once the game is public**. Your first game taught us two more things: a small copy (1280 x 720) was refused, so it has to be 1920 x 1080, and every try counts as one of the 3 free uploads a month. No voices in it and no advertising words
+- **On the launch day: the film.** It is ready: `Art/Roblox Page/Page video.mp4`, 22 seconds of the real game (stamp, market, a robot with three eyes, your shop, the auction). It has no sound, because I can't record the sound of the game. Same place as the thumbnails, but **Videos** in the left menu. Roblox shows it before all pictures and also on its front page. Two known games in Roblox's own test got 30% and 41% more plays there with one
+- Roblox takes it only **once the game is public**, and every try counts as one of the 3 free uploads a month. It keeps all the rules I found: 1920 x 1080 (your first game had a smaller copy refused), only the real game, no voices, no advertising words
 
 ## Badges
 A badge stands on the player's own Roblox profile, where friends can see it. It costs nothing and gives nothing in the game. These five are a road through the first weeks:

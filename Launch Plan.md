@@ -42,7 +42,7 @@ All of it in the Creator Hub, on the page of the game. Nothing here makes the ga
 Best on a Wednesday: then you have two calm days for repairs before the first Saturday.
 1. Studio: **File, Publish, Continue.** Is there age-restricted content? **No.** Then **Publish**. From this moment everybody from 16 on can play, in most countries. A few want the long form first, that can wait. Write down the version number
 2. **Activate Analytics** ([[Numbers to Watch]])
-3. Upload the **film for the page** (part 4)
+3. Upload the **film for the page** (`Art/Roblox Page/Page video.mp4`, part 4)
 4. Make **three share links**: for friends, for your YouTube channel, for TikTok (Creator Hub, Creations, *Share Links*, *Experience Links*, *Create link*). Each link counts its own visitors
 5. After the first 10 visits: **Monitoring, Observability, Sessions.** Does it show red errors or crashes? Send me a picture
 
@@ -60,7 +60,7 @@ An auction with 4 real people is the heart of this game, and strangers come one 
 - **The same hour every week,** each time with a reason to come: four weekly drops with 17 new collectibles are built and waiting → [[Item List]]
 
 ## 4. Videos (from day 3 on, 15 minutes a day)
-**One film for the page,** on the first day: customer, look, stamp, auction. 1920 x 1080, 10 to 30 seconds, real game only, no voice, no advertising words. It also plays on Home. In Roblox's own test two known games got 30% and 41% more plays there, which is no promise for a new one.
+**One film for the page,** on the first day. It is ready: `Art/Roblox Page/Page video.mp4`, 22 seconds of the real game. Creator Hub, the game, **Configurations**, **Places**, the place, **Videos**. It also plays on Home. In Roblox's own test two known games got 30% and 41% more plays there, which is no promise for a new one.
 - Roblox checks it first, usually within a day, sometimes much longer. Three uploads a month are free, refused ones count
 - Refused without a good reason? Ask Roblox's support, then write in its developer forum. There somebody got their film through
 

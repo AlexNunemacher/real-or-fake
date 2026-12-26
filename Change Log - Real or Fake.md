@@ -19,6 +19,7 @@ Played, searched and written while you were away. Nothing big was added to the g
 - [x] **The crowd is sad with you when you have paid too much,** also when the item is real
 - [x] **A plan for the launch:** [[Launch Plan]]. From the two tests to the first 100 real players, with days, buttons, and marks when to go on and when to stop. 210 facts looked up at Roblox and other developers, each one checked a second time
 - [x] **Ten short videos "Which one is fake?"** for TikTok and YouTube, with a table for every day: when, what to write below, and when to stop → [[Short Videos]]. Nobody has posted them
+- [x] **The film for the Roblox page:** 22 seconds of the real game, `Art/Roblox Page/Page video.mp4`. Roblox takes it only when the game is public → [[Roblox Page]]
 - [x] **All notes compared with the finished game:** 35 mistakes corrected. The launch notes of the frog game had old numbers too
 
 ## 2026-12-26, night: the first visit, reasons to come back, sound
