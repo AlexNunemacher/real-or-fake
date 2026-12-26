@@ -4,10 +4,12 @@
 
 	local World = require(script.Parent.World)
 	local w = World.new(t, { seed = 1 })            starts everything as Main does
-	local ann = w:add("Ann", World.KID)             a player who has finished the tutorial. World.GUESS, World.KID, World.SHARP or a table of your own
+	local ann = w:add("Ann", World.KID)             a player who has finished the lesson and his first two customers. World.GUESS, World.KID, World.SHARP or a table of your own
 	w:add("Ben", World.KID, data)                   comes with this saved game
+	w:beginner("Cat", World.KID)                    somebody who is here for the first time: she plays the lesson, her first two customers and everything after that
 	w:run(360)                                      so many seconds
 	w:leave(ann)      ann = w:back(ann)             goes away. Comes back later with his saved game
+	w:night(10)                                     everybody goes home and comes back after so many hours. Meanwhile the shelves go on selling. New tables: { [name] = player }
 	w:check()                                       what must always be true. Also called after every simulated second
 	ann.data, ann.log = { [event] = n }             his saved game, what he did
 	w:rich(ann)                                     coins + what his things are worth when sold for the normal price
@@ -30,13 +32,15 @@ local function module(name) local m = Server:FindFirstChild(name); return m and 
 
 function World.new(t, o)
 	o = o or {}
-	local w = setmetatable({ t = t, rng = Random.new(o.seed or 1), players = {}, now = o.now or 1000, m = {}, day = 0 }, World)
+	local w = setmetatable({ t = t, rng = Random.new(o.seed or 1), players = {}, now = o.now or 1000, slept = 0, m = {}, day = 0 }, World)
 	for _, name in ORDER do w.m[name] = module(name) end
 	w.m.Bus, w.m.Forge = module("Bus"), module("Forge")
 	local Store = module("Store")
 	Store.memory()
 	w.store = Store.open("Players_v1")
 	w.m.Models.off = true
+	local began = os.time() - w.now
+	function w.m.Profiles.time() return math.floor(began + w.now + w.slept) end
 	function w.m.Offers.policy() return {} end -- nobody asks Roblox about people made of numbers
 	for i, name in ORDER do if w.m[name] and w.m[name].rng then w.m[name].rng = Random.new((o.seed or 1) * 100 + i) end end
 	for _, name in ORDER do if w.m[name] then w.m[name].start(w.now) end end
@@ -63,6 +67,8 @@ local function hear(me, name, v)
 	elseif name == "deal" then me.deal = v or nil; if not v or v.key ~= me.dealKey then me.dealKey, me.rows = v and v.key, me.rows end
 	elseif name == "lot" then me.lot = v
 	elseif name == "lotMe" then me.lotMe = v or nil
+	elseif name == "tut" then me.tut = v or nil
+	elseif name == "open" then me.open = true
 	else me.log[name] = (me.log[name] or 0) + 1 end
 end
 function World:listen()
@@ -76,28 +82,38 @@ end
 
 function World:add(name, how, data, id) -- data = false: what is saved for this id
 	local p = Fake.player(name, id)
-	if data ~= false then
-		data = data or self.m.Profiles.new()
-		data.tut = Config.LEARNED
-	end
+	local Profiles = self.m.Profiles
+	if data == nil then
+		data = Profiles.learned(Profiles.new())
+		data.coins += Config.START.gift
+		data.first.believed = false -- his first own fake is still to come: in his first real auction, if nobody else is there, all computer bidders believe it
+	elseif data and data.tut < Config.LEARNED then Profiles.learned(data) end
 	local me = { player = p, how = how, me = {}, items = {}, log = {}, money = {}, busy = self.now + 4, done = {}, came = self.now }
 	self.players[p] = me
 	if data then self.store:update("User_" .. p.UserId, function() return data end, { p.UserId }) end -- his saved game, then he comes in like everybody
-	self.m.Profiles.enter(p)
-	me.data = self.m.Profiles.get(p)
-	me.began = me.data.coins
+	Profiles.enter(p)
+	me.data = Profiles.get(p)
+	me.began, me.money = me.data.coins, {} -- what the night has brought is in it already
 	local all = self.m.Bus.helloFor(p)
 	for k, v in all.me or {} do me.me[k] = v end
 	for uid, v in all.items or {} do me.items[uid] = v end
-	me.lot, me.lotMe, me.away = all.lot or nil, all.lotMe or nil, all.away
+	me.lot, me.lotMe, me.away, me.tut, me.open = all.lot or nil, all.lotMe or nil, all.away, all.tut or nil, all.open and true or nil
 	return me
 end
+function World:beginner(name, how) return self:add(name, how, false) end -- nothing is saved for him
 function World:leave(me)
 	self.m.Profiles.leave(me.player)
 	me.player.Parent = nil
 	self.players[me.player] = nil
 end
 function World:back(me) return self:add(me.player.Name, me.how, false, me.player.UserId) end
+function World:night(hours)
+	local gone, out = {}, {}
+	for _, me in table.clone(self.players) do table.insert(gone, me); self:leave(me) end
+	self.slept += hours * 3600
+	for _, me in gone do out[me.player.Name] = self:back(me) end
+	return out
+end
 function World:rich(me)
 	local n = me.data.coins
 	for _, item in me.data.items do n += Rules.worth(item) end
@@ -112,11 +128,32 @@ local function ask(w, me, name, data)
 	return ok, answer
 end
 local function visible(item, what) return item.fake ~= nil and (item.fake[what] or what == "count" and item.fake.eyes) or item.odd == what end
+local function doubts(w, me, item) -- does he see something that is wrong?
+	local bad = false
+	for _, what in Config.SEEN do if visible(item, what) and chance(w, me.how.see) then bad = true end end
+	return bad
+end
 
+local function taught(w, me, now) -- a talk in the lesson or with one of the two arranged customers: a hand shows him what to do
+	local v, item = me.deal, w.m.Desk.deal(me.player).item
+	local bad = item.wear and "worn"
+	for _, what in Config.SEEN do if visible(item, what) then bad = what end end
+	me.busy = now + me.how.look
+	if v.stamped then ask(w, me, "deal", { act = v.hide and table.find(v.hide, "send") and "cheap" or "send" })
+	elseif bad and not v.found[bad] then ask(w, me, "deal", { act = "wrong", what = bad })
+	else ask(w, me, "deal", { act = item.fake and "stamp" or "buy" }) end
+end
+local function lesson(w, me, now) -- and what to do in between
+	me.busy = now + me.how.look
+	if me.tut.step == "auction" then ask(w, me, "tut", { act = "next" }) return end
+	for uid, v in me.items do if v.at == "back" then ask(w, me, "shelve", { uid = uid, price = v.worth }) return end end
+	ask(w, me, "serve")
+end
 local function talk(w, me, now) -- one step in the talk with a customer or at a stall
 	local v = me.deal
 	local deal = w.m.Desk.deal(me.player)
 	if not deal then me.deal = nil return end
+	if v.only or v.tip then taught(w, me, now) return end
 	if me.talk ~= deal then me.talk, me.rows, me.offers = deal, table.clone(Config.SEEN), 0; table.insert(me.rows, "worn") end
 	local item = deal.item
 	if v.stamped then
@@ -153,16 +190,18 @@ end
 
 local function evening(w, me, now) -- one step at the stage
 	local lot, mine = me.lot, me.lotMe
-	local key = lot.n .. lot.stage
-	if lot.stage == "inspect" then
+	local key = lot.run .. lot.n .. lot.stage
+	if lot.run == "practice" and (lot.stage == "reveal" or mine.lead or lot.stage == "bid" and mine.call == "fake" or lot.stage == "inspect" and mine.call) then -- the small auction of the lesson waits for him
+		me.busy = now + me.how.look
+		ask(w, me, "skip", { n = lot.n, stage = lot.stage })
+	elseif lot.stage == "inspect" then
 		if mine.mine then if not mine.line then ask(w, me, "line", { n = 1 }) end
 		elseif not mine.call and me.done.call ~= key then
 			me.done.call = key
 			me.busy = now + me.how.look * 2
 			local run = w.m.Auction.run
 			local item = run and run.lot and run.lot.item
-			local bad = false
-			if item then for _, what in Config.SEEN do if visible(item, what) and chance(w, me.how.see) then bad = true end end end
+			local bad = item ~= nil and doubts(w, me, item)
 			if item and item.odd then bad = chance(w, 0.6) end
 			if not bad and item then for i = 1, 2 do local tool = Config.TOOLS[i].id; local _, no = w.m.Forge.read(item, Config.FINDS[tool]); ask(w, me, "lotTest", { tool = tool }); if no and chance(w, 0.9) then bad = true end end end
 			if chance(w, me.how.wrong * 2) then bad = not bad end
@@ -200,7 +239,10 @@ local function atHome(w, me, now)
 	end
 	if (me.me.shop or 1) < #Config.SHOP and coins >= Config.SHOP[(me.me.shop or 1) + 1].price + 200 then if ask(w, me, "upgrade") then me.done.shop = now - me.came end end
 	if chance(w, 0.1) then ask(w, me, "stall", { stall = Rules.one(w.rng, w.m.Live.stalls), slot = w.rng:NextInteger(1, 6) }); if me.deal then return end end
-	if not me.done.daily and chance(w, 0.05) then me.done.daily = true; ask(w, me, "daily"); ask(w, me, "vote", { fake = chance(w, 0.5) }) end
+	if not me.done.daily and chance(w, 0.05) then -- the Fake of the Day
+		me.done.daily = true; ask(w, me, "daily")
+		ask(w, me, "vote", { fake = doubts(w, me, w.m.Forge.daily(w.m.Profiles.time() // 86400)) ~= chance(w, me.how.wrong * 2) })
+	end
 	if me.deal == nil then ask(w, me, "serve") end
 end
 
@@ -209,6 +251,8 @@ local function think(w, me, now)
 	if me.lotMe and me.lot and me.lot.stage ~= "over" then me.busy = now + 0.8; evening(w, me, now) return end
 	if me.deal and not me.deal.over then talk(w, me, now) return end
 	if me.deal then me.deal = nil; me.busy = now + 1.5 return end
+	if me.tut then lesson(w, me, now) return end
+	if me.open then me.open = nil; ask(w, me, "tut", { act = "open" }) return end -- he closes the window at the end of the lesson
 	if w.phase == "Bell" and me.done.stand ~= w.day then
 		me.done.stand = w.day
 		if chance(w, me.how.goes) then ask(w, me, "stand"); me.busy = now + 2 return end

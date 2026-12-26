@@ -288,9 +288,9 @@ So on paper a sharp player earns about 4 times more per customer than a guesser.
 |---|---|---|---|
 | 1 | **Item rules:** 3 test items (robot, card, sneaker) with every real and fake part written down | S | You can play it on paper |
 | 2 | **Inspection prototype:** one table, gray models, scale, stamps | M | Works on phone and PC |
-| 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
+| 🚦 | **TEST 1: is spotting fun?** 5 people aged 16+, 20 items each. How it goes: [[Test Day]] | | Right calls rise from about 55% to 75%, and 4 of 5 want more |
 | 3 | **Auction:** calls, bids, reveal, 5 items per evening. The holes in section 6 are closed. Still open: send the question to Roblox ([[Monetization Plan]], section 6) | M | 4 people can play 10 lots |
-| 🚦 | **TEST 2: is fooling people fun?** 4 or more real people | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
+| 🚦 | **TEST 2: is fooling people fun?** 4 or more real people. How it goes: [[Test Day]] | | People laugh or argue, 30-60% of fakes get sold, about half the lots are real items, most want another round |
 | 4 | **Haggling:** hearts, offers, pointing at flaws | M | Finding a flaw clearly beats guessing |
 | 4b | **Your shop:** every player gets a shop when joining, with the name on the sign. Pick stock at the market stalls, put it on your shelves, customers buy it | M | One full round works: buy, check, shelve, sell |
 | 5 | **Economy:** prices, fake rates, shop costs, run through a simulation | S | Guessers stay poor, sharp players grow, nobody gets stuck |

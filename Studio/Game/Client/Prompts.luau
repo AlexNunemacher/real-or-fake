@@ -3,7 +3,7 @@
 	The engine's ProximityPrompt decides which one is the nearest and listens to the key, we only draw our own button.
 
 	Prompts.start()
-	Prompts.only({ "serve" } or nil)      tutorial: only these, nil = all of them again
+	Prompts.only({ "serve" } or nil)      the lesson: only these, nil = all of them again. In the steps at his counter there is only SERVE, in the small auction nothing: {}
 	Names: serve, shelf, upgrade, stall, tools, snacks, tonight, stand, extras, book, travel, daily
 ]]
 local ProximityPromptService = game:GetService("ProximityPromptService")

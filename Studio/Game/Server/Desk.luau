@@ -10,6 +10,7 @@
 	Desk.start()   Desk.step(now)
 	Wish       deal: one step of the talk, or "aside": put it aside
 	Message    deal: all that the player may know, after every step and once more at the end. false = put aside
+	Bus        pointed: he has found a mistake or a scratch, at his counter or at a stall
 ]]
 local Net = require(game:GetService("ReplicatedStorage").Game.Net)
 local S = script.Parent
@@ -94,6 +95,7 @@ function Desk.start(now)
 		local ok, reason = deal:act(wish.act, wish, clock)
 		if not ok then return false, reason end
 		if deal.over then finish(player, q) else show(player, deal) end
+		if wish.act == "wrong" and deal.found[wish.what] then Bus.fire("pointed", player, wish.what) end
 		return true
 	end)
 	Bus.hello("deal", function(player) return talks[player] and talks[player].deal:view() end)

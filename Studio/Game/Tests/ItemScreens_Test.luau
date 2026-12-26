@@ -66,7 +66,7 @@ return function(t)
 		data.shop, data.tools = shop or 1, tools or {}
 		Stock.pay(me, Stock.coins(me), "test")
 		Stock.earn(me, coins or 300, "test")
-		Profiles.tell(me, { shop = data.shop, tools = data.tools })
+		Profiles.tell(me, { shop = data.shop, tools = data.tools, extra = {} })
 		State.set("lot", false)
 		day("Shop")
 		quiet()
@@ -121,6 +121,16 @@ return function(t)
 		for _, item in no do t.equal(item.at, "back") end
 		t.equal({ waits.at, #asked, #told }, { "auction", 3, 0 })
 		t.no(Ui.seen(p.fill.gui), "nothing to do any more")
+	end)
+	t.test("my items: so many places are empty, and a full shelf is something good", function()
+		fresh(1)
+		local screen = Screens.get("Stock")
+		open("Stock")
+		t.equal({ screen.shelf() }, { 4, 4, 0 }); t.ok(reads("Stock", "Buy things from your customers!"))
+		give(); give({ fake = true }, nil, { state = "fake" }); give({}, "auction")
+		t.equal({ screen.shelf() }, { 4, 4, 1 }, "a proven fake cannot stand there, and one waits for the auction")
+		for slot = 1, 4 do give({}, slot) end
+		t.equal({ screen.shelf() }, { 0, 4, 0 }); t.ok(reads("Stock", "Full! It sells\nday and night."))
 	end)
 	t.test("my items: something is gone while the shelf is being filled", function()
 		fresh(1)
@@ -180,13 +190,13 @@ return function(t)
 		{ 1, {}, nil, { state = "real" }, "fast normal slow look send trash" },
 		{ 1, { fake = true }, nil, PROVEN, "look send trash" },
 		{ 2, { fake = true }, nil, PROVEN, "look send show trash" },
-		{ 2, { fake = true }, 101, PROVEN, "back look send trash" },
+		{ 2, { fake = true }, 101, PROVEN, "back look trash" }, -- from a show stand nothing goes to the auction
 		{ 1, { fake = true }, nil, TROPHY, "look bigger trash" },
 		{ 2, { fake = true }, nil, TROPHY, "look show trash" },
 		{ 2, { fake = true }, 102, TROPHY, "back look trash" },
 		{ 1, { odd = "count" }, nil, { state = "odd" }, "fast normal slow look trash" },
 		{ 2, { odd = "count" }, 1, { state = "odd" }, "less more back look trash" },
-		{ 2, {}, 101, {}, "back look send real fake trash" },
+		{ 2, {}, 101, {}, "back look real fake trash" },
 		{ 2, {}, nil, {}, "fast normal slow look send show real fake trash" },
 		{ 2, {}, nil, { state = "real" }, "fast normal slow look send show trash" },
 		{ 2, { odd = "count" }, nil, { state = "odd" }, "fast normal slow look show trash" },
@@ -217,7 +227,7 @@ return function(t)
 		local on, item, trophy = {}, give(), give({ fake = true }, nil, TROPHY)
 		for i, at in { 1, 2, 3, 4, 5, 6, 7, 8, 101, 102 } do on[i] = give({}, at) end
 		local p = open("Item", { uid = item.uid })
-		t.equal(visible(p), "look send show real fake trash"); t.ok(reads("Item", "Your shelf is full!")); t.no(p.show.on)
+		t.equal(visible(p), "look send show real fake trash"); t.ok(reads("Item", "Your shelf is full!\nIt sells day and night.")); t.no(p.show.on)
 		Stock.remove(me, on[3].uid)
 		t.equal(visible(p), "fast normal slow look send show real fake trash")
 		p = open("Item", { uid = trophy.uid })
@@ -240,6 +250,15 @@ return function(t)
 			t.ok(p.send.on, "on his next visit it may go"); press(p.send); t.equal({ #asked, item.at }, { 1, "auction" }, "thing " .. i)
 		end
 	end)
+	t.test("item: whom Roblox does not let trade gets no SEND, and it comes back when that changes", function()
+		fresh(2)
+		for i, q in { { give(), "fast normal slow look show real fake trash" }, { give({}, 1), "less more back look real fake trash" }, { give({ fake = true }, nil, PROVEN), "look show trash" } } do
+			local p = open("Item", { uid = q[1].uid })
+			t.ok(Ui.seen(p.send.gui), "thing " .. i)
+			Profiles.tell(me, { extra = { trades = false } }); t.equal(visible(p), q[2], "thing " .. i)
+			Profiles.tell(me, { extra = {} }); t.ok(Ui.seen(p.send.gui), "thing " .. i)
+		end
+	end)
 	t.test("item: a proven fake says how many people it has fooled", function()
 		fresh(2)
 		for _, q in { { nil, "It is a FAKE. This is wrong:" }, { 0, "It is a FAKE. This is wrong:" }, { 1, "It is a FAKE. It fooled 1 person!" }, { 1234, "It is a FAKE. It fooled 1,234 people!" } } do
@@ -252,6 +271,7 @@ return function(t)
 		end
 		open("Item", { uid = give({ fake = true }, nil, TROPHY).uid })
 		t.ok(reads("Item", "It fooled 3 people!")); t.ok(reads("Item", "It is a FAKE. That is proven!"), "a trophy says it in its big sentence, once is enough")
+		open("Item", { uid = give({ fake = true }, nil, { state = "fake", trophy = true }).uid }); t.ok(reads("Item", "You keep it as a trophy!"), "it has fooled nobody")
 	end)
 	t.test("item: the price on the button is the price on the shelf", function()
 		for _, o in { {}, { id = "yeti350", wear = "dirty" }, { id = "henryslostcrown" }, { odd = "count" } } do
@@ -531,13 +551,14 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- TONIGHT'S AUCTION
-	t.test("tonight: one tap sends it in, another one takes its place, a tap on it takes it back", function()
+	t.test("tonight: one tap sends it, another one takes its place, a tap on it takes it back", function()
 		fresh(2)
 		local a, b, fake = give(), give({ id = "yeti350" }, 1), give({ fake = true }, nil, PROVEN)
-		local trophy, odd = give({ fake = true }, nil, TROPHY), give({ odd = "count" }, nil, { state = "odd" })
+		local trophy, odd, shown = give({ fake = true }, nil, TROPHY), give({ odd = "count" }, nil, { state = "odd" }), give({}, 101)
 		open("Tonight")
 		local cards = Screens.get("Tonight").pile.cards
-		t.no(cards[trophy.uid]); t.no(cards[odd.uid])
+		t.ok(reads("Tonight", "SEND one item. Everybody bids on it!"))
+		t.no(cards[trophy.uid]); t.no(cards[odd.uid]); t.no(cards[shown.uid], "he wants to show it")
 		t.equal(cards[fake.uid].gui.LayoutOrder, 1, "fakes first: nobody buys them anywhere else")
 		press(card("Tonight", a)); t.equal(a.at, "auction"); t.ok(reads("Tonight", "TAKE BACK"))
 		press(card("Tonight", b)); t.equal({ a.at, b.at }, { "auction", 1 }, "the second half of a double tap")
@@ -558,10 +579,10 @@ return function(t)
 		fresh(2)
 		local dear, fake = give({ id = "yeti350" }, nil, { ran = game.JobId }), give({ fake = true }, nil, { state = "fake", ran = game.JobId })
 		open("Tonight")
-		t.no(reads("Tonight", "Tap an item!"), "there is none that can go")
+		t.no(reads("Tonight", "Tap an item"), "there is none that can go")
 		local good = give()
 		local cards = Screens.get("Tonight").pile.cards
-		t.equal({ cards[good.uid].gui.LayoutOrder, cards[fake.uid].gui.LayoutOrder, cards[dear.uid].gui.LayoutOrder }, { 1, 2, 3 }); t.ok(reads("Tonight", "Tap an item!"))
+		t.equal({ cards[good.uid].gui.LayoutOrder, cards[fake.uid].gui.LayoutOrder, cards[dear.uid].gui.LayoutOrder }, { 1, 2, 3 }); t.ok(reads("Tonight", "Tap an item\nto SEND it!"))
 		for _, item in { dear, fake } do
 			quiet(); press(card("Tonight", item))
 			t.equal({ cards[item.uid].gui.Dark.Visible, #asked, #told, told[1] and told[1].text, item.at }, { true, 0, 1, Lines.seen, "back" })
@@ -578,8 +599,23 @@ return function(t)
 			Screens.open("Tonight")
 			t.ok(reads("Tonight", q[3]), "thing " .. i)
 			Stock.remove(me, item.uid)
-			t.ok(reads("Tonight", "You have nothing to send in yet."))
+			t.ok(reads("Tonight", "You have nothing to SEND yet."))
 		end
+	end)
+	t.test("tonight: whom Roblox does not let trade sees no items. His calls count, and he finds the stage", function()
+		fresh(2)
+		local a = give()
+		give({ fake = true }, nil, PROVEN)
+		local p, cards = open("Tonight"), Screens.get("Tonight").pile.cards
+		soon(function() return cards[a.uid] ~= nil end)
+		Profiles.tell(me, { extra = { trades = false } })
+		t.equal(next(cards), nil); t.no(reads("Tonight", "SEND")); t.no(reads("Tonight", "customers"))
+		t.ok(reads("Tonight", "Your calls count!")); t.ok(reads("Tonight", "Roblox does not let you trade here."))
+		day("Bell"); t.ok(reads("Tonight", "Your calls count!")); t.ok(Ui.seen(p.stage.gui)); day("Shop")
+		Profiles.tell(me, { extra = {} }); t.ok(cards[a.uid], "Roblox has changed its mind"); t.no(reads("Tonight", "Your calls count!"))
+		press(card("Tonight", a)); t.equal(a.at, "auction")
+		Profiles.tell(me, { extra = { trades = false } }); task.wait(CALM)
+		press(card("Tonight", a)); t.equal(a.at, "back", "what waits there already he can take back")
 	end)
 	t.test("tonight: GO TO THE STAGE from the bell until the last thing comes", function()
 		fresh(1)

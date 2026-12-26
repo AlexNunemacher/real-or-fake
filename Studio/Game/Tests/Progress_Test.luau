@@ -1,10 +1,10 @@
--- Progress: what every event gives, ranks and their gifts, the numbers, the goal in every stage of a game, and the gift for somebody who has nothing left
+-- Progress: what every event gives, ranks and their gifts, the numbers, the goal in every stage of a game from the first two customers on, and the gift for somebody who has nothing left
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 
 return function(t)
 	local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
-	local Bus, Forge, Profiles, Stock, Progress, Fake = require(Server.Bus), require(Server.Forge), require(Server.Profiles), require(Server.Stock), require(Server.Progress), require(script.Parent.Fake)
+	local Bus, Forge, Clock, Profiles, Stock, Progress, Fake = require(Server.Bus), require(Server.Forge), require(Server.Clock), require(Server.Profiles), require(Server.Stock), require(Server.Progress), require(script.Parent.Fake)
 	local Icons = require(game:GetService("StarterPlayer").StarterPlayerScripts.Game.Icons)
 	local TODAY = 20812 -- the UTC day
 	local time = TODAY * 86400 + 40000
@@ -22,11 +22,12 @@ return function(t)
 	---------------------------------------------------------------- people, things and time
 	local dice, clock = Random.new(3), Fake.clock(1000)
 	local function go(seconds) clock:run(seconds or 1, Progress.step, t.breathe) end
-	local function comes(name, change) -- change = { coins = 5 }: what is different in his saved game
+	local function comes(name, change) -- somebody who has finished his lesson and his first two customers. change = { coins = 5 }: what is different in his saved game
 		local player = Fake.player(name)
 		Profiles.enter(player)
-		for k, v in change or {} do Profiles.get(player)[k] = v end
-		return player, Profiles.get(player)
+		local data = Profiles.learned(Profiles.get(player))
+		for k, v in change or {} do data[k] = v end
+		return player, data
 	end
 	local function leaves(player) local data = Profiles.get(player); Profiles.leave(player); return data end
 	local function make(o, more) -- a real Boltbot without a scratch, and what else you want
@@ -163,6 +164,7 @@ return function(t)
 		t.equal(sold(make({ id = "aibark" }), 200, "auction"), { sold = 1, found = "aibark" }, "everybody has seen that it is real")
 		t.equal(difference(p, function() Bus.fire("returned", p, make({ fake = true }), 100) end), { rep = -6 })
 		t.equal(difference(p, function() Bus.fire("laughed", p, make({ fake = true })) end), { rep = -1 })
+		for _, what in { "returned", "laughed" } do t.equal(difference(p, function() Bus.fire(what, p, make({ fake = true }), 100, true) end), {}, what .. " while he was away: that costs no stars") end
 	end)
 	t.test("events: something is bought. Only what he wins at the auction is found: anywhere else that would tell him whether it is real", function()
 		local p = comes("Buyer")
@@ -206,8 +208,8 @@ return function(t)
 				Bus.fire("sold", p, item, n * 50, by)
 				if by == "auction" or not item.fake then m.sold += 1; m.best = math.max(m.best, n * 50) end
 				if by == "shopper" and not item.fake then rep(1) end
-			elseif what == 3 then Bus.fire("returned", p, make({ fake = true }), 50); rep(-6)
-			elseif what == 4 then Bus.fire("laughed", p, make({ fake = true })); rep(-1)
+			elseif what == 3 then Bus.fire("returned", p, make({ fake = true }), 50, n < 3 or nil); rep(n < 3 and 0 or -6) -- n < 3: he was away
+			elseif what == 4 then Bus.fire("laughed", p, make({ fake = true }), 50, n < 3 or nil); rep(n < 3 and 0 or -1)
 			elseif what == 5 then
 				Bus.fire("called", p, n < 5, make(), "lot"); m.calls += 1
 				if n < 5 then m.right += 1; m.eye += 5 end
@@ -262,14 +264,49 @@ return function(t)
 		local g = Progress.goal(player)
 		if g then
 			t.ok(#g.text <= 35, g.text); t.ok(Icons[g.icon], "no picture " .. tostring(g.icon))
-			t.ok(table.find({ "stock", "daily", "tools", "upgrade", "tonight", "book" }, g.go), "nothing opens")
+			t.ok(table.find({ "shop", "stock", "daily", "tools", "upgrade", "tonight", "book" }, g.go), "nothing opens")
 			t.equal(g.have == nil, g.need == nil, "a bar needs both"); if g.need then t.ok(g.have >= 0 and g.have <= g.need and g.need > 0) end
 		end
 		return g and g.text
 	end
+	t.test("goal: after the lesson first his two customers, whatever else there is to do", function()
+		local p, data = comes("Opening", { first = { lot = 2, gift = true, open = false, guests = 0, believed = false } })
+		give(p); give(p, { fake = true }, { state = "fake" })
+		for n = 0, 1 do
+			data.first.guests = n
+			t.equal(Progress.goal(p), { text = "Serve your customers!", icon = "hand", go = "shop" }); t.ok(goal(p))
+		end
+		data.first.guests = 2; t.equal(goal(p), "Send your fake to the auction!", "now everything else begins")
+	end)
+	t.test("goal: his first own fake for the auction", function()
+		local p, data = comes("Bluffer")
+		t.equal(goal(p), "New Fake of the Day!", "he has none")
+		local fake = give(p, { fake = true }); t.equal(goal(p), "Put your Boltbot on the shelf!", "that it is one is still a secret")
+		fake.state = "fake"
+		local SEND = "Send your fake to the auction!"
+		t.equal(Progress.goal(p), { text = SEND, icon = "hammer", go = "tonight" })
+		for day = 1, 3 do data.stats.days = day; t.equal(goal(p), SEND, "day " .. day) end
+		local other, safe = give(p), Profiles.safe
+		local function never(why, change, undo) -- with this he does not hear it. As soon as it is over he does
+			change(); t.equal(goal(p), "Put your Boltbot on the shelf!", why)
+			undo(); t.equal(goal(p), SEND, "not any more: " .. why)
+		end
+		never("he is not new any more", function() data.stats.days = 4 end, function() data.stats.days = 3 end)
+		never("he has seen an evening", function() data.extra.nights = 1 end, function() data.extra.nights = 0 end)
+		for _, phase in { "Bell", "Auction", "Results" } do never(phase, function() Clock.phase = phase end, function() Clock.phase = "Shop" end) end
+		never("his game is not saved", function() Profiles.safe = function() return false end end, function() Profiles.safe = safe end)
+		never("he may not trade", function() Progress.trades = function(who) return who ~= p end end, function() Progress.trades = function() return nil end end) -- nil: Roblox has not answered yet
+		Progress.trades = nil
+		never("a trophy", function() fake.trophy = true end, function() fake.trophy = nil end)
+		never("everybody on this server has seen it", function() fake.ran = game.JobId end, function() fake.ran = "another server" end)
+		data.shop = 2; never("it stands on a show stand", function() t.ok(Stock.move(p, fake.uid, 101)) end, function() t.ok(Stock.move(p, fake.uid, "back")) end)
+		never("something is on its way already", function() t.ok(Stock.move(p, give(p, {}, { uid = "sent" }).uid, "auction")) end, function() Stock.remove(p, "sent") end)
+		t.ok(Stock.move(p, fake.uid, "auction")); t.equal(goal(p), "Put your Boltbot on the shelf!", "sent"); t.ok(other)
+	end)
 	t.test("goal: from the first minute to the very end", function()
 		workspace:SetAttribute("Special", nil)
 		local p, data = comes("Goal")
+		data.stats.days = 4
 		t.equal(Progress.goal(p), { text = "New Fake of the Day!", icon = "glass", go = "daily" })
 		local item = give(p)
 		t.equal(Progress.goal(p), { text = "Put your Boltbot on the shelf!", icon = "tag", go = "stock" })
@@ -301,7 +338,10 @@ return function(t)
 		time += 86400
 	end)
 	t.test("goal: the special thing of tonight, until he has the coins for it", function()
-		local p = comes("Tonight", { daily = { day = TODAY }, tools = ALL, shop = #Config.SHOP, coins = 799 })
+		local p, mine = comes("Tonight", { daily = { day = TODAY }, tools = ALL, shop = #Config.SHOP, coins = 799 })
+		workspace:SetAttribute("Special", "Mythic")
+		for day = 1, 3 do mine.stats.days = day; t.equal(goal(p), "Next Eye Rank: Spotter", "not in his first days") end
+		mine.stats.days = 4
 		for level, text in { Rare = "a Rare! Bring $800", Epic = "an Epic! Bring $3,000", Legendary = "a Legendary! Bring $12,000", Mythic = "a Mythic! Bring $40,000" } do
 			workspace:SetAttribute("Special", level)
 			t.equal(goal(p), "Tonight: " .. text); t.equal({ Progress.goal(p).have, Progress.goal(p).need }, { 799, Config.LEVELS[level].price * 2 })
@@ -311,14 +351,14 @@ return function(t)
 		workspace:SetAttribute("Special", "nonsense"); t.equal(goal(p), "Next Eye Rank: Spotter")
 		workspace:SetAttribute("Special", nil)
 		-- as long as there is a bigger shop: only when he has half of it already. In the small stall never
-		local q = comes("Saver", { daily = { day = TODAY }, tools = ALL, shop = 2, coins = 1499 }); local data = Profiles.get(q)
+		local q, data = comes("Saver", { daily = { day = TODAY }, tools = ALL, shop = 2, coins = 1499 }); data.stats.days = 4
 		workspace:SetAttribute("Special", "Epic"); t.equal(goal(q), "Build the Boutique!"); Stock.earn(q, 1); t.equal(goal(q), "Tonight: an Epic! Bring $3,000")
 		data.shop = 1; t.equal(goal(q), "Build the Corner Shop!"); data.shop = 2
 		Stock.earn(q, 1499); t.equal(goal(q), "Tonight: an Epic! Bring $3,000"); Stock.earn(q, 1); t.equal(goal(q), "Build the Boutique!", "he has enough for tonight")
 		workspace:SetAttribute("Special", nil)
 	end)
 	t.test("goal: which thing he should sell", function()
-		local p = comes("Seller", { daily = { day = TODAY }, tools = ALL })
+		local p, mine = comes("Seller", { daily = { day = TODAY }, tools = ALL }); mine.stats.days = 4 -- in his first days he would hear about the auction
 		local function sell() local g = goal(p); return g ~= "Build the Corner Shop!" and g or nil end
 		t.equal(sell(), nil)
 		give(p, { fake = true }, { state = "fake" }); give(p, { fake = true }, { trophy = true }); t.equal(sell(), nil, "nobody may sell these")
@@ -461,7 +501,7 @@ return function(t)
 			t.equal({ Progress.rank(p), Progress.fair(p, "boltbot"), Progress.goal(p) == nil }, { 1, 1, true }); t.near(Progress.pull(p), 0.98); t.near(Progress.rich(p), 1.02)
 			local real, fake = make(), make({ fake = true })
 			Bus.fire("over", p, { over = { eye = 5, rep = 5 } }); Bus.fire("sold", p, real, 50, "shopper"); Bus.fire("sold", p, real, 50, "auction"); Bus.fire("bought", p, real, 50, "auction")
-			Bus.fire("returned", p, fake, 50); Bus.fire("laughed", p, fake); Bus.fire("caught", p, fake, "stall"); Bus.fire("fooled", p, fake, 3)
+			Bus.fire("returned", p, fake, 50); Bus.fire("laughed", p, fake); Bus.fire("returned", p, fake, 50, true); Bus.fire("caught", p, fake, "stall"); Bus.fire("fooled", p, fake, 3)
 			Bus.fire("called", p, true, real, "lot"); Bus.fire("claimed", p, real, "odd")
 		end
 		go(3); t.equal(data, before); t.equal({ #Net.log, #events }, { 0, 0 })

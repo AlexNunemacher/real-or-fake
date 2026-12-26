@@ -111,6 +111,35 @@ return function(t)
 		end
 	end)
 
+	t.test("soon: the auction is near. All signs follow in one step, and nobody hears of a new phase", function()
+		for _, after in { 0, 0.2, 60, DAY.SHOP - DAY.SOON - 0.3 } do
+			begin(); if after > 0 then run(after) end
+			Clock.soon(now)
+			t.near(Clock.ends, now + DAY.SOON, 1e-6)
+			t.equal(read(), { Phase = "Shop", PhaseEnds = Clock.ends, Day = 1, DayLength = DAY.LENGTH, NextAuction = Clock.ends + DAY.BELL, Look = "Day" }, "at once, not with the next step")
+			local ends = Clock.ends
+			run(10); Clock.soon(now); t.equal({ Clock.ends, read().PhaseEnds }, { ends, ends }, "once more: there is less left already")
+			t.equal({ Clock.phase, #heard }, { "Shop", 1 })
+			run(DAY.SOON - 10.4); t.equal(Clock.phase, "Shop"); run(0.8); t.equal(Clock.phase, "Bell"); t.near(Clock.ends, now + DAY.BELL, 0.8)
+			run(DAY.BELL + ALONE + DAY.RESULTS + 1); t.equal({ Clock.phase, Clock.day }, { "Shop", 2 }); t.near(Clock.ends - heard[#heard].at, DAY.SHOP, 1e-6, "the next day has its full time")
+		end
+	end)
+	t.test("soon: never longer, and only in the shop time", function()
+		begin(); run(DAY.SHOP - DAY.SOON + 0.4)
+		local function same(text) local before, ends = read(), Clock.ends; Clock.soon(now); t.equal(read(), before, text); t.equal(Clock.ends, ends, text) end
+		same("less is left"); run(40); same("5 seconds are left")
+		for _, phase in { "Bell", "Auction", "Results" } do to(phase); same(phase); run(1); same(phase) end
+	end)
+	t.test("soon after the time has stood still, and while it does", function()
+		begin()
+		local learning = true
+		Clock.still = function() return learning end
+		run(100); learning = false
+		Clock.soon(now); step(); t.near(Clock.ends - now, DAY.SOON - 0.2, 1e-3, "it runs on from there"); run(DAY.SOON - 0.6); t.equal(Clock.phase, "Shop"); run(0.8); t.equal(Clock.phase, "Bell")
+		begin(); Clock.still = function() return learning end; learning = true; run(100)
+		Clock.soon(now); run(100); t.near(Clock.ends - now, DAY.SOON, 1.6, "now it stands still there"); t.near(read().NextAuction - now, DAY.SOON + DAY.BELL, 1.6)
+	end)
+
 	t.test("skip: the part that runs now ends with the next step, but never an auction", function()
 		begin()
 		for _, q in { { "Shop", "Bell" }, { "Bell", "Auction" }, { "Auction", "Auction" }, { "Auction", "Auction" } } do

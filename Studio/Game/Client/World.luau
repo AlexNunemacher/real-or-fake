@@ -1,10 +1,13 @@
 --[[
 	REAL OR FAKE - writes what everybody may see onto the signs of the market: names over the shops, leaderboards, the next items, the newspaper,
 	SOLD and the special thing on the stalls, who hosts next. The server only keeps the facts (ReplicatedStorage.Live), every device writes its own signs.
-	Whoever has bought it gets an OPEN sign at his shop, or a golden frame round his name. Over a fake on a show stand floats how many people it has fooled.
+	Whoever has bought it gets an OPEN sign at his shop, or a golden frame round his name. Over a fake on a show stand floats how many people it has fooled,
+	at the name of a shop how many golden eyes its owner has: so many cards of the Fake of the Day were full.
 
 	World.start()
 	World.fooled(Live)            the signs over the show stands: PedestalSlot_1 .. 4 of a shop and Fooled1 .. Fooled4 of its folder in Live.Shops
+	World.eyes(Live)              the golden eyes: OwnerName of a shop and Cards of its folder
+	World.score(sign, fooled)     the sign at the tent of the Fake of the Day: how many were wrong today (State.daily.fooled)
 	World.mythics({ part, ... })  the name plates in the show windows of the auction hall: parts with the tag MythicName, their attribute Item is the short name of the thing
 	Looks once a second. So it does not matter when a sign arrives, or when a shop is built anew.
 ]]
@@ -13,7 +16,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Game = ReplicatedStorage:WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
-local Ui, State, Screens, Toasts = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Toasts)
+local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
 local Offers = require(script.Parent.OffersScreen)
 local World = {}
 
@@ -97,6 +100,12 @@ local function extras(live) -- the stand THROW STUFF!
 end
 local SHOW = { Richest = Rules.short, Bluff = Rules.commas, Collectors = Rules.commas, Eyes = Rules.commas }
 local MARKS = { "teal", "pink", "orange", "blue", "gold" }
+function World.score(sign, fooled) -- a big word, and a small one under it: that is the other plate with letters
+	local big, small = Rules.fooled(fooled)
+	for _, x in sign and sign:GetChildren() or {} do
+		if x.Name == "FooledText" then write(x, big) elseif x:FindFirstChildWhichIsA("SurfaceGui") then write(x, (string.gsub(string.upper(small), " WERE", "\nWERE"))) end
+	end
+end
 local function boards(live)
 	for name, show in SHOW do
 		local b, q = at("Boards", "Leaderboard " .. name, "ListPlate", "List"), live.Boards:FindFirstChild(name)
@@ -128,8 +137,7 @@ local function boards(live)
 	end
 	local news = live.Boards:GetAttribute("Headline")
 	if news then write(at("Arrival", "Arrival gate", "The Daily Fake", "Headline"), news) end
-	local fooled = State.daily and State.daily.fooled
-	write(at("FakeOfDay", "Fake of the Day", "Score", "FooledText"), fooled and fooled .. "%" or "?")
+	World.score(at("FakeOfDay", "Fake of the Day", "Score"), State.daily and State.daily.fooled)
 	extras(live)
 end
 
@@ -139,6 +147,9 @@ local function float(signs, spot, text, o) -- signs = all of this kind: [marker]
 	if not had or not had.gui.Parent then
 		local root, gui = Ui.board(o.name, spot, o)
 		gui.AlwaysOnTop = false
+		if o.corner then -- it stands on the right end of this plate, as people see it from the front (-Z). So it covers nothing that is written there, however far away he is
+			gui.StudsOffsetWorldSpace, gui.SizeOffset = spot.CFrame:VectorToWorldSpace(Vector3.new(1.5 - spot.Size.X / 2, spot.Size.Y / 2 + 0.6, -1)), Vector2.new(0, 0.5)
+		end
 		local f, high = Ui.plate(root, { color = o.color, round = 13, studs = 0.5, ink = 3, box = UDim2.fromScale(1, 1) }), o.box[2] - 4
 		Ui.icon(f, o.icon, { at = UDim2.new(0, 1, 0.5, 0), pin = { 0, 0.5 }, box = { high, high }, z = 3 })
 		had = { gui = gui, label = Ui.text(f, { size = o.size, at = { high - 2, 0 }, box = UDim2.new(1, -high - 4, 1, 0), z = 3, fit = true, line = 0.9 }) }
@@ -184,23 +195,27 @@ function World.fooled(live)
 	sweep(proud, seen)
 end
 
+-- the golden eyes. Not in the middle of the name: there stands the crown of the Gold Card
+local EYES, eyes = { name = "Eyes", icon = "eye", color = "gold", size = 26, box = { 92, 44 }, far = 90, corner = true }, {}
+function World.eyes(live)
+	local seen = {}
+	for i = 1, Config.PLOTS do
+		local s, q = at("Shops", "Shop " .. i), live.Shops:FindFirstChild(tostring(i))
+		local n, spot = q and q:GetAttribute("Cards") or 0, s and s:FindFirstChild("OwnerName", true)
+		if n > 0 and spot then
+			seen[spot] = true
+			float(eyes, spot, Rules.commas(n), EYES)
+		end
+	end
+	sweep(eyes, seen)
+end
+
 ---------------------------------------------------------------- the show windows of the Mythics. Some of them come only with a weekly drop (Config.DROPS, State switches them on)
 function World.mythics(plates)
 	for _, x in plates do
 		local item = Catalog.items[x:GetAttribute("Item")]
 		if item then write(x, item.launch and string.upper(item.name) or "COMING SOON") end
 	end
-end
-
----------------------------------------------------------------- while you were away
-local function back(v)
-	local n = #(v.sold or {})
-	if n == 0 and #(v.back or {}) == 0 then return end
-	local text = n > 0 and "You sold " .. n .. (n == 1 and " thing for " or " things for ") .. Rules.money(v.coins or 0) .. "!" or "Look at your shelves!"
-	Toasts.big({ title = "WELCOME BACK!", text = text, icon = "gift", color = "yellow" })
-	if n > 0 then Toasts.fly(12) end
-	local bad = #(v.back or {})
-	if bad > 0 then task.delay(3, function() State.say(bad .. (bad == 1 and " fake came" or " fakes came") .. " back while you were away.", "bad", "angry") end) end
 end
 
 local NOISE = { ShopBuilding = { "Falling", "build" }, Pigeon = { "Flying", "wings" } } -- what Scripts/MarketLife moves on this device can be heard: a new shop falls into place, a pigeon flies up. tag = { attribute, sound }
@@ -210,11 +225,10 @@ function World.start()
 		CollectionService:GetInstanceAddedSignal(tag):Connect(listen)
 		for _, m in CollectionService:GetTagged(tag) do listen(m) end
 	end
-	State.on("away", function(v) task.delay(1.2, back, v) end)
 	task.spawn(function()
 		local live = ReplicatedStorage:WaitForChild("Live")
 		while Players.LocalPlayer.Parent do
-			shops(live); boards(live); stalls(live); World.fooled(live)
+			shops(live); boards(live); stalls(live); World.fooled(live); World.eyes(live)
 			World.mythics(CollectionService:GetTagged("MythicName"))
 			task.wait(1)
 		end

@@ -1,8 +1,9 @@
 --[[
-	REAL OR FAKE - TONIGHT'S AUCTION: which of my items goes on the stage tonight. One tap sends it in, a tap on the big card takes it back.
+	REAL OR FAKE - TONIGHT'S AUCTION: which of my items goes on the stage tonight. One tap SENDS it, a tap on the big card takes it back.
 	What was on this stage already is dark and stands at the end, a tap on it says why. From the bell on the big button brings me to the stage.
+	Roblox does not let everybody trade with others. Who may not sees no items here: he watches the show and says REAL or FAKE.
 
-	TonightScreen.parts      stage: for the arrow of the tutorial      TonightScreen.pile.cards[uid].gui      the card of an item
+	TonightScreen.parts      stage: for tests      TonightScreen.pile.cards[uid].gui      the card of an item
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Lines, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Lines")), require(Game:WaitForChild("Rules"))
@@ -15,7 +16,7 @@ local gui = {}
 local busy, since = nil, 0 -- busy = uid that is on its way, "back" or "stage". since = when the window was opened
 local render
 
-local function open() return State.phase == nil or State.phase == "Shop" or State.phase == "Bell" end -- only then something can be sent in or taken back
+local function open() return State.phase == nil or State.phase == "Shop" or State.phase == "Bell" end -- only then something can be sent or taken back
 
 local function hint(v) -- the market pays something extra only for a real thing that he bought from a customer or at a stall
 	local extra = v.from == "customer" or v.from == "stall"
@@ -46,14 +47,14 @@ end
 function Tonight.build(root)
 	local panel = Ui.panel(root, { title = "TONIGHT'S AUCTION", icon = "hammer", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Tonight") end, also = Enum.KeyCode.T })
 	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(1080, 440) })
-	-- left: what I send in
+	-- left: what I send
 	local mine = Ui.plate(panel.body, { name = "Mine", color = "royal", studs = 0.4, ink = 3.5, box = UDim2.new(0, LEFT, 1, 0) })
 	local rays = Ui.make("ImageLabel", mine, { Name = "Rays", BackgroundTransparency = 1, Image = Ui.PICTURES.rays, ImageColor3 = Ui.C.gold, ImageTransparency = 0.5, ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1) })
 	Ui.round(rays, 14)
 	gui.title = Ui.text(mine, { size = 24, color = "yellow", at = { 10, 8 }, box = UDim2.new(1, -20, 0, 30), fit = true, z = 2 })
 	gui.place = Ui.box(mine, { name = "Place", at = UDim2.new(0.5, 0, 0, 46), pin = { 0.5, 0 }, box = UDim2.new(0, 230, 1, -46 - 76), z = 2 })
 	gui.none = Ui.plate(gui.place, { name = "None", color = "navydark", clear = 0.35, ink = 3, shine = false })
-	Ui.icon(gui.none, "question", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = UDim2.fromScale(0.75, 0.75) })
+	gui.what = Ui.icon(gui.none, "question", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = UDim2.fromScale(0.75, 0.75) })
 	gui.take = Ui.plate(gui.place, { name = "Take", color = "blue", studs = 0.4, round = 9, ink = 3, at = UDim2.new(0.5, 0, 1, -4), pin = { 0.5, 1 }, box = { 150, 34 }, z = 5 })
 	Ui.text(gui.take, { text = "TAKE BACK", size = 21, z = 2 })
 	gui.hint = Ui.text(mine, { size = 24, wrap = true, at = UDim2.new(0, 10, 1, -4), pin = { 0, 1 }, box = UDim2.new(1, -20, 0, 64), fit = true, z = 2 })
@@ -67,7 +68,7 @@ function Tonight.build(root)
 	gui.clock, gui.time = plate("Clock", "clock", 0)
 	gui.day, gui.special = plate("Special", "star", 0.5)
 	gui.day.Text = "SPECIAL ITEM TODAY"
-	gui.how = Ui.text(right, { text = "Send in one item. Everybody bids on it!", size = 25, at = { 0, 66 }, box = UDim2.new(1, 0, 0, 34), fit = true })
+	gui.how = Ui.text(right, { text = "SEND one item. Everybody bids on it!", size = 25, at = { 0, 66 }, box = UDim2.new(1, 0, 0, 34), fit = true })
 	gui.list = Ui.box(right, { name = "List" })
 	gui.scroll = Ui.scroll(gui.list)
 	Ui.pad(gui.scroll, { 8, 8, 14, 6 })
@@ -77,7 +78,7 @@ function Tonight.build(root)
 		if act("stage", function() return State.ask("stand") end, "none") then Screens.close("Tonight") end -- the flight has its own sound (View)
 	end })
 	Tonight.pile = Stock.newPile(tap)
-	for _, key in { "items", "phase", "lot" } do State.on(key, function() render() end) end
+	for _, key in { "items", "phase", "lot", "extra" } do State.on(key, function() render() end) end
 	workspace:GetAttributeChangedSignal("Special"):Connect(function() render() end)
 end
 
@@ -88,10 +89,10 @@ local function clock()
 	local lot = State.phase == "Auction" and State.lot
 	gui.time.Text = lot and (lot.stage == "wait" and "TAKE PART!" or "ITEM " .. lot.n .. " OF " .. lot.of) or Rules.clock(State.left())
 end
-local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else. Factory Errors are too precious, people bid at most twice the normal price
+local function sort() -- the chosen one, and everything else that can go: first the fakes, nobody buys them anywhere else
 	local mine, list = nil, {}
 	for _, v in State.items do
-		if v.at == "auction" then mine = v elseif not v.trophy and v.state ~= "odd" then table.insert(list, v) end
+		if v.at == "auction" then mine = v elseif Stock.sends(v) then table.insert(list, v) end
 	end
 	table.sort(list, function(a, b)
 		if a.ran ~= b.ran then return b.ran == true end -- what everybody here has seen comes last
@@ -114,16 +115,18 @@ function render()
 		task.delay(0, function() gui.more = nil; render() end)
 	end
 	gui.none.Visible, gui.take.Visible, gui.empty.Visible = mine == nil, mine ~= nil and open(), #others == 0
-	gui.empty.Text = mine and "Your item is ready for the show!" or "You have nothing to send in yet.\nBuy things from your customers!"
+	local may = Stock.trades()
+	gui.empty.Text = mine and "Your item is ready for the show!" or may and "You have nothing to SEND yet.\nBuy things from your customers!" or "Your calls count!\nSay REAL or FAKE at the stage."
 	gui.title.Text = mine and string.upper(Catalog.items[mine.id].name) or "MY ITEM TONIGHT"
-	gui.hint.Text = mine and hint(mine) or others[1] and not others[1].ran and open() and "Tap an item!" or ""
+	gui.hint.Text = mine and hint(mine) or not may and "Roblox does not let you trade here." or others[1] and not others[1].ran and open() and "Tap an item\nto SEND it!" or ""
+	gui.what.Image = Ui.ICONS[may and "question" or "lock"]
 	local special = workspace:GetAttribute("Special")
 	gui.special.Parent.Visible = special ~= nil
 	if special then gui.special.Text, gui.special.TextColor3 = string.upper(special), Ui.shade(Ui.color(special), 0.35) end
 	local on = State.stage()
 	parts.stage.gui.Visible = on
 	parts.stage:set({ on = busy ~= "stage", glow = on })
-	gui.how.Visible = not on -- the big button needs its room
+	gui.how.Visible = not on and may -- the big button needs its room
 	local top = on and 66 or 98
 	gui.list.Position, gui.list.Size = UDim2.fromOffset(0, top), UDim2.new(1, 0, 1, -top - (on and BIG + GAP or 0))
 end

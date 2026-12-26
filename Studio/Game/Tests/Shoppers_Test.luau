@@ -1,4 +1,4 @@
--- the people who buy from the shelves
+-- the people who buy from the shelves, also while the owner is not here: that counts exactly once
 -- Stand-ins: Models,Shops
 local Server, Game = game:GetService("ServerScriptService").Game, game:GetService("ReplicatedStorage").Game
 return function(t)
@@ -14,9 +14,9 @@ return function(t)
 	local now, sum = 1000, {}
 	Bus.on("coins", function(p, by) sum[p] = (sum[p] or 0) + by end)
 	local log = {}
-	for _, name in { "sold", "returned", "laughed" } do Bus.on(name, function(p, item, price) table.insert(log, { name, p, item, price }) end) end
+	for _, name in { "sold", "returned", "laughed" } do Bus.on(name, function(p, item, price, more) table.insert(log, { name, p, item, price, more }) end) end -- more: by whom, or that he was away
 	local function run(seconds) for _ = 1, math.floor(seconds * 5 + 0.5) do now += 0.2; Live.step(now); Shoppers.step(now) end t.breathe() end
-	local function new(name) local p = Fake.player(name); Profiles.enter(p) return p end
+	local function new(name) local p = Fake.player(name); Profiles.enter(p); Profiles.learned(Profiles.get(p)) return p end -- somebody who has finished his first lesson
 	local function thing(want) want = table.clone(want); want.wear = want.wear or false return Forge.make(rng, want) end
 	local function put(p, item, k) Stock.add(p, item); local ok, why = Stock.move(p, item.uid, Stock.slot(p), Rules.round(Rules.worth(item) * (k or 1))); assert(ok, why) return item end
 	local function folk(p) local list = {}; for _, f in Live.shop(require(Server.Shops).plot(p)).Folk:GetChildren() do if f:GetAttribute("Spot") ~= "out" then table.insert(list, f:GetAttributes()) end end return list end
@@ -29,12 +29,12 @@ return function(t)
 		local ann = new("Ann"); run(300); t.equal(#folk(ann), 0); Stock.add(ann, thing(REAL)); run(300); t.equal(#folk(ann), 0, "only in the back room"); Profiles.leave(ann)
 	end)
 	t.test("he walks to the shelf, looks and buys", function()
-		local ben = new("Ben"); local item = put(ben, thing(REAL), 0.5); local came
+		local ben = new("Ben"); local item = thing(REAL); item.paid = 42; put(ben, item, 0.5); local came
 		for i = 1, 500 do run(0.2); if folk(ben)[1] then came = i / 5 break end end
 		t.ok(came >= Config.SHOPPERS.every[1] - 1 and came <= Config.SHOPPERS.every[2] + 1, came); t.equal({ folk(ben)[1].Spot, folk(ben)[1].Role, folk(ben)[1].Item }, { "slot1", "shopper", nil })
 		run(5); t.ok(Stock.get(ben, item.uid), "he is still looking"); run(0.8)
 		if not Stock.get(ben, item.uid) then
-			t.equal(Stock.coins(ben), Config.START.coins + 50); t.equal(sent(ben, "sold"), { { uid = item.uid, id = "boltbot", price = 50, slot = 1 } }); t.equal({ log[1][1], log[1][3], log[1][4] }, { "sold", item, 50 })
+			t.equal(Stock.coins(ben), Config.START.coins + 50); t.equal(sent(ben, "sold"), { { uid = item.uid, id = "boltbot", price = 50, slot = 1, paid = 42 } }); t.equal({ log[1][1], log[1][3], log[1][4] }, { "sold", item, 50 })
 			local f = Live.shop(1).Folk:GetChildren()[1]; t.equal({ f:GetAttribute("Item"), f:GetAttribute("Mood"), f:GetAttribute("Spot") }, { "boltbot", "love", "out" }); t.ok(table.find(Lines.all.love, f:GetAttribute("Say")))
 		end
 		Profiles.leave(ben)
@@ -73,7 +73,7 @@ return function(t)
 				local back = Stock.get(dan, item.uid); t.ok(back); if back.at == "back" then t.equal(back.state, "fake") end
 				clean(dan); if i % 50 == 0 then read(); t.breathe() end
 			end
-			local n = { sold = 0, returned = 0, laughed = 0 }; for _, q in log do n[q[1]] += 1 end
+			local n = { sold = 0, returned = 0, laughed = 0 }; for _, q in log do n[q[1]] += 1; assert(q[1] == "sold" or q[5] == nil, "he is here, so it costs him stars") end
 			t.equal(n.sold, n.returned); out[tier] = string.format("%.2f", n.laughed / (n.laughed + n.sold)); t.near(n.laughed / (n.laughed + n.sold), Config.SHOPPERS.notice[tier], 0.07)
 			t.equal(told, n.returned + n.laughed, "one message for each"); Profiles.leave(dan)
 		end
@@ -182,11 +182,64 @@ return function(t)
 			local kim = new("Kim" .. q[1]); for i = 1, 4 do put(kim, thing(i % 2 == 0 and REAL or fake("Good")), 1.4) end; local coins = Stock.all(kim)
 			Profiles.leave(kim); time0 += q[1]; table.clear(log); Profiles.enter(kim); local away = Bus.helloFor(kim).away; time0 = 5e6
 			local n = away and #away.sold + #away.back or 0; t.ok(n <= q[2], n); table.insert(out, { q[1], n }); t.equal(Bus.helloFor(kim).away, nil, "only once")
-			local earned = 0; for _, x in away and away.sold or {} do earned += x.price end; t.equal(Stock.all(kim), coins + earned); if away then t.equal(away.coins, earned) end
-			for _, item in Stock.items(kim) do t.ok(item.price or item.state == "fake") end; t.equal(#log, n); Profiles.leave(kim)
+			local earned = 0; for _, x in away and away.sold or {} do earned += x.price end; t.equal(Stock.all(kim), coins + earned)
+			local free = 4; for _, item in Stock.items(kim) do t.ok(item.price or item.state == "fake"); if item.price then free -= 1 end end; t.equal(#log, n)
+			if away then t.equal({ away.coins, away.hours, away.empty }, { earned, q[1] // 3600, free }) end; t.equal(away ~= nil, n > 0 or q[1] >= 3 * 3600)
+			local sold, back = {}, {}; for _, x in log do if x[1] == "sold" then t.equal(x[5], "shopper"); table.insert(sold, { id = x[3].id, price = x[4] }) else t.equal(x[5], true, "he was away"); table.insert(back, x[3].id) end end
+			if away then t.equal({ away.sold, away.back }, { sold, back }) end; Profiles.leave(kim)
 		end
 		t.log("seconds away, things sold or noticed", out)
 		local new_ = new("New"); t.equal(Bus.helloFor(new_).away, nil)
+	end)
+	local time0 = 5e6
+	local function away(p, seconds, between) -- he goes, he comes back later -> what he hears
+		Profiles.leave(p); time0 += seconds; if between then between() end; Profiles.enter(p)
+		return Bus.helloFor(p).away
+	end
+	local NOTHING = { hours = 3, coins = 0, sold = {}, back = {}, empty = 4 }
+	t.test("welcome back: after three hours always, and only for a while", function()
+		Profiles.time = function() return time0 end
+		local tom = new("Tom"); t.equal(away(tom, 3 * 3600 - 1), nil); t.equal(away(tom, 3 * 3600), NOTHING, "nothing on the shelf, but he was away for long"); t.equal(away(tom, 4 * 3600 - 1), NOTHING, "whole hours")
+		for wait_, there in { [Config.SAVE.every * 9] = true, [301] = false } do
+			Profiles.leave(tom); time0 += 3 * 3600; Profiles.enter(tom); run(wait_) -- his phone is slow
+			local news = Bus.helloFor(tom).away; t.equal(news, there and NOTHING or nil, wait_ .. " seconds")
+		end
+		Profiles.get(tom).shop = 2; t.equal(away(tom, 5 * 3600).empty, Config.SHOP[2].slots); Profiles.leave(tom)
+	end)
+	t.test("in the middle of his first lesson nobody comes", function()
+		local lia = Fake.player("Lia"); Profiles.enter(lia); Profiles.get(lia).tut = 2; local item = put(lia, thing(REAL), 0.5); table.clear(log)
+		t.equal(away(lia, 86400), nil); t.equal({ Stock.get(lia, item.uid).price, Stock.coins(lia), #log }, { 50, 300, 0 })
+		t.equal(Shoppers.absent(lia, 24), nil); t.ok(Stock.get(lia, item.uid)); Profiles.leave(lia)
+	end)
+	t.test("a server that dies in between: nothing is lost and nothing counts twice", function()
+		local uma = new("Uma"); for i = 1, 4 do put(uma, thing(i < 4 and REAL or fake("Good")), 0.5) end
+		local function look() local list = {}; for uid, item in Stock.items(uma) do list[uid] = { item.at, item.price, item.state } end return { Stock.coins(uma), Profiles.get(uma).saved, list } end
+		local before = look(); Profiles.leave(uma); time0 += 1800
+		for _ = 1, 3 do -- every time it counts from the same evening on, because nothing of it was saved
+			Profiles.enter(uma); local news = Bus.helloFor(uma).away; t.ok(news and #news.sold + #news.back > 0); t.equal(Stock.coins(uma), before[1] + 50 * #news.sold)
+			Profiles.crash(); time0 += Config.SAVE.lock
+		end
+		Profiles.enter(uma); t.ok(Bus.helloFor(uma).away); local after = look(); t.ok(Profiles.save(uma)); Profiles.crash(); time0 += 86400
+		Profiles.enter(uma); t.equal(Bus.helloFor(uma).away, nil, "it was saved, and nobody knows when he went"); t.equal(look(), after); Profiles.leave(uma)
+	end)
+	t.test("the door for testing: as if he had been away", function()
+		local vic = new("Vic"); put(vic, thing(REAL), 0.5); table.clear(Net.log); table.clear(log)
+		local news = Shoppers.absent(vic, 24)
+		t.equal(news, { hours = 24, coins = 50, sold = { { id = "boltbot", price = 50 } }, back = {}, empty = 4 }); t.equal(sent(vic, "away"), { news }); t.equal(Stock.coins(vic), 350); t.equal(#log, 1)
+		t.equal({ Bus.helloFor(vic).away, Profiles.get(vic).left }, {}, "and only once"); t.equal(Shoppers.absent(vic, 3), NOTHING)
+		t.equal({ Shoppers.absent(vic, 0) }, {}); t.equal({ Shoppers.absent(Fake.player("No"), 9) }, {}); t.equal(#sent(vic, "away"), 2); Profiles.leave(vic)
+	end)
+	t.test("welcome back with the real Progress: new in his Guidebook, and no stars are lost", function()
+		Progress.start(now)
+		local wes = new("Wes"); Profiles.get(wes).found.bleepo = true
+		for _, id in { "boltbot", "boltbot", "bleepo" } do put(wes, thing({ id = id, fake = false }), 0.5) end
+		local news = away(wes, 86400 * 30); t.equal({ #news.sold, news.empty, news.hours }, { 3, 4, 720 })
+		local new_ = {}; for _, x in news.sold do if x.new then table.insert(new_, x.id) else t.equal(x.new, nil) end end; t.equal(new_, { "boltbot" }, "the first one of them")
+		clean(wes); local stars = Profiles.get(wes).rep
+		for _ = 1, 4 do put(wes, thing(fake("Lazy")), 0.5) end
+		news = away(wes, 86400 * 30); t.equal({ #news.back, #news.sold, news.coins }, { 4, 0, 0 }); t.equal(Profiles.get(wes).rep, stars)
+		clean(wes); table.clear(log); local item = put(wes, thing(fake("Lazy")), 0.5); Shoppers.comeNow(wes, item.uid); run(35)
+		t.equal({ log[2][1], log[2][5], #log }, { "returned", nil, 2 }); t.equal(Profiles.get(wes).rep, stars - 6, "but now he is here"); Profiles.leave(wes)
 	end)
 	t.test("learning: only the one who was called", function()
 		local lea = new("Lea"); lea:SetAttribute("Learning", true); local item = put(lea, thing(REAL)); run(200); t.equal(#folk(lea), 0); Shoppers.comeNow(lea, item.uid); run(6); t.equal(Stock.coins(lea), 400); Profiles.leave(lea)

@@ -5,10 +5,14 @@
 	Auction.start(now)   Auction.step(now)
 	Auction.busy() -> bool      the show goes on. The Clock waits for it
 	Auction.run                 the show on the stage (AuctionRun), nil until the first bell of the day. Only tests look at it
-	Auction.practice(player, { { item =, mine = true, bots = "real" }, ... }, bidders, over) -> stop
+	Auction.practice(player, { { item =, mine = true, bots = "real" }, ... }, bidders, over, stamped) -> stop
 	    a small auction only for him, wherever he stands (Tutorial). mine = his own thing, it comes from outside and ends in his back room, or it is sold.
 	    bots = what all computer bidders call. over(player) when it has ended by itself. stop() ends it at once, as if he had left
+	    stamped(player, 1): the first of these things has had its stamp, and in the same moment coins and things have changed hands. Whoever stops it before that has changed nothing
 	Wishes    send, stand, leave, call, lotTest, bid, line, skip, throw
+
+	THE FIRST OWN FAKE of a player on the big stage (data.first.believed): all computer bidders believe it, when it is Common or Rare and nobody else of flesh and blood takes part.
+	He shall see once how it feels. The screen says so after the stamp (lotMe.easy), and the Bus gets no "fooled".
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Game = game:GetService("ReplicatedStorage").Game
@@ -32,10 +36,10 @@ local small = {} -- [player] = his practice auction
 --[[
 	a show = { run,
 		here = { [UserId] = player }: everybody on this server who has played in it          only = player (practice)
-		top = player whose bid is held          more = { [UserId] = { coins =, refund = } }: what we add to his result
+		top = player whose bid is held          more = { [UserId] = { coins =, refund =, saves = } }: what we add to his result
 		view, count = what the screens know and how often it has changed          told = { [player] = count }          mine = { [player] = his last lotMe }
 		news = something is new          over = all lots are done          close = what happens then          key = of the model in his drawer (practice)
-		model = on the stage          fall = when the stamp hits the table (big)          stop = ends it at once (practice)
+		model = on the stage          fall = when the stamp hits the table (big)          stop = ends it at once, stamped = whom to tell after a stamp (practice)
 		host = UserId of the player who has bought this evening          thrown = { [UserId] = how many throws at this item } (big) }
 ]]
 
@@ -89,7 +93,7 @@ local function part(show, player) -- his own part of the lot
 	local id = player.UserId
 	local me, more = show.run:mine(id), show.more[id]
 	if not me then return false end
-	if more and me.coins then me.coins, me.refund = me.coins + more.coins, more.refund end
+	if more and me.coins then me.coins, me.refund, me.saves = me.coins + more.coins, more.refund, more.saves end
 	me.key = show.key
 	return me
 end
@@ -145,17 +149,21 @@ local function result(show, r)
 		item.fooled = (item.fooled or 0) + r.fooled
 		item.trophy = not buyer or nil -- nobody will ever buy it again
 	end
-	local bonus, refund = 0, 0
+	local bonus, refund, saves = 0, 0, nil -- saves = so often the market will still help him after this one
 	if seller and price and not isFake and not item.bonus and (item.from == "customer" or item.from == "stall") then
 		bonus = math.max(math.min(price * AUCTION.bonus, Rules.round(Rules.looks(item) * AUCTION.bonusMost) - price), 0)
 	end
-	if buyer and isFake and Profiles.get(buyer).refunds < AUCTION.refunds then refund = math.min(price, AUCTION.refundMost) end
+	if buyer and isFake and Profiles.get(buyer).refunds < AUCTION.refunds then refund, saves = math.min(price, AUCTION.refundMost), AUCTION.refunds - Profiles.get(buyer).refunds - 1 end
 	if seller then show.more[r.seller] = { coins = bonus } end
-	if buyer then show.more[r.winner] = { coins = refund, refund = refund > 0 and refund or nil } end
+	if buyer then show.more[r.winner] = { coins = refund, refund = refund > 0 and refund or nil, saves = saves } end
 
 	for id, coins in r.coins do Stock.earn(show.here[id], coins, "row") end
 	for id, right in r.right do Bus.fire("called", show.here[id], right, item, r.special and "special" or "lot") end
-	if seller and r.fooled > 0 then Bus.fire("fooled", seller, item, r.fooled) end
+	if seller and isFake and show == big then
+		if r.fooled > 0 and not show.run.lot.easy then Bus.fire("fooled", seller, item, r.fooled) end
+		local first = Profiles.get(seller).first
+		if not first.believed then first.believed = true; Profiles.tell(seller, { first = first }) end -- the next one has to be good enough, however this one went
+	end
 
 	local new = buyer and table.clone(item) -- the buyer knows nothing of what the owner before him has measured and written on it
 	if new then -- only his copy has used up the doubled price: when the sale does not work she may try again
@@ -205,7 +213,10 @@ local function open(id, of, people, bring, close)
 		if what == "lot" then
 			show.more, show.thrown = {}, {}
 			for id, player in show.here do if show.run:mine(id) then Desk.close(player) end end -- he may have gone home while he was waiting for his first item. Now the auction window comes in front of the counter, and his customer waits
-		elseif what == "stamp" then result(show, r) elseif what == "over" then show.over = true end
+		elseif what == "stamp" then
+			result(show, r)
+			if show.stamped and not r.ran then show.stamped(show.only, r.n) end
+		elseif what == "over" then show.over = true end
 		hold(show)
 	end })
 	return show
@@ -266,6 +277,12 @@ local function turn() -- the next thing of a player who takes part. It leaves hi
 	end
 	return nil
 end
+local function gentle(item, seller) -- his first own fake here, and he is alone with the computer: all of them believe it
+	local level = Catalog.items[item.id].level
+	if not item.fake or level ~= "Common" and level ~= "Rare" or Profiles.get(seller).first.believed then return nil end
+	for _, p in big.run.people do if not p.bot and p.id ~= seller.UserId then return nil end end
+	return true
+end
 local function bring(n)
 	crew()
 	local last, item, seller = n == LOT.COUNT, nil, nil
@@ -274,8 +291,9 @@ local function bring(n)
 	big.shown[item.id] = true
 	item.ran = game.JobId -- never again on this server, whoever has it: everybody has seen the truth
 	present(item, n)
+	local easy = seller and gentle(item, seller) or nil
 	return {
-		item = item, special = last, seller = seller and seller.UserId, line = not seller and Lines.say(Auction.rng, last and "special" or "house") or nil,
+		item = item, special = last, seller = seller and seller.UserId, line = not seller and Lines.say(Auction.rng, last and "special" or "house") or nil, bots = easy and "real", easy = easy,
 		more = seller and Offers.has(seller, "lines") and Lines.all.more or nil, fx = seller and Offers.look(seller, "fx") or nil,
 	}
 end
@@ -349,8 +367,8 @@ function Auction.step(now)
 	for player, show in table.clone(small) do if small[player] == show then step(show, now) end end
 end
 
----------------------------------------------------------------- the small one of the tutorial
-function Auction.practice(player, lots, bidders, over)
+---------------------------------------------------------------- the small one of the lesson
+function Auction.practice(player, lots, bidders, over, stamped)
 	if small[player] then small[player].stop() end -- only one at a time
 	local show
 	local function clear() -- the thing he looked at
@@ -374,7 +392,7 @@ function Auction.practice(player, lots, bidders, over)
 		close()
 		over(player)
 	end)
-	show.only, show.here[player.UserId] = player, player
+	show.only, show.here[player.UserId], show.stamped = player, player, stamped
 	small[player] = show
 	function show.stop()
 		if small[player] ~= show then return end

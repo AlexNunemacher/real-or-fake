@@ -43,8 +43,34 @@ About 890 characters. If the page says it is too long, take out the line about t
 - Only things that are really in the game. Nothing important at the bottom, the player count covers it
 - No dice, chips, playing cards or slot machines: Roblox does not allow gambling pictures, and our game has none
 
+## Questionnaire: what I would answer
+_Creator Hub, the game, **Publish settings**, **Content ratings**. Checked against the code and [Roblox's page](https://create.roblox.com/docs/production/promotion/content-ratings) on 2026-12-26. Read it once yourself: a wrong answer can cost you the game._
+
+**On launch day it is one question.** Is there age-restricted content? **No.** Then everybody from 16 on can play.
+
+**Later, for players from 9 on, the whole form:**
+
+| It asks about | Answer | Because |
+|---|---|---|
+| Kind of app | Game | |
+| Violence, blood, scary things, love, bad language, alcohol, crude humor | No | tomatoes only fly at a busted item, never at a person |
+| Gambling themes | 🛑 **Wait for Roblox's answer** | [[Monetization Plan]], section 6. A yes makes the game 13+ |
+| Things for Robux | Yes, as soon as something is on sale | 5 passes, 4 products |
+| Random things for Robux | No | every offer says exactly what you get |
+| Can players talk to each other? | Yes | Roblox's own chat |
+| Block, report, moderated chat | Yes, all three | Roblox has them built in |
+| Only with invited friends? | No | private servers are switched off |
+| Real crimes or tricks for them | No | our fakes are toys with silly mistakes |
+| Real place of a player, forbidden symbols, terror | No | |
+| Hangout, hot topics in the news | No | |
+| Can players draw or write something others see? | No | signs and sentences are ready-made |
+| AI to talk to, clips from other games, sharing pictures, endless feeds | No | the game has none |
+
+- New features can change an answer. Then fill it in again
+- What else younger players need (100 good plays, the fee) stands in [[Release Checklist]]
+
 ## Before the page goes live
 - [ ] The five pictures and the icon, made from the finished game
 - [ ] **You:** choose name and pictures
 - [ ] **You:** the answer of Roblox about the auction ([[Monetization Plan]], section 6)
-- [ ] **You:** content questionnaire, server size 8, avatars on R15 only
+- [ ] **You:** content questionnaire (answers above), server size 8, avatars on R15 only

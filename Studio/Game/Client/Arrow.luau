@@ -2,9 +2,10 @@
 	REAL OR FAKE - shows a new player where to go and what to press. Only on this device.
 
 	Arrow.world(marker or nil, up)       a big arrow hops over this marker, and small arrows on the ground lead to the place in front of it, round the corners. up = how high over the marker
-	Arrow.ui(guiObject or nil, side)     a hand points at this button and a yellow frame breathes round it. side = "below", "above", "left", "right", or nothing: where the most room is
-	                                     A function instead of a guiObject is asked again and again: Arrow.ui(function() return parts.buy and parts.buy.gui end)
-	Arrow.off()                          both away
+	Arrow.ui(guiObject or nil, side, ring)      a hand points at this button and a yellow frame breathes round it. side = "below", "above", "left", "right", or nothing: where the most room is
+	                                     side = "over": no button but a place. The hand slides over it from left to right, again and again, without a frame: turn this thing!
+	                                     ring = the frame goes round this one instead, and the hand stands beside it: a row with several buttons
+	Only Coach calls this.
 ]]
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
@@ -126,7 +127,9 @@ function Arrow.world(marker, up)
 end
 
 ---------------------------------------------------------------- on the screen
-local screen, hand, frame, target, wish = nil, nil, nil, nil, nil
+local screen, hand, frame, target, wish, round = nil, nil, nil, nil, nil, nil
+local SLIDE, REST = 1.6, 0.6 -- seconds: once over the thing, and a little break
+local since = 0 -- when the hand came to this place
 local SIDES = { below = { 0, 1, 0 }, above = { 0, -1, 180 }, left = { -1, 0, 90 }, right = { 1, 0, -90 } } -- where the hand is, and how it is turned to point back
 local function build()
 	screen = Ui.layer("Arrow", 70, "none")
@@ -137,12 +140,20 @@ local function build()
 	hand = Ui.icon(screen, "hand", { box = { 78, 78 }, pin = { 0.5, 0.5 }, hide = true, name = "Hand", z = 2 })
 	RunService.PreRender:Connect(function()
 		local x = target
-		if type(x) == "function" then x = x() end
 		local on = x ~= nil and x.Parent ~= nil and Ui.seen(x) and x.AbsoluteSize.X > 4
-		hand.Visible, frame.Visible = on, on
+		hand.Visible, frame.Visible = on, on and wish ~= "over"
 		if not on then return end
 		local s, t = Ui.scale, os.clock()
 		local base = screen.AbsolutePosition
+		if wish == "over" then
+			local k = (t - since) % (SLIDE + REST) / SLIDE
+			hand.Visible = k < 1
+			k = k * k * (3 - 2 * k) -- begins and ends softly
+			local at = (x.AbsolutePosition - base + x.AbsoluteSize * Vector2.new(0.22 + 0.56 * k, 0.5)) / s
+			hand.Position, hand.Rotation = UDim2.fromOffset(at.X, at.Y), 0
+			return
+		end
+		x = round or x
 		local at, size = (x.AbsolutePosition - base) / s, x.AbsoluteSize / s
 		local mid, all = at + size / 2, Ui.size
 		local side = wish
@@ -158,10 +169,10 @@ local function build()
 		hand.Rotation = q[3]
 	end)
 end
-function Arrow.ui(gui, side)
-	target, wish = gui, side
+function Arrow.ui(gui, side, ring)
+	if gui ~= target or side ~= wish then since = os.clock() end
+	target, wish, round = gui, side, ring
 	if gui and not screen then build() end
 end
-function Arrow.off() Arrow.ui(nil); Arrow.world(nil) end
 
 return Arrow

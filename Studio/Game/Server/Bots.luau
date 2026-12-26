@@ -8,8 +8,9 @@
 	Bots.step(run, rng, now)       after every run:step(now)
 	Bots.finish(run, rng, now)     all calls and all bids they still want to make, at once. AuctionRun calls it before a stage ends early
 
-	What they think is decided when they see a thing: is it real, and how much is it worth to me. run.lot.bots (tutorial) decides the first for all of them.
+	What they think is decided when they see a thing: is it real, and how much is it worth to me. run.lot.bots (lesson, first own fake) decides the first for all of them.
 	Somebody who thinks it is fake can still give a few coins for it. That is a bid, so he says REAL from then on, like everybody who bids.
+	In the lesson his own fake sells itself: he can only watch, so they bid quickly and nobody has to wait for his answer.
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Rules, Lines = require(Game.Config), require(Game.Rules), require(Game.Lines)
@@ -74,9 +75,9 @@ local function bid(run, rng, mind) -- one of those who still want it goes higher
 	local q = Rules.one(rng, want)
 	return run:bid(q[1], q[2])
 end
-local function fair(run, now) -- after their bid a child must have time to answer. A late bid makes the time longer, but not every time
+local function fair(run, now) -- after their bid a child must have time to answer. A late bid makes the time longer, but not every time, and never in the small auction
 	local left = run.ends - now
-	if left <= LOT.LATE then left += math.min(LOT.LATE, LOT.LATE_MOST - run.lot.late) end
+	if left <= LOT.LATE and not run.practice then left += math.min(LOT.LATE, LOT.LATE_MOST - run.lot.late) end
 	return left >= LOT.LATE
 end
 
@@ -85,8 +86,9 @@ function Bots.step(run, rng, now)
 	local lot, mind = run.lot, think(run, rng, now)
 	call(run, mind, now)
 	if run.stage ~= "bid" then return end
-	if mind.bids == lot.bids and now >= mind.at and fair(run, now) and not bid(run, rng, mind) then mind.at = math.huge end -- nobody wants it for this price
-	if mind.bids ~= lot.bids then mind.bids, mind.at = lot.bids, now + Rules.between(rng, BOTS.every) end -- the bidding has begun, or somebody has bid: they wait
+	local alone = run.practice and lot.seller ~= nil -- only computers bid here
+	if mind.bids == lot.bids and now >= mind.at and (alone or fair(run, now)) and not bid(run, rng, mind) then mind.at = math.huge end -- nobody wants it for this price
+	if mind.bids ~= lot.bids then mind.bids, mind.at = lot.bids, now + Rules.between(rng, alone and BOTS.quick or BOTS.every) end -- the bidding has begun, or somebody has bid: they wait
 end
 function Bots.finish(run, rng, now)
 	if run.stage ~= "inspect" and run.stage ~= "bid" then return end

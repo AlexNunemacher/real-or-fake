@@ -1,5 +1,7 @@
--- The auction window on the device: my sentences, page by page, buttons that lie where others were, the throws after the stamp, and what the end of a show leaves behind.
+-- The auction window on the device: my sentences, page by page, buttons that lie where others were, less to read in the small auction and in the first real one, every bidder of the computer is called BOT,
+-- all words after the stamp (they have room, and no name stands there), the throws, and what the end of a show leaves behind.
 -- The news about the item is made up here, in the same shape as Run:view() and Run:mine() in Server/AuctionRun
+local TextService = game:GetService("TextService")
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 local Device, Walls = require(script.Parent.Device), require(script.Parent.Walls)
@@ -20,16 +22,19 @@ return function(t)
 	function Throws.fly(what) table.insert(thrown, what) end
 	local chosen -- where a controller stands
 	function Ui.choose(b) chosen = b end
+	local heard, jumped, pop = {}, {}, Ui.pop -- all sounds, and what has jumped in
+	function Ui.sound(name) d.sound = name; table.insert(heard, name) end
+	function Ui.pop(x, from) if from == 0.6 then table.insert(jumped, x) end return pop(x, from) end
 	Auction.start(); Throws.start()
 
 	local three, many = { "It was my grandpa's!", "Look how it shines!", "Only one in the world!" }, {}
 	for i = 1, 13 do many[i] = "Sentence " .. i end
 	local n = 0
-	local function item(stage, own, lot, mine) -- the news about one item, first for everybody, then for me
-		local v = { run = "big", n = n, of = 5, stage = stage, ends = State.now() + 12, id = "boltbot", level = "Common", seller = own and "Ann" or "Rita", sellerId = own and me.UserId or "bot1", calls = 1, callers = 2, small = 20, big = 40,
-			people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = "bot1", name = "Rita", spot = 2 } } }
+	local function item(stage, own, lot, mine) -- the news about one item, first for everybody, then for me. lot.run = "practice": the small auction of the lesson
+		local v = { run = "big", n = n, of = 999, stage = stage, ends = State.now() + 12, id = "boltbot", level = "Common", seller = own and "Ann" or "Ben", sellerId = own and me.UserId or 77, calls = 1, callers = 2, small = 20, big = 40,
+			people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = 77, name = "Ben", spot = 2 }, { id = "bot1", name = "Rita", spot = 3 } } }
 		for k, x in lot or {} do v[k] = x or nil end -- false: the server does not send it
-		local m = { run = "big", n = n, mine = own, tests = {}, left = 2, purse = 300 }
+		local m = { run = v.run, n = v.n, mine = own, tests = {}, left = 2, purse = 300 }
 		for k, x in mine or {} do m[k] = x end
 		Net.send(me, "lot", v); Net.send(me, "lotMe", m)
 	end
@@ -41,10 +46,20 @@ return function(t)
 	end
 	local function buttons() local out = {}; for _, what in SHOW.throws do if Ui.seen(parts[what] and parts[what].gui or Throws.parts[what].gui) then table.insert(out, what) end end return out end
 	local function reads(text) return d.reads("Auction", text) end
-	local function throws(k) Profiles.tell(me, { extra = { throws = k, hosts = 0, owns = {}, show = {}, look = {}, waits = 0 } }) end
+	local extra = { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0, nights = 1 }
+	local function has(what, k) extra[what] = k; Profiles.tell(me, { extra = extra }) end -- throws, or nights: so many real auctions he has seen until the end
+	local function throws(k) has("throws", k) end
+	throws(0)
+	local function part(...) local x = Ui.home.AuctionScreen.Root; for _, name in { ... } do x = x[name] end return x end
+	local function sees(...) return Ui.seen(part(...)) end
 	local TRUTH = { stage = "reveal", said = {}, fooled = 0, caught = 0 }
 	local function stamp(o, mine) local v = table.clone(TRUTH); for k, x in o do v[k] = x end; item("reveal", false, v, mine or { call = "real", right = true, coins = 40, eye = 10, row = 1, next = 60 }) end
 
+	t.test("the plate at the bottom: somebody said it before the window was there", function()
+		Auction.low(false)
+		new("inspect", false); soon(function() return Screens.now == "Auction" end); t.no(sees("Middle", "Low"))
+		item("bid", false); t.no(sees("Middle", "Low")); Auction.low(true); t.ok(sees("Middle", "Low"))
+	end)
 	t.test("three sentences: no other page", function()
 		new("inspect", true, nil, { lines = three })
 		soon(function() return Screens.now == "Auction" end)
@@ -93,7 +108,7 @@ return function(t)
 	end)
 	t.test("afterwards: what it is really worth, and NEXT", function()
 		new("inspect", false); stamp({ truth = "real", price = 40, worth = 70 }, { call = "real", right = true, won = true, coins = -30, eye = 10, row = 1, next = 60 })
-		t.no(Ui.seen(parts.next.gui)); soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); t.ok(reads("It is worth $70!")); t.equal(chosen, parts.next)
+		t.no(Ui.seen(parts.next.gui)); soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); t.ok(reads("You paid $40. It is worth $70!")); t.equal(chosen, parts.next)
 		quiet(); press(parts.next); t.equal(#d.asked, 0, "he still bids in his head"); task.wait(CALM); press(parts.next); t.equal(wishes("skip"), { { n = n, stage = "reveal" } }); t.no(parts.next.on)
 		new("inspect", false); t.no(Ui.seen(parts.next.gui)); t.ok(d.words("Auction") ~= "")
 		stamp({ truth = "real", n = n, of = n }, { call = "real", right = true, row = 3, next = 80 }); soon(function() return reads("3 right calls in a row!") end, "the last one", 5); t.no(reads("Next one")); t.no(reads("+$80"))
@@ -101,13 +116,127 @@ return function(t)
 	t.test("the real sentences fit on the buttons", function()
 		for _, list in Lines.all.more and { Lines.all.more } or {} do for _, text in list do t.ok(#text <= 44, text) end end
 	end)
-	t.test("after the stamp everybody reads who was wrong, real players too", function()
-		local people = { { id = me.UserId, name = "Ann", spot = 1 }, { id = 77, name = "Ben", spot = 2 }, { id = "bot1", name = "Rita", spot = 3 } }
-		local function after(o, mine, text) new("inspect", false); o.people, mine.row, mine.next = people, 0, 40; stamp(o, mine); soon(function() return reads(text) end, text, 5) end -- the stamp falls, then the word, then this
-		after({ truth = "fake", tier = "Lazy", fooled = 1, said = { [tostring(me.UserId)] = "fake", ["77"] = "real", bot1 = "fake" } }, { call = "fake", right = true }, "Fooled: Ben.")
-		after({ truth = "fake", tier = "Lazy", fooled = 2, said = { [tostring(me.UserId)] = "real", ["77"] = "fake", bot1 = "real" } }, { call = "real", right = false }, "Fooled: Ann, Rita.") -- in the running game it is "you" and not my name
-		after({ truth = "real", said = { [tostring(me.UserId)] = "real", ["77"] = "fake" } }, { call = "real", right = true }, "Did not believe it: Ben.")
-		after({ truth = "real", said = { [tostring(me.UserId)] = "real", ["77"] = "real", bot1 = "real" } }, { call = "real", right = true }, "Nobody was wrong. Wow!")
+
+	---------------------------------------------------------------- the small auction, and his first real one
+	local function bar() return sees("Middle", "Head", "Bar") end
+	local HOST = { seller = false, sellerId = false, line = "This one came by ship!" }
+	t.test("his first real auction: less to read and less to press", function()
+		for nights = 0, 1 do
+			has("nights", nights)
+			local all, note = nights > 0, nights .. " auctions until the end"; t.equal(Auction.simple(), not all)
+			new("inspect", false, HOST); t.equal({ reads("came by ship"), sees("Middle", "Bubble"), Auction.bench.top }, { all, all, all and 138 or 84 }, note)
+			t.equal({ Ui.seen(parts.tools.scale.gui), reads("2 tests left") }, { all, all }, note); t.ok(reads("ITEM " .. n .. " OF 999")); t.ok(bar()); t.ok(Ui.seen(parts.real.gui)); t.ok(Ui.seen(parts.fake.gui))
+			new("inspect", false, { line = "My cat likes it!" }); t.ok(reads("Ben: My cat likes it!"), "a player is always heard")
+			item("bid", false, HOST, { call = "real" }); t.equal({ reads("You can spend"), Ui.seen(parts.more.gui), Ui.seen(parts.tools.scale.gui), reads("tests left"), reads("came by ship") }, { all, all, all, all, all }, note); t.ok(Ui.seen(parts.bid.gui)); t.ok(Ui.seen(parts.skip.gui))
+			stamp({ truth = "real" }, { call = "real", right = true, row = 2, next = 40 }); soon(function() return reads("YOU WERE RIGHT!") end, note, 5); t.equal({ reads("in a row"), reads("Next one") }, { all, all }, note)
+		end
+		extra = nil; Profiles.tell(me, { extra = false }); t.ok(Auction.simple(), "he has just come"); extra = { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0, nights = 1 }; has("nights", 1)
+	end)
+	t.test("the small auction: PRACTICE, and nobody hurries him", function()
+		local function small(stage, own, i, of, line) item(stage, own, { run = "practice", n = i, of = of, seller = own and "Ann", line = line, ends = State.now() + 2.5 }, own and { lines = three }) end
+		small("inspect", false, 1, 2); t.ok(Auction.simple(), "however many auctions he has seen"); t.ok(reads("PRACTICE 1 OF 2")); t.no(reads("ITEM")); t.no(bar()); t.no(Ui.seen(parts.exit.gui)); table.clear(heard); task.wait(0.8); t.no(table.find(heard, "hurry"))
+		small("inspect", true, 2, 2); t.ok(reads("PRACTICE 2 OF 2")); t.equal(lines(), three); small("inspect", true, 2, 2, three[1]); t.ok(reads("Ann: It was my grandpa's!"), "his own sentence")
+		small("bid", false, 1, 1); t.ok(reads("PRACTICE 2 OF 2"), "he has come back after the first one"); t.equal({ Ui.seen(parts.more.gui), reads("You can spend"), bar() }, { false, false, false })
+		new("inspect", false, { ends = State.now() + 2.5 }); t.ok(bar()); table.clear(heard); task.wait(0.8); t.ok(table.find(heard, "hurry"), "in the big one the last seconds tick")
+	end)
+	t.test("a bidder of the computer is called BOT, a player never", function()
+		local GRANNY = { top = 1000, topId = "bot3", topName = "Granny Glitz" }
+		local function says(text, is) t.equal({ reads(text), sees("Middle", "Low", "Who") }, { true, is }, text) end
+		new("bid", false, GRANNY); says("TOP BID:\nBOT\nGranny Glitz", true); item("bid", false, { top = 1100, topId = 77, topName = "Ben" }); says("TOP BID: Ben", false)
+		item("bid", false, GRANNY); says("Granny Glitz", true); item("bid", false, { top = 1200, topId = me.UserId, topName = "Ann" }, { call = "real", lead = true }); says("YOU LEAD!", false)
+		item("bid", false, GRANNY); says("Granny Glitz", true); new("inspect", false); says("SECRET CALLS", false); item("bid", false); says("FIRST BID", false)
+	end)
+	t.test("buttons that come later", function()
+		Auction.wait({ "skip" }); new("inspect", false); t.no(Ui.seen(parts.skip.gui)); t.ok(Ui.seen(parts.real.gui)); t.equal(chosen, parts.real)
+		table.clear(jumped); Auction.wait(nil); t.ok(Ui.seen(parts.skip.gui)); t.equal(jumped, { parts.skip.gui })
+		Auction.wait({ "real" }); t.equal(chosen, parts.fake); new("inspect", false); t.equal(chosen, parts.fake, "a new item, and REAL is still not there"); item("bid", false); t.no(Ui.seen(parts.real.gui)); t.equal(chosen, parts.bid)
+		table.clear(jumped); Auction.wait({ "real" }); t.equal(jumped, {}); Auction.wait({}); t.equal(jumped, { parts.real.gui }); new("inspect", false); t.equal(chosen, parts.real)
+		Screens.close("Auction"); Auction.wait({ "skip" }); Auction.wait(nil); item("inspect", false); soon(function() return Ui.seen(parts.skip.gui) end)
+	end)
+
+	---------------------------------------------------------------- the words after the stamp
+	local function paper() -- title, text and the last line
+		local out = {}
+		for _, x in part("Result"):GetChildren() do if x:IsA("TextLabel") then table.insert(out, x) end end
+		return out
+	end
+	local function fits(x, letter) -- has all of it room on a small phone, with letters so big?
+		local k, wide, high = Ui.scale * Ui.small, x.Parent.Size.X.Offset + x.Size.X.Offset, x.Size.Y.Offset
+		local q = Instance.new("GetTextBoundsParams")
+		q.Text, q.Font, q.Size, q.Width = x.Text, x.FontFace, math.round(letter * k), wide * k
+		local b = TextService:GetTextBoundsAsync(q)
+		return b.X <= wide * k + 0.5 and b.Y * x.LineHeight <= high * k + 0.5
+	end
+	local function crowd(bots, believe, people, trust) -- so many bots, so many of them say REAL, the same of the players -> what the server sends about it
+		local said = {}
+		for i = 1, bots do said["bot" .. i] = i <= believe and "real" or "fake" end
+		for i = 1, people or 0 do said[tostring(700 + i)] = i <= trust and "real" or "fake" end
+		return said
+	end
+	local function after(note, own, o, mine, title, text, last) -- one thing until its stamp, then the paper has to say exactly this
+		for k, x in { truth = "real", of = 999, callers = 6, fooled = 0, caught = 0, said = {}, people = { { id = me.UserId, name = "Annabella" }, { id = 701, name = "Benedict" }, { id = "bot1", name = "Rita" } } } do if o[k] == nil then o[k] = x end end
+		n = o.n or n + 1; o.n = n
+		item("inspect", own, { run = o.run, of = o.of, n = n })
+		for _, x in paper() do x.Text = "" end
+		item("reveal", own, o, mine)
+		soon(function() return paper()[1].Text ~= "" end, note, 5)
+		local q = paper()
+		t.equal({ q[1].Text, q[2].Text, q[3].Text }, { title, text, last }, note)
+		for i, x in q do t.ok(x.Text == "" or fits(x, i == 1 and 26 or 21), note .. " has no room: " .. x.Text) end
+		for _, name in { "Annabella", "Benedict", "Rita" } do t.no(string.find(d.words("Auction"), name, 1, true), note .. ": nobody is laughed at") end
+	end
+	t.test("after the stamp of the big auction: numbers and no names", function()
+		walls.screen(Walls.PHONE)
+		local RIGHT, WRONG = { call = "fake", right = true, row = 5, next = 150 }, { call = "real", right = false, row = 0, next = 10 }
+		after("seen through", false, { truth = "fake", busted = true, said = crowd(2, 1, 4, 0) }, RIGHT, "YOU WERE RIGHT!", "5 of 6 saw through it!", "5 right calls in a row! Next one: +$150")
+		after("believed", false, { truth = "fake", fooled = 4, said = crowd(2, 2, 4, 2) }, WRONG, "WRONG THIS TIME", "4 of 6 believed it!", "Next right call: +$10")
+		after("silence", false, { truth = "fake", said = {} }, { row = 0, next = 10 }, "NO CALL", "Nobody said a word.", "Next right call: +$10")
+		after("real, some doubt", false, { said = crowd(3, 2, 3, 2) }, { call = "real", right = true, row = 1, next = 20 }, "YOU WERE RIGHT!", "2 of 6 did not believe it.", "1 right call. Next one: +$20")
+		after("real, all right", false, { n = 105, of = 105, said = crowd(3, 3, 3, 3) }, { call = "real", right = true, row = 2, next = 40 }, "YOU WERE RIGHT!", "Nobody was wrong. Wow!", "2 right calls in a row!")
+		after("odd", false, { truth = "odd", said = crowd(3, 0, 3, 3) }, WRONG, "WRONG THIS TIME", "Factory Error! It is real and worth a fortune.", "Next right call: +$10")
+		after("seller gone", false, { truth = false, ran = "seller" }, { row = 2 }, "NO SALE!", "The seller has left the market.", ""); after("bidder gone", false, { truth = false, ran = "bidder" }, { row = 2 }, "NO SALE!", "The highest bidder has left the market.", "")
+	end)
+	t.test("he has bought it", function()
+		local function won(o) o.call, o.won, o.row, o.next = "real", true, o.right and 5 or 0, o.right and 150 or 10; return o end
+		local FAKE = { truth = "fake", fooled = 4, said = crowd(2, 2, 4, 2) }
+		local function fake(price) local o = table.clone(FAKE); o.price = price; return o end
+		after("dear", false, { price = 40000, worth = 40000, said = crowd(3, 2, 3, 2) }, won({ right = true, coins = -39850 }), "REAL AND YOURS!", "You paid $40,000. It is worth $40,000!", "5 right calls in a row! Next one: +$150")
+		after("busted", false, { truth = "fake", busted = true, said = crowd(2, 0, 4, 1) }, won({ right = false }), "BUSTED!", "It was fake. You pay nothing!", "Next right call: +$10")
+		after("his first one", false, fake(40), won({ right = false, refund = 40, saves = Config.AUCTION.refunds - 1 }), "YOU BOUGHT A FAKE!", "The market gives you $40 back. 2 more times!", "Everybody gets fooled sometimes!")
+		after("his second one", false, fake(40), won({ right = false, refund = 40, saves = 1 }), "YOU BOUGHT A FAKE!", "The market gives you $40 back. 1 more time!", "Next right call: +$10")
+		after("the last one, and very dear", false, fake(40000), won({ right = false, refund = Config.AUCTION.refundMost, saves = 0 }), "YOU BOUGHT A FAKE!", "You paid $40,000. The market gives you $300 back. That was the last time!", "Next right call: +$10")
+		after("the first one, and very dear", false, fake(40000), won({ right = false, refund = Config.AUCTION.refundMost, saves = 2 }), "YOU BOUGHT A FAKE!", "You paid $40,000. The market gives you $300 back. 2 more times!", "Everybody gets fooled sometimes!")
+		after("nothing back any more", false, fake(40000), won({ right = false }), "YOU BOUGHT A FAKE!", "You paid $40,000. Look twice next time!", "Next right call: +$10")
+		after("nobody has said how often", false, fake(40), won({ right = false, refund = 40 }), "YOU BOUGHT A FAKE!", "The market gives you $40 back.", "Next right call: +$10")
+	end)
+	t.test("it was his own", function()
+		local OWN = { row = 5, next = 150 }
+		local ROW = "Your item counts too: 5 in a row! Next one: +$150"
+		local function sold(...) local said, k = crowd(...), 0; for _, call in said do if call == "real" then k += 1 end end return { truth = "fake", price = 26000, fooled = k, said = said, callers = 7 } end
+		after("all bots", true, { truth = "fake", price = 26000, fooled = 4, said = crowd(4, 4), callers = 4 }, OWN, "YOU FOOLED ALL 4 BOTS!", "Sold for $26,000.", ROW)
+		after("some bots", true, sold(4, 3), OWN, "YOU FOOLED 3 BOTS!", "Sold for $26,000.", ROW); after("one bot", true, sold(4, 1), OWN, "YOU FOOLED 1 BOT!", "Sold for $26,000.", ROW)
+		after("people", true, sold(4, 0, 3, 2), OWN, "YOU FOOLED 2 PEOPLE!", "Sold for $26,000.", ROW); after("one of them", true, sold(4, 0, 3, 1), OWN, "YOU FOOLED 1 PERSON!", "Sold for $26,000.", ROW); after("both", true, sold(4, 3, 3, 2), OWN, "YOU FOOLED 5 OF 7!", "Sold for $26,000.", ROW)
+		after("they go easy on him", true, sold(4, 3), { row = 1, next = 20, easy = true }, "YOU FOOLED 3 BOTS!", "Sold for $26,000.", Lines.hints.easy)
+		after("a real player has seen it", true, { truth = "fake", busted = true, said = crowd(3, 3, 1, 0), callers = 4 }, { row = 1, next = 20, easy = true }, "BUSTED!", "They saw through it. You keep it as a trophy!", "Your item counts too: 1 in a row! Next one: +$20")
+		after("real", true, { price = 26000 }, { row = 5, next = 150, coins = 26150 }, "SOLD!", "You get $26,150.", ROW)
+		after("nobody wants it", true, { said = crowd(4, 0) }, OWN, "NOBODY WANTED IT", "It is back in your back room.", ROW); after("nobody wants the fake", true, { truth = "fake", said = {} }, OWN, "NOBODY WANTED IT", "It is back. Now everybody knows it is fake.", ROW)
+	end)
+	t.test("after the stamp of the small auction", function()
+		local function first(price) return { run = "practice", of = 2, n = 1, seller = false, price = price, worth = 100, callers = 4, said = crowd(3, 0) } end
+		after("bought", false, first(25), { call = "real", right = true, won = true, coins = -15, row = 1, next = 20 }, "REAL AND YOURS!", "The other 3 said FAKE!\nYou paid $25. It is worth $100!", "Real people bid more!")
+		after("wrong", false, first(), { call = "fake", right = false, row = 0, next = 10 }, "IT WAS REAL!", "The other 3 said FAKE too.", "Look at every line!")
+		after("right, but no bid", false, first(), { call = "real", right = true, coins = 10, row = 1, next = 20 }, "IT WAS REAL!", "You were right!", "Look at every line!")
+		after("no call", false, first(), { row = 0, next = 10 }, "IT WAS REAL!", "The other 3 said FAKE!", "Look at every line!")
+		after("his duck", true, { run = "practice", of = 2, n = 2, truth = "fake", price = 80, fooled = 3, callers = 3, said = crowd(3, 3) }, { coins = 90, row = 1, next = 20 }, "YOU FOOLED ALL 3 BOTS!", "Sold for $80.", "Real people look closer!")
+	end)
+	t.test("nobody cheers when he has lost coins", function()
+		local function hears(want, own, o, mine)
+			for k, x in { stage = "reveal", said = {}, fooled = 0, caught = 0, callers = 6 } do if o[k] == nil then o[k] = x end end
+			new("inspect", own); table.clear(heard); item("reveal", own, o, mine); soon(function() return table.find(heard, want) end, want .. ", heard: " .. table.concat(heard, " "), 5)
+			for _, name in { "win", "good", "bad", "sale", "sly" } do t.ok(name == want or not table.find(heard, name), name .. " instead of " .. want) end
+		end
+		hears("win", false, { truth = "real", price = 90, worth = 100 }, { call = "real", right = true, won = true, coins = -80 }); hears("page", false, { truth = "real", price = 200, worth = 100 }, { call = "real", right = true, won = true, coins = -190 })
+		hears("bad", false, { truth = "fake", price = 40 }, { call = "real", right = false, won = true, coins = -40 })
 	end)
 	t.test("without throws nobody is asked for anything", function()
 		throws(0)
@@ -156,6 +285,7 @@ return function(t)
 			local bad, root = {}, nil
 			local function look(note)
 				task.wait(); task.wait()
+				walls.tidy("Auction", note, bad, { letter = 16, finger = 42 })
 				root = Ui.home.AuctionScreen.Root
 				local seen = {}
 				for _, x in root:GetDescendants() do if (x:IsA("TextButton") and x.Name ~= "Glass" or x.Name == "Word" or x.Name == "Result" or x.Name == "Head" or x.Name == "Bubble" or x.Name == "Low") and Ui.seen(x) then table.insert(seen, x) end end
@@ -167,10 +297,24 @@ return function(t)
 					end
 				end
 			end
+			throws(0); has("nights", 1)
 			new("inspect", true, nil, { lines = many }); look("my own item")
 			new("inspect", false, { line = "Sentence 5" }); look("looking")
 			item("bid", false, { line = "Sentence 5", top = 40, topId = "bot1", topName = "Rita" }, { call = "real" }); look("bidding")
-			throws(1250)
+			for _, name in Lines.names do -- all of it has room, and the letters did not have to shrink
+				item("bid", false, { top = 40000, topId = "bot1", topName = name }, { call = "real" }); task.wait(); task.wait()
+				local all, k = walls.area(part("Middle", "Low")), Ui.scale * Ui.small
+				for _, x in part("Middle", "Low", "Who"):GetDescendants() do
+					local a = x:IsA("GuiObject") and walls.area(x)
+					if a and (a[1] < all[1] + 6 * k or a[3] > all[3] - 6 * k or a[2] < all[2] or a[4] > all[4]) then table.insert(bad, name .. ": " .. x.Name .. " has no room") end
+					if x:IsA("TextLabel") and (not x.TextFits or x.TextBounds.Y < math.round(21 * k) - 0.5) then table.insert(bad, name .. ": the letters of " .. x.Text .. " are too small, " .. tostring(x.TextBounds / k)) end
+				end
+			end
+			has("nights", 0); new("inspect", false); look("looking for the first time"); item("bid", false, { top = 40000, topId = "bot1", topName = "Professor Peek" }, { call = "real" }); look("bidding for the first time")
+			new("inspect", false, { run = "practice", of = 2 }); look("practice, looking"); item("bid", false, { run = "practice", of = 2 }, { call = "real" }); look("practice, bidding")
+			item("reveal", false, { run = "practice", of = 2, seller = false, truth = "real", price = 25, worth = 100, callers = 4, fooled = 0, caught = 0, said = crowd(3, 0) }, { call = "real", right = true, won = true, coins = -15, eye = 5, row = 1, next = 20 })
+			soon(function() return Ui.seen(parts.next.gui) end, "NEXT", 5); task.wait(0.4); look("practice, the end"); t.ok(part("Result").ZIndex > part("Stamp").ZIndex, "the stamp must not cover the words"); has("nights", 1)
+			throws(1250); new("inspect", false)
 			stamp({ truth = "fake", tier = "Good", busted = true, flaws = {} }); soon(function() return #buttons() == 3 end); task.wait(1.6); look("throwing")
 			Net.send(me, "lot", false); Net.send(me, "lotMe", false)
 			t.equal(bad, {})

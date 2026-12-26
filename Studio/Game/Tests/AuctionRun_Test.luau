@@ -32,7 +32,7 @@ return function(t)
 	local function fake(tier) return thing({ fake = true, tier = tier or "Decent" }) end
 
 	local SECRET = { "truth", "tier", "flaws", "busted", "fooled", "caught", "price", "winner", "winnerId", "worth", "said", "ran" }
-	local MINE = { "right", "eye", "coins", "won" }
+	local MINE = { "right", "eye", "coins", "won", "easy" }
 	local function clean(run) -- what people get now holds nothing that they may not know
 		local view, over = run:view(), run.lot and run.lot.result
 		t.equal(Fake.secret(view), nil)
@@ -575,7 +575,7 @@ return function(t)
 		stamp(s); run:skip(ANN); step(s, 3); t.equal(run.stage, "reveal", "Ben still looks at it"); run:skip(BEN); step(s); t.equal(run.stage, "over")
 	end)
 
-	---------------------------------------------------------------- the seller's sentence, and the small auction
+	---------------------------------------------------------------- the seller's sentence
 	t.test("the seller says one of three sentences", function()
 		local s, run = begun({ { item = thing(), seller = ANN }, { item = thing(), line = "It was in an old box." } }, some(ANN, BEN))
 		local lines, ends = run:mine(ANN).lines, run.ends
@@ -585,12 +585,102 @@ return function(t)
 		to(s, "bid"); no("late", run:line(ANN, 1)); t.equal(run:view().line, lines[2]); onward(s)
 		t.equal({ run:view().line, run:mine(ANN).lines }, { "It was in an old box." }); no("This is not your item!", run:line(ANN, 1))
 	end)
-	t.test("the small auction: a lot of time to look, his own lot goes on 4 seconds after the sentence", function()
-		local s, run = begun({ { item = fake(), bots = "real" }, { item = fake(), seller = ANN, bots = "real" } }, some(ANN, "bot1"), { id = "practice" })
-		t.equal(run:view().run, "practice"); wait(s, LOT.PRACTICE - 1); t.equal(run.stage, "inspect"); wait(s, 1.4); t.equal(run.stage, "bid"); t.near(run.ends - s.now, LOT.BID, 0.6)
-		onward(s); t.near(run.ends - s.now, LOT.PRACTICE); wait(s, 20); run:line(ANN, 1); wait(s, 3.6); t.equal(run.stage, "inspect"); wait(s, 0.6); t.equal(run.stage, "bid")
-		s, run = begun({ { item = fake(), seller = ANN } }, some(ANN, "bot1"), { id = "practice" })
-		wait(s, LOT.PRACTICE - 2); run:line(ANN, 1); wait(s, 2.2); t.equal(run.stage, "bid", "a sentence never makes it longer")
+	t.test("they went easy on him: only the seller hears it, and only after the stamp", function()
+		local s, run = begun({ { item = fake(), seller = ANN, bots = "real", easy = true }, { item = fake(), seller = ANN } }, some(ANN, "bot1"))
+		to(s, "bid"); raise(run, "bot1"); t.equal(run:mine(ANN).easy, nil, "before it he would learn that his thing is a fake")
+		stamp(s); t.equal({ run:mine(ANN).easy, run:mine("bot1").easy, run:view().easy }, { true })
+		onward(s); stamp(s); t.equal(run:mine(ANN).easy, nil, "the next lot is like all others")
+		s, run = begun({ { item = fake(), seller = ANN, bots = "real", easy = true } }, some(ANN, BEN))
+		to(s, "bid"); raise(run, BEN); run:gone(BEN); t.equal({ run.lot.result.ran, run:mine(ANN).easy }, { "bidder" }, "this lot has no truth")
+	end)
+
+	---------------------------------------------------------------- the small auction of the lesson: it waits for him
+	local SMALL, QUICK = { id = "practice" }, BOTS.quick
+	local function crowd(seed) -- three computers and Ann, as in the lesson
+		local people = Bots.make(Random.new(seed), 3, {})
+		table.insert(people, person(ANN))
+		return people
+	end
+	t.test("small: every stage has a minute, and only he ends it", function()
+		local lots = { { item = thing(), bots = "fake" }, { item = thing(), bots = "fake" } }
+		local s, run = begun(lots, crowd(1), { id = "practice", bots = true })
+		t.equal(run:view().run, "practice"); t.near(run.ends - s.now, LOT.PRACTICE)
+		wait(s, LOT.PRACTICE - 1); t.equal(run.stage, "inspect"); wait(s, 1.4); t.equal(run.stage, "bid"); t.near(run.ends - s.now, LOT.PRACTICE, 0.6)
+		wait(s, LOT.PRACTICE - 1); t.equal(run.stage, "bid"); wait(s, 1.4); t.equal({ run.stage, run.lot.top }, { "reveal", nil }, "the computers do not want it")
+		local from = run.began; while #s.results == 0 do step(s) end; t.near(s.now - from, LOT.STAMP, 0.21, "the stamp does not wait")
+		wait(s, LOT.PRACTICE - 1); t.equal({ run.stage, run.n }, { "reveal", 1 }, "he still reads"); wait(s, 1.6); t.equal({ run.stage, run.n }, { "inspect", 2 })
+		-- READY, I'M OUT, NEXT
+		run:call(ANN, false); yes(nil, run:skip(ANN)); step(s); t.equal({ run.stage, run:view().calls }, { "bid", 4 })
+		yes(nil, run:skip(ANN)); step(s); t.equal(run.stage, "reveal")
+		yes(nil, run:skip(ANN)); from = s.now; while #s.results == 1 do step(s) end; t.near(s.now - from, LOT.STAMP, 0.21, "NEXT before the stamp does not make it faster")
+		wait(s, 1.6); t.equal(run.stage, "reveal", "everybody sees the result"); wait(s, 0.6); t.equal(run.stage, "over")
+	end)
+	t.test("small: his first bid leaves 12 seconds, and nothing makes it longer", function()
+		local s, run = bidding({ { item = thing() } }, some(ANN, "bot1"), SMALL)
+		wait(s, 5); local ends = run.ends; raise(run, "bot1"); t.equal(run.ends, ends, "a computer changes nothing")
+		wait(s, 5); raise(run, ANN); t.equal(run.ends, s.now + LOT.BID); ends = run.ends
+		wait(s, 4); raise(run, "bot1"); wait(s, 1); raise(run, ANN); t.equal(run.ends, ends, "his next one")
+		wait(s, LOT.BID - 6); raise(run, "bot1"); t.near(run.ends - s.now, 1, 0.1); raise(run, ANN); t.equal({ run.ends, run.lot.late }, { ends, 0 }, "also at the very end")
+		wait(s, 1.2); t.equal({ run.stage, run.lot.topId }, { "reveal", ANN })
+		s, run = bidding({ { item = thing() } }, some(ANN, "bot1"), SMALL)
+		wait(s, LOT.PRACTICE - 5); ends = run.ends; raise(run, ANN); t.equal(run.ends, ends, "a bid never makes it longer")
+	end)
+	t.test("small: his own thing has a minute for the sentence, 2 seconds after it the bids begin", function()
+		local function new() return begun({ { item = fake(), seller = ANN, bots = "real" } }, crowd(2), { id = "practice", bots = true }) end
+		local s, run = new()
+		t.near(run.ends - s.now, LOT.PRACTICE); wait(s, 20); t.equal(run.stage, "inspect"); run:line(ANN, 1); wait(s, 1.8); t.equal(run.stage, "inspect"); wait(s, 0.4); t.equal({ run.stage, run:view().calls }, { "bid", 3 })
+		s, run = new(); wait(s, LOT.PRACTICE - 1); local ends = run.ends; run:line(ANN, 1); t.equal(run.ends, ends, "a sentence never makes it longer")
+		s, run = new(); wait(s, LOT.PRACTICE + 0.4); t.equal({ run.stage, run:view().line }, { "bid" }, "without a sentence")
+		s, run = new(); run:line(ANN, 2); yes(nil, run:skip(ANN)); step(s); t.equal(run.stage, "bid", "he does not want to wait for the 2 seconds")
+	end)
+	t.test("small: his own fake always finds a buyer. Quick bids, and the last one has 3 seconds", function()
+		local shortest, longest, sum, bids, n = 99, 0, 0, 0, 200
+		for seed = 1, n do
+			local item = Forge.make(Random.new(seed), { id = "rubaduck", fake = true, tier = "Good", seen = { "label" }, wear = false })
+			local s, run = begun({ { item = item, seller = ANN, bots = "real" } }, crowd(seed), { id = "practice", bots = true, seed = seed })
+			run:line(ANN, seed % 3 + 1); local from = s.now
+			while run.stage == "inspect" do step(s) end
+			t.near(run.ends - s.now, LOT.QUIET)
+			local since, known = s.now, 0
+			while run.stage == "bid" do
+				step(s)
+				if run.lot.bids > known then
+					t.equal(run.ends, s.now + LOT.QUIET, "every bid counts anew"); shortest, longest = math.min(shortest, s.now - since), math.max(longest, s.now - since)
+					since, known = s.now, run.lot.bids
+				end
+			end
+			t.ok(known > 0, "nobody wants it"); t.near(s.now - since, LOT.QUIET, 0.21); bids += known
+			local r = stamp(s); sum += s.now - from
+			t.equal({ r.truth, r.busted, r.fooled, type(r.winner), r.price }, { "fake", false, 3, "string", run.lot.top }); t.equal(run:mine(ANN).coins, r.price + ROW[1])
+			t.breathe()
+		end
+		t.ok(shortest >= QUICK[1] - 1e-6 and longest <= QUICK[2] + 0.2 + 1e-6, shortest .. " to " .. longest)
+		t.log(string.format("his own fake: %.1f bids, %.1f seconds from the sentence to the stamp", bids / n, sum / n)); t.ok(sum / n < 25, "a child only watches here")
+	end)
+	t.test("small: after a very late step of the server his fake is sold all the same", function()
+		for seed = 1, 60 do
+			local s, run = begun({ { item = fake("Good"), seller = ANN, bots = "real" } }, crowd(seed), { id = "practice", bots = true, seed = seed })
+			run:line(ANN, 1); step(s, 30); t.equal(run.stage, "bid"); step(s, 30); t.equal(run.stage, "reveal"); t.ok(run.lot.top); step(s, 30); t.equal(s.results[1].fooled, 3)
+			step(s, 3); t.equal(run.stage, "reveal", "the result stays on the screen until he has read it"); step(s, 30); t.equal(run.stage, "over")
+		end
+	end)
+	t.test("150 small auctions with somebody who presses everything", function()
+		for seed = 1, 150 do
+			local dice = Random.new(seed)
+			local lots = { { item = thing({ id = "bleepo" }), bots = "fake" }, { item = Forge.make(dice, { id = "rubaduck", fake = true, tier = "Good", seen = { "label" }, wear = false }), seller = ANN, bots = "real" } }
+			local s, run = show(lots, crowd(seed), { id = "practice", bots = true, seed = seed })
+			for _ = 1, 4000 do
+				local what = dice:NextInteger(1, 6)
+				if what == 1 then run:call(ANN, dice:NextNumber() < 0.5) elseif what == 2 then run:bid(ANN, (run:next(ANN)) or 5) elseif what == 3 then run:test(ANN, "scale")
+				elseif what == 4 then run:line(ANN, dice:NextInteger(0, 4)) elseif what == 5 and dice:NextNumber() < 0.2 then run:skip(ANN) end
+				step(s, dice:NextNumber() < 0.02 and 30 or dice:NextNumber())
+				if run.stage == "over" then break end
+			end
+			t.equal({ run.stage, #s.results }, { "over", 2 }); local a, b = s.results[1], s.results[2]
+			t.ok(a.winner == nil or a.winner == ANN, "the computers do not want the first one"); t.equal({ b.fooled, type(b.winner) }, { 3, "string" })
+			run:join(person(ANN)); for _, p in run.people do if p.id == ANN then t.equal(p.purse, COINS - (a.price or 0)) end end
+			t.breathe()
+		end
 	end)
 
 	---------------------------------------------------------------- the end of the evening

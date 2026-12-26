@@ -32,6 +32,7 @@ function Desk.act(p, act, data)
 	local ok, why = q.deal:act(act, data or {}, Desk.now)
 	if not ok then return false, why end
 	if q.deal.over then finish(p, q) else Net.send(p, "deal", q.deal:view()) end
+	if act == "wrong" and q.deal.found[data.what] then Bus.fire("pointed", p, data.what) end
 	return true
 end
 function Desk.start()

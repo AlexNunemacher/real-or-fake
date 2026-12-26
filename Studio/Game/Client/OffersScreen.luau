@@ -3,18 +3,20 @@
 	An offer that has no number at Roblox yet says SOON! and cannot be bought.
 
 	Screens.open("Offers", "looks" or "show" or the id of an offer)      two pages. "host" opens the page of the host: his music, his lights, his turn
-	Screens.open("Card", "kit")      one offer on a small card. It comes by itself, once, in a quiet moment (start)
+	Screens.open("Card", "kit")      one offer on a small card. It comes by itself, once (watch)
 	OffersScreen.start()
+	OffersScreen.watch()             waits for the right moment for the card: he has seen an auction of this visit to its end, something good has happened to him in it,
+	                                 and nothing bad: he has not bought a fake, and his own fake was not caught. The winners go first, and it asks Line. When the moment has gone it waits for the next auction
 	OffersScreen.price(offer) -> text or nil        waits
 	OffersScreen.info(offer), OffersScreen.prompt(offer), OffersScreen.people()       ask Roblox. A test can replace them
 	OffersScreen.closed(asset, bought)              the window of Roblox is closed. Bought: the button stays gray until the server says that it is his
 	OffersScreen.wait(seconds)                      a test can make it shorter
 	OffersScreen.parts      looks, show: the tabs      <id>: the button of an offer      music_<id>, lights_<id>, turn, back: the page of the host
 ]]
-local MarketplaceService, Players, RunService = game:GetService("MarketplaceService"), game:GetService("Players"), game:GetService("RunService")
+local MarketplaceService, Players = game:GetService("MarketplaceService"), game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config = require(Game:WaitForChild("Config"))
-local Ui, State, Screens, Sounds = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Sounds)
+local Ui, State, Screens, Sounds, Line = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Sounds), require(script.Parent.Line)
 local Offers = { name = "Offers", mode = false, parts = {}, wait = task.wait }
 local Card = { name = "Card", mode = false, parts = {}, since = 0 }
 Offers.card = Card
@@ -27,7 +29,7 @@ local AGAIN = 5 -- seconds: so often an open window looks again. Is there a pric
 local LATE = 30 -- seconds: so long something that is paid may be on its way to us. After that he can press again
 local STUCK = 20 -- seconds: Roblox has not said that its window is closed. When he opens this one again, he can press again
 local FRESH = 300 -- seconds: so long a price is good
-local CALM, BAD = 12, 25 -- seconds: a card waits for so long a quiet moment, and longer after something bad
+local AFTER, LIFE = 2, 60 -- seconds: the winners of the auction ask for their place before the card does. And after so long nobody remembers what was so good
 local PAGES = {
 	{ name = "looks", title = "LOOKS", icon = "star", color = "pink", key = Enum.KeyCode.Q, pad = Enum.KeyCode.ButtonL1 },
 	{ name = "show", title = "SHOW", icon = "mic", color = "purple", key = Enum.KeyCode.E, pad = Enum.KeyCode.ButtonR1 },
@@ -323,25 +325,33 @@ function Card.open(id)
 	State.tell("offer", { act = "seen" })
 end
 
-local calm = 0 -- when it became quiet
-function Offers.quiet() -- nobody is talking to me, no auction, no lesson, no other window
-	return State.ready and State.phase == "Shop" and State.left() > 30 and Screens.now == nil and State.lotMe == nil and (not State.deal or State.deal.over ~= nil) and not State.learning()
-end
-function Offers.look(t) -- is it time for a card? Asked once a second
-	if not me().card or not Offers.quiet() then calm = math.max(calm, t) elseif t - calm > CALM then Screens.open("Card", me().card) end
+function Offers.watch()
+	local good, hurt = false, false -- what this auction has brought him
+	local turn = 0 -- goes up: a card that is still waiting comes too late
+	local function off() turn += 1 end
+	local function stamp() -- the news for him and the news for everybody come one after the other: they count only when both are about the same thing
+		local v, mine = State.lot, State.lotMe
+		if not v or not mine or not v.truth or v.run ~= "big" or mine.run ~= v.run or mine.n ~= v.n then return end
+		hurt = hurt or mine.mine and v.busted == true or mine.won and v.price ~= nil and v.truth == "fake" -- no price: it was caught before he had to pay
+		good = good or mine.right or v.price ~= nil and (mine.won or mine.mine)
+	end
+	State.on("lot", stamp)
+	State.on("lotMe", stamp)
+	State.on("phase", function(phase) if phase == "Bell" then good, hurt = false, false; off() end end)
+	State.on("toast", function(v) if v.kind == "bad" then off() end end) -- never right after something that hurts
+	State.on("back", off)
+	State.on("results", function(r) -- the auction is over, and he was there until the end
+		off()
+		if not r or hurt or not good then return end
+		local mine = turn
+		Offers.wait(AFTER)
+		if Line.turn("card", { life = LIFE, still = function() return mine == turn and me().card ~= nil end }) then Screens.open("Card", me().card) end
+	end)
 end
 function Offers.start()
-	local function bad() calm = os.clock() + BAD end -- never right after something that hurts
-	State.on("toast", function(v) if v.kind == "bad" then bad() end end)
-	State.on("back", bad)
+	Offers.watch()
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, asset, bought) if player == Players.LocalPlayer then Offers.closed(asset, bought) end end)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(id, asset, bought) if id == Players.LocalPlayer.UserId then Offers.closed(asset, bought) end end)
-	task.spawn(function()
-		while RunService:IsRunning() do
-			task.wait(1)
-			Offers.look(os.clock())
-		end
-	end)
 end
 
 return Offers

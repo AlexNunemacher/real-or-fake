@@ -11,19 +11,22 @@
 	Progress.pull(player) -> 0.8 .. 1.25             how fast people come to his shop
 	Progress.rich(player) -> 0.7 .. 1.5              how much more often they bring something Rare or better
 	Progress.rank(player) -> 1 .. 5
-	Progress.goal(player) -> { text, icon, have, need, go } or nil
+	Progress.goal(player) -> { text, icon, have, need, go } or nil      first his two arranged customers, then his first own fake for the auction, then everything else
+	Progress.trades = fn                             Offers sets it: may he trade with others? false = no, then nobody asks him to send something
 	WISH   settings
 
 	Somebody who is not here (not loaded yet, or gone) gets nothing, and the questions about him are answered as for a beginner.
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
-local Bus, Profiles, Stock = require(script.Parent.Bus), require(script.Parent.Profiles), require(script.Parent.Stock)
-local Progress = {}
+local Bus, Clock, Profiles, Stock = require(script.Parent.Bus), require(script.Parent.Clock), require(script.Parent.Profiles), require(script.Parent.Stock)
+local Progress = { trades = nil }
 
 local LOOK = 0.9 -- seconds between two looks at everybody. The steps come every 0.2 seconds, so it is once a second
 local LETTERS = 34 -- a longer text gets very small on the button with the goal
 local DAY = 86400 -- a new Fake of the Day comes at midnight (UTC)
+local GUESTS = 2 -- so many customers are arranged for him after the lesson (Tutorial)
+local FIRST = 3 -- market days: so long he is new here
 local BONUS = math.floor(Config.FAMILY_BONUS * 100 + 0.5) .. "%" -- so much more people pay for a family that is complete
 
 local looked = 0 -- when we have looked at everybody
@@ -112,10 +115,22 @@ end
 local function save(player, need, text, icon, go) -- a goal that he has to save coins for
 	return { text = text, icon = icon, have = math.min(Stock.all(player), need), need = need, go = go }
 end
+local function firstFake(player, data) -- has he a proven fake that he could send to his first auction now?
+	if data.stats.days > FIRST or data.extra.nights > 0 or Clock.phase ~= "Shop" then return false end
+	if not Profiles.safe(player) or Progress.trades and Progress.trades(player) == false then return false end -- the auction would not take it
+	local has = false
+	for _, item in Stock.items(player) do
+		if item.at == "auction" then return false end -- something of him is on its way already
+		has = has or item.state == "fake" and Rules.sendable(Stock.view(item))
+	end
+	return has
+end
 
 function Progress.goal(player)
 	local data = Profiles.get(player)
 	if not data then return nil end
+	if data.first.guests < GUESTS then return { text = "Serve your customers!", icon = "hand", go = "shop" } end
+	if firstFake(player, data) then return { text = "Send your fake to the auction!", icon = "hammer", go = "tonight" } end
 	local item = Stock.slot(player) and treasure(player)
 	if item then
 		local name = Catalog.items[item.id].name
@@ -130,8 +145,8 @@ function Progress.goal(player)
 	local level = workspace:GetAttribute("Special") -- what comes last in the auction of tonight
 	local need = Config.LEVELS[level] and Config.LEVELS[level].price * Config.AUCTION.most or 0 -- nobody can bid more than this
 	local all = Stock.all(player)
-	-- saving for the next shop takes many days. In between the special thing of tonight is the goal, but only when he can really have so much until then
-	if data.shop > 1 and all < need and (not shop or all >= need / 2) then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
+	-- saving for the next shop takes many days. In between the special thing of tonight is the goal, but only when he can really have so much until then. Somebody who is new here has enough to do
+	if data.stats.days > FIRST and data.shop > 1 and all < need and (not shop or all >= need / 2) then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
 	if shop then return save(player, shop.price, "Build the " .. shop.name .. "!", "shop", "upgrade") end
 	local _, _, rank = Rules.rank(data.eye)
 	if rank then return { text = "Next Eye Rank: " .. rank.name, icon = "eye", have = data.eye, need = rank.at, go = "book" } end
@@ -209,8 +224,8 @@ function Progress.start()
 	Bus.on("bought", function(player, item, _, from) -- won at the auction. About a thing from a customer or a stall nobody may say that it is real
 		if from == "auction" and not item.fake then Progress.found(player, item.id) end
 	end)
-	Bus.on("returned", function(player) Progress.rep(player, Config.REP.angry) end)
-	Bus.on("laughed", function(player) Progress.rep(player, Config.REP.laugh) end)
+	Bus.on("returned", function(player, _, _, away) if not away then Progress.rep(player, Config.REP.angry) end end) -- away: he was not here and could do nothing about it. Staying away costs nobody a star
+	Bus.on("laughed", function(player, _, _, away) if not away then Progress.rep(player, Config.REP.laugh) end end)
 	Bus.on("caught", function(player) Progress.stat(player, "caught") end)
 	Bus.on("fooled", function(player, _, n) Progress.stat(player, "fooled", n) end)
 	Bus.on("called", function(player, right, _, what)

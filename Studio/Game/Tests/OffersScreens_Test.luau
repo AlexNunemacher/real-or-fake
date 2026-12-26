@@ -20,11 +20,11 @@ return function(t)
 	function Offers.policy() return { IsPaidItemTradingAllowed = true } end
 	Offers.wait = function() task.wait() end
 	Profiles.time = function() return day end
-	local d = Device.new(t, { screens = { "Offers" }, start = { Live, Stock, Shops, Offers } })
+	local d = Device.new(t, { screens = { "Offers", "Results" }, start = { Live, Stock, Shops, Offers } })
 	local me, Ui, State, Screens = d.me, d.Ui, d.State, d.Screens
 	local open, press, soon, said, quiet, reads = d.open, d.press, d.soon, d.said, d.quiet, function(text) return d.reads(Screens.now, text) end
 	function Offers.find(id) return id == me.UserId and me or nil end
-	local Extras, Sounds = Screens.get("Offers"), require(Client.Sounds)
+	local Extras, Results, Sounds, Line = Screens.get("Offers"), Screens.get("Results"), require(Client.Sounds), require(Client.Line)
 	local Card, parts = Extras.card, Extras.parts
 	Screens.add(Card)
 	local walls = Walls.new(d)
@@ -166,7 +166,28 @@ return function(t)
 		open("Offers", "show"); t.equal(word("host"), "MY SHOW"); press(parts.host); t.equal(word("turn"), "TAKE MY TURN")
 		press(parts.turn); soon(function() return word("turn") == "IN LINE!" end); t.equal(prompts, {})
 	end)
-	t.test("the card comes once, in a quiet moment, and leads to this offer", function()
+	local turns, turn = {}, Line.turn -- whoever asks for the card, and what it was told
+	function Line.turn(kind, o)
+		if kind ~= "card" then return turn(kind, o) end
+		local q = { still = o.still }
+		table.insert(turns, q)
+		q.came = turn(kind, o)
+		return q.came
+	end
+	local function night(...) -- one auction. Every thing: the news for him, the news for everybody
+		State.set("phase", "Bell"); State.set("phase", "Auction")
+		table.clear(turns)
+		for n, q in { ... } do
+			local mine, lot = table.clone(q[1]), table.clone(q[2])
+			mine.run, mine.n, lot.run, lot.n, lot.of, lot.stage = q.run or "big", n, q.run or "big", n, select("#", ...), "reveal"
+			State.set("lotMe", mine); State.set("lot", lot)
+		end
+		State.set("lot", { run = "big", n = 1, of = 1, stage = "over" }); State.set("lotMe", false)
+		State.set("phase", "Results")
+		Net.send(me, "results", {})
+	end
+	local RIGHT = { { right = true }, { truth = "real" } }
+	t.test("the card comes once, after a good auction and after its winners, and leads to this offer", function()
 		Screens.close()
 		quiet()
 		Profiles.leave(me); day += SHOW.visit + 1; Profiles.enter(me) -- his second visit. The kit is his, so the card is for the Gold Card, from the third visit on
@@ -175,20 +196,45 @@ return function(t)
 		soon(function() return extra().card == "gold" end)
 		owns[asset.gold] = true; State.tell("offer", { act = "open" }); soon(function() return extra().card == nil end, "he has bought it before the card came")
 		owns[asset.gold] = nil; State.tell("offer", { act = "open" }); soon(function() return extra().card == "gold" end); quiet()
-		State.phase, State.ends = "Bell", State.now() + 999
-		Extras.look(1000); Extras.look(1100); t.equal(Screens.now, nil, "not now")
-		State.phase = "Shop"
-		State.deal = { over = nil }; Extras.look(1200); t.equal(Screens.now, nil, "a customer is here"); State.deal = false
-		Extras.look(1205); t.equal(Screens.now, nil, "he needs some rest first")
-		Extras.look(1220); t.equal(Screens.now, "Card"); t.ok(reads(string.upper(list.gold.name))); t.ok(reads(list.gold.text)); t.equal(wishes(), { { act = "seen" } })
+		Line.start(); Results.start(); Extras.watch()
+		State.set("phase", "Shop"); task.wait(0.3); t.equal({ Screens.now, #turns }, { nil, 0 }, "not without an auction")
+		night(RIGHT)
+		soon(function() return Screens.now == "Results" end, "the winners go first")
+		soon(function() return #turns == 1 end, "it waits", 3); State.set("phase", "Shop"); task.wait(0.7); t.equal(Screens.now, "Results")
+		press(Results.parts.done); t.equal(Screens.now, nil, "a little rest between the two")
+		soon(function() return Screens.now == "Card" end, "now", 3)
+		t.ok(reads(string.upper(list.gold.name))); t.ok(reads(list.gold.text)); t.equal(wishes(), { { act = "seen" } })
 		press(Card.parts.view); press(Card.parts.no); t.equal(Screens.now, "Card", "these were meant for something else, the card has come by itself")
 		soon(function() return extra().card == nil end)
 		task.wait(0.65); press(Card.parts.view); t.equal(Screens.now, "Offers"); t.equal(rows(), { "kit", "stars", "thunder", "fireworks", "gold" })
 		soon(function() return chosen == parts.gold end, "a controller stands on the offer of the card, not on the first one of the list")
-		Screens.close(); Extras.look(2000); Extras.look(2100); t.equal(Screens.now, nil)
+		Screens.close()
 		Profiles.leave(me); day += SHOW.visit + 1; Profiles.enter(me); task.wait(0.1); t.equal(extra().card, nil, "never again")
 	end)
+	t.test("the card stays away when the auction was not good for him, and when something bad comes in between", function()
+		Profiles.tell(me, { extra = { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0, card = "gold" } })
+		fast(true)
+		open("Offers", "looks"); quiet() -- as long as he looks at something else the card waits, so there is time to ask
+		local function after(want, note, ...) night(...); task.wait(0.25); t.equal(#turns, want, note); return turns[1] end
+		after(0, "nothing good", { { right = false }, { truth = "real" } }, { {}, { truth = "fake", price = 90 } }, { { won = true }, { truth = "fake", busted = true } })
+		after(0, "he has bought a fake", RIGHT, { { right = false, won = true }, { truth = "fake", price = 90 } }, RIGHT)
+		after(0, "his fake was caught", RIGHT, { { mine = true }, { truth = "fake", busted = true } })
+		after(0, "the small auction of the lesson does not count", { { right = true }, { truth = "real" }, run = "practice" })
+		State.set("phase", "Bell"); State.set("lotMe", { run = "big", n = 1, right = true }); State.set("lot", { run = "big", n = 2, stage = "reveal", truth = "real" }); Net.send(me, "results", {}); task.wait(0.25); t.equal(#turns, 0, "the news for him was about another thing")
+		for note, q in { ["right"] = RIGHT, ["he has bought a real one"] = { { won = true }, { truth = "real", price = 300 } }, ["his fake was sold"] = { { mine = true }, { truth = "fake", price = 90 } } } do t.ok(after(1, note, q).still(), note) end
+		for note, fn in { ["something hurts"] = function() State.say("Your fake was caught!", "bad") end, ["a customer brings it back"] = function() Net.send(me, "back", { id = "boltbot", price = 90 }) end, ["the next auction"] = function() State.set("phase", "Bell") end,
+			["it is his already"] = function() Profiles.tell(me, { extra = { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0 } }) end } do
+			Profiles.tell(me, { extra = { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0, card = "gold" } })
+			local q = after(1, note, RIGHT); t.ok(q.still(), note)
+			State.say("Nice!", "good"); t.ok(q.still(), "that does no harm")
+			fn(); t.no(q.still(), note)
+			soon(function() return q.came == false end, note)
+		end
+		t.equal(wishes(), {}, "he has not seen it")
+		State.set("lot", false); State.set("phase", "Shop"); fast(false); Screens.close()
+	end)
 
+	task.wait(0.4) -- the last window has shrunk away
 	function Ui.show(x, is) x.Visible = is end -- from here on without the little jump: only the finished window can be measured
 	local all, off = {}, { throws = 0, hosts = 0, owns = {}, show = {}, look = {}, waits = 0 }
 	for i, q in Config.OFFERS do all[i] = q.id end

@@ -65,6 +65,7 @@ return function(t)
 		for _, i in { 0, 7, 1e9 } do t.equal({ lookAt(ann, "Toys", i) }, { false, "unknown" }) end
 		t.no((lookAt(ann, "Toys", 1.5))); t.no((lookAt(ann, "Toys", -1))); t.no((Net.call("stall", ann, { stall = "Toys" })))
 		t.equal({ lookAt(Fake.player("No"), "Toys", 1) }, { false, "loading" })
+		ann:SetAttribute("Learning", true); t.equal({ lookAt(ann, "Toys", 1) }, { false, "Finish your first day first!" }); t.equal(Desk.deal(ann), nil); ann:SetAttribute("Learning", nil)
 		t.ok((lookAt(ann, "Toys", 1))); t.equal({ lookAt(ann, "Lost", 1) }, { false, "busy" }); wish(ann, "refuse"); t.ok((lookAt(ann, "Lost", 1))); Profiles.leave(ann)
 	end)
 	t.test("the price stands on the tag and never moves", function()

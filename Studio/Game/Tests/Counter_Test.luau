@@ -172,6 +172,37 @@ return function(t)
 		Counter.bring(Fake.player("Nobody"), a, {}); Counter.clear(Fake.player("Nobody2")); Counter.pause(Fake.player("Nobody3"), true)
 		Profiles.leave(ida)
 	end)
+	t.test("short, soft, hide and tip: what the Tutorial wants goes into the talk", function()
+		local lea = new("Lea"); Counter.pause(lea, true)
+		local function thing(id) return Forge.make(Counter.rng, { id = id, fake = true, tier = "Good", seen = { "count" }, wear = false }) end
+		local hide = { "offer", "tools", "hearts" }
+		Counter.bring(lea, thing("bleepo"), { look = "dog_3", ask = 80, low = 60, patient = true, short = true, soft = true, hide = hide, tip = "fake" })
+		Counter.bring(lea, thing("rubaduck"), { look = "pig_2", patient = true, short = true }); Counter.bring(lea, thing("winklo"), { look = "cat_2", patient = true })
+		run(3.6); t.equal(folk(lea).counter.Say, Lines.short.hello)
+		run(60); t.equal(folk(lea).line1.Say, Lines.short.wait, "in the line"); t.ok(table.find(Lines.all.wait, folk(lea).line2.Say), "the one behind him talks as always")
+		t.ok((serve(lea))); local v = Desk.deal(lea):view()
+		t.equal({ v.ask, v.hide, v.tip, v.ends, v.say }, { 80, hide, "fake", nil, Lines.short.hello })
+		for _, what in { "color", "label", "seams", "worn" } do t.ok((wish(lea, "wrong", { what = what }))) end
+		v = Desk.deal(lea):view(); t.equal({ v.ask, v.hearts, v.say }, { 80, Config.HAGGLE.hearts, Lines.short.fine })
+		run(0.2); near[lea] = false; run(0.4); t.equal(folk(lea).counter.Say, Lines.short.later); near[lea] = nil
+		t.ok((serve(lea))); wish(lea, "wrong", { what = "count" }); wish(lea, "stamp"); wish(lea, "cheap"); t.equal(Fake.sent(Net, lea, "deal")[#Fake.sent(Net, lea, "deal")].over.how, "cheap")
+		run(3.4); t.ok((serve(lea))); v = Desk.deal(lea):view(); t.equal({ v.say, v.hide, v.tip }, { Lines.short.hello }); wish(lea, "wrong", { what = "color" }); t.equal(Desk.deal(lea).hearts, 2, "short alone is not soft")
+		wish(lea, "refuse"); run(3.4); t.ok((serve(lea))); v = Desk.deal(lea):view(); t.ok(table.find(Lines.all.hello, (string.gsub(v.say, "Winklo", "{name}"))), v.say)
+		wish(lea, "refuse"); run(20); Counter.bring(lea, thing("bleepo"), { short = true }); run(4 + Config.CUSTOMERS.wait) -- this one is not patient
+		local said; for _, f in Live.shop(1).Folk:GetChildren() do if f:GetAttribute("Spot") == "out" then said = f:GetAttribute("Say") end end
+		t.equal(said, Lines.short.time)
+		Profiles.leave(lea)
+	end)
+	t.test("serve: he talks to somebody for the first time. Not again when the talk was put aside", function()
+		local mia, heard = new("Mia"), {}
+		local stop = Bus.on("serve", function(player, item) table.insert(heard, { player, item, Desk.deal(player) ~= nil }) end)
+		run(3.4); t.equal({ serve(mia) }, { false, "wait" }); t.equal(heard, {}, "he is still walking")
+		run(3); near[mia] = false; serve(mia); near[mia] = nil; t.equal(heard, {}, "he is not at his counter")
+		t.ok((serve(mia))); local item = Desk.deal(mia).item; t.equal(heard, { { mia, item, true } }); serve(mia); t.equal(#heard, 1, "they talk already")
+		wish(mia, "aside"); run(1); t.ok((serve(mia))); t.equal(#heard, 1, "the same talk goes on")
+		wish(mia, "refuse"); run(25); t.ok((serve(mia))); t.equal({ #heard, heard[2][2] }, { 2, Desk.deal(mia).item }, "the next customer")
+		stop(); Profiles.leave(mia)
+	end)
 	t.test("the shop grows in the middle of a talk", function()
 		local jan = new("Jan"); run(8); serve(jan); local deal = Desk.deal(jan)
 		local old = next(mats); Profiles.get(jan).shop = 2; Bus.fire("level", jan, 2)

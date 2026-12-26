@@ -60,9 +60,14 @@ return r .. "\n" .. require(game.ServerStorage.MapBuilder.Install).run()
 **Changed scripts into the Roblox version** (the normal way, no copy and paste, no mouse):
 1. `perl Studio/Tools/changes_for_roblox.pl <commit>` in the folder `Real or Fake`. The commit is the one whose scripts the Roblox version has now. It writes a small script with only the changed lines: `Studio/Export/changes_for_roblox.luau`.
 2. Run its text in the Roblox version with `execute_luau`. Every script is checked: it is only changed when length and check number are the ones of the file on the disk. The game code (`Studio/Game`) goes the same way and is put in place at once.
-3. Good for small changes. More than about 100,000 letters are too much for the tool: then all scripts at once, see below.
+3. More than about 40,000 letters? Then add a number: `perl Studio/Tools/changes_for_roblox.pl <commit> 30000` writes small packets instead, `Studio/Export/packets/01.luau`, `02.luau` and so on. Run the text of each one, in any order, several helpers can share the work. A packet with a typing mistake changes nothing and says so, then run it again. After the last one put everything in place, once:
+```lua
+local B = game.ServerStorage.MapBuilder:Clone()  -- a copy, because Studio remembers what it has loaded once
+return require(B.Install).scripts(), require(B.GameCode).scripts()
+```
+   To try the packets first: run them in the local place on a clone of `MapBuilder`, as long as it still has the scripts of that commit.
 
-**Only the scripts, but all of them** (about 3 minutes, needs the mouse):
+**Only the scripts, but all of them** (about 3 minutes, needs the mouse. Quicker when nearly every script has changed):
 1. Local place: `Reload` with `{}`. It loads every file into `ServerStorage.MapBuilder`, also the texts of the market's scripts (`MapBuilder.Scripts`) and of the whole game code (`MapBuilder.Code`). Select this one folder, Edit, Copy.
 2. Close it, open the Roblox place. Make an empty folder in `ServerStorage` and select it. Edit, Paste Into Selected.
 3. Delete the old `MapBuilder`, move the new one to its place, delete the empty folder. Only new copies count, Studio remembers old ones.
@@ -195,12 +200,12 @@ print(Check.fakes())                            -- builds every item with every 
 | `ItemPhotos.luau` | Photo studio: every collectible in its own booth, same light, same view. Gives back the camera places |
 | `ItemHoles.luau` | Looks at every collectible from ten sides for thin cracks and spots of a wrong color. See `HOW TO BUILD ITEMS.md`, section 7 |
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
-| `changes_for_roblox.pl` | Writes only the changed lines of the scripts, for the Roblox version. See "Two copies of the place" |
+| `changes_for_roblox.pl` | Writes only the changed lines of the scripts, for the Roblox version, on request in small packets. See "Two copies of the place" |
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 | `MakeSpots.luau`, `merge_spots.pl` | Find the places of the mistakes on every collectible and put them into `Studio/Game/Shared/Spots.luau`. Needed after every change of a shape. See `HOW TO BUILD ITEMS.md` |
 | `PagePictures.luau` | Builds the scenes for the pictures of the Roblox page. Never save the place while one stands there |
-| `page_stitch.py`, `page_words.ps1` | Studio only gives pictures of 1286 x 764. The first one joins four zoomed ones into one sharp picture of 1920 x 1080, the second one writes the big words on it in the letters of the game. How to: first lines of both files |
-| `PlayLab.luau` | Eyes for a playtest through the tools: reads the screen as text, measures loudness, triangles and speed. `P.tour()` measures the seven places of `Map.md`, chapter 5 |
+| `page_stitch.py`, `page_words.ps1` | Studio only gives pictures of 1286 x 764. The first one joins four zoomed ones into one sharp picture of 1920 x 1080 (and for the icon half a real and half a fake one), the second one writes the big words on it in the letters of the game. How to: first lines of both files |
+| `PlayLab.luau` | Eyes for a playtest through the tools: reads the screen as text, says where the hand of the lesson points (`P.help`), writes down what a player sees and when (`P.diary`), measures loudness, triangles and speed. `P.tour()` measures the seven places of `Map.md`, chapter 5 |
 | `TypeTest.luau` | Finds the file on which the type checker of Studio never ends. Only for the day when Studio suddenly takes gigabytes. Never in the game itself, see its head |
 
 ## Try a change without touching the real map

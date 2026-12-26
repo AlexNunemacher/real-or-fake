@@ -119,6 +119,22 @@ return function(t)
 					Screens.close("Item")
 				end
 			end
+			-- one sentence instead of the prices: there is no place on the shelf, or he keeps it as a trophy
+			fresh(1)
+			local function add(at, more)
+				local item = Forge.make(dice, { id = "boltbot", fake = more ~= nil })
+				for k, v in more or {} do item[k] = v end
+				Stock.add(me, item)
+				if at then Stock.move(me, item.uid, at) end
+				return item.uid
+			end
+			for slot = 1, Config.SHOP[1].slots do add(slot) end
+			for uid, words in { [add()] = "Your shelf is full!\nIt sells day and night.", [add(nil, { state = "fake", trophy = true })] = "You keep it as a trophy!" } do
+				Screens.open("Item", { uid = uid }); task.wait(); task.wait()
+				local info = Ui.home.ItemScreen.Root.Panel.Body.Right.Middle.Info
+				t.equal(info.Text.Text, words); t.ok(Ui.seen(info) and fits(info.Text), "too small to read: " .. words)
+				Screens.close("Item")
+			end
 		end)
 	end
 	t.test("no message told him more than he may know", function() t.equal(d.secret, nil) end)

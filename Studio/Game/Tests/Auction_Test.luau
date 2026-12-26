@@ -75,7 +75,7 @@ return function(t)
 	---------------------------------------------------------------- what everybody gets to see
 	local box = {} -- [player] = what his device knows: { me, lot, lotMe, results, toasts = { text }, later = { text of a message that waits for the others }, count = { [message] = n } }
 	local runs = {} -- [UserId] = his practice auction
-	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId worth said fx"), lotMe = words("right eye coins refund won") } -- only after the stamp
+	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId worth said fx"), lotMe = words("right eye coins refund saves won easy") } -- only after the stamp
 	local OPENLY = {
 		lot = words("run n of stage ends id level special seller sellerId line top topName topId bids small big calls callers people ran"),
 		lotMe = words("run n call tests left purse lead skip row next mine key lines"),
@@ -242,7 +242,7 @@ return function(t)
 			if run and not views[run] then views[run] = travels(run:view()) end
 			local d = differ(me.lot or {}, run and views[run] or {}, player.Name .. ": lot")
 			local mine, got = run and run:mine(player.UserId) or {}, copy(me.lotMe or {})
-			got.coins, got.refund, got.key, mine.coins = nil, nil, nil, nil -- AuctionRun does not know them
+			got.coins, got.refund, got.saves, got.key, mine.coins = nil, nil, nil, nil, nil -- AuctionRun does not know them
 			d = d or differ(got, mine, player.Name .. ": lotMe")
 			if d then no(d) end
 			if small and me.lotMe and drawer[me.lotMe.key] ~= player then no(player.Name, "has nothing to look at") end
@@ -269,7 +269,7 @@ return function(t)
 	local function onward(run) -- to the next moment when something happens by itself
 		run = run or Auction.run
 		if Clock.phase ~= "Auction" and (not run or run.id == "big") then jump(Clock.ends)
-		elseif run.stage == "reveal" and not run.lot.result then jump(run.ends - LOT.REVEAL + LOT.STAMP)
+		elseif run.stage == "reveal" and not run.lot.result then jump(run.began + LOT.STAMP)
 		else jump(run.ends) end
 	end
 	local function phase(name) -- until this part of the day begins
@@ -313,8 +313,8 @@ return function(t)
 		return player
 	end
 	local function come(name, coins, data) -- somebody who has learned everything. data = what is different in his saved game
-		local player, new = Fake.player(name), Profiles.new()
-		new.coins, new.tut, new.eye = coins or 1000, Config.LEARNED, 5000 -- so many Eye Points: no new rank brings a gift in the middle of a scene
+		local player, new = Fake.player(name), Profiles.learned(Profiles.new())
+		new.coins, new.eye = coins or 1000, 5000 -- so many Eye Points: no new rank brings a gift in the middle of a scene
 		new.extra.nights = 1 -- and the free throws after the first evening he has already
 		for k, v in data or {} do new[k] = v end
 		games:update("User_" .. player.UserId, function() return new end)
@@ -792,7 +792,7 @@ return function(t)
 				t.equal(gains[p] or {}, want, "coins of " .. n)
 				for _, k in want do sum += k end
 				t.equal({ Profiles.get(p).coins, box[p].lotMe.coins }, { 1000 + sum, sum }, "what " .. n .. " sees")
-				t.equal(box[p].lotMe.refund, o.refund and o.refund[n], "what the game pays back to " .. n)
+				t.equal({ box[p].lotMe.refund, box[p].lotMe.saves }, o.refund and o.refund[n] and { o.refund[n], AUCTION.refunds - 1 } or {}, "what the game pays back to " .. n)
 				t.equal(box[p].toasts, {}, "the screen of the auction tells everything")
 				t.equal({ box[p].later, Profiles.get(p).found[item.id] or false }, { new[n] or {}, new[n] ~= nil }, "the Guidebook of " .. n)
 			end
@@ -980,8 +980,82 @@ return function(t)
 			stamp()
 			t.equal(gains[ann] or {}, n <= 3 and {} or { auction = -50 }, n .. ". fake")
 			t.equal({ box[ann].lotMe.coins, box[ann].lotMe.refund, Profiles.get(ann).refunds }, { n <= 3 and 0 or -50, n <= 3 and 50 or nil, math.min(n, 3) })
+			t.equal(box[ann].lotMe.saves, n <= 3 and 3 - n or nil, "so often it will still help her")
 			t.equal(box[ann].lotMe.purse, 2500 - 50 * n, "his purse for tonight counts the whole price")
 		end
+	end)
+
+	---------------------------------------------------------------- the first own fake on the stage
+	local function newcomer(name, coins) return come(name, coins, { first = Profiles.new().first }) end -- he has never brought a fake
+	local function sends(player, o) local item = put(player, o); yes(player, "send", { uid = item.uid }) return item end
+	local function heard() for _, q in events do if q[1] == "fooled" then return q[4] end end return nil end -- what Boards and Progress hear of it
+	scene("she is alone with the computer, and it is her first own fake: all of them believe it, and nobody writes about it", function()
+		quiet = false
+		local ann = newcomer("Ann")
+		local item = sends(ann, { fake = "Lazy" }) -- nearly nobody would fall for this one
+		local run = evening(ann)
+		t.equal({ run.lot.bots, box[ann].lotMe.easy }, { "real" }, "it tells her nothing before the stamp")
+		stage("bid"); t.equal({ Profiles.get(ann).first.believed, box[ann].me.first.believed }, { false, false })
+		go(LOT.BID / 2) -- time for the computer to bid
+		mark(); box[ann].me.first = nil -- it has to come anew with the stamp
+		stamp()
+		local lot = box[ann].lot
+		t.equal({ lot.fooled, lot.caught, lot.busted, lot.callers, item.fooled }, { AUCTION.bidders - 1, 0, false, AUCTION.bidders - 1, AUCTION.bidders - 1 }); t.ok(lot.price, "and somebody buys it")
+		t.equal({ box[ann].lotMe.easy, Bus.helloFor(ann).lotMe.easy }, { true, true })
+		t.equal({ Profiles.get(ann).first.believed, box[ann].me.first.believed }, { true, true })
+		t.equal(heard(), nil); t.equal(gains[ann], { row = 10, auction = lot.price }, "coins as always")
+		-- the next one has to be good enough by itself
+		phase("Shop"); quiet = true
+		sends(ann, { fake = "Good" }); run = evening(ann)
+		t.equal({ run.lot.bots, run.lot.easy }, {})
+		say(1, "real"); mark(); stamp()
+		t.equal({ box[ann].lotMe.easy, heard() }, { nil, 1 })
+	end)
+	scene("when they go easy on her, and when not", function()
+		for _, q in {
+			{ "a Common one", { fake = "Good" }, easy = true, believed = true },
+			{ "a Rare one", { id = "aibark", fake = "Perfect" }, easy = true, believed = true },
+			{ "an Epic one is too dear for that", { id = "grimjaw", fake = "Good" }, believed = true, hears = 1 },
+			{ "somebody else takes part", { fake = "Good" }, ben = true, believed = true, hears = 1 },
+			{ "she had one already", { fake = "Good" }, old = true, believed = true, hears = 1 },
+			{ "a real one", {}, believed = false },
+			{ "a Factory Error is real too", { odd = "count" }, believed = false },
+		} do
+			fresh()
+			local ann = (q.old and come or newcomer)("Ann", 5000)
+			local ben = q.ben and come("Ben") or nil
+			sends(ann, q[2])
+			local run = evening(ann, ben)
+			t.equal({ run.lot.easy, run.lot.bots }, q.easy and { true, "real" } or {}, q[1])
+			say(1, "real"); mark(); stamp()
+			t.equal({ box[ann].lotMe.easy, Profiles.get(ann).first.believed, heard() }, { q.easy, q.believed, q.hears }, q[1])
+			if ben then t.equal(box[ben].lotMe.easy, nil) end
+		end
+	end)
+	scene("somebody comes while she shows her first fake: his call counts as always", function()
+		for _, word in { "fake", "real" } do
+			fresh()
+			local ann, ben = newcomer("Ann"), come("Ben")
+			local item = sends(ann, { fake = "Good" })
+			local run = evening(ann)
+			yes(ben, "stand"); step()
+			t.equal(run.lot.easy, true)
+			say(1, "real"); say(2, "real"); say(ben, word); mark(); stamp()
+			t.equal({ box[ben].lot.busted, item.trophy, item.fooled }, word == "fake" and { true, true, 0 } or { false, true, 3 })
+			t.equal({ box[ann].lotMe.easy, box[ben].lotMe.easy, heard(), Profiles.get(ann).first.believed }, { true, nil, nil, true })
+		end
+	end)
+	scene("she leaves before the stamp, or the highest bidder does: the next one is still her first", function()
+		local ann = newcomer("Ann")
+		local item = sends(ann, { fake = "Good" })
+		evening(ann); stage("bid"); say(1, "real")
+		quit(ann); go(1); ann = back(ann)
+		t.equal({ where(item.uid) }, { "Ann", item.uid and Stock.get(ann, item.uid) }); t.equal(Profiles.get(ann).first.believed, false)
+		phase("Shop")
+		sends(ann, { fake = "Good" }); local run = evening(ann); t.equal(run.lot.easy, true)
+		local ben = come("Ben"); yes(ben, "stand"); step(); stage("bid"); bid(ben, 40); quit(ben)
+		t.equal({ run.lot.result.ran, box[ann].lotMe.easy, Profiles.get(ann).first.believed }, { "bidder", nil, false })
+		phase("Shop"); sends(ann, { fake = "Good" }); t.equal(evening(ann).lot.easy, true)
 	end)
 
 	---------------------------------------------------------------- a sale between two players when the store has a bad day
@@ -1466,16 +1540,19 @@ return function(t)
 		t.equal(box[cat].lot, box[ann].lot)
 	end)
 
-	---------------------------------------------------------------- the small auction of the tutorial
+	---------------------------------------------------------------- the small auction of the lesson
 	local lessons = {} -- [player] = what Tutorial does when he leaves the server
 	Bus.on("leaving", function(player) if lessons[player] then lessons[player]() end end)
-	local function practice(player, lots, bidders) -- q.over: so often it has ended by itself
-		local q, id = { over = 0 }, player.UserId
+	local function practice(player, lots, bidders) -- q.over: so often it has ended by itself.  q.stamps[n] = { his coins, he has that thing }, as it is when he hears of stamp number n
+		local q, id = { over = 0, stamps = {} }, player.UserId
 		player:SetAttribute("Learning", true)
 		local stop = Auction.practice(player, lots, bidders or 3, function(who)
 			t.ok(who == player)
 			q.over += 1
 			runs[id] = nil
+		end, function(who, n)
+			t.ok(who == player and n == #q.stamps + 1 and Stock.held(player, "auction") == nil)
+			q.stamps[n] = { Profiles.get(player).coins, Stock.get(player, lots[n].item.uid) ~= nil }
 		end)
 		q.run = runs[id]
 		function q.stop()
@@ -1484,13 +1561,13 @@ return function(t)
 		end
 		return q
 	end
-	local function course() -- the two things of the tutorial
+	local function course() -- a thing of the game and his own fake, like in the lesson
 		local own = thing({ id = "rubaduck", fake = "Good", from = "gift" })
 		return { { item = thing({ fake = "Decent" }) }, { item = own, mine = true, bots = "real" } }, own
 	end
 	scene("practice: a fake of the game, then his own one, and the computer bidders fall for it", function()
 		quiet = false
-		local ann = come("Ann", 300)
+		local ann = newcomer("Ann", 300)
 		local lots, own = course()
 		local q = practice(ann, lots)
 		step()
@@ -1499,18 +1576,19 @@ return function(t)
 		for _, wish in { "send", "stand", "leave" } do refuse(ann, wish, {}, LEARN) end
 		yes(ann, "call", { fake = true }, "fake")
 		yes(ann, "skip"); step()
+		t.near(q.run.ends - now, LOT.PRACTICE, 0.01, "also while they bid")
 		yes(ann, "skip"); step()
-		stage("inspect", 2, q.run)
+		go(LOT.STAMP + 20); t.equal({ q.run.n, q.run.stage, q.stamps }, { 1, "reveal", { { 310, false } } }, "she reads as long as she wants"); yes(ann, "skip"); step()
 		t.equal({ gains[ann], box[ann].lotMe.mine, #box[ann].lotMe.lines, box[ann].lotMe.row }, { { row = 10 }, true, 3, 1 })
 		local ok, said = ask(ann, "line", { n = 2 })
 		t.ok(ok and said == box[ann].lotMe.lines[2] and said == box[ann].lot.line)
-		go(4.4)
+		go(2.4)
 		t.equal(q.run.stage, "bid")
-		go(LOT.BID)
+		stamp(q.run)
 		local price = q.run.lot.top
 		t.ok(price >= 25, "somebody wants it")
-		stamp(q.run)
-		t.equal({ gains[ann], Profiles.get(ann).coins }, { { row = 30, auction = price }, 330 + price })
+		t.equal({ gains[ann], Profiles.get(ann).coins, q.stamps[2] }, { { row = 30, auction = price }, 330 + price, { 330 + price, true } })
+		t.equal({ heard(), Profiles.get(ann).first.believed, box[ann].lotMe.easy }, { nil, false }, "it is only a lesson: nobody writes about it, and her first real one is still to come")
 		t.equal({ where(own.uid) }, { "Ann", own })
 		t.equal({ own.state, own.trophy, own.fooled, own.from }, { "fake", true, 3, "gift" })
 		for _ = 1, 3 do if q.over == 0 then onward(q.run) end end
@@ -1525,7 +1603,7 @@ return function(t)
 		stage("bid", 1, q.run)
 		bid(ann, 50)
 		stamp(q.run)
-		t.equal({ gains[ann], box[ann].lotMe.refund, Profiles.get(ann).refunds }, { nil, 50, 1 })
+		t.equal({ gains[ann], box[ann].lotMe.refund, box[ann].lotMe.saves, Profiles.get(ann).refunds, q.stamps }, { nil, 50, 2, 1, { { 300, true } } })
 		q.stop()
 	end)
 	for _, how in { "stop", "he leaves", "he leaves, and Tutorial calls stop" } do
@@ -1553,6 +1631,7 @@ return function(t)
 					q.stop()
 					look()
 					t.equal({ q.over, next(drawer) }, { 0 })
+					t.equal(#q.stamps, when == "stamp" and n or n - 1, "who stops it hears of no stamp")
 					local mine = Stock.get(ann, own.uid)
 					t.ok(mine, "his own thing is in his back room")
 					t.equal({ mine.at, mine.state, mine.trophy, mine.from }, { "back", sold and "fake" or nil, sold or nil, "gift" })
@@ -1741,6 +1820,7 @@ return function(t)
 		for i = 1, #NAMES do
 			local me = { id = seed * 1000 + i, name = NAMES[i], things = {}, row = {}, saving = 0, sees = rng:NextNumber(), learns = i > 9 or nil }
 			local data = Profiles.new()
+			if chance(0.5) then Profiles.learned(data) end -- the others have never brought a fake to the stage
 			me.coins, me.refunds, me.waited, me.eye = one({ 0, 70, 300, 1200, 8000, 60000 }), rng:NextInteger(0, 3), rng:NextInteger(0, 2), rng:NextInteger(0, 2200)
 			data.coins, data.refunds, data.waited, data.eye, data.tut = me.coins, me.refunds, me.waited, me.eye, Config.LEARNED
 			for _ = 1, rng:NextInteger(0, 5) do
@@ -1859,6 +1939,7 @@ return function(t)
 			t.equal({ view.truth, view.busted, view.price, view.winnerId, view.fooled, view.caught },
 				{ fake and "fake" or item.odd and "odd" or "real", busted, price, price and view.topId or nil, fake and not busted and allReal or 0, fake and allAgainst or 0 }, "the result")
 			totals.lots += 1
+			if seller and fake and not small then t.ok(Profiles.get(seller.here).first.believed, "his first fake has had its stamp") end
 			local brings = {} -- [me] = coins, for lotMe
 			for id, me in folk do
 				if me.took ~= run and me.small ~= run then continue end

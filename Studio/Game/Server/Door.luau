@@ -7,8 +7,13 @@
 	item boltbot Good      ... a fake one: Lazy, Decent, Good or Perfect
 	tools                  everybody owns all tools
 	shop                   everybody gets the next bigger shop
-	learned                the first five minutes are skipped
+	learned                the lesson, the first two customers and all hints are over
+	lesson 2               the lesson begins anew with this step: 1 = robot, 2 = card, 3 = small auction
+	hints                  all hints come once more
 	next                   the part of the day that runs now ends
+	night                  the same as if everybody had just seen his first real auction to the end
+	away 8                 the same as if everybody had been away for so many hours: WELCOME BACK
+	daily 6                the card of the Fake of the Day has so many marks, and everybody may guess once more
 	offer throws5          the same as if everybody had bought it (Config.OFFERS). For passes only until he leaves
 	wish serve             the same as if the player had pressed it. With fields:  wish deal {"act":"buy"}
 	The answer stands in the attribute Done.
@@ -17,12 +22,15 @@ local HttpService, RunService = game:GetService("HttpService"), game:GetService(
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Net = require(Game.Config), require(Game.Catalog), require(Game.Net)
 local S = script.Parent
-local Forge, Clock, Profiles, Stock, Offers = require(S.Forge), require(S.Clock), require(S.Profiles), require(S.Stock), require(S.Offers)
+local Bus, Forge, Clock, Profiles, Stock = require(S.Bus), require(S.Forge), require(S.Clock), require(S.Profiles), require(S.Stock)
+local Offers, Shoppers, Daily, Tutorial = require(S.Offers), require(S.Shoppers), require(S.Daily), require(S.Tutorial)
 local Door = {}
 local rng = Random.new()
 
+local function whole(text, usual, least, most) return math.clamp(math.floor(tonumber(text) or usual), least, most) end
+
 local ORDERS = {}
-function ORDERS.coins(player, n) Stock.earn(player, math.clamp(math.floor(tonumber(n) or 1000), 1, 1e9), "gift") end
+function ORDERS.coins(player, n) Stock.earn(player, whole(n, 1000, 1, 1e9), "gift") end
 function ORDERS.item(player, id, tier)
 	if not Catalog.items[id] or tier and not Config.TIERS[tier] then return "there is no such thing" end
 	local item = Forge.make(rng, { id = id, fake = tier ~= nil, tier = tier })
@@ -51,7 +59,22 @@ function ORDERS.shop(player)
 	return ORDERS.wish(player, "upgrade")
 end
 function ORDERS.offer(player, id) if not Offers.gift(player, id) then return "there is no such offer" end end
-function ORDERS.learned(player) return ORDERS.wish(player, "tut", '{"act":"skip"}') end
+function ORDERS.learned(player)
+	ORDERS.wish(player, "tut", '{"act":"skip"}') -- ends what runs. That his two customers are over too Tutorial sees by itself
+	local data = Profiles.learned(Profiles.get(player))
+	Profiles.tell(player, { tut = data.tut, first = data.first, hints = data.hints })
+end
+function ORDERS.lesson(player, n) Tutorial.again(player, whole(n, 1, 1, 3)) end
+function ORDERS.hints(player) ORDERS.wish(player, "hint") end
+function ORDERS.night(player)
+	Profiles.get(player).extra.nights = 0
+	Bus.fire("night", player, 1)
+end
+function ORDERS.away(player, hours)
+	local news = Shoppers.absent(player, whole(hours, 8, 0, 1000))
+	return news and #news.sold .. " sold, " .. #news.back .. " came back" or "nothing to tell"
+end
+function ORDERS.daily(player, n) Daily.card(player, whole(n, Config.DAILY.days - 1, 0, Config.DAILY.days)) end
 
 function Door.open(text) -- does what the text says, answers in words
 	local words = string.split(text, " ")

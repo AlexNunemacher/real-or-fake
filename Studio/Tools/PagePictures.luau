@@ -5,7 +5,7 @@
 	return require(m)("question")     builds one scene and gives back where the camera stands and where it looks: x, y, z | x, y, z
 	require(m)("clear")               takes everything away again
 
-	Scenes: question, stamp, spot, shop, market, and for the icon: iconreal, iconfake (the same place, the halves are put together afterwards)
+	Scenes: question, stamp, spot, shop, market, and for the icon: iconreal, iconfake (the same place, page_stitch.py half puts the halves together)
 	The picture has to be 1920 x 1080, but screen_capture gives only 1286 x 764. So: { words = false } as the second argument, then the four zoomed pictures that
 	Tools/page_stitch.py plan asks for, join them with page_stitch.py make, and write the big word on it with Tools/page_words.ps1.
 	Or by hand: a simulated screen of 1920 x 1080 (StudioDeviceSimulatorService), with the words of this file.

@@ -14,7 +14,7 @@ local Catalog, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitF
 local Ui = require(script.Parent.Ui)
 local Guide = {}
 Guide.__index = Guide
-local ROWS = { { "count", "COUNT" }, { "color", "COLOR" }, { "label", "NAME" }, { "seams", "DETAIL" }, { "worn", "CONDITION" } }
+local ROWS = { { "count", "COUNT" }, { "color", "COLOR" }, { "label", "NAME" }, { "seams", "DETAIL" }, { "worn", "LIKE NEW?", "IT IS LIKE NEW" } } -- the last one is a question, so it has its own words when all is fine there
 local HEAD, GAP = 84, 5
 
 function Guide.new(parent, o)
@@ -42,7 +42,7 @@ function Guide.new(parent, o)
 		tap.Activated:Connect(function()
 			if o.look then Ui.sound("page"); Ui.pop(row, 1.04); o.look(what) end
 		end)
-		self.rows[what] = { gui = row, line = line, title = title, text = text, button = button, sign = sign, word = q[2] }
+		self.rows[what] = { gui = row, line = line, title = title, text = text, button = button, sign = sign, word = q[2], good = q[3] or q[2] .. " IS RIGHT" }
 	end
 	return self
 end
@@ -64,7 +64,7 @@ function Guide:set(id, s)
 		if what == "worn" and bad then bad = bad == "dirty" and "It is dirty" or bad == "scratched" and "It has scratches" or bad end
 		local state = bad and "bad" or s.tried and s.tried[what] and "good" or "open"
 		row.text.Text = bad or real
-		row.title.Text = bad and "WRONG!" or state == "good" and row.word .. " IS RIGHT" or row.word
+		row.title.Text = bad and "WRONG!" or state == "good" and row.good or row.word
 		if self.state[what] ~= state then
 			local before = self.state[what]
 			self.state[what] = state

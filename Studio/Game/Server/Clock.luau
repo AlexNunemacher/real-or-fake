@@ -7,9 +7,10 @@
 	Clock.start(now)   Clock.step(now)
 	Clock.phase, Clock.ends, Clock.day      ends = server time. In "Auction" it is only a guess, because the show takes as long as its lots take
 	Clock.skip()                            only for testing (Door): the part of the day that runs now ends with the next step. In "Auction" it does nothing
+	Clock.soon(now)                         the last beginner is done (Tutorial) and shall see a real auction now: at most Config.DAY.SOON seconds of the shop time are left. Only in "Shop"
 	Clock.busy = fn                         Auction sets it: "Auction" goes on as long as it says true. When nobody has set it, "Auction" takes ALONE seconds.
 	                                        While the stage waits for the first player (Config.DAY.WAIT, see AuctionRun) it is busy too
-	Clock.still = fn                        Tutorial sets it: true = somebody is here and everybody is learning. Then the shop time stands still
+	Clock.still = fn                        Tutorial sets it: true = somebody is here and everybody is a beginner. Then the shop time stands still
 	A late step makes nothing shorter: a phase gets its full time from the step that begins it, and one step never begins two of them.
 ]]
 local Config = require(game:GetService("ReplicatedStorage").Game.Config)
@@ -55,5 +56,10 @@ function Clock.step(now)
 	begin(AFTER[phase], now)
 end
 function Clock.skip() skipped = Clock.phase ~= "Auction" end
+function Clock.soon(now)
+	if Clock.phase ~= "Shop" or Clock.ends - now <= DAY.SOON then return end
+	Clock.ends, left = now + DAY.SOON, nil
+	write()
+end
 
 return Clock

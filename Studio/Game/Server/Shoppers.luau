@@ -7,7 +7,12 @@
 	Shoppers.start(now)   Shoppers.step(now)
 	Shoppers.comeNow(player, uid)      somebody comes at once and buys this, whatever it costs (tutorial)
 	Shoppers.undecided(player)         only for tests: whoever is at the shelves now decides like everybody else
-	While a player was offline some came too: hello.away = { coins, sold = { { id, price } }, back = { id } }
+	Shoppers.absent(player, 8) -> news or nil      only for the door for testing: as if he had been away for so many hours. The message "away" says the same as hello.away
+
+	WHILE HE WAS OFFLINE some came too. They are counted when he comes back. Nobody is angry with somebody who is not here: the money for a fake goes back, but he loses no stars.
+	The result is saved in one piece with the fact that it was counted (Profiles, data.left). So a server that dies in between changes nothing: every night counts exactly once.
+	hello.away = { hours, coins, sold = { { id, price, new = true } }, back = { id }, empty }      new = this sale has put it into his Guidebook, empty = free places on his shelf now
+	It comes when something was sold or came back, and always when he was away for Config.AWAY.hours. In the middle of his first lesson nobody comes, his things wait for him.
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
@@ -17,7 +22,7 @@ local Shoppers = { rng = Random.new() }
 
 local MOST = 3 -- people at the shelves of one shop
 local WANTS = 0.92 -- so many would take a thing if only the price was good. The others do not like it
-local NEWS = 60 -- seconds: so long we remember what was sold while he was offline
+local NEWS = 300 -- seconds: so long we remember what was sold while he was offline. An old phone needs minutes until it asks
 local shops = {} -- [player] = { people = { { figure, uid, at, sure } }, angry = { { item, price, slot, look, at, figure } }, wait = seconds, tired = { [uid] = { price, n } } }
 local gone = {} -- [player] = { what hello.away says, until when }
 local clock = 0
@@ -167,9 +172,10 @@ end
 function Shoppers.undecided(player) for _, q in shops[player].people do q.sure = nil end end
 
 ---------------------------------------------------------------- while he was offline: the same people, only without figures
-local function offline(player, data)
-	local seconds = data.left and Profiles.time() - data.left or 0 -- nil = he was never here, or the last server died
-	local news = { coins = 0, sold = {}, back = {} }
+local function offline(player, data) -- -> what hello.away says, or nil
+	if data.tut < Config.LEARNED then return nil end
+	local seconds = data.left and math.max(Profiles.time() - data.left, 0) or 0 -- nil = he was never here, or the last server died
+	local news = { hours = seconds // 3600, coins = 0, sold = {}, back = {} }
 	for _ = 1, math.clamp(seconds // Config.SHOPPERS.away, 0, Config.SHOPPERS.awayMost) do
 		local list = onSale(player, {})
 		if not list[1] then break end
@@ -177,18 +183,29 @@ local function offline(player, data)
 		if Shoppers.rng:NextNumber() >= all then continue end -- only precious things: today nobody came who can pay for them
 		local answer, item = decide(player, list[Rules.pick(Shoppers.rng, each)].uid)
 		if answer == "takes" and not item.fake then
+			local known = data.found[item.id]
 			news.coins += item.price
-			table.insert(news.sold, { id = item.id, price = item.price })
 			Bus.fire("sold", player, item, item.price, "shopper")
+			table.insert(news.sold, { id = item.id, price = item.price, new = not known and data.found[item.id] or nil })
 		elseif answer == "takes" or answer == "laugh" then
 			local price = item.price
 			if answer == "takes" then Stock.pay(player, price, "refund") end -- he was angry and has his money already
 			proven(player, item)
 			table.insert(news.back, item.id)
-			Bus.fire(answer == "laugh" and "laughed" or "returned", player, item, price)
+			Bus.fire(answer == "laugh" and "laughed" or "returned", player, item, price, true)
 		end
 	end
-	return (news.sold[1] or news.back[1]) and news or nil
+	news.empty = Shops.info(player).slots - #onSale(player, {})
+	return (news.sold[1] or news.back[1] or seconds >= Config.AWAY.hours * 3600) and news or nil
+end
+function Shoppers.absent(player, hours)
+	local data = Profiles.get(player)
+	if not data or not shops[player] then return nil end
+	data.left = Profiles.time() - hours * 3600
+	local news = offline(player, data)
+	data.left = nil
+	if news then Net.send(player, "away", news) end
+	return news
 end
 
 function Shoppers.start(now)

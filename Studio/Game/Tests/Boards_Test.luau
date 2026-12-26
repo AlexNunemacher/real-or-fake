@@ -112,6 +112,18 @@ return function(t)
 		Bus.fire("bought", cat, { id = "machinoman" }, 5, "auction"); t.equal(headline(), "CAT WON A MYTHIC!")
 		Bus.fire("rank", ann, 5); t.equal(headline(), "CAT WON A MYTHIC!")
 	end)
+	t.test("the newspaper: no name beside something that was lost, and nothing about what a fake has brought", function()
+		Bus.fire("phase", "Shop", 0, 6); Bus.fire("fooled", ann, {}, 2); t.equal(headline(), "ANN FOOLED 2 PEOPLE!")
+		Bus.fire("phase", "Shop", 0, 8) -- two days later: now everything that is news at all is bigger
+		local dear = { id = "machinoman", state = "fake", fake = { tier = "Good" } }
+		for what, fire in {
+			["his first own fake, that all computer bidders believe"] = function() Bus.fire("sold", ann, dear, 90000, "auction") end,
+			["he has bought a fake"] = function() Bus.fire("bought", cat, dear, 90000, "auction") end,
+			["an angry buyer"] = function() Bus.fire("returned", ann, dear, 90000) end, ["a shopper laughed"] = function() Bus.fire("laughed", ann, dear, 90000) end,
+			["a wrong call"] = function() Bus.fire("called", ann, false, dear, "lot") end, ["a wrong guess"] = function() Bus.fire("card", ann, false, 7, 1) end,
+		} do fire(); t.equal(headline(), "ANN FOOLED 2 PEOPLE!", what) end
+		Bus.fire("sold", ann, { id = "machinoman" }, 90000, "auction"); t.equal(headline(), "ANN GOT $90K TONIGHT!", "a real one is news")
+	end)
 	t.test("every name fits", function()
 		for i, name in { "WWWWWWWWWWWWWWWWWWWW", "", "Zoë-Łukasz-Žofie-Ünal", "日本語の名前日本語の名前日本語の名前", "\xff\xfe" } do
 			local p = Fake.player(name, 900 + i)

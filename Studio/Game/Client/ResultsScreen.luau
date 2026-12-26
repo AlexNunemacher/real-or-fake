@@ -1,22 +1,28 @@
 --[[
-	REAL OR FAKE - TONIGHT'S WINNERS: the best eyes, the best bluff, the best bargain. They come one after another, like a small show.
-	It opens by itself when the message `results` comes, but never over something else: it waits for its turn (Line), until no other screen is open and a new Eye Rank has been celebrated. It closes with one tap, and by itself when the new market day begins. When the new day is faster it does not come at all.
+	REAL OR FAKE - TONIGHT'S WINNERS: the best eyes, the best bluff, the best bargain. They come one after another, like a small show. Under them stands what he can do next:
+	his shelf on the left, his next Eye Rank on the right.
+	It opens by itself when the message `results` comes, but never over something else: it waits for its turn (Line), until no other screen is open and a new Eye Rank has been celebrated.
+	When the new market day is faster it does not come at all. Once it is there it stays until he closes it, or until the next bell rings.
 
 	Screens.open("Results")      shows State.results = { eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }, by = UserId. Every part can be missing, also all of them
 	ResultsScreen.start()        waits for the message
-	ResultsScreen.parts          done, and the cards: eyes, bluff, bargain
+	ResultsScreen.parts          done, fill (FILL MY SHELF), and the cards: eyes, bluff, bargain
+	ResultsScreen.nights         so many auctions he has seen on this visit
 	ResultsScreen.me             only for previews and tests: { UserId = 7 } = that is me
 ]]
 local Players = game:GetService("Players")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Rules = require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Line = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Line)
-local Results = { name = "Results", mode = false, parts = {} }
+local Stock = require(script.Parent.StockScreen)
+local Results = { name = "Results", mode = false, parts = {}, nights = 0 }
 local parts = Results.parts
 local CALM = 1.2 -- seconds: a little rest after the last item. A new Eye Rank arrives in this time too, and it goes first
 local FIRST, NEXT = 0.35, 0.5 -- seconds until the first winner comes, and from one to the next
 local EARLY = 0.6 -- it opens by itself. A tap that was meant for something else must not close it
+local BREAK = 3 -- after so many auctions of one visit it is time for a break
 local HEAD, NAME, FACT, BUTTON, GAP = 44, 48, 56, 76, 14 -- how high things are. The picture takes what is left
+local NICE, SIDE = 300, UDim2.new(0.5, -164, 0, BUTTON) -- the big button in the middle, and what stands on both sides of it
 local CARDS = { -- which part, title, picture, colour, what stands there when nobody has won it
 	{ "eyes", "BEST EYES", "eye", "teal", "Nobody was right.\nThat was hard!" },
 	{ "bluff", "BEST BLUFF", "happy", "pink", "No bluff tonight.\nTry one tomorrow!" },
@@ -33,6 +39,21 @@ local function fact(what, w)
 	if what == "eyes" then return w.n .. (w.n == 1 and " right call!" or " right calls!") end
 	if what == "bluff" then return "fooled " .. w.n .. (w.n == 1 and " person!" or " people!") end
 	return "worth " .. Rules.money(w.worth) .. "\npaid only " .. Rules.money(w.price)
+end
+local function early() return os.clock() - since < EARLY end
+
+---------------------------------------------------------------- what he can do next
+local function low()
+	if Screens.now ~= "Results" then return end
+	local free, all, could = Stock.shelf()
+	parts.fill.gui.Visible, gui.shelf.Parent.Visible = could > 0, could == 0
+	parts.fill:set({ small = free .. " of " .. all .. (free == 1 and " is empty" or " are empty") })
+	local rest = Results.nights > 0 and Results.nights % BREAK == 0 and free < all -- only when it is true: something stands there
+	gui.shelf.Text = rest and "Good time for a break!\nYour shelf sells." or free == 0 and "Full! It sells\nwhile you are away." or "Buy more things\nfor your shelf!"
+	local eye = State.me.eye or 0
+	local _, now, new, far = Rules.rank(eye)
+	gui.rank.Text = new and string.upper(new.name) .. ": " .. Rules.commas(new.at - eye) .. (new.at - eye == 1 and " point" or " points") or string.upper(now.name) .. "!"
+	gui.bar:set(far, (new or now).stamp)
 end
 
 ---------------------------------------------------------------- building
@@ -55,7 +76,7 @@ local function card(i, q)
 end
 
 function Results.build(root)
-	local panel = Ui.panel(root, { title = "TONIGHT'S WINNERS", icon = "trophy", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Results") end })
+	local panel = Ui.panel(root, { title = "TONIGHT'S WINNERS", icon = "trophy", color = "royal", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() if not early() then Screens.close("Results") end end })
 	Ui.make("UISizeConstraint", panel.gui, { MaxSize = Vector2.new(980, 440) })
 	gui.row = Ui.box(panel.body, { name = "Row", box = UDim2.new(1, 0, 1, -BUTTON - GAP) })
 	for i, q in CARDS do card(i, q) end
@@ -63,14 +84,19 @@ function Results.build(root)
 	gui.none = none
 	Ui.icon(none, "trophy", { at = UDim2.fromScale(0.5, 0.33), pin = { 0.5, 0.5 }, box = { 170, 170 }, z = 2 })
 	Ui.text(none, { text = "No winners tonight.\nTomorrow it can be YOU!", size = 36, font = "sign", ink = 5, at = UDim2.fromScale(0, 0.66), box = UDim2.fromScale(1, 0.34), fit = true, z = 2 })
-	parts.done = Ui.button(panel.body, { name = "Done", text = "NICE!", size = 40, color = "green", at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { 420, BUTTON }, key = Enum.KeyCode.E, click = function()
-		if os.clock() - since > EARLY then Screens.close("Results") end
+	parts.done = Ui.button(panel.body, { name = "Done", text = "NICE!", size = 40, color = "green", at = UDim2.fromScale(0.5, 1), pin = { 0.5, 1 }, box = { NICE, BUTTON }, key = Enum.KeyCode.E, click = function()
+		if not early() then Screens.close("Results") end
 	end })
-	local last
-	State.on("phase", function(phase) -- the same phase can come twice: only a new day closes it
-		if phase == "Shop" and last ~= "Shop" then Screens.close("Results") end
-		last = phase
-	end)
+	parts.fill = Ui.button(panel.body, { name = "Fill", text = "FILL MY SHELF", small = "-", icon = "tag", size = 24, color = "orange", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = SIDE, key = Enum.KeyCode.Q, click = function()
+		if not early() then Screens.open("Stock") end
+	end })
+	local shelf = Ui.plate(panel.body, { name = "Shelf", color = "navylight", studs = 0.35, at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = SIDE })
+	gui.shelf = Ui.text(shelf, { color = "cream", z = 2 })
+	local rank = Ui.plate(panel.body, { name = "Rank", color = "navylight", studs = 0.35, at = UDim2.fromScale(1, 1), pin = { 1, 1 }, box = SIDE })
+	gui.rank = Ui.text(rank, { color = "cream", at = { 8, 6 }, box = UDim2.new(1, -16, 0, 26), z = 2 })
+	gui.bar = Ui.bar(rank, { at = { 12, 44 }, box = UDim2.new(1, -24, 0, 20), z = 2 })
+	for _, key in { "items", "shop", "eye" } do State.on(key, low) end
+	State.on("phase", function(phase) if phase == "Bell" then Screens.close("Results") end end) -- now it is time for the next auction
 end
 
 ---------------------------------------------------------------- show it
@@ -102,6 +128,7 @@ function Results.open()
 			if gui.row.Visible then Ui.sound(c.mine and "win" or c.win and "pop" or "page") end
 		end)
 	end
+	low()
 	gui.row.Visible, gui.none.Visible = any, not any
 	parts.done:set({ text = any and "NICE!" or "OK" })
 	Ui.choose(parts.done)
@@ -116,6 +143,7 @@ function Results.start()
 	State.on("results", function(r)
 		newest = r
 		if not r then return end
+		Results.nights += 1
 		task.wait(CALM)
 		if Line.turn("window", { still = function() return newest == r and State.phase ~= "Shop" end }) then Screens.open("Results") end -- too late: nobody wants to know it any more
 	end)

@@ -3,11 +3,14 @@
 	    guess       look at it as closely as you like, then REAL or FAKE
 	    question    "You say FAKE. Sure?" Only YES counts, and it lies far away from the two big buttons: a slip of the thumb must not use up the only guess of the day
 	    result      the stamp falls, red shows what is wrong, what it brought, how many were fooled, when the next one comes. Who has guessed already comes straight here
+	THE CARD    lies under the thing on the last page. Every guess is a stamp on it: golden with an eye when he was right, brown when not. Never green or red, that is the answer,
+	            and no stars, those are his good name. Today's stamp falls into its place after the big one. Seven of them: a golden eye for the sign of his shop (World), and some throws.
+	            Nobody has to come every day, the card waits for him.
 	At midnight (UTC) a new one comes, also while somebody is looking. A result stays until it has been read, then the button brings the new one.
 
 	Screens.open("Daily")         shows State.daily
 	DailyScreen.start(player)     gives the camera back when his character dies. player: only tests bring their own
-	DailyScreen.parts             guide, real, fake, yes, again, back, done: for the arrow of the tutorial
+	DailyScreen.parts             guide, real, fake, yes, again, back, done: for tests
 	DailyScreen.drawer            only for previews and tests: a folder with the models. In the game they lie in PlayerGui.Looks
 ]]
 local Players = game:GetService("Players")
@@ -15,16 +18,18 @@ local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
-local Bench, Inspector, Toasts = require(script.Parent.Bench), require(script.Parent.Inspector), require(script.Parent.Toasts)
+local Bench, Inspector, Toasts, Line = require(script.Parent.Bench), require(script.Parent.Inspector), require(script.Parent.Toasts), require(script.Parent.Line)
 local Daily = { name = "Daily", mode = true, parts = {} }
 local parts = Daily.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
 local DAY = 86400 -- seconds
-local ASK = 156 -- how high the question is. The item moves up and makes room for it
+local ASK, CARD, EVERY = 156, 92, 38 -- how high the question is, the card with the stamps, the word about it. The item moves up and makes room for them
+local DAYS = Config.DAILY.days -- so many stamps make a card full
 local EARLY = 0.3 -- the press that brought this page must not press a button in it too
 local PATIENCE = 40 -- seconds: whoever still sees nothing after that gets his camera back
 local TELL, STAY = 0.55, 2.2 -- first the stamp falls alone, then the result can be read. After STAY the stamp goes, so the red rings can be seen
-local gui = {}
+local FALL = 0.9 -- seconds after the big stamp: today's small one falls onto the card
+local gui = { places = {} }
 local bench
 local now -- what lies here: { day, id, key = its name in the drawer, pick = "real" or "fake" while he is asked, over = the result, told = it can be read }
 local since = 0 -- when this page came
@@ -40,7 +45,7 @@ end
 
 ---------------------------------------------------------------- the result
 local function known(d) -- the result as the server told it before: for somebody who comes back, or when only the answer got lost
-	return { right = d.right, truth = d.truth, flaws = d.flaws, coins = d.right and Config.DAILY.right or Config.DAILY.wrong, eye = d.right and Config.EYE.daily or 0, fooled = d.fooled }
+	return { right = d.right, truth = d.truth, flaws = d.flaws, coins = d.right and Config.DAILY.right or Config.DAILY.wrong, eye = d.right and Config.EYE.daily or 0, fooled = d.fooled, card = d.card }
 end
 local function marks(o) -- red rows and rings for what is wrong, green rows for the rest. A wrong weight or mark would need a tool, nobody could see it here
 	local all, bad, good, first = o.flaws or {}, {}, { worn = true }, nil
@@ -73,11 +78,35 @@ local function receipt(o)
 	gui.coins = gain("coin", "+" .. Rules.money(o.coins))
 	if o.eye > 0 then gain("eye", "+" .. o.eye) end
 end
+local function many(o) return o.card and math.min(#o.card.marks, DAYS) or 0 end -- so many stamps are on his card
+local function mark(i, right) -- one of them
+	Ui.clear(gui.places[i])
+	local f = Ui.plate(gui.places[i], { name = right and "Right" or "Wrong", color = right and "gold" or "brown", studs = 0.5, stud = 16, round = 25 })
+	Ui.icon(f, right and "eye" or "sweat", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = { 38, 38 }, z = 2 })
+	gui.days.Text = i .. " OF " .. DAYS
+	return f
+end
+local function card(o, n) -- the first n of them, and what waits at the end
+	for i, place in gui.places do Ui.clear(place) end
+	gui.days.Text = "0 OF " .. DAYS
+	for i = 1, n do mark(i, o.card.marks[i]) end
+	if n < DAYS then Ui.icon(gui.places[DAYS], "gift", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = { 46, 46 } }) end
+end
+local function full() -- he hears of it also when he has left already. A new Eye Rank from the same guess goes first
+	if not Line.turn("rank", { life = 30 }) then return end
+	Toasts.big({ title = "CARD FULL!", text = "A golden eye for your shop sign!\nAnd " .. Config.DAILY.throws .. " free throws!", icon = "eye" })
+end
 local function finish(o, fresh) -- fresh: he has guessed right now, so it is a little show
 	now.pick, now.over, now.told = nil, o, not fresh
 	receipt(o)
+	card(o, fresh and math.max(many(o) - 1, 0) or many(o))
 	if fresh then
 		local mine = now
+		task.delay(Bench.SLAM + FALL, function()
+			if now ~= mine or many(o) == 0 then return end
+			Ui.pop(mark(many(o), o.card.marks[many(o)]), 2.2)
+			Ui.sound("stamp", { speed = 1.25, volume = 0.6, shake = false })
+		end)
 		if bench.look then bench.look.moved = false; bench.look:home() end
 		stamp(o.truth == "fake" and "FAKE" or "REAL")
 		task.delay(TELL, function()
@@ -129,10 +158,11 @@ local function vote()
 	Toasts.hush(8) -- a new Eye Rank comes before the answer. It would tell him that he was right
 	local ok, answer = State.ask("vote", { fake = mine.pick == "fake" })
 	voting = false
-	if not now then Toasts.hush(0) return end -- he has left. When he comes back State.daily knows the result
 	local d = State.daily
 	local o = ok and answer or d.done and d.day == mine.day and known(d) -- the server has counted it, only the answer got lost
-	Toasts.hush(o and TELL + 1.5 or 0)
+	if o and many(o) == DAYS then task.spawn(full) end
+	Toasts.hush(now and o and TELL + 1.5 or 0)
+	if not now then return end -- he has left. When he comes back State.daily knows the result
 	if now.day ~= mine.day or now.over then render() -- he has come back, and he sees the new one or his result already
 	elseif o then
 		finish(o, true)
@@ -168,13 +198,19 @@ function Daily.build(root)
 	local head = Ui.plate(guess, { name = "Head", color = "purple", studs = 0.4, ink = 3.5, box = UDim2.new(1, 0, 0, 70) })
 	Ui.icon(head, "eye", { at = UDim2.new(0, 4, 0.5, 0), pin = { 0, 0.5 }, box = { 62, 62 }, z = 2 })
 	Ui.text(head, { text = "FAKE OF\nTHE DAY", size = 27, font = "sign", line = 0.92, at = { 68, 4 }, box = UDim2.new(1, -76, 1, -8), fit = true, z = 2 })
-	local score = Ui.paper(guess, { name = "Score", at = { 0, 80 }, box = UDim2.new(1, 0, 0, 82) })
-	gui.score = Ui.text(score, { size = 42, color = "fake", ink = false, at = { 8, 4 }, box = UDim2.new(1, -16, 0, 44), fit = true, z = 2 })
-	Ui.text(score, { text = "were fooled today", size = 22, color = "ink", ink = false, at = { 6, 47 }, box = UDim2.new(1, -12, 0, 28), fit = true, z = 2 })
+	local score = Ui.paper(guess, { name = "Score", at = { 0, 80 }, box = UDim2.new(1, 0, 0, 100) })
+	gui.score = { -- how many were fooled: a big word and a small one
+		Ui.text(score, { name = "Big", size = 42, color = "fake", ink = false, at = { 8, 4 }, box = UDim2.new(1, -16, 0, 44), fit = true, z = 2 }),
+		Ui.text(score, { name = "Small", size = 21, color = "ink", ink = false, at = { 6, 48 }, box = UDim2.new(1, -12, 0, 46), fit = true, z = 2 }),
+	}
 	local function wait() if not voting then State.say("One moment! It is on its way.", "info", "clock") end end
 	button(guess, "real", { text = "REAL", icon = "check", isize = 58, size = 44, color = "real", at = UDim2.new(0, 0, 1, -216), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 100), key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() pick("real") end, refused = wait })
 	button(guess, "fake", { text = "FAKE", icon = "cross", isize = 58, size = 44, color = "fake", at = UDim2.new(0, 0, 1, -92), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 100), key = Enum.KeyCode.F, pad = Enum.KeyCode.ButtonY, click = function() pick("fake") end, refused = wait })
 	button(guess, "back", { text = "BACK", size = 32, color = "blue", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 66), key = Enum.KeyCode.X, pad = Enum.KeyCode.ButtonB, click = leave })
+
+	gui.every = Ui.paper(mid, { name = "Every", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 340, EVERY }, hide = true })
+	Ui.icon(gui.every, "stamp", { at = UDim2.new(0, 4, 0.5, 0), pin = { 0, 0.5 }, box = { 44, 44 }, z = 2 })
+	Ui.text(gui.every, { text = "Every guess is a stamp!", color = "ink", ink = false, at = { 50, 0 }, box = UDim2.new(1, -56, 1, 0), z = 2 })
 
 	-- page 2: sure?
 	local ask = Ui.paper(mid, { name = "Ask", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = UDim2.new(1, -28, 0, ASK), z = 5, hide = true })
@@ -196,9 +232,11 @@ function Daily.build(root)
 	gui.title = Ui.text(gui.receipt, { size = 28, font = "sign", color = "ink", ink = false, wrap = true, line = 0.92, at = { 10, 80 }, box = UDim2.new(1, -20, 0, 60), fit = true, z = 2 })
 	gui.gains = Ui.box(gui.receipt, { name = "Gains", at = UDim2.new(0, 4, 1, -10), pin = { 0, 1 }, box = UDim2.new(1, -8, 0, 36), z = 2 })
 	Ui.list(gui.gains, { side = "x", gap = 8 })
-	local many = Ui.plate(over, { name = "Many", color = "navylight", studs = 0.3, at = { 0, 206 }, box = UDim2.new(1, 0, 0, 100) })
-	gui.many = Ui.text(many, { size = 42, color = "yellow", at = { 8, 4 }, box = UDim2.new(1, -16, 0, 44), fit = true, z = 2 })
-	Ui.text(many, { text = "of all players\nwere fooled", size = 21, at = { 8, 48 }, box = UDim2.new(1, -16, 0, 46), z = 2 })
+	local crowd = Ui.plate(over, { name = "Many", color = "navylight", studs = 0.3, at = { 0, 206 }, box = UDim2.new(1, 0, 0, 100) })
+	gui.many = {
+		Ui.text(crowd, { name = "Big", size = 42, color = "yellow", at = { 8, 4 }, box = UDim2.new(1, -16, 0, 44), fit = true, z = 2 }),
+		Ui.text(crowd, { name = "Small", size = 21, at = { 6, 48 }, box = UDim2.new(1, -12, 0, 46), fit = true, z = 2 }),
+	}
 	local next_ = Ui.plate(over, { name = "Next", color = "navylight", studs = 0.3, at = { 0, 316 }, box = UDim2.new(1, 0, 0, 78) })
 	Ui.icon(next_, "clock", { at = UDim2.new(0, 2, 0.5, 0), pin = { 0, 0.5 }, box = { 52, 52 }, z = 2 })
 	gui.when = Ui.text(next_, { size = 21, color = "cream", at = { 54, 9 }, box = UDim2.new(1, -60, 0, 24), fit = true, z = 2 })
@@ -207,6 +245,15 @@ function Daily.build(root)
 		if early() then return end
 		if State.daily.day ~= now.day then begin() else leave() end
 	end })
+	-- the card with the stamps, under the thing
+	gui.card = Ui.paper(mid, { name = "Card", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = UDim2.new(1, -20, 0, CARD), hide = true })
+	Ui.make("UISizeConstraint", gui.card, { MaxSize = Vector2.new(470, CARD) })
+	gui.days = Ui.text(gui.card, { name = "Days", color = "ink", ink = false, at = { 8, 5 }, box = UDim2.new(1, -16, 0, 26), z = 2 })
+	local row = Ui.box(gui.card, { name = "Row", at = { 7, 35 }, box = UDim2.new(1, -14, 0, 50), z = 2 })
+	for i = 1, DAYS do
+		local k = (i - 1) / (DAYS - 1)
+		gui.places[i] = Ui.plate(row, { name = "Place" .. i, color = "paperdark", round = 25, ink = 2.5, shine = false, at = UDim2.fromScale(k, 0), pin = { k, 0 }, box = { 50, 50 } })
+	end
 	State.on("daily", function(d) -- another number, my result, or midnight
 		if not now or voting then return end
 		if d.day == now.day then
@@ -226,6 +273,11 @@ local function say(text, color)
 	gui.say.Text = text
 	gui.bubble.BackgroundColor3 = Ui.color(color or "cream")
 	Ui.pop(gui.bubble, 1.06)
+end
+local function people(labels, fooled) -- how many were fooled. Nobody knows it yet: then nothing stands there
+	local big, small = Rules.fooled(fooled)
+	labels[1].Parent.Visible = fooled ~= nil and fooled ~= false
+	labels[1].Text, labels[2].Text = big, (string.gsub(small, " were", "\nwere"))
 end
 local function clock() -- when the next one comes
 	if not now or not now.told then return end
@@ -251,12 +303,15 @@ function render()
 		if now.pick and gui.ask.Visible then Ui.pop(gui.ask, 1.08) else Ui.show(gui.ask, now.pick ~= nil) end
 		Ui.choose(page == "over" and parts.done or now.pick and parts.yes or not over and parts.real or nil)
 	end
-	bench:room("ask", now.pick and ASK + 22 or nil)
+	local lies, every = now.told and over.card ~= nil, page == "guess" and State.daily.card ~= nil
+	if lies ~= gui.card.Visible then Ui.show(gui.card, lies) end
+	gui.every.Visible = every
+	bench:room("ask", now.pick and ASK + 22 or nil); bench:room("card", lies and CARD + 20 or nil); bench:room("every", every and EVERY + 20 or nil)
 	for _, what in { "real", "fake" } do parts[what]:set({ on = here and not voting, glow = now.pick == what }) end
 	parts.yes:set({ on = not voting })
 	parts.again.gui.Visible, parts.back.gui.Visible = not voting, now.pick == nil or voting -- the same key: only one of them can be there
-	gui.score.Text = (State.daily.fooled or "?") .. "%"
-	gui.many.Text = over and (over.fooled or "?") .. "%" or ""
+	people(gui.score, State.daily.fooled)
+	people(gui.many, over and over.fooled)
 	clock()
 	if voting and not over then say("Let me see ...", "yellow")
 	elseif now.told and over.truth == "fake" then say("FAKE! Red shows what is wrong.", Ui.C.fake:Lerp(Ui.C.white, 0.72))
@@ -291,7 +346,7 @@ function Daily.close()
 	if gui.clock then gui.clock:Disconnect(); gui.clock = nil end
 	stamp(nil)
 	bench:close()
-	gui.ask.Visible, gui.over.Visible = false, false
+	for _, name in { "ask", "over", "card", "every" } do gui[name].Visible = false end
 end
 
 function Daily.start(player)

@@ -4,7 +4,7 @@
 	One special thing a day, never in the same place of the same stall as the day before: people have to look for it.
 
 	Stalls.start(now)   Stalls.step(now)
-	Wish     stall: look at a thing. That starts a talk, the rest is the wish "deal" (Desk)
+	Wish     stall: look at a thing. That starts a talk, the rest is the wish "deal" (Desk). Not during the first lesson: it happens at his own counter
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
@@ -127,6 +127,7 @@ function Stalls.start(now)
 	Net.handle("stall", { stall = "word", slot = "int" }, function(player, wish)
 		local data = Profiles.get(player)
 		if not data then return false, "loading" end
+		if player:GetAttribute("Learning") then return false, "Finish your first day first!" end
 		local name, slot = wish.stall, wish.slot
 		local good = table.find(Live.stalls, name) and goods[name] and goods[name][slot]
 		if not good then return false, "unknown" end

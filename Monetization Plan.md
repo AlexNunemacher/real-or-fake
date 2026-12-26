@@ -149,6 +149,8 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 | Robux per visit | 0.3 | Under 0.15 after 10,000 visits: change the offers |
 | Buys per offer | 3 in 100 who open Throws or Host, 1 in 100 for the rest | No buys after 500 views: replace it |
 
+The first visit and coming back have their own page: [[Numbers to Watch]].
+
 ---
 
 ## 9. Before anything goes on sale

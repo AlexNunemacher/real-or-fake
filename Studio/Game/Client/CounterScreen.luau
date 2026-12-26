@@ -1,16 +1,20 @@
 --[[
 	REAL OR FAKE - the talk: a customer at your counter, or a thing on a market stall.
 	Left the Guidebook, in the middle the item, right what you can do. Shows State.deal (deal:view() of the server) and sends the wish "deal".
+	Who has kept a fake finds SEND TO AUCTION! on the receipt (wish "send").
 
 	CounterScreen.start()     opens by itself when a talk begins
-	CounterScreen.parts       buttons and rows by name, for the hand of the lesson: guide, buy, offers (the whole row), offer, no, fake, tools, next, send, cheap, auction, exit
+	CounterScreen.parts       buttons and rows by name, for the hand of the lesson: guide, buy, offers (the whole row), less, offer, more, no, fake, tools, send, cheap, auction, exit,
+	                          and on the receipt: next, fast, normal, slow, tonight (SEND TO AUCTION!)
 	CounterScreen.wait({ "buy" } or nil)     lesson and hints: these buttons are not there yet, nil = all of them again
 	view.only = { "count", "fake", "send" } (tutorial): only these can be pressed. The names: the rows count, color, label, seams, worn and tools, fake, no, offer, buy, send, cheap
+	view.hide = { "offer", "tools" } (the two arranged guests): these are not there. The same names without the rows, and "hearts". Only for the eyes, the server refuses nothing because of it
 ]]
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
-local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
+local Config, Rules, Lines = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules")), require(Game:WaitForChild("Lines"))
 local Ui, State, Screens, Bench, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Bench), require(script.Parent.Inspector)
 local Folk, Toasts = require(script.Parent.Folk), require(script.Parent.Toasts)
 local Counter = { name = "Counter", mode = true, parts = {} }
@@ -26,9 +30,13 @@ local BLIND = 6 -- seconds: before he can see the thing he cannot buy it. After 
 local calm = 0 -- until then no button listens
 local seen = false -- the thing is there
 local away = nil -- { folder with the light copies on my mat, where it belongs }. While the big one floats there nobody needs them
+local asks = nil -- the uid of the fake that is on its way to the auction: the server has not answered yet
 
 local later = {} -- buttons that are not there yet (Counter.wait)
-local function may(name) return not table.find(later, name) and (not view or not view.only or table.find(view.only, name) ~= nil) end
+local function hidden(name) return view.hide ~= nil and table.find(view.hide, name) ~= nil end
+local function has(name) return (view.only == nil or table.find(view.only, name) ~= nil) and not hidden(name) end -- is there such a button in this talk?
+local function may(name) return has(name) and not table.find(later, name) end -- and is it there already?
+local function trades() return not (State.me.extra and State.me.extra.trades == false) end -- Roblox does not let everybody trade: who may not cannot bring a fake to the auction
 
 ---------------------------------------------------------------- talking to the server
 local function act(what, more)
@@ -46,7 +54,13 @@ local function wrong(what)
 	local before = view and view.hearts
 	local ok, reason = act("wrong", { what = what })
 	if not ok then if reason == "again" then gui.guide:shake(what) end return end
-	if view and before and view.hearts < before then Ui.sound("heart"); if bench.look then bench.look:shake() end; Ui.shake(gui.hearts.gui) return end
+	local lost = view and before and view.hearts < before
+	if lost or view and view.tried[what] then -- nothing is wrong there. It costs a heart, only the two arranged guests take it easy
+		Ui.sound(lost and "heart" or "no")
+		if bench.look then bench.look:shake() end
+		if lost then Ui.shake(gui.hearts.gui) end
+		return
+	end
 	local n = 0
 	for _ in view and view.found or {} do n += 1 end
 	Ui.sound("find", { step = n }) -- every further mistake one note higher
@@ -136,6 +150,12 @@ function Counter.build(root)
 		end })
 	end
 	button(over, "next", { text = "NEXT", size = 30, color = "green", at = UDim2.new(0, 0, 1, 0), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 74), key = Enum.KeyCode.E, click = function() Counter.next() end })
+	-- the fake that he has just kept goes to the auction from here. When it is sent a plate lies in the same place
+	local place = { at = UDim2.new(0, 0, 1, -84), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, 86) }
+	button(over, "tonight", { text = "SEND TO AUCTION!", icon = "hammer", isize = 52, size = 23, wrap = true, color = "purple", at = place.at, pin = place.pin, box = place.box, hide = true, key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonX, click = function() Counter.send() end })
+	gui.sent = Ui.plate(over, { name = "Sent", color = "royal", studs = 0.16, at = place.at, pin = place.pin, box = place.box, hide = true })
+	Ui.icon(gui.sent, "check", { at = UDim2.new(0, 14, 0.5, 0), pin = { 0, 0.5 }, box = { 52, 52 }, z = 2 })
+	Ui.text(gui.sent, { text = "Sent!", size = 30, at = { 70, 0 }, box = UDim2.new(1, -84, 1, 0), fit = true, z = 2 })
 end
 
 ---------------------------------------------------------------- numbers
@@ -224,11 +244,49 @@ local OVER = { -- title and text. r = it was real
 local SOUND = { bought = "pay", cheap = "pay", sent = "win", left = "bad", time = "bad", offended = "bad" } -- how it went, as a sound. After "no thanks": good if it was a fake, and nothing if it was real
 local LATER = { "MAYBE LATER", "It stays here. Real or fake? Nobody tells you!" }
 local STALL = { refused = LATER, time = LATER, left = { "NOT TODAY!", "This keeper sells you nothing until tomorrow." }, sent = { "FAKE CAUGHT!", "Into the bin with it! You get a reward." } } -- here nobody tells the truth, the thing is still for sale
+local function choose() -- where a controller starts: on a button that is there. In the lesson and with the two guests some are missing, or they come later
+	local rows = bench.guide.rows
+	local row = rows[view.only and view.only[1] or view.tip] or rows.count -- without BUY he first has to look: WRONG! of this line
+	for _, b in gui.page == "talk" and { parts.buy, row.button, parts.fake, parts.no } or gui.page == "caught" and { parts.send, parts.cheap } or { parts.tonight, parts.next, parts.normal } do
+		if b.gui.Visible then Ui.choose(b) return end
+	end
+end
+local function refind() -- is what he had chosen with his controller gone now? If not, nothing moves: he may be about to press it
+	local x = GuiService.SelectedObject
+	if not (x and Ui.seen(x)) then choose() end
+end
+local function tonight() -- may the fake that he has just kept go to the auction? The bell, the clock and his own press change it, so it is looked at again and again
+	local o = view and view.over
+	if not o then return end
+	local uid = o.how == "cheap" and o.uid or false
+	local item = uid and State.items[uid]
+	local can = item and not State.me.send and (State.phase == "Shop" or State.phase == "Bell") and trades() and Rules.sendable(item)
+	gui.sent.Visible = uid and State.me.send == uid and asks ~= uid
+	parts.tonight.gui.Visible = uid and (can == true or asks == uid)
+end
+function Counter.send()
+	local uid = view.over.uid
+	asks = uid
+	parts.tonight:set({ on = false }) -- one press is enough
+	local ok = State.ask("send", { uid = uid })
+	asks = nil
+	parts.tonight:set({ on = true })
+	if ok then
+		Ui.sound("send")
+		if State.phase == "Shop" then State.say(Lines.hints.sent, "good", "hammer") end -- it says that he has to wait for the bell. When the bell rings already he has the button to the auction
+	end
+	tonight()
+	if not (view and view.over and view.over.uid == uid) then return end -- he is somewhere else already
+	if gui.sent.Visible then Ui.pop(gui.sent, 0.6) end
+	refind()
+end
 local function finish()
 	local o = view.over
 	local title, text
 	if view.kind == "stall" and STALL[o.how] then title, text = STALL[o.how][1], STALL[o.how][2]
 	else title, text = OVER[o.how](o.truth == "real" or o.truth == "odd") end
+	local first = view.only ~= nil and o.how == "bought" -- the card of the lesson: he knows that it is real, and he shall sell it
+	if first then text = "You paid " .. Rules.money(o.price) .. "." end
 	gui.overtitle.Text, gui.overtext.Text = title, text
 	Ui.clear(gui.gains)
 	if (o.coins or 0) ~= 0 then gain("coin", (o.coins > 0 and "+" or "-") .. Rules.money(math.abs(o.coins)), o.coins > 0) end
@@ -238,6 +296,8 @@ local function finish()
 	gui.prices.Visible = sell and true or false
 	if sell then for i, n in { "fast", "normal", "slow" } do parts[n]:set({ text = Rules.money(Counter.price(o.uid, i)) }) end end
 	parts.next:set({ text = sell and "KEEP IT" or view.kind == "counter" and "NEXT" or "DONE", color = sell and "gray" or "green" })
+	parts.next.gui.Visible = not (first and sell)
+	tonight()
 	local sound = SOUND[o.how] or not o.truth and "page" or o.truth == "fake" and "good" or "none"
 	if o.truth and bench.look then bench.look:home() end
 	if o.truth and not gui.stamped then -- first the stamp, then the music
@@ -245,13 +305,6 @@ local function finish()
 	else Ui.sound(sound) end -- he has stamped it himself already
 end
 
-local function choose() -- where a controller starts: in the tutorial some of the buttons are not there, or not yet
-	for _, n in gui.page == "talk" and { "buy", "fake", "no" } or gui.page == "caught" and { "send", "cheap" } or { "next" } do
-		if parts[n].gui.Visible then Ui.choose(parts[n]) return end
-	end
-	local row = view and view.only and bench.guide.rows[view.only[1]]
-	if row and row.button then Ui.choose(row.button) end -- the only thing he can do now is to press WRONG! there
-end
 local function page(name)
 	if gui.page == name then return end
 	gui.page, calm = name, os.clock() + CALM
@@ -278,21 +331,23 @@ function render()
 		gui.hearts.n = v.most
 	end
 	gui.hearts:set(v.hearts)
+	gui.hearts.gui.Visible = not hidden("hearts")
 	gui.low.Visible = v.over == nil
 	gui.time.gui.Visible = v.ends ~= nil
 	for _, name in { "fake", "no", "buy", "send", "cheap" } do parts[name].gui.Visible = may(name) end
+	local keep = has("cheap") and trades() and (State.me.coins or 0) >= v.cheap and not v.full
+	if not trades() then parts.cheap.gui.Visible = false end
+	if not keep and hidden("send") then parts.send.gui.Visible = not table.find(later, "send") end -- who cannot keep the fake can always send it away
 	parts.exit.gui.Visible = v.only == nil -- tutorial: this customer has to be served
 	bench.bar.Visible = gui.page == "talk" and may("tools")
 	-- what you can do
+	if v.over and not gui.finished then gui.finished = true; finish() end -- before the page opens: a controller starts on a button that is there
 	page(v.over and "over" or v.stamped and "caught" or "talk")
-	if v.over then
-		if not gui.finished then gui.finished = true; finish() end
-		return
-	end
+	if v.over then return end
 	if v.stamped then
 		if not gui.stamped then gui.stamped = true; stamp("FAKE") end
 		parts.send:set({ small = "+" .. Rules.money(v.reward) .. " reward" })
-		parts.cheap:set({ text = "KEEP " .. Rules.money(v.cheap), on = (State.me.coins or 0) >= v.cheap and not v.full })
+		parts.cheap:set({ text = "KEEP " .. Rules.money(v.cheap), on = keep })
 		return
 	end
 	if gui.lastask ~= v.ask then
@@ -308,9 +363,10 @@ function render()
 	end
 	parts.buy:set({ on = seen and (State.me.coins or 0) >= v.ask and not v.full })
 	parts.offer:set({ on = seen })
-	gui.offers.Visible = not v.fixed and may("offer")
-	parts.no.gui.Position = UDim2.new(0, 0, 1, v.fixed and -80 or -154)
-	parts.fake.gui.Position = UDim2.new(0, 0, 1, v.fixed and -142 or -216)
+	local offers = not v.fixed and has("offer") -- without this row the others stand lower. Not when it only comes later: nothing moves under his finger
+	gui.offers.Visible = offers and may("offer")
+	parts.no.gui.Position = UDim2.new(0, 0, 1, offers and -154 or -80)
+	parts.fake.gui.Position = UDim2.new(0, 0, 1, offers and -216 or -142)
 	local proof = false
 	for what in v.found do if what ~= "worn" then proof = true end end
 	parts.fake:set({ glow = proof, text = proof and "STAMP IT!" or "FAKE!" })
@@ -319,15 +375,20 @@ end
 function Counter.wait(list)
 	list = list or {}
 	if table.concat(list, " ") == table.concat(later, " ") then return end
+	local before = later
 	later = table.clone(list)
-	if view and Screens.now == "Counter" then render(); choose() end
+	if not view or Screens.now ~= "Counter" then return end
+	render()
+	for _, name in before do -- what comes now jumps in
+		local b = name == "offer" and parts.offers or parts[name]
+		if b and b.gui and not table.find(later, name) and Ui.seen(b.gui) then Ui.pop(b.gui, 0.6) end
+	end
+	refind()
 end
 
 ---------------------------------------------------------------- open, close, next
 local function bell() -- the way to the auction
-	local lot = State.lot
-	local on = view ~= nil and view.only == nil and not State.learning()
-		and (State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and lot.stage ~= "over" and lot.n < lot.of)
+	local on = view ~= nil and view.only == nil and State.stage()
 	if parts.auction.gui.Visible ~= on then
 		parts.auction.gui.Visible = on
 		bench:room("bell", on and 92 or nil)
@@ -342,7 +403,7 @@ function Counter.open()
 	if not gui.clock then
 		local slow = 0
 		gui.clock = RunService.Heartbeat:Connect(function()
-			if os.clock() > slow then slow = os.clock() + 0.25; bell() end
+			if os.clock() > slow then slow = os.clock() + 0.25; bell(); tonight() end
 			if view and view.ends and not view.over then
 				local left = math.max(view.ends - State.now(), 0)
 				gui.time:set(left / Config.CUSTOMERS.talk, left < Config.CUSTOMERS.talk * 0.2 and "red" or "yellow")
@@ -377,7 +438,10 @@ function Counter.next() -- the next customer comes up while you stay at the coun
 end
 
 function Counter.start()
-	State.on("coins", function() if Screens.now == "Counter" and view and not view.over then render() end end) -- something was sold while he talks: now he can pay
+	local function news() if Screens.now == "Counter" and view and not view.over then render() end end
+	State.on("coins", news) -- something was sold while he talks: now he can pay
+	State.on("extra", news) -- Roblox has said if he may trade
+	State.on("send", tonight)
 	State.on("deal", function(v)
 		if not v then if Screens.now == "Counter" and view and not view.over then Screens.close("Counter") end return end
 		view = v

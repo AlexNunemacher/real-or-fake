@@ -6,6 +6,7 @@
 	Offers.has(player, "gold") -> bool            does he have it now? A pass can be a free trial or be paid back, so nobody else may save this answer
 	Offers.look(player, "stamp") -> id or nil     what he wears: "stamp" -> "kit" (a star) or "gold", "fx" -> the effect when his item is revealed
 	Offers.throw(player) -> bool                  takes one of his throws (Auction)
+	Offers.throws(player, 3)                      a present: so many throws more. Whoever gives them says so himself (Daily)
 	Offers.first(player) -> bool                  he hosts the next auction
 	Offers.begin(here) -> { player, music, lights } or nil      an auction begins, here = { [player] = true } stands at the stage: who is the host? His show is used up now
 	Offers.trades(player) -> true, false or nil   false: Roblox does not let him trade paid things. He looks and calls, but he does not bid and sends nothing in. nil: Roblox has not answered yet, so not now
@@ -25,7 +26,7 @@ local PolicyService, RunService = game:GetService("PolicyService"), game:GetServ
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Net = require(Game.Config), require(Game.Net)
 local S = script.Parent
-local Bus, Live, Profiles, Shops = require(S.Bus), require(S.Live), require(S.Profiles), require(S.Shops)
+local Bus, Live, Profiles, Progress, Shops = require(S.Bus), require(S.Live), require(S.Profiles), require(S.Progress), require(S.Shops)
 local Offers = { wait = task.wait }
 
 local SHOW = Config.SHOW
@@ -89,7 +90,7 @@ local function view(player)
 		if has or visible(mine, q) or q.id == "host" and hosts > 0 then table.insert(show, q.id) end -- he may have bought a show in the shop of Roblox
 	end
 	local n, place = turn(player)
-	return { throws = mine.throws, nights = mine.nights, trades = me.trades == false and false or nil, hosts = hosts, owns = owns, trial = me.trial, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
+	return { throws = mine.throws, nights = mine.nights, trades = if me.trades == false then false else nil, hosts = hosts, owns = owns, trial = me.trial, show = show, look = { stamp = Offers.look(player, "stamp"), fx = Offers.look(player, "fx") },
 		turn = place and not place.till and n or nil, waits = (n or #line + 1) - 1, card = me.card and not Offers.has(player, me.card) and me.card or nil } -- he may have bought it a moment ago
 end
 local function tell(player) if here[player] then Profiles.tell(player, { extra = view(player) }) end end
@@ -302,6 +303,12 @@ function Offers.throw(player)
 	tell(player)
 	return true
 end
+function Offers.throws(player, n)
+	local mine = extra(player)
+	if not mine then return end
+	mine.throws += n
+	tell(player)
+end
 
 ---------------------------------------------------------------- what the player wants
 local acts = {}
@@ -377,6 +384,7 @@ end
 ---------------------------------------------------------------- begin
 function Offers.start(now)
 	clock = now or 0
+	Progress.trades = Offers.trades
 	Bus.on("ready", function(player, data)
 		local mine = data.extra
 		if not data.left or Profiles.time() - data.left > SHOW.visit then mine.visits += 1 end
@@ -409,7 +417,7 @@ function Offers.start(now)
 		tell(player)
 	end)
 	Bus.on("sold", function(player, _, _, by)
-		local mine = by == "auction" and not player:GetAttribute("Learning") and extra(player) -- the small auction of the first five minutes does not count
+		local mine = by == "auction" and not player:GetAttribute("Learning") and extra(player) -- the small auction of the lesson does not count
 		if not mine then return end
 		mine.sales += 1
 		if mine.sales == 1 then tell(player) end

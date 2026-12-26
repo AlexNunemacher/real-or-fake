@@ -1,4 +1,4 @@
--- Deal: every step in every state, every "no", tricks, prices, hearts, the clock, the stalls, the limits of the tutorial, who learns the truth, and what different players earn
+-- Deal: every step in every state, every "no", tricks, prices, hearts, the clock, the stalls, the limits and the kindness of the lesson, who learns the truth, and what different players earn
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 
@@ -386,7 +386,7 @@ return function(t)
 		wrong(deal, "count"); yes(deal, "stamp"); no(deal, "late", "stamp")
 	end)
 
-	---------------------------------------------------------------- tutorial
+	---------------------------------------------------------------- the lesson and the two guests
 	t.test("only these buttons", function()
 		local names = { "count", "color", "label", "seams", "worn", "weight", "uv", "serial", "tools", "fake", "no", "offer", "buy", "send", "cheap" }
 		local function step(name) -- the button -> the step behind it
@@ -409,7 +409,7 @@ return function(t)
 			end
 		end
 	end)
-	t.test("the first robot of the tutorial", function()
+	t.test("the first robot of the lesson", function()
 		local item = Forge.make(Random.new(1), { id = "boltbot", fake = true, tier = "Lazy", seen = { "count" }, eyes = true })
 		local deal = Deal.new({ kind = "counter", item = item, tools = {}, now = NOW, rng = Random.new(1), hearts = 3, book = { count = "2 eyes" }, only = { "count", "fake", "send" }, patient = true })
 		t.equal(clean(deal).book, { count = "2 eyes" })
@@ -417,6 +417,58 @@ return function(t)
 		wrong(deal, "count"); t.equal(deal:view().found, { count = "There are 3 eyes" })
 		yes(deal, "stamp"); no(deal, "only", "cheap"); yes(deal, "send")
 		t.equal({ deal.over.how, deal.over.coins, deal.over.eye }, { "sent", bounty("boltbot"), Config.EYE.Lazy })
+	end)
+	t.test("short: one or two words for everything that he says", function()
+		local function catch(d) wrong(d, "count"); yes(d, "stamp") end
+		local ENDS = { -- what happens -> what he says then
+			hello = function() end,
+			tool = function(d) yes(d, "test", { what = "scale" }) end,
+			nervous = function(d) wrong(d, "count") end,
+			fine = function(d) wrong(d, "color") end,
+			worn = function(d) d.item.wear = { kind = "dirty", k = 0.8, seed = 1 }; wrong(d, "worn") end,
+			low = function(d) yes(d, "offer", { price = 50 }) end,
+			rude = function(d) yes(d, "offer", { price = 1 }) end,
+			panic = catch,
+			sent = function(d) catch(d); yes(d, "send") end,
+			cheapdeal = function(d) catch(d); yes(d, "cheap") end,
+			deal = function(d) yes(d, "buy") end,
+			bye = function(d) yes(d, "refuse") end,
+			gone = function(d) for _, what in { "color", "label", "seams" } do wrong(d, what) end end,
+			time = function(d) d:step(NOW + TALK) end,
+			offended = function(d) d.item.fake, d.item.odd = nil, "count"; catch(d) end,
+		}
+		for key, play in ENDS do
+			local short, long = talk(fake({ "count", "uv" }), { short = true }), talk(fake({ "count", "uv" }))
+			play(short); play(long)
+			t.equal(short.say, Lines.short[key], key); t.ok(said(long, key), key .. ": " .. long.say)
+			t.equal({ short.hearts, short.mood }, { long.hearts, long.mood }, "only the words are different")
+			if key ~= "low" then t.equal(short.ask, long.ask) end -- after a refused offer chance decides about the next price
+			clean(short)
+		end
+	end)
+	t.test("soft: a wrong tap costs no heart and no coins, everything else is as always", function()
+		local deal = talk(fake({ "count", "uv" }), { soft = true })
+		for _, what in { "color", "label", "seams", "worn" } do
+			wrong(deal, what)
+			t.equal({ deal.ask, deal.low, deal.hearts, deal.over }, { 75, 55, 3 }, what)
+			t.equal(clean(deal).tried[what], true, "he sees that this line is right"); t.ok(said(deal, "fine"))
+			no(deal, "again", "wrong", { what = what })
+		end
+		no(deal, "proof", "stamp")
+		wrong(deal, "count"); t.equal({ deal.ask, deal.low, deal.hearts }, { part(75, H.flaw), part(55, H.flaw), 3 })
+		yes(deal, "stamp"); yes(deal, "cheap"); t.equal({ deal.over.how, deal.over.price }, { "cheap", part(Rules.price("boltbot"), H.cheap) })
+		local shoe = talk(thing({ wear = { kind = "scratched", k = 0.8, seed = 1 } }, "skyhoopster1"), { soft = true })
+		wrong(shoe, "count"); wrong(shoe, "worn"); t.equal({ shoe.ask, shoe.low, shoe.hearts }, { part(75, 0.8), part(55, 0.8), 3 }, "a scratch makes it cheaper")
+		yes(shoe, "offer", { price = 1 }); t.equal(shoe.hearts, 2, "an offer is no tap")
+	end)
+	t.test("hide and tip go along in the view, and nothing is refused because of them", function()
+		local hide = { "offer", "tools", "no", "hearts" }
+		local function new() return talk(fake({ "count", "uv" }), { hide = hide, tip = "fake" }) end
+		local view = clean(new())
+		t.equal({ view.hide, view.tip }, { hide, "fake" })
+		local plain = talk():view(); t.equal({ plain.hide, plain.tip }, {}, "nobody else has them")
+		local deal = new(); yes(deal, "test", { what = "scale" }); yes(deal, "offer", { price = 75 }); t.equal(deal.over.how, "bought"); t.equal(deal:view().hide, hide, "also at the end")
+		deal = new(); yes(deal, "refuse")
 	end)
 	t.test("a fixed price at the counter", function()
 		local deal = talk(fake({ "count", "uv" }), { fixed = true })
@@ -505,12 +557,14 @@ return function(t)
 			local stall, tools = rng:NextNumber() < 0.35, {}
 			for _, q in Config.TOOLS do if rng:NextNumber() < 0.6 then tools[q.id] = true end end
 			local item = stall and Forge.stall(rng, rng:NextNumber() < 0.3) or Forge.customer(rng, { level = 2, tools = tools, rich = 1, rank = 2 })
-			local deal = Deal.new({ kind = stall and "stall" or "counter", item = item, tools = tools, now = NOW, rng = rng, hearts = rng:NextInteger(1, 4) })
+			local soft = rng:NextNumber() < 0.3 or nil
+			local deal = Deal.new({ kind = stall and "stall" or "counter", item = item, tools = tools, now = NOW, rng = rng, hearts = rng:NextInteger(1, 4), soft = soft, short = rng:NextNumber() < 0.3 or nil })
 			local first, now = deal.ask, NOW
 			for _ = 1, 80 do
 				local act, data = one(ACTS), { what = one(WHATS), price = one(PRICES) }
 				local cost, before = deal:cost(act, data.price), copy(deal)
 				local ok, reason = deal:act(act, data, now)
+				if soft and act == "wrong" then t.ok(deal.hearts == before.hearts and deal.ask <= before.ask and not deal.over, "a wrong tap has cost something") end
 				if ok then t.ok((cost > 0) == (deal.over ~= nil and (deal.over.how == "bought" or deal.over.how == "cheap")) and (cost == 0 or deal.over.price == cost and deal.over.coins == -cost), "cost and price do not fit")
 				else t.ok(type(reason) == "string"); t.equal(copy(deal), before, "something changed after a no") end
 				local view = clean(deal)

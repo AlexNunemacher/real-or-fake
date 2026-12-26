@@ -11,7 +11,7 @@
 	})
 	Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill)      how far away the camera has to stand for that -> distance, and where the middle of the item is seen then (Look:step)
 	look:spot(point, normal, zoom)     turns this place of the item to the player and comes closer. point, normal = in the space of the item (Shared/Spots)
-	look:home()                        the whole item again
+	look:home(round)                   the whole item again. round = true: and then slowly once around, so he sees every side of it. It stops as soon as he takes it into his own hands
 	look:turn(yaw, pitch, zoom)        degrees
 	look:sign(key, point, normal, { grid = { "..#..", ... }, color, size, lift, glow = true })      a mark or a ring that sits on the item, lift = so many studs in front of it.
 	                                   nil instead of the table: away with it
@@ -33,6 +33,7 @@ local Look = {}
 Look.__index = Look
 local FOV, NEAREST, SMOOTH = 40, 3.6, 13 -- degrees, biggest zoom, how fast everything follows
 local FILL = 0.92
+local ROUND = 6 -- seconds: once around
 Inspector.FOV = FOV
 local PLACE = "LookingAt" -- folder in workspace
 local BOX = CFrame.new(0, 900, 0) -- the photo box stands high above the market
@@ -186,6 +187,12 @@ function Look:step(dt)
 		self.moved = os.clock()
 	end
 	if self.closer then to.zoom = clamp(to.zoom * (1 + self.closer * dt * 1.6), 1, NEAREST) end
+	if self.held or self.closer or self.stick and self.stick.Magnitude > 0.12 then self.round = nil end -- he has it in his own hands now
+	if self.round then -- so much is left of the way around
+		local a = math.min(2 * math.pi / ROUND * dt, self.round)
+		to.yaw += a
+		self.round = self.round > a and self.round - a or nil
+	end
 	if to.zoom <= 1.02 then to.focus = Vector3.zero end
 	local k = 1 - math.exp(-dt * SMOOTH)
 	is.yaw += (to.yaw - is.yaw) * k
@@ -251,7 +258,7 @@ function Look:hands(glass)
 		local cam, view = workspace.CurrentCamera, workspace.CurrentCamera.ViewportSize
 		local old = self.to.zoom
 		local new = clamp(old * factor, 1, NEAREST)
-		self.to.zoom = new
+		self.to.zoom, self.round = new, nil
 		if at and new > old then
 			local ray = cam:ViewportPointToRay(clamp(at.X, 0, view.X), clamp(at.Y, 0, view.Y))
 			local d = (self.at.Position - ray.Origin):Dot(self.eye) / ray.Direction:Dot(self.eye)
@@ -331,7 +338,7 @@ end
 
 ---------------------------------------------------------------- what the screens use
 function Look:turn(yaw, pitch, zoom)
-	self.spin = Vector2.zero
+	self.spin, self.round = Vector2.zero, nil
 	-- the short way round
 	local y = rad(yaw)
 	local now = self.is.yaw
@@ -340,7 +347,11 @@ function Look:turn(yaw, pitch, zoom)
 	self.to.zoom = zoom or 1
 	self.to.focus = Vector3.zero
 end
-function Look:home() self:turn(math.deg(self.start), nil, 1) end
+function Look:home(round)
+	if round and self.round then return end -- it is on its way around already
+	self:turn(math.deg(self.start), nil, 1)
+	self.round = round and 2 * math.pi or nil
+end
 function Look:spot(point, normal, zoom)
 	local n = normal.Unit
 	local h = Vector2.new(n.X, n.Z).Magnitude

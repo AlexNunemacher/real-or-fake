@@ -7,7 +7,11 @@
 	    ask = 75, low = 55    first price and secret lowest price. Nothing = by chance
 	    fixed = true          no offers, and the price never moves. At a stall it is always so
 	    who = "Rusty"         the keeper of the stall
-	    book = { count = "2 eyes" }, only = { "count", "fake", "send" }, patient = true      for the tutorial: other words in the Guidebook, only these buttons, no clock
+	    FOR THE LESSON AND THE TWO GUESTS AFTER IT (Tutorial)
+	    book = { count = "2 eyes" }, only = { "count", "fake", "send" }, patient = true      other words in the Guidebook, only these buttons, no clock
+	    short = true          he says only one or two words
+	    soft = true           a wrong tap costs no heart and no coins
+	    hide = { "offer" }, tip = "worn"      go along in the view: what is not on the screen, and what this talk is there for. Here nothing is refused because of it
 	deal:act("wrong", { what = "count" }, now)     -> true, or false and the reason. After a "no" everything is as it was before
 	    wrong (what), test (what), stamp, send, cheap, offer (price), buy, refuse
 	    late = it is over, or he is caught already      proof = first find a mistake (stamp, send, cheap) or use the tool (weight, uv, serial)      again, unknown, only
@@ -37,7 +41,7 @@ local KEEPER = { hello = "stall", fine = "stallfine", gone = "stallgone", sent =
 local function tell(self, key) -- key = see Lines
 	self.mood = MOOD[key] or "normal"
 	if self.kind == "stall" and KEEPER[key] ~= nil then key = KEEPER[key] end
-	if key then self.say = Lines.say(self.rng, key, { name = Catalog.items[self.item.id].name, price = Rules.money(self.ask) }) end
+	if key then self.say = Lines.say(self.rng, key, { name = Catalog.items[self.item.id].name, price = Rules.money(self.ask) }, self.short) end
 end
 local function move(self, k) -- price and lowest price go up or down together
 	if not self.fixed then self.ask, self.low = Rules.round(self.ask * k), Rules.round(self.low * k) end
@@ -77,6 +81,7 @@ function acts.wrong(self, data)
 	local words = what == "worn" and item.wear and item.wear.kind or Forge.flaws(item)[what] -- nil = nothing is wrong there
 	if not words then
 		self.tried[what] = true
+		if self.soft then tell(self, "fine") return true end
 		move(self, Config.HAGGLE.miss)
 		tell(self, "fine")
 		heart(self)
@@ -141,6 +146,7 @@ function Deal.new(o)
 	local hearts = stall and Config.STALL.hearts or Config.HAGGLE.hearts
 	local self = setmetatable({
 		kind = stall and "stall" or "counter", item = o.item, tools = o.tools or {}, rng = o.rng, who = o.who, book = o.book, only = o.only,
+		short = o.short, soft = o.soft, hide = o.hide, tip = o.tip,
 		fixed = stall or o.fixed or nil,
 		hearts = o.hearts or hearts, most = math.max(o.hearts or 0, hearts),
 		found = {}, tried = {}, tests = {},
@@ -183,7 +189,7 @@ end
 
 function Deal:view()
 	return {
-		kind = self.kind, id = self.item.id, key = self.key, full = self.full, who = self.who, book = self.book, only = self.only,
+		kind = self.kind, id = self.item.id, key = self.key, full = self.full, who = self.who, book = self.book, only = self.only, hide = self.hide, tip = self.tip,
 		ask = self.ask, fixed = self.fixed, hearts = self.hearts, most = self.most, ends = self.ends,
 		found = table.clone(self.found), tried = table.clone(self.tried), tests = table.clone(self.tests),
 		stamped = self.stamped, reward = self.reward, cheap = self.cheap,

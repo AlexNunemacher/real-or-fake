@@ -6,7 +6,7 @@
 	    Lab.show(function(Ui, load) load("Tests/Screens_Look").open(load, "Stock", "full") end)      now take a picture
 	    Lab.clear()
 
-	Look.open(load, name, how, args, size) -> screen      name: Stock, Item, Look, Tonight, Upgrade, Book, Tools, Travel, Daily, Results, Settings, Offers, Card, Auction
+	Look.open(load, name, how, args, size) -> screen      name: Stock, Item, Look, Tonight, Upgrade, Book, Tools, Travel, Daily, Results, Back, Open, Settings, Offers, Card, Auction
 	                                                how: "empty" (a new player), "normal", "full" (24 things, long names, high prices). Auction: my own item, the bids, the end with the throws
 	                                                args: what Screens.open gets. The things are called "u1", "u2" ... in the order of the lists below
 	                                                size: { 844, 390 } = as on a phone, in the top left corner. Nothing: as big as the window of Studio
@@ -36,10 +36,10 @@ local FULL = {
 }
 local ALL = { "kit", "throws5", "throws25", "host", "lines", "stars", "thunder", "fireworks", "gold" }
 local ME = {
-	empty = { coins = 60, shop = 1, tools = {}, eye = 0, settings = { music = 0, sound = 10 }, extra = { throws = 0, hosts = 0, owns = {}, show = { "kit" }, look = {}, waits = 0 } },
-	normal = { coins = 1250, shop = 1, tools = { scale = true, lamp = true }, eye = 140, send = "u8", settings = { music = 5, sound = 8 },
+	empty = { coins = 60, shop = 1, tools = {}, eye = 0, settings = { music = 0, sound = 10, voice = 0, buzz = false }, extra = { throws = 0, hosts = 0, owns = {}, show = { "kit" }, look = {}, waits = 0 } },
+	normal = { coins = 1250, shop = 1, tools = { scale = true, lamp = true }, eye = 140, send = "u8", settings = { music = 5, sound = 8, voice = 8, buzz = true },
 		extra = { throws = 3, hosts = 0, owns = { kit = true, stars = true, fireworks = true }, show = ALL, look = { stamp = "kit", fx = "stars" }, waits = 1 } },
-	full = { coins = 1250000, shop = 2, tools = { scale = true, lamp = true, book = true }, eye = 2000, send = "u17", settings = { music = 10, sound = 10 },
+	full = { coins = 1250000, shop = 2, tools = { scale = true, lamp = true, book = true }, eye = 2000, send = "u17", settings = { music = 10, sound = 10, voice = 10, buzz = true },
 		extra = { throws = 28, hosts = 2, owns = { kit = true, gold = true, lines = true, stars = true, thunder = true, fireworks = true }, show = ALL, look = { stamp = "gold", fx = "thunder" }, waits = 12, turn = 12 } },
 }
 local LINES = { "It was my grandpa's best friend's!", "Look how it shines in the sun!", "There is only one in the whole world!", "My cat sleeps next to it every night!", "I found it on the very last day!" }
@@ -50,6 +50,20 @@ local LOTS = { -- the news for everybody, the news for me
 	full = { { stage = "reveal", id = "winklo", level = "Common", seller = "Rita", sellerId = "bot1", calls = 2, callers = 2, truth = "fake", tier = "Lazy", busted = true, fooled = 1, flaws = {}, said = { ["1"] = "fake", bot1 = "fake", ["7"] = "real" }, price = 90 },
 		{ call = "fake", right = true, coins = 120, eye = 15, row = 4, next = 160, tests = {}, left = 2, purse = 300 } },
 }
+local DAILY = { -- how many were fooled today, and the stamps on my card
+	empty = { fooled = { n = 0, wrong = 0 }, card = { marks = {}, full = 0 } },
+	normal = { fooled = { n = 14, wrong = 9 }, card = { marks = { true, false, true }, full = 0 } },
+	full = { fooled = { n = 1234567, wrong = 1000000 }, card = { marks = { true, true, false, true, true, false }, full = 2 } },
+}
+local AWAY = { -- what happened while I was away
+	empty = { hours = 9, coins = 0, sold = {}, back = {}, empty = 4 },
+	normal = { hours = 9, coins = 940, sold = { { id = "boltbot", price = 110 }, { id = "yeti350", price = 420, new = true }, { id = "aibark", price = 330 }, { id = "winklo", price = 80 } }, back = { "rubaduck" }, empty = 2 },
+	full = { hours = 60, coins = 0, sold = {}, back = { "winklo", "boltbot" }, empty = 0 },
+}
+for i, id in { "patrickgrandmaster", "machinoman", "henryslostcrown", "goldenboltbot", "bugnottinoir", "seagull300", "grimjaw", "rollschoicezero", "discoducky", "yeti350", "splashtle", "captainduckworth" } do
+	AWAY.full.sold[i] = { id = id, price = 28000 // i, new = i % 4 == 1 or nil }
+	AWAY.full.coins += 28000 // i
+end
 local RESULTS = { -- the winners. 1 = me
 	empty = {},
 	normal = { eyes = { name = "Ben", by = 2, n = 4 }, bluff = { name = "Ann", by = 1, id = "boltbot", n = 3 }, bargain = { name = "Cat", by = 3, id = "grimjaw", price = 390, worth = 1000 } },
@@ -63,7 +77,7 @@ function Look.fill(load, how)
 	for i, id in Catalog.launch do
 		if how == "full" or how == "normal" and (Catalog.items[id].family == Catalog.items.boltbot.family and Catalog.items[id].level ~= "Mythic" or i % 4 == 0) then State.me.found[id] = true end
 	end
-	State.daily = { day = math.floor(State.now() / 86400), id = how == "full" and "rollschoicezero" or "boltbot", done = false, fooled = 81 }
+	State.daily = { day = math.floor(State.now() / 86400), id = how == "full" and "rollschoicezero" or "boltbot", done = false, fooled = DAILY[how].fooled, card = DAILY[how].card }
 	State.results = RESULTS[how]
 	State.items = {}
 	for i, q in how == "normal" and NORMAL or how == "full" and FULL or {} do
@@ -101,7 +115,11 @@ function Look.open(load, name, how, args, size)
 	local drawer = Instance.new("Folder")
 	drawer.Name, drawer.Parent = "Looks", Ui.home
 	function State.ask(wish, data) -- nobody is there to answer
-		if wish == "vote" then return true, { right = data.fake, truth = "fake", tier = "Good", flaws = { count = "Only 5 big rivets" }, coins = data.fake and 150 or 40, eye = data.fake and 15 or 0, fooled = 81 } end
+		if wish == "vote" then
+			local card = { marks = table.clone(State.daily.card.marks), full = State.daily.card.full }
+			table.insert(card.marks, data.fake)
+			return true, { right = data.fake, truth = "fake", tier = "Good", flaws = { count = "Only 5 big rivets" }, coins = data.fake and 150 or 40, eye = data.fake and 15 or 0, fooled = State.daily.fooled, card = card }
+		end
 		if wish ~= "look" and wish ~= "daily" then return true end
 		local item = wish == "look" and State.items[data.uid] or { id = State.daily.id }
 		local m = model(item.id):Clone()
@@ -109,7 +127,7 @@ function Look.open(load, name, how, args, size)
 		return true, { key = "k1", item = item }
 	end
 	State.tell = function() end
-	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade", "Book", "Tools", "Travel", "Daily", "Results", "Settings", "Offers", "Auction" } do
+	for _, n in { "Stock", "Item", "Look", "Tonight", "Upgrade", "Book", "Tools", "Travel", "Daily", "Results", "Back", "Open", "Settings", "Offers", "Auction" } do
 		local ok, screen = pcall(load, "Client/" .. n .. "Screen") -- some may not be written yet
 		if ok then Screens.add(screen) elseif n == name then error(screen) end
 	end
@@ -126,7 +144,7 @@ function Look.open(load, name, how, args, size)
 	end
 	Screens.get("Results").me = { UserId = 1 }
 	Ui.home.Destroying:Once(function() Screens.close() end) -- Lab.clear() and the next Lab.show(): LookScreen has to give the camera back, or it holds the view of Studio for ever
-	Screens.open(name, args)
+	Screens.open(name, args or name == "Back" and AWAY[how or "normal"] or nil)
 	local g = Ui.home:FindFirstChild(name .. "Screen")
 	local k = Ui.scale
 	if g and size then g.Root.Position, g.Root.Size = UDim2.fromOffset(0, mode and 0 or BAR), UDim2.fromOffset(size[1] / k, (size[2] - (mode and 0 or BAR)) / k)

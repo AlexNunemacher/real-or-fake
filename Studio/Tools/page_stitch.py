@@ -6,6 +6,8 @@
 #          workspace.CurrentCamera.FieldOfView = <zoom>, then one screen_capture for every point, afterwards FieldOfView = 70 again
 #   python page_stitch.py make  out.png  x,y,z  x,y,z  fov wide high  zoom  picture1 x,y,z  picture2 x,y,z ...
 #          each picture with the point it looked at. Needs ffmpeg
+#   python page_stitch.py half  real.png  fake.png  out.png  [size 512]  [lean 9]  [zigzag 0.028]
+#          for the icon: the left half of one picture and the right half of the other, with a white crack between them. Both must have the same size
 # Run it with the Python of Blender (it has numpy) and with -I -B.
 import sys, subprocess, math
 import numpy as np
@@ -78,8 +80,25 @@ def make(out, eye, to, fov, w, h, zoom, tiles):
 	subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (w, h), "-i", "-", out], input=pic.tobytes(), check=True)
 	print("%s: %d x %d from %d pictures, %d points without a picture" % (out, w, h, len(tiles), bare))
 
+def half(left, right, out, size, lean, zig):
+	l, r = load(left), load(right)
+	h, w = l.shape[:2]
+	x, y = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5)
+	wave = np.abs((y / h * 5) % 1 * 2 - 1) * 2 - 1  # five teeth from top to bottom
+	d = (x - w / 2 - math.tan(math.radians(lean)) * (h / 2 - y) - wave * zig * w) / w  # how far right of the crack, as a part of the picture
+	def step(edge): return np.clip((d - edge) * w + 0.5, 0, 1)[..., None]
+	white, ink = 0.011, 0.018
+	pic = l
+	for edge, color in ((-ink, (24, 17, 54)), (-white, (255, 255, 255)), (white, (24, 17, 54)), (ink, None)):
+		pic = pic * (1 - step(edge)) + (r if color is None else np.array(color, np.float32)) * step(edge)
+	pic = np.clip(pic + 0.5, 0, 255).astype(np.uint8)
+	subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (w, h), "-i", "-", "-vf", "scale=%d:%d:flags=lanczos" % (size, size * h // w), out], input=pic.tobytes(), check=True)
+	print("%s: %d x %d" % (out, size, size * h // w))
+
 a = sys.argv[1:]
-if a[0] == "plan":
+if a[0] == "half":
+	half(a[1], a[2], a[3], int(a[4]) if len(a) > 4 else 512, float(a[5]) if len(a) > 5 else 9, float(a[6]) if len(a) > 6 else 0.028)
+elif a[0] == "plan":
 	fov, w, h = (float(a[3]) if len(a) > 3 else 70), (int(a[4]) if len(a) > 4 else 1920), (int(a[5]) if len(a) > 5 else 1080)
 	zoom, points = plan(vec(a[1]), vec(a[2]), fov, w, h)
 	print("zoom %.3f" % zoom)

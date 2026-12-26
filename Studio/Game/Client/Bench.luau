@@ -76,10 +76,12 @@ local function spot(self, what) -- where on the item. In studs of the model that
 	local unit = self.look.model:GetAttribute("Unit") or 1
 	return s.point * unit, s.normal, (s.lift or 0) * unit, s
 end
-function Bench:show(what) -- turns this place to the player
+function Bench:show(what) -- he has tapped this line of the Guidebook: turns the place to him
 	if not self.look then return end
 	local point, normal, _, s = spot(self, what)
-	if point then self.look:spot(point, normal, s.zoom) else self.look:home() end
+	if point then self.look:spot(point, normal, s.zoom) return end
+	local found, flaws = self.state.found, self.state.flaws
+	self.look:home(what == "worn" and not (found and found.worn or flaws and flaws.worn)) -- scratches and dirt have no place of their own. As long as he has found none it turns once around, and he can look for them
 end
 function Bench:ring(what)
 	local point, normal, lift, s = spot(self, what)

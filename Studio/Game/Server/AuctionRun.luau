@@ -1,14 +1,15 @@
 --[[
-	REAL OR FAKE - the rules of the show for one auction, the big one on the stage or the small one of the tutorial: who takes part, the stages and their times,
+	REAL OR FAKE - the rules of the show for one auction, the big one on the stage or the small one of the lesson: who takes part, the stages and their times,
 	tests, calls, bids, the stamp, rows, leaving and skipping. It knows no coins, no Stock and no players, only people: tables with a purse.
 	Auction is built on top of it, Bots are the computer bidders. The rules in words: HOW THE GAME CODE WORKS.md, section 8.
 
 	local run = AuctionRun.new({ id = "big" or "practice", of = 5, people = { person, ... }, rng = rng, now = now, finish = Bots.finish,
-		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real", more = { "..." }, fx = "stars" } end, on = function(what, data) end })
+		next = function(n) return { item = item, seller = id, sellerName = "Ann", special = true, line = "...", bots = "real", easy = true, more = { "..." }, fx = "stars" } end, on = function(what, data) end })
 	    of        so many lots
 	    finish    makes all calls and bids that the computer bidders still want to make. Called before "inspect" ends and before "bid" ends early
 	    next      asked right before lot n begins.  seller = id of the person who has sent it in, nil = a thing of the game.  sellerName is only needed for somebody who is not here.
-	              line = what the host says about a thing of the game.  bots = "real" or "fake": what all computer bidders call (tutorial), nil = everybody what he thinks
+	              line = what the host says about a thing of the game.  bots = "real" or "fake": what all computer bidders call, nil = everybody what he thinks
+	              easy = the seller hears after the stamp that they went easy on him: his first own fake (Auction)
 	              more = sentences that the seller can choose besides his three.  fx = the effect that everybody sees when the stamp has come down
 	    on        "lot" a lot begins   "change" something in view or mine is different   "stamp" the result is there (data = result, see below)   "over" all lots are done, or nobody came.
 	              Always exactly one of them, and view and mine are new after each. new itself tells nothing, the first lot begins with the first step
@@ -16,10 +17,13 @@
 	    bot, look  only computer bidders      spot  his bid stand, may be changed at any time (nil = none)      tests  so many in every lot      gold  his signs are golden
 	    purse      what he may spend in all lots together. The run takes what he pays off it. It also keeps row, rights and gone in this table
 
+	THE SMALL ONE (id = "practice") waits for its only player: every stage lasts LOT.PRACTICE seconds, or until he wants to go on. Only what he has begun himself goes on alone:
+	    his first bid leaves LOT.BID seconds, his sentence for his own thing SAID seconds. His own thing sells itself: the bids are over LOT.QUIET seconds after the last one
+
 	run:step(now)
-	run.stage         "wait" (nobody is here yet, at most Config.DAY.WAIT seconds), "inspect", "bid", "reveal", "over"        run.ends    when it ends
+	run.stage         "wait" (nobody is here yet, at most Config.DAY.WAIT seconds), "inspect", "bid", "reveal", "over"        run.ends    when it ends        run.began    when it began
 	run.n             number of the lot, 0 before the first one        run.people    who takes part right now, in the order they came. Who comes in "bid" or "reveal" plays from the next lot on
-	run.lot           nil in "wait" and "over". Only for Bots and the server, never send it: item, seller, special, bots, top (highest bid), topId, bids (how many), late (seconds that late bids have added), result
+	run.lot           nil in "wait" and "over". Only for Bots and the server, never send it: item, seller, special, bots, easy, top (highest bid), topId, bids (how many), late (seconds that late bids have added), result
 	run:join(person)  run:leave(id)  run:gone(id)      gone = he has left the server. Who only leaves the stage: his bid and his call still count, also for his row
 	                  Who comes back is the same person as before: purse, tests, call and row stay, only name, look and spot are taken from the new table
 	run:call(id, fake) -> true, "real" or "fake"       run:bid(id, price) -> true, price       run:line(id, n) -> true, the sentence
@@ -30,7 +34,8 @@
 	run:view()        -> lot, for everybody.  winner, winnerId, price: only when it was sold.  fooled: how many said REAL to a fake, 0 when it was busted.  caught: how many said FAKE to it.
 	                     worth: what it is really worth.  said = { [id] = "real" or "fake" }: on its way to a device Roblox makes texts out of UserIds that are keys, there it is said[tostring(id)]
 	run:mine(id)      -> lotMe without key, or nil: he does not play in this lot.  won: he had the highest bid (he has it also when it was busted, then he pays nothing).
-	                     coins: his row, and + price for the seller, - price for the buyer. The bonus and the refund are not in it, only Auction knows them
+	                     coins: his row, and + price for the seller, - price for the buyer. The bonus and the refund are not in it, only Auction knows them.  easy: only the seller, and only after
+	                     the stamp: before it that would tell him that his thing is a fake
 	run:results()     -> results without day. Only real players are in it
 	result = { n, item, special, seller,  truth = "real", "fake" or "odd",  busted,  price, winner (both nil: nobody pays),  right = { [id] = bool },  coins = { [id] = coins for his row },  fooled, caught,
 	           ran = "seller" or "bidder": he has left the server before the stamp. Then there is no truth and nobody pays, wins or gets anything }
@@ -46,7 +51,7 @@ Run.__index = Run
 local LOT, ROW = Config.LOT, Config.AUCTION.row
 local SEE = 2 -- seconds: so long everybody can see the result, also when all of them want to go on
 local ANSWER = 5 -- seconds: so long somebody can answer when the computer has outbid him at the very end
-local SAID = 4 -- seconds: in the small auction the looking ends so long after the player has chosen his sentence
+local SAID = 2 -- seconds: in the small auction the looking ends so long after the player has chosen his sentence
 local OWN, TOP = "This is your own item!", "You are the highest bidder!"
 
 ---------------------------------------------------------------- who takes part
@@ -124,7 +129,7 @@ end
 
 ---------------------------------------------------------------- one stage after the other
 local function go(self, stage, seconds) -- everybody has to press skip again
-	self.stage, self.ends = stage, self.now + seconds
+	self.stage, self.began, self.ends = stage, self.now, self.now + seconds
 	for _, me in self.lot.who do me.skip = nil end
 end
 local function stop(self, ran) -- the seller or the highest bidder has left the server: this lot ends without a stamp
@@ -141,11 +146,11 @@ local function begin(self) -- the next lot
 	if lines then table.move(q.more or {}, 1, #(q.more or {}), #lines + 1, lines) end
 	self.n += 1
 	self.lot = {
-		n = self.n, item = q.item, seller = q.seller, sellerName = q.sellerName or seller and seller.name, special = q.special or nil, bots = q.bots,
+		n = self.n, item = q.item, seller = q.seller, sellerName = q.sellerName or seller and seller.name, special = q.special or nil, bots = q.bots, easy = q.easy or nil,
 		line = q.line, lines = lines, fx = q.fx, bids = 0, late = 0, who = {},
 	}
 	for _, p in self.people do enter(self.lot, p) end
-	go(self, "inspect", self.id == "practice" and LOT.PRACTICE or LOT.INSPECT)
+	go(self, "inspect", self.practice and LOT.PRACTICE or LOT.INSPECT)
 	self.on("lot")
 end
 local function close(self)
@@ -175,7 +180,7 @@ end
 function steps.inspect(self, now)
 	if now < self.ends and not agreed(self) then return end
 	self.finish(self, self.rng, now)
-	go(self, "bid", LOT.BID)
+	go(self, "bid", not self.practice and LOT.BID or self.lot.seller and LOT.QUIET or LOT.PRACTICE)
 	self.on("change")
 end
 function steps.bid(self, now)
@@ -187,13 +192,13 @@ function steps.bid(self, now)
 			self.on("change")
 			return
 		end
-	end
-	go(self, "reveal", LOT.REVEAL)
+	elseif self.practice and self.lot.seller then self.finish(self, self.rng, now) end -- after a very late step of the server they may still want to bid. Without a bid his fake would have fooled nobody
+	go(self, "reveal", self.practice and LOT.STAMP + LOT.PRACTICE or LOT.REVEAL)
 	self.on("change")
 end
 function steps.reveal(self, now)
 	if not self.lot.result then
-		if now >= self.ends - LOT.REVEAL + LOT.STAMP then stamp(self) end
+		if now >= self.began + LOT.STAMP then stamp(self) end
 	elseif now >= self.lot.stamped + SEE and (now >= self.ends or agreed(self)) then
 		if self.n < self.of then begin(self) else close(self) end
 	end
@@ -203,8 +208,8 @@ function steps.over() end
 ---------------------------------------------------------------- for everybody
 function AuctionRun.new(o)
 	local self = setmetatable({
-		id = o.id, of = o.of, rng = o.rng, now = o.now, finish = o.finish, bring = o.next, on = o.on,
-		n = 0, stage = "wait", ends = o.now + Config.DAY.WAIT,
+		id = o.id, practice = o.id == "practice", of = o.of, rng = o.rng, now = o.now, finish = o.finish, bring = o.next, on = o.on,
+		n = 0, stage = "wait", began = o.now, ends = o.now + Config.DAY.WAIT,
 		people = {}, -- who takes part right now
 		all = {}, -- everybody who has been here tonight
 		done = {}, -- the lots with a stamp
@@ -261,7 +266,7 @@ function Run:line(id, n)
 	if not lot.lines[n] then return false, "unknown" end
 	if lot.line then return false, "again" end
 	lot.line = lot.lines[n]
-	if self.id == "practice" then self.ends = math.min(self.ends, self.now + SAID) end
+	if self.practice then self.ends = math.min(self.ends, self.now + SAID) end
 	self.on("change")
 	return true, lot.line
 end
@@ -290,7 +295,10 @@ function Run:bid(id, price)
 	local small, big = Rules.nextBids(lot.item.id, lot.top)
 	if not small or price < small or price > big or Rules.round(price) ~= price then return false, "late" end
 	if price > p.purse then return false, "That is more than you can spend!" end
-	if self.ends - self.now <= LOT.LATE then
+	if self.practice then
+		if lot.seller then self.ends = self.now + LOT.QUIET
+		elseif not p.bot then self.ends = math.min(self.ends, self.now + LOT.BID) end
+	elseif self.ends - self.now <= LOT.LATE then
 		local more = math.min(LOT.LATE, LOT.LATE_MOST - lot.late)
 		lot.late += more
 		self.ends += more
@@ -340,6 +348,7 @@ function Run:mine(id)
 		run = self.id, n = lot.n, call = me.call, tests = Forge.tests(lot.item, me.tests), left = me.left, purse = p.purse,
 		lead = lot.topId == id or nil, skip = me.skip, row = p.row, next = ROW[math.min(p.row + 1, #ROW)], mine = own or nil, lines = own and lot.lines or nil,
 		right = me.right, eye = me.eye, coins = me.coins, won = me.won, -- these four come with the stamp
+		easy = own and lot.result and not lot.result.ran and lot.easy or nil,
 	}
 end
 

@@ -3,12 +3,12 @@
 
 	Screens.open("Item", { uid = "k3f9x2ab71", look = true, back = "Stock" })      look: go straight to LookScreen      back: the window that opens again when this one closes
 	The window closes by itself when the item is gone (sold).
-	ItemScreen.parts      the buttons: fast, normal, slow, less, more, look, send, back, show, bigger, real, fake, trash, keep, away: for the arrow of the tutorial
+	ItemScreen.parts      the buttons: fast, normal, slow, less, more, look, send, back, show, bigger, real, fake, trash, keep, away: for tests
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
 local Lines = require(Game:WaitForChild("Lines"))
-local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
+local Ui, State, Screens, Stock = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.StockScreen)
 local Item = { name = "Item", mode = false, parts = {} }
 local parts = Item.parts
 local LEFT, TOP, LOW, GAP = 280, 112, 76, 12 -- the picture, the paper with the facts, the buttons at the bottom, the room between them
@@ -225,7 +225,7 @@ function Item.build(root)
 	buildMiddle(right)
 	buildLow(right)
 	buildAsk(panel.body)
-	for _, key in { "items", "shop", "phase" } do State.on(key, function() render() end) end
+	for _, key in { "items", "shop", "phase", "extra" } do State.on(key, function() render() end) end
 end
 
 ---------------------------------------------------------------- show it
@@ -287,9 +287,9 @@ local function say(text, icon, color)
 end
 local function middle(v) -- which of the four pages
 	if v.at == "auction" then return say("It waits for tonight's auction.", "hammer", "royal") end
-	if v.trophy then return say((v.fooled or 0) > 0 and fooled(v.fooled) or "Busted! But it is a nice trophy.", "trophy", "navylight") end
+	if v.trophy then return say((v.fooled or 0) > 0 and fooled(v.fooled) or "You keep it as a trophy!", "trophy", "navylight") end
 	if v.state == "fake" then return "flaws" end
-	if v.at == "back" then return free(1, shop().slots) and "sell" or say("Your shelf is full!", "tag", "navylight") end
+	if v.at == "back" then return free(1, shop().slots) and "sell" or say("Your shelf is full!\nIt sells day and night.", "tag", "navylight") end
 	return v.at > Config.STAND and say("Everybody can see it in your shop!", "star", "navylight") or "price"
 end
 
@@ -307,11 +307,13 @@ local function row(names, first) -- the buttons at the bottom. first: the first 
 	end
 end
 local function low(v)
-	if v.at == "auction" then return row({ "back", "look" }) end
-	if v.trophy then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "show", "look" } or { "bigger", "look" }, v.at == "back") end
-	if v.state == "fake" then return row(v.at ~= "back" and { "send", "look", "back" } or shop().stands > 0 and { "send", "look", "show" } or { "send", "look" }, not v.ran) end
-	if v.state == "odd" then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "look", "show" } or { "look" }) end -- too precious for the auction: people bid at most twice the normal price
-	return row(v.at ~= "back" and { "back", "look", "send" } or shop().stands > 0 and { "look", "send", "show" } or { "look", "send" })
+	local send, stands = Stock.sends(v), shop().stands > 0
+	if v.at ~= "back" then return row(send and { "back", "look", "send" } or { "back", "look" }) end
+	if v.trophy then return row({ stands and "show" or "bigger", "look" }, true) end
+	local fake, names = v.state == "fake", { "look" }
+	if send then table.insert(names, fake and 1 or 2, "send") end
+	if stands then table.insert(names, "show") end
+	row(names, send and fake and not v.ran) -- nobody buys a fake anywhere else
 end
 
 function render()
@@ -346,7 +348,7 @@ function render()
 	-- the bottom
 	low(v)
 	parts.look:set({ on = busy == nil })
-	local open = State.phase == nil or State.phase == "Shop" or State.phase == "Bell" -- only then something can be sent in or taken back
+	local open = State.phase == nil or State.phase == "Shop" or State.phase == "Bell" -- only then something can be sent or taken back
 	parts.send:set({ on = busy ~= "send" and open and not v.ran })
 	parts.back:set({ text = v.at == "auction" and "TAKE IT BACK" or "TAKE BACK", on = busy ~= "back" and (v.at ~= "auction" or open) })
 	parts.show:set({ on = busy ~= "show" and free(Config.STAND + 1, shop().stands) ~= nil })

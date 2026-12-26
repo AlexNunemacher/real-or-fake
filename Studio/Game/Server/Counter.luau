@@ -3,10 +3,12 @@
 	Here they only come, wait, speak and go. The rules of a talk are in Deal, coins and things change hands in Desk.
 
 	Counter.start()   Counter.step(now)
-	Counter.bring(player, item, { look =, ask =, low =, hearts =, book =, only =, patient = true })     this customer is the next one who comes, as soon as there is room (tutorial)
+	Counter.bring(player, item, { look =, ask =, low =, hearts =, book =, only =, patient = true, short = true, soft = true, hide =, tip = })
+	                                  this customer is the next one who comes, as soon as there is room (Tutorial). What all that means: see Deal
 	Counter.pause(player, true)       nobody comes by himself any more
 	Counter.clear(player)             everybody goes away, the talk at the counter ends without anything happening
 	Wish       serve: talk to the one who stands at my counter
+	Bus        serve: he talks to this customer for the first time. Not again when the talk was put aside
 ]]
 local Game = game:GetService("ReplicatedStorage").Game
 local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
@@ -25,7 +27,7 @@ local paused = {} -- [player] = true
 local clock = nil -- the time of the last step
 
 -- a customer = { item, o, figure, place = 1..3, at = when he arrives there, waited = seconds at the counter without service,
---               deal = nil until he is served, open = they are talking right now, model = his thing on the mat, said, saidAt, hum,
+--               deal = nil until he is served, served = they have talked, open = they are talking right now, model = his thing on the mat, said, saidAt, hum,
 --               hello = he has arrived at the counter and said hello }
 local function say(c, text, mood)
 	c.said, c.saidAt = text, clock
@@ -34,7 +36,7 @@ end
 local function chat(c, line) -- something while he waits. Never what he or somebody else in the line has said last
 	local words
 	for _ = 1, 5 do
-		words = Lines.say(Counter.rng, "wait")
+		words = Lines.say(Counter.rng, "wait", nil, c.o.short)
 		local twice = false
 		for _, other in line.people do twice = twice or other.said == words end
 		if not twice then break end
@@ -79,18 +81,18 @@ end
 ---------------------------------------------------------------- the one at the counter
 local function atCounter(player, line, c, here, dt)
 	if not c.model then lay(player, c) end
-	if not c.hello then c.hello = true; say(c, Lines.say(Counter.rng, "hello", { name = Catalog.items[c.item.id].name }), "normal") end
+	if not c.hello then c.hello = true; say(c, Lines.say(Counter.rng, "hello", { name = Catalog.items[c.item.id].name }, c.o.short), "normal") end
 	if not c.deal then
 		if here and not c.o.patient then c.waited += dt end -- while the owner is away he waits without end
 		if c.waited > Config.CUSTOMERS.wait then
-			say(c, Lines.say(Counter.rng, "time"), "normal")
+			say(c, Lines.say(Counter.rng, "time", nil, c.o.short), "normal")
 			away(line, c, "normal", true)
 		end
 		return
 	end
 	local open = Desk.deal(player) == c.deal
 	if open and c.deal.say ~= c.said and clock - c.saidAt >= QUIET then say(c, c.deal.say, c.deal.mood) end
-	if c.open and not open then say(c, Lines.say(Counter.rng, "later"), "normal") end -- the talk was put aside
+	if c.open and not open then say(c, Lines.say(Counter.rng, "later", nil, c.o.short), "normal") end -- the talk was put aside
 	c.open = open
 end
 
@@ -118,7 +120,7 @@ function Counter.step(now)
 	end
 end
 
----------------------------------------------------------------- for the tutorial
+---------------------------------------------------------------- for the Tutorial
 function Counter.bring(player, item, o)
 	if lines[player] then table.insert(lines[player].asked, { item, o or {} }) end
 end
@@ -169,14 +171,16 @@ function Counter.start(now)
 			c.deal = Deal.new({
 				kind = "counter", item = c.item, tools = Profiles.get(player).tools, now = clock, rng = Counter.rng,
 				hearts = (o.hearts or Config.HAGGLE.hearts) + (Extras.has(player, "cup") and 1 or 0),
-				ask = o.ask, low = o.low, book = o.book, only = o.only, patient = o.patient,
+				ask = o.ask, low = o.low, book = o.book, only = o.only, patient = o.patient, short = o.short, soft = o.soft, hide = o.hide, tip = o.tip,
 			})
 			c.deal.say = c.said -- he has just said hello
 		end
-		return Desk.open(player, c.deal, { over = function(_, deal)
+		local ok, reason = Desk.open(player, c.deal, { over = function(_, deal)
 			say(c, deal.say, deal.mood)
 			away(line, c, deal.mood, deal.over.uid == nil)
 		end })
+		if ok and not c.served then c.served = true; Bus.fire("serve", player, c.item) end
+		return ok, reason
 	end)
 end
 

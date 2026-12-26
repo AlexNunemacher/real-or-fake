@@ -1,0 +1,74 @@
+---
+tags: [launch, numbers]
+game: "Real or Fake"
+date: 2026-12-26
+status: ready, needs real players
+---
+# Real or Fake: Numbers to Watch
+Back to [[Game Plan]] · [[Change Log - Real or Fake]] · Before the launch: [[Test Day]] · Money: [[Monetization Plan]], section 8
+
+_The game counts by itself how far new players get and why they leave. This page says where to look and what to do. Roblox only counts in the published game, never in Studio, and shows it about a day later._
+
+## Where to look
+creator.roblox.com, **Creations**, the game, then **Analytics** in the menu on the left:
+
+| Page | What it tells you |
+|---|---|
+| **Funnel** | at which step new players stop |
+| **Retention** | how many come back after 1, 7 and 30 days |
+| **Engagement** | how long a visit lasts |
+| **Explore** | the game's own numbers, see part 3 |
+| **Economy** | where coins come from and where they go |
+
+## 1. The first visit (Funnel)
+Always repair the **first big drop** before anything else. Every later step gets better by itself then.
+
+| Step | He has | Good | Act below | Then look at |
+|---|---|---|---|---|
+| joined | pressed Play | 100% | | |
+| ready | seen his shop | 90% | 80% | loading: `Loaded` and `Gone` in part 3 |
+| serve | served his first customer | 85% | 75% | does he see the button SERVE!? |
+| pointed | found the third eye | | | |
+| robot | stamped his first fake | 80% | 65% | the first lesson |
+| shelf | put a price on his card | | | |
+| buy | sold his first thing | 70% | 55% | the second lesson |
+| lot | seen the first stamp come down | | | |
+| auction | sold his own fake | 60% | 45% | the small auction is too long or too hard |
+| open | opened his shop | | | |
+| guest1, guest2 | served the two arranged customers | | | |
+| night | seen a real auction to the end | 50% | 35% | too much waiting before the bell |
+
+- **The marks are my own guess.** Nobody publishes real ones for Roblox games. After the first 200 players your own numbers are better than mine
+- Whoever skips the lesson counts as if he had done it. The number `Skip` says how many that are
+
+## 2. Do they come back?
+| | Middle of the big games | A good aim for us |
+|---|---|---|
+| Back the next day | 10 in 100 | 13 in 100 |
+| Back after a week | 2 in 100 | 3 in 100 |
+| One visit | 7 to 10 minutes | 13 minutes |
+
+- "Big games" have over a million players a month. With enough players Roblox shows you by itself how games like yours do
+- 🛑 **Fewer than a third of the visits last 10 minutes?** Then repair the first visit. New reasons to come back don't help a game that people leave early
+
+## 3. The game's own numbers (Explore)
+| Name | What it says | Watch out when |
+|---|---|---|
+| `Call` | share of right calls: 1 = always right | under 0.5: too hard. Over 0.85: too easy, or cheats (`NeverWrong`) |
+| `Left` | minutes of a visit, the last step he reached, and if a fake had just cost him coins | many leave right after buying a fake: losing hurts too much |
+| `Back` | hours he was away, and how full his shelf was | most shelves were empty: they leave without filling them |
+| `Card` | stamps on his Fake of the Day card | nobody gets past 2: they don't find the tent |
+| `Hint` | which small tip somebody has learned | one tip is missing for most: that button is not understood |
+| `Night` | real players at an auction | mostly 1: the server needs more people before the auction is fun |
+| `Fooled` | people who believed one of your fakes | |
+| `Talk` | how a talk with a customer ended | many `left`: customers lose patience too fast |
+| `Loaded`, `Gone` | seconds until he could play, or until he gave up | over 20 seconds |
+| `Skip`, `Rank`, `Offer` | lesson skipped, new Eye Rank, looked at something for Robux | |
+
+## 4. When is a number real?
+- **200 new players:** can still be wrong by 7 in 100. 50 people say nothing at all
+- **Change one thing,** then compare whole weeks. Two changes at once and you never know which one it was
+- To see 10 or 12 in 100 come back you need about 3,800 new players for each version. So don't trust small steps
+- Compare only people who came the same way. Those from adverts seem to leave faster
+
+Tell me the numbers of part 1 and 2 after the first week, then I can say what to change first.

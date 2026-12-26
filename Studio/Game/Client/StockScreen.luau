@@ -2,8 +2,11 @@
 	REAL OR FAKE - MY ITEMS: at the top the shelf with its prices (and the show stands), below the back room.
 	A tap on a card opens ItemScreen. A tap on an empty place and then on a card puts this thing there. FILL MY SHELF does it for all empty places at once.
 
-	StockScreen.parts      fill, place1, place2 ... and place101 ... (the empty places): for the arrow of the tutorial
+	StockScreen.parts      fill, place1, place2 ... and place101 ... (the empty places): for tests
 	StockScreen.pile       the cards. pile.cards[uid].gui is a button
+	StockScreen.shelf() -> free, all, could      empty places of the shelf, all of them, and so many things FILL MY SHELF would put there now. For the windows that send him here
+	StockScreen.trades() -> bool                 may he trade with other players? Roblox decides that
+	StockScreen.sends(v) -> bool                 can this thing go to an auction at all? For the window of tonight's auction and the big button of a thing
 
 	The auction window shows the same cards:
 	local pile = StockScreen.newPile(fn(view))      fn: somebody tapped this card
@@ -124,6 +127,18 @@ local function plan() -- what FILL MY SHELF would do
 	return out
 end
 
+function Stock.shelf()
+	local on, all, free = sort(), shop().slots, 0
+	for slot = 1, all do if not on[slot] then free += 1 end end
+	return free, all, #plan()
+end
+function Stock.trades() return not (State.me.extra and State.me.extra.trades == false) end
+function Stock.sends(v) -- true also for what this stage has seen already: he sees it dark, and a tap says why. Whether it may go tonight says Rules.sendable
+	local q = table.clone(v)
+	q.ran = nil
+	return Stock.trades() and Rules.sendable(q)
+end
+
 ---------------------------------------------------------------- what the player wants
 local render
 local function ready() return not busy and os.clock() - since > EARLY end
@@ -224,13 +239,12 @@ local function count(back)
 	gui.count.TextColor3 = Ui.color(#back >= most and "orange" or "yellow")
 	for i, f in gui.free do f.Visible = i > #back end
 end
-local function help(on, back) -- the big button, or a word at the same place
-	local can = busy == "fill" or not picked and #plan() > 0
+local function help(back) -- the big button, or a word at the same place
+	local free, _, could = Stock.shelf()
+	local can = busy == "fill" or not picked and could > 0
 	parts.fill.gui.Visible, gui.hint.Visible = can, not can
 	parts.fill:set({ on = not busy })
-	local full = true
-	for i = 1, shop().slots do full = full and on[i] ~= nil end
-	gui.hint.Text = picked and "Tap a thing.\nIt goes there!" or full and "Your shelf\nis full!" or #back == 0 and "Buy things from your customers!" or "Tap a thing to see more."
+	gui.hint.Text = picked and "Tap a thing.\nIt goes there!" or free == 0 and "Full! It sells\nday and night." or #back == 0 and "Buy things from your customers!" or "Tap a thing to see more."
 	gui.hint.TextColor3 = Ui.color(picked and "yellow" or "cream")
 end
 
@@ -255,7 +269,7 @@ function render()
 		task.delay(0, function() gui.more = nil; render() end)
 	end
 	count(back)
-	help(on, back)
+	help(back)
 end
 
 function Stock.open()

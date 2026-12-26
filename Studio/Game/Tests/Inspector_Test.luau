@@ -1,10 +1,11 @@
--- Looking closely: all of an item stays in the free part of the screen, however the player turns and tips it, and it is not smaller than it has to be. Every item, every kind of screen
+-- Looking closely: all of an item stays in the free part of the screen, however the player turns and tips it, and it is not smaller than it has to be. Every item, every kind of screen.
+-- And what a tap on a line of the Guidebook does: it shows the place, and for LIKE NEW? the thing turns slowly once around
 local ServerStorage = game:GetService("ServerStorage")
 local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Game
 local Game = game:GetService("ReplicatedStorage").Game
 
 return function(t)
-	local Ui, Inspector, Bench, Catalog = require(Client.Ui), require(Client.Inspector), require(Client.Bench), require(Game.Catalog)
+	local Ui, Inspector, Bench, Catalog, Spots = require(Client.Ui), require(Client.Inspector), require(Client.Bench), require(Game.Catalog), require(Game.Spots)
 	local SCREENS = { { "small phone", 667, 375 }, { "phone", 844, 390 }, { "big phone", 956, 440 }, { "tablet", 1024, 768 }, { "small window", 960, 560 }, { "laptop", 1366, 700 }, { "computer", 1920, 1080 }, { "wide", 2560, 1080 } }
 	local ROOMS = { { "counter", { room = 40 } }, { "sentence below", { room = 40, low = 96 } }, { "auction", { low = 100, top = 138 } }, { "my item", { top = 88 } } }
 	local TILTS = { -0.115, 0, -0.5, 0.5, -1, 1, -1.55, 1.55 } -- the first one: nobody has touched it
@@ -17,11 +18,14 @@ return function(t)
 	local home = Ui.home
 	Ui.home = Instance.new("Folder", workspace.GameTest)
 	local root = Ui.layer("Looking", 1, "device", true)
-	local now
+	local now, did = nil, {} -- did: what the bench has asked the look to do
+	local open = Inspector.open
 	function Inspector.open(o) -- the real one would take the camera of Studio away
 		now = o
 		local look = { model = o.model }
-		for _, name in { "spot", "home", "sign", "dark", "shake", "close" } do look[name] = function() end end
+		for _, name in { "sign", "dark", "shake", "close" } do look[name] = function() end end
+		function look.spot(_, point) table.insert(did, tostring(point)) end
+		function look.home(_, round) table.insert(did, round and "once around" or "home") end
 		return look
 	end
 	local bench = Bench.new(root, Ui.box(root, { box = UDim2.new(0, Bench.RIGHT - 14, 1, -24) }), {})
@@ -88,6 +92,43 @@ return function(t)
 			Ui.measure(Vector2.new(screen[2], screen[3]))
 			t.ok(21 * Ui.scale * Ui.small >= 21 * 375 / 560 - 0.01, screen[1])
 		end
+	end)
+
+	---------------------------------------------------------------- a tap on a line
+	t.test("a tap on LIKE NEW? turns the thing once around, until something is found there", function()
+		bench:open({ key = "old shoe", id = "skyhoopster1", model = workspace.GameTest }); t.equal({ bench.asked, bench:turned() }, { {}, false })
+		local function tap(what) table.clear(did); bench.guide.o.look(what); return did[1] end
+		bench.busy = os.clock() - 50; t.ok(bench:idle() > 49); t.equal(tap("worn"), "once around"); t.ok(bench:idle() < 1); t.no(bench:turned(), "he has not turned it himself")
+		for _, what in { "count", "color", "label", "seams" } do t.equal(tap(what), tostring(Spots.get("skyhoopster1", what).point), what) end
+		bench:set({ found = {}, tried = { worn = true } }); t.equal(tap("worn"), "once around"); t.equal(bench.asked, { worn = 2, count = 1, color = 1, label = 1, seams = 1 })
+		bench:set({ found = { worn = "scratched" } }); t.equal(tap("worn"), "home", "he knows it"); bench:set({ flaws = { worn = "dirty" } }); t.equal(tap("worn"), "home", "and here everybody knows it")
+		bench.look.moved = os.clock(); t.ok(bench:turned()); bench:open({ key = "another shoe", id = "skyhoopster1", model = workspace.GameTest }); t.equal({ bench.asked, bench:turned() }, { {}, false }, "all of it begins anew")
+	end)
+	t.test("the space below the thing: the largest one counts", function()
+		local low = bench.low
+		bench:room("bell", 92); bench:room("coach", 150); t.equal(bench.low, 150); bench:room("coach", nil); t.equal(bench.low, 92); bench:room("bell", nil); t.equal(bench.low, low)
+	end)
+	t.test("once around: slowly, one time, and never against his hand", function()
+		local cam = workspace.CurrentCamera
+		local before = { cam.CameraType, cam.CFrame, cam.FieldOfView }
+		local model = Instance.new("Model", workspace.GameTest)
+		Ui.make("Part", model, { Anchored = true, Size = Vector3.new(4, 3, 5) })
+		local look = open({ model = model }) -- the real one. No pause until it is closed again, so nobody sees that the camera was away
+		local ok, err = pcall(function()
+			local function go(seconds) for _ = 1, math.round(seconds * 30) do look:step(1 / 30) end end
+			local function tap() look:home(true) end
+			local function way() return math.deg(look.to.yaw - look.start) end -- so far it has come
+			go(1); tap(); go(1); t.ok(way() > 30 and way() < 90, "slowly"); tap(); go(1); t.near(way(), 120, 1, "a second tap does not begin anew")
+			go(10); t.near(way(), 360, 0.01); t.near(math.deg(look.is.yaw - look.start), 360, 0.1); t.equal({ look.moved, look.to.zoom }, { false, 1 }); go(2); t.near(way(), 360, 0.01, "it stands still")
+			for name, hand in { held = true, closer = 1, stick = Vector2.new(0, 1) } do
+				tap(); go(1); look[name] = hand; look:step(1 / 30); look[name] = nil
+				local yaw = look.to.yaw; go(1); t.equal(look.to.yaw, yaw, name .. ": it stays as he has left it")
+			end
+			tap(); go(1); look:spot(Vector3.new(0, 1, 2), Vector3.new(0, 0, -1), 2); local yaw = look.to.yaw; go(1); t.equal({ look.to.yaw, look.to.zoom }, { yaw, 2 }, "he has tapped another line")
+			tap(); go(1); look:home(); go(3); t.near(math.cos(look.is.yaw - look.start), 1, 1e-4, "found: it looks to him again")
+		end)
+		look:close(); cam.CameraType, cam.CFrame, cam.FieldOfView = table.unpack(before)
+		if not ok then error(err, 0) end
 	end)
 	Ui.home = home
 	Ui.measure()

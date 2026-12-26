@@ -10,6 +10,8 @@
 	return P.see("Counter")     what can be read now, from above: x,y of the middle, width x height, words. CUT = the words do not fit, OUT = outside of the screen,
 	                            UNDER X = something else lies over it. Nothing: all layers. Pixels as user_mouse_input wants them: y counts from below the bar of Roblox
 	return P.buttons()          what can be pressed: x,y and the words in it
+	return P.help(10)           what the plate of the lesson says and where the hand points: x,y of the button to click. Waits up to so many seconds until the hand comes
+	P.diary()   return P.diary(true)   writes down by itself, ten times a second, when the plate, the hand, the window, a message or the part of the day changes. true gives it back
 	return P.state()            where I stand, the part of the day, what is saved on my player, which layers are there
 	return P.near(40)           the buttons that float in the market, and what stands around me
 	P.listen()   return P.loud()      the highest peak and the loudest 0.4 seconds of the groups sound, voice and music since P.listen(), in dB. Also when workspace.Quiet is on
@@ -101,6 +103,91 @@ function P.buttons(name)
 		end
 	end
 	return table.concat(out, "\n")
+end
+
+function P.help(seconds)
+	local gui, till = me.PlayerGui, os.clock() + (seconds or 0)
+	local function find(layer, name)
+		local x = gui:FindFirstChild(layer)
+		x = x and x:FindFirstChild(name, true)
+		return x and shown(x) and x or nil
+	end
+	while not find("Arrow", "Hand") and os.clock() < till do task.wait(0.1) end
+	local out = {}
+	local plate, hand, ring = find("Coach", "Hint"), find("Arrow", "Hand"), find("Arrow", "Ring")
+	if plate then
+		local words, tab = plate:FindFirstChild("Words"), plate:FindFirstChild("Tab")
+		local n = tab and tab.Visible and tab:FindFirstChildWhichIsA("TextLabel", true)
+		local p, s = plate.AbsolutePosition, plate.AbsoluteSize
+		table.insert(out, string.format("plate %d,%d  %dx%d  [%s] %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, n and n.Text or "", words and clean(words.Text) or "?", words and not words.TextFits and "   <<< CUT" or ""))
+	else table.insert(out, "no plate") end
+	if ring then
+		local p, s = ring.AbsolutePosition, ring.AbsoluteSize
+		table.insert(out, string.format("hand at %d,%d  %dx%d", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y))
+		for _, g in layers() do -- which buttons lie in the ring
+			for _, x in g:GetDescendants() do
+				if x:IsA("GuiButton") and x.Active and shown(x) then
+					local m = x.AbsolutePosition + x.AbsoluteSize / 2
+					if m.X > p.X and m.Y > p.Y and m.X < p.X + s.X and m.Y < p.Y + s.Y then
+						local words = {}
+						for _, t in x:GetDescendants() do if t:IsA("TextLabel") and t.Text ~= "" and shown(t) then table.insert(words, clean(t.Text)) end end
+						table.insert(out, string.format("  click %d,%d  %s / %s  %s", m.X, m.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | ")))
+					end
+				end
+			end
+		end
+	elseif hand then
+		local p, s = hand.AbsolutePosition, hand.AbsoluteSize
+		table.insert(out, string.format("the hand slides, now at %d,%d", p.X + s.X / 2, p.Y + s.Y / 2))
+	else table.insert(out, "no hand") end
+	local arrow = workspace:FindFirstChild("GameArrow")
+	local a = arrow and arrow:FindFirstChild("Arrow")
+	if a then local p = a:GetPivot().Position; table.insert(out, string.format("the big arrow in the market is at %d, %d, %d", p.X, p.Y, p.Z)) end
+	return table.concat(out, "\n")
+end
+
+local pages
+function P.diary(give)
+	if give then local out = pages and table.concat(pages, "\n") or "no diary"; pages = nil return out end
+	local mine, t0, was, news = {}, os.clock(), "", {}
+	pages = mine
+	local gui = me.PlayerGui
+	local function find(layer, name)
+		local x = gui:FindFirstChild(layer)
+		x = x and x:FindFirstChild(name, true)
+		return x and shown(x) and x or nil
+	end
+	local function words(x)
+		local out = {}
+		for _, t in x:GetDescendants() do if t:IsA("TextLabel") and t.Text ~= "" and shown(t) then table.insert(out, clean(t.Text)) end end
+		return table.concat(out, " ")
+	end
+	task.spawn(function()
+		while pages == mine do
+			local window, plate, ring = "", find("Coach", "Hint"), find("Arrow", "Ring")
+			for _, g in gui:GetChildren() do if g:IsA("ScreenGui") and g.Enabled and string.match(g.Name, "Screen$") then window = string.gsub(g.Name, "Screen$", "") end end
+			local on = ring and "hand" or find("Arrow", "Hand") and "hand slides" or ""
+			if ring then
+				local p, s = ring.AbsolutePosition, ring.AbsoluteSize
+				for _, g in layers() do
+					for _, x in g:GetDescendants() do
+						if x:IsA("GuiButton") and x.Active and shown(x) then
+							local m = x.AbsolutePosition + x.AbsoluteSize / 2
+							if m.X > p.X and m.Y > p.Y and m.X < p.X + s.X and m.Y < p.Y + s.Y then on = "hand on " .. words(x) end
+						end
+					end
+				end
+			end
+			local now = string.format("%-8s %-8s %-46s %s", tostring(workspace:GetAttribute("Phase")), window, plate and words(plate) or "", on)
+			if now ~= was then was = now; table.insert(mine, string.format("%6.1f  %s", os.clock() - t0, now)) end
+			local toasts = gui:FindFirstChild("Toasts")
+			for _, t in toasts and toasts:GetDescendants() or {} do
+				if t:IsA("TextLabel") and t.Text ~= "" and shown(t) and news[t] ~= t.Text then news[t] = t.Text; table.insert(mine, string.format("%6.1f    message: %s", os.clock() - t0, clean(t.Text))) end
+			end
+			task.wait(0.1)
+		end
+	end)
+	return "I write down what happens"
 end
 
 function P.state()

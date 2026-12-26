@@ -9,10 +9,15 @@ return function(t)
 	local d = Device.new(t, { screens = { "Counter", "Stock", "Item", "Settings", "Book", "Tonight", "Upgrade", "Tools", "Offers" }, start = "all" })
 	local me, Ui, State, Screens, Toasts, m = d.me, d.Ui, d.State, d.Screens, d.Toasts, d.m
 	local Hud, Prompts, Folk, Line = require(Client.Hud), require(Client.Prompts), require(Client.Folk), require(Client.Line)
-	local fooled, mythics = require(Client.World).fooled, require(Client.World).mythics
-	local data = m.Profiles.get(me)
-	data.tut = Config.LEARNED; me:SetAttribute("Learning", nil) -- he has finished his first day
-	Hud.start(); Toasts.start(); Prompts.start()
+	local World = require(Client.World)
+	local data = m.Profiles.learned(m.Profiles.get(me)); me:SetAttribute("Learning", nil) -- he has finished his first day
+	data.extra.nights = 3 -- and he has seen some auctions
+	local GOOD = { first = data.first, extra = { nights = 3 } }
+	m.Profiles.tell(me, GOOD)
+	d.sound = nil
+	Hud.start()
+	local noise = d.sound
+	Toasts.start(); Prompts.start()
 	local p = Hud.parts
 	local function words(gui) for _, x in gui:GetDescendants() do if x:IsA("TextLabel") and x.Text ~= "" then return x.Text end end return "" end
 	local function toasts()
@@ -57,11 +62,12 @@ return function(t)
 		State.lot = nil
 		State.set("phase", "Shop")
 	end)
-	t.test("every goal leads to the place where he can do it", function()
-		for _, q in { { "stock", "Stock" }, { "upgrade", "Upgrade" }, { "book", "Book" }, { "tonight", "Tonight" }, { "daily", nil, { to = "daily" } }, { "tools", nil, { to = "tools" } } } do
+	t.test("every goal leads to the place where he can do it, and the auction is purple", function()
+		for _, q in { { "stock", "Stock" }, { "upgrade", "Upgrade" }, { "book", "Book" }, { "tonight", "Tonight" }, { "daily", nil, { to = "daily" } }, { "tools", nil, { to = "tools" } }, { "shop", nil, { to = "shop" } } } do
 			d.quiet()
 			send("me", { goal = { text = "Do it: " .. q[1], icon = "star", go = q[1], have = 3, need = 4 } })
 			task.wait(0.15)
+			t.equal(words(p.goal.gui), "Do it: " .. q[1]); t.ok(p.goal.color == Ui.color(q[1] == "tonight" and "royal" or "cream"), q[1])
 			d.press(p.goal); task.wait(0.05)
 			t.equal(Screens.now, q[2], q[1])
 			t.equal(d.wishes("go")[1], q[3], q[1])
@@ -77,8 +83,9 @@ return function(t)
 			if not goal then return end
 			seen += 1
 			t.ok(#goal.text <= 44, goal.text); t.ok(Ui.ICONS[goal.icon], "no picture: " .. goal.icon)
-			t.ok(table.find({ "stock", "daily", "tools", "upgrade", "book", "tonight", "stand" }, goal.go), "nobody knows this way: " .. tostring(goal.go))
+			t.ok(table.find({ "shop", "stock", "daily", "tools", "upgrade", "book", "tonight", "stand" }, goal.go), "nobody knows this way: " .. tostring(goal.go))
 		end
+		data.first.guests = 1; look(); t.equal(m.Progress.goal(me).go, "shop"); data.first.guests = 2
 		look()
 		data.daily = { day = m.Profiles.time() // 86400 }
 		for _, tool in Config.TOOLS do look(); data.tools[tool.id] = true end
@@ -89,11 +96,15 @@ return function(t)
 		t.ok(seen > #Config.TOOLS + #Config.SHOP, "all of them were there")
 		data.shop, data.eye = 1, eye; workspace:SetAttribute("Special", special)
 	end)
-	t.test("the red number counts what lies in the back room", function()
+	t.test("the red number counts what lies in the back room, but not his trophies", function()
 		local dot = p.stock.gui:FindFirstChild("Dot")
 		t.no(dot.Visible)
 		gets("winklo"); gets("boltbot"); task.wait()
 		t.ok(dot.Visible); t.equal(words(dot), "2")
+		local one = State.items[next(State.items)]
+		one.trophy = true; State.set("items", State.items); t.equal(words(dot), "1")
+		for _, v in State.items do v.trophy = true end; State.set("items", State.items); t.no(dot.Visible, "nothing to do with them")
+		for _, v in State.items do v.trophy = nil end; State.set("items", State.items); t.equal(words(dot), "2")
 	end)
 	t.test("AUCTION: first his thing for tonight, after that the stand", function()
 		State.set("phase", "Shop"); d.quiet()
@@ -108,12 +119,64 @@ return function(t)
 		Hud.auction(); task.wait(); t.equal(#d.wishes("stand"), 1); t.equal(Screens.now, nil)
 		send("me", { send = false }); State.set("phase", "Shop")
 	end)
-	t.test("during his first day he sees only the buttons he needs", function()
-		Hud.only({ "stock" })
-		for _, name in { "stock", "book", "extras", "auction", "shop", "gear" } do t.equal(p[name].gui.Visible, name == "stock", name) end
-		Hud.only(nil)
-		for _, name in { "stock", "book", "extras", "auction", "gear" } do t.ok(p[name].gui.Visible, name) end
+	local function there() -- what he sees: first the bar at the top
+		local out = {}
+		for _, name in { "coins", "stars", "clock", "stock", "book", "extras", "auction", "shop", "gear", "goal" } do
+			local x = p[name]
+			if (typeof(x) == "Instance" and x or x.gui).Visible then table.insert(out, name) end
+		end
+		return table.concat(out, " ")
+	end
+	local ALL, GOAL = "coins stars clock stock book extras auction gear", { text = "Serve your customers!", icon = "hand", go = "shop" }
+	local function beginner(more) -- his lesson runs, then it is over
+		me:SetAttribute("Learning", true); send("me", { first = { guests = 0 }, extra = { nights = 0 }, goal = GOAL }); task.wait()
+		t.equal(there(), "coins", "the lesson"); d.sound = nil
+		me:SetAttribute("Learning", nil); send("me", more or {}); task.wait()
+	end
+	t.test("somebody who knows the game has everything at once, without a sound", function()
+		t.equal(noise, nil); t.equal(there(), ALL)
+		send("me", { first = false, extra = false }); task.wait(); t.equal(there(), ALL, "nobody has told us anything about him")
 	end)
+	t.test("a beginner gets the buttons one after the other", function()
+		beginner(); t.equal(there(), "coins stars clock stock gear goal"); t.equal(d.sound, "pop"); d.sound = nil
+		send("me", { first = { guests = 1 } }); task.wait(); t.equal(there(), "coins stars clock stock gear goal", "one guest is still missing"); t.equal(d.sound, nil)
+		d.open("Settings"); d.sound = nil; send("me", { first = { guests = 2 } }); task.wait(0.6); t.equal(there(), "coins stars clock stock gear goal", "behind a window he would not see it"); t.equal(d.sound, nil)
+		Screens.close(); task.wait(); t.equal(there(), "coins stars clock stock book auction gear goal"); t.equal(d.sound, "pop")
+		d.sound = nil; send("me", { extra = { nights = 1 } }); task.wait(); t.equal(there(), ALL .. " goal"); t.equal(d.sound, "pop")
+	end)
+	t.test("the auction can be reached earlier than that: AUCTION comes at once, and it stays", function()
+		beginner(); State.set("phase", "Bell"); task.wait(); t.equal(there(), "coins stars clock stock auction gear goal"); t.equal(d.sound, "pop")
+		State.set("phase", "Results"); task.wait(); t.equal(there(), "coins stars clock stock auction gear goal"); State.set("phase", "Shop")
+	end)
+	t.test("the lesson ends by itself: nobody has to send news", function()
+		me:SetAttribute("Learning", true); d.soon(function() return there() == "coins" end, "it begins again")
+		me:SetAttribute("Learning", nil); d.soon(function() return there() ~= "coins" end, "it is over")
+	end)
+	t.test("his first real auction: the goal and AUCTION lead straight to the stage, whatever the server says", function()
+		beginner({ first = { guests = 2 } }); t.equal(words(p.goal.gui), GOAL.text)
+		State.set("phase", "Bell"); task.wait(); t.equal(words(p.goal.gui), "Go to the auction!"); t.ok(p.goal.color == Ui.color("royal"))
+		d.quiet(); d.press(p.goal); task.wait(0.05); t.equal(#d.wishes("stand"), 1); t.equal(Screens.now, nil, "he has something that he could send, but this time he only has to go")
+		d.press(p.auction); task.wait(0.05); t.equal(#d.wishes("stand"), 2); t.equal(Screens.now, nil)
+		t.no(Hud.waits(), "the server has said no twice, here it is still day"); t.ok(p.goal.gui.Visible)
+		local ask, day = State.ask, State.day
+		function State.ask(name, q) if name == "stand" then return true end return ask(name, q) end
+		d.press(p.goal); task.wait(0.05); t.ok(Hud.waits(), "now he has his place, and the bell still rings"); t.no(p.goal.gui.Visible, "no goal sends him there again, and none sends him away"); State.ask = ask
+		State.day = day + 1; d.soon(function() return p.goal.gui.Visible end, "the next evening he has none yet"); State.day = day; d.soon(function() return not p.goal.gui.Visible end)
+		State.set("phase", "Auction"); task.wait(); t.no(p.goal.gui.Visible, "the bell is over, in a moment it begins for him: nothing else comes up in between"); State.set("phase", "Bell")
+		State.set("lotMe", { run = "big" }); task.wait(); t.equal(words(p.goal.gui), GOAL.text, "he takes part"); State.set("lotMe", nil); task.wait(); t.equal(words(p.goal.gui), "Go to the auction!", "he has left in the middle")
+		State.set("phase", "Auction"); State.set("lot", { stage = "bid", n = 8, of = 8, ends = d.now + 9 }); task.wait(); t.equal(words(p.goal.gui), GOAL.text, "too late"); State.set("lot", nil)
+		State.set("phase", "Bell"); send("me", { extra = { nights = 1 } }); task.wait(); t.equal(words(p.goal.gui), GOAL.text, "he has seen one"); State.set("phase", "Shop")
+	end)
+	t.test("MY SHOP only when he is far away from it", function()
+		local where, home = Hud.where, Hud.home(State.me.plot)
+		t.ok(home, "his shop is there")
+		function Hud.where() return home + Vector3.new(0, 0, 70) end
+		t.ok(Hud.far()); d.soon(function() return p.shop.gui.Visible end, "far away"); d.quiet(); d.press(p.shop); task.wait(); t.equal(d.wishes("go"), { { to = "shop" } })
+		function Hud.where() return home + Vector3.new(0, 0, 50) end
+		t.no(Hud.far()); d.soon(function() return not p.shop.gui.Visible end, "near it")
+		Hud.where = where
+	end)
+	send("me", { first = GOOD.first, extra = GOOD.extra, goal = false }); task.wait()
 
 	---------------------------------------------------------------- the small messages
 	t.test("never more than three messages, and never the same one twice", function()
@@ -198,7 +261,7 @@ return function(t)
 		local live = game:GetService("ReplicatedStorage").Live
 		local q = live.Shops[tostring(State.me.plot)]
 		local function signs() -- { [name of the place] = the words over it }
-			fooled(live)
+			World.fooled(live)
 			local out = {}
 			for _, x in Ui.home:GetChildren() do if x.Name == "Fooled" then t.no(out[x.Adornee.Name], "two signs over one stand"); out[x.Adornee.Name] = words(x); t.no(x.AlwaysOnTop) end end
 			return out
@@ -209,15 +272,57 @@ return function(t)
 		q:SetAttribute("Fooled1", 1234); q:SetAttribute("Fooled2", nil); t.equal(signs(), { PedestalSlot_1 = "FOOLED\n1,234 PEOPLE!" })
 		q:SetAttribute("Fooled1", nil); q:SetAttribute("Fooled4", nil); t.equal(signs(), {})
 	end)
+	t.test("golden eyes: so many cards of the Fake of the Day were full. They stand on the right end of the name and never cover it", function()
+		local live, mine = game:GetService("ReplicatedStorage").Live, State.me.plot
+		local q, other = live.Shops[tostring(mine)], live.Shops[tostring(mine % Config.PLOTS + 1)]
+		local function signs() -- what is written on them
+			World.eyes(live)
+			local out = {}
+			for _, x in Ui.home:GetChildren() do
+				if x.Name ~= "Eyes" then continue end
+				local name = x.Adornee
+				local to = name.CFrame:VectorToObjectSpace(x.StudsOffsetWorldSpace) -- people see its front, that is -Z: their right side is -X
+				t.ok(to.X < -name.Size.X / 4 and to.X > -name.Size.X / 2, "on the right end"); t.ok(to.Y > name.Size.Y / 2 and to.Z < 0, "over the letters, before the wall")
+				t.equal({ name.Name, x.AlwaysOnTop, x.MaxDistance, x.SizeOffset.Y }, { "OwnerName", false, 90, 0.5 }, "from far away it grows upwards")
+				table.insert(out, words(x))
+			end
+			table.sort(out)
+			return out
+		end
+		local was = { q:GetAttribute("Cards"), other:GetAttribute("Cards") }
+		q:SetAttribute("Cards", 0); other:SetAttribute("Cards", nil); t.equal(signs(), {})
+		q:SetAttribute("Cards", 1); other:SetAttribute("Cards", 12)
+		for _ = 1, 2 do t.equal(signs(), { "1", "12" }, "mine too") end
+		q:SetAttribute("Cards", 2); other:SetAttribute("Cards", 0); t.equal(signs(), { "2" }, "he has gone home")
+		q:SetAttribute("Cards", nil); t.equal(signs(), {})
+		q:SetAttribute("Cards", was[1]); other:SetAttribute("Cards", was[2])
+	end)
+	t.test("the sign at the tent never shows a number that nobody has counted", function()
+		local sign, real = Instance.new("Folder", workspace.GameTest), 0
+		local function plate(name)
+			local x = Instance.new("Part", sign)
+			x.Name = name
+			return Instance.new("TextLabel", Instance.new("SurfaceGui", x))
+		end
+		Instance.new("Part", sign) -- wood
+		local big, small = plate("FooledText"), plate("Text")
+		for _, q in { { false, "?", "" }, { { n = 0, wrong = 0 }, "?", "BE THE FIRST!" }, { { n = 5, wrong = 3 }, "3 OF 5", "WERE FOOLED" }, { { n = 1240, wrong = 769 }, "62%", "OF 1,240 PLAYERS\nWERE FOOLED" } } do
+			World.score(sign, q[1])
+			t.equal({ big.Text, small.Text }, { q[2], q[3] })
+		end
+		World.score(nil, false) -- it has not been streamed in yet
+		for _, x in workspace.Map.FakeOfDay["Fake of the Day"].Score:GetChildren() do if x:FindFirstChildWhichIsA("SurfaceGui") then real += 1 end end
+		t.equal(real, 2, "the map has the same two plates")
+	end)
 	t.test("the name plates of the Mythics say COMING SOON until the thing is in the game", function()
 		local plate = Instance.new("Part", workspace.GameTest)
 		local label, item = Instance.new("TextLabel", Instance.new("SurfaceGui", plate)), Catalog.items.henryslostcrown
 		local was = item.launch
 		plate:SetAttribute("Item", item.id)
-		for is, text in { [false] = "COMING SOON", [true] = "HENRY'S LOST CROWN" } do item.launch = is; mythics({ plate }); t.equal(label.Text, text) end
+		for is, text in { [false] = "COMING SOON", [true] = "HENRY'S LOST CROWN" } do item.launch = is; World.mythics({ plate }); t.equal(label.Text, text) end
 		item.launch = was
 		label.Text = "?"
-		for _, id in { "nonsense", false } do plate:SetAttribute("Item", id or nil); mythics({ plate }); t.equal(label.Text, "?") end
+		for _, id in { "nonsense", false } do plate:SetAttribute("Item", id or nil); World.mythics({ plate }); t.equal(label.Text, "?") end
 		local plates = game:GetService("CollectionService"):GetTagged("MythicName") -- the six show windows of the map, only read
 		t.equal(#plates, 6, "rebuild the piece Stage")
 		for _, x in plates do t.ok(Catalog.items[x:GetAttribute("Item")], x:GetFullName() .. " has a name that nobody knows") end
@@ -243,7 +348,14 @@ return function(t)
 		d.soon(function() return on("serve") == 1 end, "SERVE!")
 		local spot = workspace.Map.Shops["Shop " .. State.me.plot]:FindFirstChild("InspectSpot", true)
 		local _, at = on("serve"); t.near((at - spot.Position).Magnitude, 1.6, 0.1, "over his own counter")
-		t.ok(State.ask("serve"))
+		-- his goal "Serve your customers!" does the same, when he is near enough for the server. From further away it brings him home first
+		local where = Hud.where
+		send("me", { goal = { text = "Serve your customers!", icon = "hand", go = "shop" } }); task.wait(); d.quiet()
+		function Hud.where() return spot.Position + Vector3.new(0, 0, Config.CUSTOMERS.near + 1) end
+		d.press(p.goal); task.wait(0.15); t.equal({ #d.wishes("serve"), d.wishes("go")[1] }, { 0, { to = "shop" } })
+		function Hud.where() return spot.Position + Vector3.new(0, 0, Config.CUSTOMERS.near - 1) end
+		d.press(p.goal); d.soon(function() return State.deal and true end, "the talk begins"); t.equal({ #d.wishes("serve"), #d.wishes("go") }, { 1, 1 })
+		Hud.where = where; send("me", { goal = false })
 		d.soon(function() return on("serve") == 0 end, "he is talking")
 		State.ask("deal", { act = "no" }); State.ask("deal", { act = "over" }); m.Desk.close(me)
 	end)
@@ -262,9 +374,11 @@ return function(t)
 		d.soon(function() return on("stand") == 0 end, "too late for the last one")
 		State.lot = nil; State.set("phase", "Shop")
 	end)
-	t.test("during his first day there is only the button he needs", function()
-		Prompts.only({ "serve" }); task.wait(0.8)
-		for _, x in floats:GetChildren() do if x.Name ~= "serve" then t.no(x.ProximityPrompt.Enabled, x.Name) end end
+	t.test("during the lesson there is only the button he needs, in the small auction none", function()
+		for _, list in { { "serve" }, {} } do
+			Prompts.only(list); task.wait(0.8)
+			for _, x in floats:GetChildren() do if x.Name ~= list[1] then t.no(x.ProximityPrompt.Enabled, x.Name) end end
+		end
 		Prompts.only(nil)
 		d.soon(function() return on("book") == 1 end, "all of them again")
 	end)

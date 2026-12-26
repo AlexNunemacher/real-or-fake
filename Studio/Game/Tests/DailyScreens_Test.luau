@@ -1,6 +1,6 @@
 -- The Fake of the Day, tonight's winners and the settings against the real server modules: one guess is sent once, nothing can be read before it, the camera
 -- is free again however the screen ends, no window pushes itself over something else. Everything has the size of a small phone, so tidy() can also measure if all words fit.
--- The winners have to wait for many things. To save time they wait while other tests run
+-- The other kinds of screens: BackScreen_Test. The winners have to wait for many things. To save time they wait while other tests run
 local TextService = game:GetService("TextService")
 local Server = game:GetService("ServerScriptService").Game
 local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Game
@@ -14,7 +14,8 @@ return function(t)
 	local Config, Net, Rules, Catalog = require(Game.Config), require(Game.Net), require(Game.Rules), require(Game.Catalog)
 	local Store, Forge, Profiles, Stock = require(Server.Store), require(Server.Forge), require(Server.Profiles), require(Server.Stock)
 	local Models, Progress, DailyServer = require(Server.Models), require(Server.Progress), require(Server.Daily)
-	local Ui, State, Inspector = require(Client.Ui), require(Client.State), require(Client.Inspector)
+	local Ui, State, Inspector, Line = require(Client.Ui), require(Client.State), require(Client.Inspector), require(Client.Line)
+	local DAYS = Config.DAILY.days
 
 	---------------------------------------------------------------- the server. It is always noon, only travel() goes on to another day
 	local day, clock, d, keys = 20812, 1000, nil, 0
@@ -34,7 +35,7 @@ return function(t)
 	end
 	local listeners, on = 0, State.on
 	function State.on(...) listeners += 1; return on(...) end
-	d = Device.new(t, { screens = { "Daily", "Results", "Settings" }, start = { Stock, Progress, DailyServer } })
+	d = Device.new(t, { screens = { "Daily", "Results", "Settings", "Stock" }, start = { Stock, Progress, DailyServer } })
 	local me, Screens, open, press, reads, said, soon, wishes = d.me, d.Screens, d.open, d.press, d.reads, d.said, d.soon, d.wishes
 	local Daily, Results = Screens.get("Daily"), Screens.get("Results")
 	Daily.drawer = d.drawer
@@ -81,6 +82,25 @@ return function(t)
 		return Forge.daily(day)
 	end
 	local function guessed() local q = Profiles.get(me).daily return q ~= nil and q.day == day end -- what the server knows
+	local function people() -- does he read what the server says about how many were fooled? As long as nobody has counted there is nothing
+		if not State.daily.fooled then return not reads("Daily", "were fooled") and not reads("Daily", "Be the first!") end
+		local big, small = Rules.fooled(State.daily.fooled)
+		return reads("Daily", big .. "\n" .. string.gsub(small, " were", "\nwere"))
+	end
+	local function marks() -- the stamps on his card as he sees them now: { true, false ... }, nil = there is no card on the screen
+		local out, card = {}, Ui.home.DailyScreen.Root.Middle.Card
+		if not Ui.seen(card) then return nil end
+		for i = 1, DAYS do
+			local place = card.Row["Place" .. i]
+			local right, wrong = place:FindFirstChild("Right"), place:FindFirstChild("Wrong")
+			t.no(right and wrong, "two stamps in one place")
+			if right or wrong then out[#out + 1] = right ~= nil; t.equal(#out, i, "no place is left out") end
+		end
+		t.equal(card.Row["Place" .. DAYS]:FindFirstChild("Icon") ~= nil, #out < DAYS, "the present waits at the end")
+		t.ok(reads("Daily", #out .. " OF " .. DAYS))
+		return out
+	end
+	local function stamps(n) soon(function() local all = marks() return all ~= nil and #all == n end, "so many stamps lie on the card: " .. n) end
 	local function choose(what) press(Daily.parts[what]); task.wait(LOCK) end -- the question is there now
 
 	---------------------------------------------------------------- tidy: letters and buttons are big enough, nothing lies on something else
@@ -157,7 +177,7 @@ return function(t)
 		here = true
 		soon(function() return held() == 1 end, "now all of it has arrived")
 		t.ok(p.real.on); t.ok(p.fake.on)
-		t.ok(reads("Daily", Catalog.items[thing.id].name)); t.ok(reads("Daily", State.daily.fooled .. "%"))
+		t.ok(reads("Daily", Catalog.items[thing.id].name)); t.ok(people()); t.ok(reads("Daily", "Every guess is a stamp!")); t.equal(marks(), nil, "the card comes at the end")
 		for _, text in Forge.flaws(thing) do t.no(reads("Daily", text), text) end
 		t.no(reads("Daily", "WRONG")); t.no(reads("Daily", "IS RIGHT")); t.equal(looks[#looks].rings, {})
 		t.no(State.daily.truth or State.daily.tier or State.daily.flaws or State.daily.right); t.equal(d.secret, nil)
@@ -167,7 +187,7 @@ return function(t)
 	t.test("a slip of the thumb costs nothing", function()
 		local p = Daily.parts
 		press(p.real); press(p.real); press(p.yes) -- at once: this finger wanted something else
-		t.ok(reads("Daily", "You say")); t.ok(reads("Daily", "YES, REAL!"))
+		t.ok(reads("Daily", "You say")); t.ok(reads("Daily", "YES, REAL!")); t.no(reads("Daily", "Every guess"), "the question needs its place")
 		task.wait(LOCK)
 		tidy("Daily", "question")
 		press(p.fake) -- he changes his mind
@@ -184,7 +204,9 @@ return function(t)
 		soon(function() return reads("Daily", right and "YOU WERE RIGHT!" or "WRONG THIS TIME") end, "the result is there")
 		if before then t.equal(Stock.coins(me) - before, right and Config.DAILY.right or Config.DAILY.wrong) end
 		t.equal(reads("Daily", "+" .. Config.EYE.daily), right, "Eye Points only for being right")
-		t.ok(reads("Daily", State.daily.fooled .. "%")); t.ok(reads("Daily", "12 h 0 min"), "the next one comes at midnight")
+		t.ok(people()); t.ok(reads("Daily", "12 h 0 min"), "the next one comes at midnight")
+		local all = Profiles.get(me).card.marks
+		stamps(#all); t.equal(marks(), all); t.equal(all[#all], right, "the last one is that of today")
 		t.ok(reads("Daily", truth == "fake" and "FAKE! Red shows" or "It is REAL!"))
 		for _, k in Config.SEEN do
 			local text = Forge.flaws(thing)[k]
@@ -205,24 +227,23 @@ return function(t)
 		soon(function() return reads("Daily", "+" .. Rules.money(Config.DAILY.right)) end, "the coins")
 		t.equal(wishes("vote"), { { fake = true } }); t.ok(guessed())
 		t.ok(table.find(heard, "win"))
-		Net.send(me, "daily", { fooled = 100 }); t.ok(reads("Daily", "100%"), "the number goes on")
+		Net.send(me, "daily", { fooled = { n = 45, wrong = 45 } }); t.ok(reads("Daily", "100%\nof 45 players\nwere fooled"), "the number goes on")
 		tidy("Daily", "result")
 		soon(function() return looks[#looks].turned end, "the stamp has gone, now he sees the first mistake")
 		press(p.done)
 		t.equal(Screens.now, nil); t.equal(held(), 0)
 	end)
-	t.test("the winners come when nothing else is on the screen, and go when the new day begins", function()
+	t.test("the winners come when nothing else is on the screen, and stay until the next bell", function()
 		task.wait(0.3)
 		t.equal(shows, 0, "the stamp of the last item is still there")
 		State.set("lot", { stage = "over" })
 		soon(function() return Screens.now == "Results" end, "now")
 		State.lotMe = nil
 		t.equal(shows, 1); t.ok(string.find(Results.parts.eyes.Who.Text, "Ben"), "the newest message")
+		for _, phase in { "Results", "Shop", "Shop" } do State.set("phase", phase); t.equal(Screens.now, "Results", "a new day begins, and he can still read: " .. phase) end
+		press(Results.parts.done); t.equal(Screens.now, "Results", "it has come by itself: this tap was meant for something else")
+		State.set("phase", "Bell"); t.equal(Screens.now, nil, "now the next auction is more important")
 		State.set("phase", "Shop")
-		t.equal(Screens.now, nil, "a new day")
-		Screens.open("Results"); State.set("phase", "Shop")
-		t.equal(Screens.now, "Results", "the same day again closes nothing")
-		Screens.close()
 	end)
 	t.test("who has guessed already sees the result at once, and it leaves nothing behind", function()
 		fresh()
@@ -237,9 +258,71 @@ return function(t)
 		end
 		t.equal(many[3], many[2], "opened again and again"); t.equal(listeners, n)
 		t.equal(#wishes("vote"), 0)
-		local score = Ui.home.DailyScreen.Root.Side.Guess.Score.Text
+		local score = Ui.home.DailyScreen.Root.Side.Guess.Score.Big
 		local old = score.Text
-		Net.send(me, "daily", { fooled = 44 }); t.equal(score.Text, old, "draws only while it is open")
+		Net.send(me, "daily", { fooled = { n = 50, wrong = 22 } }); t.equal(score.Text, old, "draws only while it is open")
+	end)
+	t.test("how many were fooled: only what was counted. Nobody knows it yet: then nothing stands there", function()
+		fresh()
+		travel(true)
+		open("Daily")
+		for _, q in { { false }, { { n = 0, wrong = 0 }, "?\nBe the first!" }, { { n = 5, wrong = 3 }, "3 OF 5\nwere fooled" }, { { n = 1240, wrong = 769 }, "62%\nof 1,240 players\nwere fooled" } } do
+			Net.send(me, "daily", { fooled = q[1] })
+			t.equal(reads("Daily", "fooled") or reads("Daily", "Be the first!"), q[2] ~= nil)
+			if q[2] then t.ok(reads("Daily", q[2]), q[2]) end
+			tidy("Daily", "guess, " .. (q[2] or "no number"))
+		end
+		t.ok(reads("Daily", "Every guess is a stamp!")); State.daily.card = nil
+		Net.send(me, "daily", { fooled = false }); t.no(reads("Daily", "Every guess"), "no word about a card that nobody knows")
+	end)
+	t.test("the card: golden when he was right, brown when not. Today's stamp falls last, the seventh brings a golden eye", function()
+		local function card(n) -- every third guess was wrong
+			local list = {}
+			for i = 1, n do list[i] = i % 3 ~= 0 end
+			return { marks = list, full = n == DAYS and 1 or 0 }
+		end
+		for _, n in { 1, 3, DAYS } do
+			fresh()
+			travel(true)
+			local mine = card(n)
+			answers.vote = function() return true, { right = mine.marks[n], truth = "fake", tier = "Good", flaws = {}, coins = 150, eye = 15, fooled = { n = 12345, wrong = 6789 }, card = mine } end
+			open("Daily")
+			choose("fake"); press(Daily.parts.yes)
+			t.equal(marks(), nil, "first the big stamp")
+			table.clear(heard)
+			stamps(n - 1); t.equal(#d.big, 0)
+			stamps(n); t.equal(marks(), mine.marks); t.ok(table.find(heard, "stamp"), "there it falls")
+			t.ok(reads("Daily", "55%\nof 12,345 players\nwere fooled"))
+			if n < DAYS then t.equal(#d.big, 0) else
+				soon(function() return #d.big == 1 end, "seven", 3)
+				t.equal({ d.big[1].title, d.big[1].text }, { "CARD FULL!", "A golden eye for your shop sign!\nAnd " .. Config.DAILY.throws .. " free throws!" })
+			end
+		end
+		fresh()
+		for n = 0, DAYS do -- he comes back: all of them lie there already
+			Net.send(me, "daily", { done = true, fake = true, right = true, truth = "fake", tier = "Good", flaws = {}, card = card(n) })
+			open("Daily"); t.equal(marks(), card(n).marks); tidy("Daily", "result, card with " .. n)
+			Screens.close()
+		end
+		t.equal(#d.big, 0, "he has heard of it already")
+	end)
+	t.test("the seventh stamp, and he has left before the answer: he hears of it all the same, once", function()
+		fresh()
+		travel(true)
+		d.quiet()
+		local slow = true
+		answers.vote = function()
+			while slow do task.wait() end
+			Net.send(me, "daily", { done = true, fake = true, right = true, truth = "fake", tier = "Good", flaws = {}, card = { marks = table.create(DAYS, true), full = 2 } })
+			return true, { right = true, truth = "fake", tier = "Good", flaws = {}, coins = 150, eye = 15, fooled = false, card = { marks = table.create(DAYS, true), full = 2 } }
+		end
+		open("Daily"); choose("fake"); press(Daily.parts.yes); press(Daily.parts.back); t.equal(Screens.now, nil)
+		slow = false
+		soon(function() return #d.big == 1 end, "CARD FULL!", 5)
+		Net.send(me, "daily", { fooled = false })
+		open("Daily"); stamps(DAYS); t.no(reads("Daily", "fooled"), "nobody has counted yet"); tidy("Daily", "result, no number")
+		task.wait(0.5); t.equal(#d.big, 1)
+		Screens.close()
 	end)
 	t.test("a slow answer: he goes, comes back, presses everything. Still one guess", function()
 		fresh()
@@ -305,7 +388,7 @@ return function(t)
 		fresh()
 		State.set("phase", "Results"); Net.send(me, "results", ALL); Net.send(me, "rank", { n = 2, gift = 100 }) -- for the next test
 		sent = os.clock()
-		require(game:GetService("StarterPlayer").StarterPlayerScripts.Game.Line).took("rank", 2.8) -- Device keeps the big moment itself off the screen
+		Line.took("rank", 2.8) -- Device keeps the big moment itself off the screen
 		travel(true)
 		local p = open("Daily")
 		press(p.real)
@@ -387,12 +470,53 @@ return function(t)
 		end
 		State.results = nil
 		Screens.open("Results"); t.ok(Ui.home.ResultsScreen.Root.Panel.Body.None.Visible, "nothing at all")
-		task.wait(LOCK)
+		task.wait(2 * LOCK)
 		tidy("Results", "no winners")
 		State.results = { eyes = ALL.eyes }
 		Screens.open("Results")
 		for _, what in PARTS do Results.parts[what].Visible = true end -- without the show
 		tidy("Results", "one winner")
+	end)
+	t.test("under the winners stands what he can do next: his shelf and his next Eye Rank", function()
+		fresh()
+		State.set("phase", "Results")
+		local body, p, dice = Ui.home.ResultsScreen.Root.Panel.Body, Results.parts, Random.new(5)
+		local function give(at) local item = Forge.make(dice, { id = "boltbot", fake = false, wear = false }); Stock.add(me, item); if at then assert(Stock.move(me, item.uid, at)) end return item end
+		local function low(text, note) -- this stands on the left, on a button or on a plate
+			t.ok(reads("Results", text), note or text)
+			t.no(Ui.seen(p.fill.gui) and Ui.seen(body.Shelf), "only one of them")
+		end
+		for uid in table.clone(Stock.items(me)) do Stock.remove(me, uid) end
+		State.results = { eyes = ALL.eyes }
+		Results.nights = 0
+		Screens.open("Results")
+		task.wait(2 * LOCK)
+		for _, what in PARTS do p[what].Visible = true end -- without the show
+		low("Buy more things\nfor your shelf!"); t.no(Ui.seen(p.fill.gui)); tidy("Results", "nothing to sell")
+		local all = {}
+		for i = 1, 4 do all[i] = give() end
+		low("4 of 4 are empty"); t.ok(Ui.seen(p.fill.gui)); tidy("Results", "empty shelf")
+		for i = 1, 3 do Stock.move(me, all[i].uid, i) end
+		low("1 of 4 is empty", "it looks again")
+		Results.nights = 3; State.set("shop", State.me.shop); low("1 of 4 is empty", "something to do goes before the break")
+		Stock.move(me, all[4].uid, 4); low("Good time for a break!\nYour shelf sells."); tidy("Results", "break")
+		for _, item in all do Stock.remove(me, item.uid) end
+		low("Buy more things\nfor your shelf!", "nothing sells while he is away")
+		Results.nights = 4; for i = 1, 4 do all[i] = give(i) end
+		low("Full! It sells\nwhile you are away."); tidy("Results", "full shelf")
+		for eye, text in { [0] = "SPOTTER: 25 points", [24] = "SPOTTER: 1 point", [25] = "APPRAISER: 225 points", [800] = "MASTER: 1,200 points", [2000] = "MASTER!", [99999] = "MASTER!" } do
+			Profiles.tell(me, { eye = eye })
+			t.ok(reads("Results", text), text); t.no(reads("Results", "1 points"))
+			local _, _, _, far = Rules.rank(eye); t.near(body.Rank.Bar.Fill.Frame.Size.X.Scale, far, 0.001)
+			tidy("Results", text)
+		end
+		Screens.close()
+		give(); Stock.move(me, all[1].uid, "back")
+		Screens.open("Results"); press(p.fill); t.equal(Screens.now, "Results", "this tap was meant for something else")
+		task.wait(2 * LOCK); press(p.fill); t.equal(Screens.now, "Stock")
+		local n = Results.nights
+		Net.send(me, "results", ALL); t.equal(Results.nights, n + 1, "one more auction on this visit")
+		Net.send(me, "results", false); Screens.close()
 	end)
 	t.test("the show, with the longest names and the biggest numbers", function()
 		State.results = { eyes = { name = "WWWWWWWWWWWWWWWWWWWW", n = 5 }, bluff = { name = "Patrick_Grandmaster7", id = "patrickgrandmaster", n = 12 }, bargain = { name = "Ann", by = me.UserId, id = "machinoman", price = 1234500, worth = 2345600 } }
@@ -415,15 +539,16 @@ return function(t)
 
 	---------------------------------------------------------------- the settings
 	local loud -- what Sounds hears
-	State.on("settings", function(s) loud = { s.music, s.sound } end)
+	State.on("settings", function(s) loud = { s.music, s.sound, s.voice, s.buzz } end)
 	local function numbers() -- what stands there. The word and the studs have to say the same
 		local out = {}
-		for i, what in { "music", "sound" } do
-			local mid, lit = Ui.home.SettingsScreen.Root.Panel.Body.Both[what].Middle, 0
+		for i, what in { "music", "sound", "voice" } do
+			local mid, lit = Ui.home.SettingsScreen.Root.Panel.Body[what].Middle, 0
 			for n = 1, 10 do if mid.Bar["Stud" .. n].BackgroundColor3 ~= Ui.C.navydark then lit += 1 end end
 			t.equal(mid.Number.Text, lit == 0 and "OFF" or tostring(lit))
 			out[i] = lit
 		end
+		out[4] = reads("Settings", "SHAKE: ON"); t.equal(reads("Settings", "SHAKE: OFF"), not out[4])
 		return out
 	end
 	local function times(n, b) for _ = 1, n do press(b) end end
@@ -431,25 +556,29 @@ return function(t)
 		fresh()
 		Screens.open("Settings")
 		local p = Screens.get("Settings").parts
-		press(p.musicmore); t.equal(numbers(), { 5, 8 }, "the press that opened it does not count")
+		for _, name in { "musicmore", "voiceless", "buzz", "hints", "done" } do press(p[name]) end
+		t.equal(numbers(), { 5, 8, 8, true }, "the press that opened it does not count"); t.equal(Screens.now, "Settings")
 		task.wait(LOCK)
-		times(3, p.musicmore); t.equal(loud, { 8, 8 })
-		task.wait(0.3)
-		press(p.soundless)
-		t.equal(numbers(), { 8, 7 }); t.equal(loud, { 8, 7 })
+		times(3, p.musicmore); t.equal(loud, { 8, 8, 8, true })
+		task.wait(0.2)
+		press(p.soundless); t.equal(heard[#heard], "pop", "so loud is it now")
+		press(p.voicemore); t.equal(heard[#heard], "talk", "somebody speaks")
+		press(p.buzz)
+		t.equal(numbers(), { 8, 7, 9, false }); t.equal(loud, { 8, 7, 9, false })
 		task.wait(0.35)
 		t.equal(#wishes("settings"), 0, "he is still pressing")
 		task.wait(0.35)
-		t.equal(wishes("settings"), { { music = 8, sound = 7 } }); t.equal(Profiles.get(me).settings, { music = 8, sound = 7, voice = 8, buzz = true }); t.equal(numbers(), { 8, 7 })
-		times(4, p.musicmore); times(9, p.soundless)
-		t.equal(numbers(), { 10, 0 }, "0 to 10"); t.no(p.musicmore.on or p.soundless.on); t.ok(p.musicless.on and p.soundmore.on)
+		t.equal(wishes("settings"), { { music = 8, sound = 7, voice = 9, buzz = false } }, "all four together, once"); t.equal(Profiles.get(me).settings, { music = 8, sound = 7, voice = 9, buzz = false }); t.equal(numbers(), { 8, 7, 9, false })
+		times(4, p.musicmore); times(9, p.soundless); times(3, p.voicemore)
+		t.equal(numbers(), { 10, 0, 10, false }, "0 to 10"); t.no(p.musicmore.on or p.soundless.on or p.voicemore.on); t.ok(p.musicless.on and p.soundmore.on and p.voiceless.on)
 		tidy("Settings", "settings")
+		press(p.buzz)
 		press(p.done)
-		t.equal(wishes("settings")[2], { music = 10, sound = 0 }, "closed right after a tap")
-		t.equal(Profiles.get(me).settings, { music = 10, sound = 0, voice = 8, buzz = true }); t.equal(State.settings, nil, "the truth stays in State.me")
+		t.equal(wishes("settings")[2], { music = 10, sound = 0, voice = 10, buzz = true }, "closed right after a tap")
+		t.equal(Profiles.get(me).settings, { music = 10, sound = 0, voice = 10, buzz = true }); t.equal(State.settings, nil, "the truth stays in State.me")
 		open("Settings")
 		t.ok(chosen == p.musicless, "a controller does not start on a gray button")
-		press(p.musicless); press(p.musicmore)
+		press(p.musicless); press(p.musicmore); press(p.buzz); press(p.buzz)
 		Screens.close()
 		task.wait(0.3)
 		t.equal(#wishes("settings"), 2, "there and back again: nothing to tell. And nothing twice")
@@ -461,11 +590,11 @@ return function(t)
 		press(p.musicless)
 		task.wait(0.7)
 		t.equal(#wishes("settings"), 1)
-		press(p.musicless); t.equal(numbers(), { 8, 0 })
+		press(p.musicless); t.equal(numbers(), { 8, 0, 10, true })
 		d.slow = false -- the answer to the first one comes while he goes on
 		soon(function() return State.me.settings.music == 9 end)
 		task.wait()
-		t.equal(numbers(), { 8, 0 }, "nothing jumps back"); t.equal(loud, { 8, 0 })
+		t.equal(numbers(), { 8, 0, 10, true }, "nothing jumps back"); t.equal(loud, { 8, 0, 10, true })
 		d.slow = true
 		Screens.close()
 		open("Settings"); press(p.musicmore) -- 9 again, that is what the server still says
@@ -474,13 +603,29 @@ return function(t)
 		soon(function() return #wishes("settings") == 3 and Profiles.get(me).settings.music == 9 and loud[1] == 9 end, "his last word counts")
 		answers.settings = function() return false, "offline" end
 		open("Settings")
-		times(5, p.soundmore); t.equal(loud, { 9, 5 })
+		times(5, p.soundmore); press(p.buzz); t.equal(loud, { 9, 5, 10, false })
 		Screens.close()
-		t.ok(said("No answer")); t.equal(loud, { 9, 0 }, "refused")
-		Profiles.tell(me, { settings = { music = 2, sound = 3 } })
+		t.ok(said("No answer")); t.equal(loud, { 9, 0, 10, true }, "refused")
+		Profiles.tell(me, { settings = { music = 2, sound = 3, voice = 4, buzz = false } })
 		local n = listeners
 		Screens.open("Settings")
-		t.equal(numbers(), { 2, 3 }); t.equal(loud, { 2, 3 }); t.equal(listeners, n)
+		t.equal(numbers(), { 2, 3, 4, false }); t.equal(loud, { 2, 3, 4, false }); t.equal(listeners, n)
+		Profiles.tell(me, { settings = { music = 2 } }); t.equal(numbers(), { 2, 8, 8, true }, "what the server does not say is as usual")
+	end)
+	t.test("settings: all the hints come once more", function()
+		fresh()
+		local p, slow = open("Settings"), true
+		answers.hint = function() while slow do task.wait() end return true end
+		press(p.hints); t.no(p.hints.on, "gray until the answer is there"); press(p.hints); t.equal(#d.told, 0)
+		slow = false
+		soon(function() return said("They come back!") end); t.ok(p.hints.on); t.equal(wishes("hint"), { {} }, "all of them, asked once")
+		for why, words in { loading = "It is not ready yet", offline = "No answer", ["Not now, please!"] = "Not now, please!" } do
+			d.quiet()
+			answers.hint = function() return false, why end
+			task.wait(0.13); press(p.hints)
+			soon(function() return said(words) end, words); t.equal(#d.told, 1, "said once"); t.ok(p.hints.on)
+		end
+		t.equal(#wishes("settings"), 0)
 	end)
 	t.test("nobody wants to see the winners of yesterday", function() t.equal(shows, late); t.equal(d.secret, nil) end)
 	Screens.close()

@@ -5,7 +5,8 @@
 	    Richest = coins      Bluff = people fooled      Collectors = different things found      Eyes = Eye Points
 	    The best 8 of all servers come from the store. Who is here right now stands there with his number of this moment, so a board is never empty.
 	Boards.names = function({ "5", "8" }) return { ["5"] = "Mia" } end      waits. A test can replace it
-	The newspaper: the biggest news of this server. It stays until something bigger happens, or two market days later.
+	The newspaper: the biggest news of this server. It stays until something bigger happens, or two market days later. No name ever stands beside something that was lost.
+	What a fake has brought is no news, only how many it has fooled. So the first own one, that all computer bidders believe (Auction), is no news at all.
 ]]
 local UserService = game:GetService("UserService")
 local Game = game:GetService("ReplicatedStorage").Game
@@ -109,7 +110,7 @@ local function paperStart()
 	Live.text("Headline", Drops.news() or "WHO SPOTS THE FIRST FAKE?")
 	Bus.on("drop", function() if front(200) then Live.text("Headline", Drops.news()) end end)
 	Bus.on("fooled", function(player, _, count) if count >= 2 then news(10 + count * 5, player, " FOOLED " .. count .. " PEOPLE!") end end)
-	Bus.on("sold", function(player, _, price, by) if by == "auction" and price >= 500 then news(price / 100, player, " GOT " .. Rules.short(price) .. " TONIGHT!") end end)
+	Bus.on("sold", function(player, item, price, by) if by == "auction" and not item.fake and price >= 500 then news(price / 100, player, " GOT " .. Rules.short(price) .. " TONIGHT!") end end)
 	Bus.on("bought", function(player, item, _, from) if from == "auction" and not item.fake and Catalog.items[item.id].level == "Mythic" then news(150, player, " WON A MYTHIC!") end end)
 	Bus.on("claimed", function(player, _, answer) if answer == "odd" then news(60, player, " FOUND A TREASURE!") end end)
 	Bus.on("caught", function(player, item) if item.fake and item.fake.tier == "Perfect" then news(25, player, " CAUGHT A TOP FAKE!") end end)
