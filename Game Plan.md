@@ -336,6 +336,8 @@ The first version had five lessons and took more than five minutes. An average v
 
 Who knows the game already can press SKIP, from step 2 on. Who leaves in the middle goes on where they were. The times are measured with a test that reads as slowly as a 9 year old, not with real players yet.
 
+![[35 The first visit on a phone.jpg]]
+
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction
 - 30 items in 6 families and 5 levels, Common to Mythic ([[Item List]]). 3 tools, all 7 checks

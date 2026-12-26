@@ -22,6 +22,9 @@ The old lesson had five parts and took more than five minutes. An average visit 
 - [x] **Seven small tips** in the right moment, each one only until you know it
 - [x] **You can stop at any second.** Whoever comes back goes on where they were, and nothing pays twice
 
+![[35 The first visit on a phone.jpg]]
+_The first visit, from left to right: the robot, the card, the small auction, the present, the two arranged customers._
+
 ### Reasons to come back
 Only things that wait for the player. Nothing runs out, and staying away never costs anything.
 - [x] **WELCOME BACK:** a window shows what your shelf sold while you were away, coin by coin
@@ -30,6 +33,9 @@ Only things that wait for the player. Nothing runs out, and staying away never c
 - [x] **The winners' window** says what to do before you go: "2 of 4 are empty: FILL MY SHELF", and how far the next Eye Rank is
 - [x] **Settings** for voices and shaking, and TIPS AGAIN
 - [x] **Five badges for the Roblox profile** are built in and have their pictures: My Own Shop, Sharp Eyes, Fooled You!, Golden Eye, The Gallery. They sleep until you make them in the Creator Hub → [[Roblox Page]]
+
+![[36 The first evening on a phone.jpg]]
+_The first real auction, the winners, the Fake of the Day with a full stamp card, the next day._
 
 ### Sound
 - [x] **All 80 sounds were measured,** without playing one. Each has its place: a tap is quiet, the big stamp is the loudest thing in the game

@@ -182,6 +182,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 - This PC: a steady 60 pictures a second in all these places, day and night. The slowest single picture took 19 thousandths of a second.
 - 13,489 parts, 2,375 of them cast a shadow.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
+- **A weak phone, simulated** (little memory, graphics level 3 of 21, 2026-12-26): at most 238 draw calls and 233,000 triangles, that is half of the limit. Such a phone draws no shadows and forgets far away houses by itself.
 - **Not measured on a real phone.** On a simulated iPhone 17 Pro the signs at the spawn are about twice as big as before: the countdown is 37 pixels high, BUY 25, FAKE OF THE DAY 13, the smallest one (REAL OR FAKE?) 12. The touch buttons cover nothing important.
 
 ![[29 On a phone - arrival.jpg|400]] ![[21 On a phone - auction.jpg|400]]
