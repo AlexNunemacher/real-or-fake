@@ -30,12 +30,12 @@ A visit there lasts about 7 to 10 minutes. (Two readings of the same report diff
 | Rule | Why | Ours |
 |---|---|---|
 | Show the special thing within 5 minutes | Roblox says so ([source](https://create.roblox.com/docs/production/analytics/engagement)) | the small auction is step 3 of the lesson |
-| Help in the moment, not all at the start | 45,000 players in three games: 16% more playing time in the hard game ([source](https://grail.cs.washington.edu/projects/game-abtesting/chi2012/chi2012.pdf)) | seven hints, each one when he needs it |
+| Help in the moment, not all at the start | 45,000 players in three games: 16% more playing time in the hard game ([source](https://grail.cs.washington.edu/projects/game-abtesting/chi2012/chi2012.pdf)) | seven hints, each one when it is needed |
 | At most 8 words at once | old, but still good advice ([source](https://www.gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan)) | a test counts the words |
-| Let him try first, then show the hand | timed hints ([source](https://create.roblox.com/docs/production/game-design/onboarding-techniques)) | the hand waits 1 to 2 seconds, more help after 8 |
+| Let them try first, then show the hand | timed hints ([source](https://create.roblox.com/docs/production/game-design/onboarding-techniques)) | the hand waits 1 to 2 seconds, more help after 8 |
 | A big effect for a success, none for every tap | 1,699 players: only what belongs to a success made them curious ([source](https://publikationen.bibliothek.kit.edu/1000171104/152952099)) | stamp, crowd and confetti only there |
 | Skipping is allowed | many skip a lesson, so the hints must come later too | SKIP, and the hints stay |
-| Teach in the real place | a separate lesson place cost one game many players ([source](https://devforum.roblox.com/t/3323657)) | in his own shop |
+| Teach in the real place | a separate lesson place cost one game many players ([source](https://devforum.roblox.com/t/3323657)) | in their own shop |
 
 ## Coming back
 **What has some proof**

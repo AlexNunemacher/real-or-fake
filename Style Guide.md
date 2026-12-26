@@ -74,6 +74,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 - Every item must be recognizable as a black silhouette.
 - **Something always moves a little:** watch hands, gears, a head, a light. One slow main movement and one small one, never hectic.
 - Rivets, buttons and eyes are real shapes, so a wrong one can be spotted.
+- **Worn things look used, not broken.** A scratch is a few flat, pointed lines, light and dark side by side. Dirt is a small round stain. Both lie flat on the surface and never hang over an edge: for every item the game knows 14 to 28 places, and how much room there is.
 - **Three versions of each:** a full copy (about 20 pieces) for the hand, the stage and the shop roofs, a light copy for shelves, stalls and counters, and a copy in one piece that takes over when you are far away. You don't see the change.
 - How to build one: `Studio/Builder/HOW TO BUILD ITEMS.md`. All finished ones: [[Item List]].
 
@@ -93,6 +94,12 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 - **Panels:** dark navy see-through plate with a studded colored header.
 - **Paper touches:** price tags, stamps and receipts stay, drawn in the same thick outline.
 - Smallest text in menus on a phone: 14 px. Smallest button: 44 px. Signs in the world may be smaller, because you can walk closer.
+- Only beside an item, where room is short, letters may be 13 px high and the small WRONG! buttons of the tools 28 px.
+- **The game helps with one voice:** a cream plate with a magnifying glass, one sentence of at most 8 words, and one white hand with a yellow frame. The small tab says what it is: "1 / 3" in the lesson, "TIP" later. Never two helpers at once.
+- **What comes by itself waits its turn.** Messages, new ranks, windows and tips stand in one line, the important one first. Nothing ever covers a stamp.
+- **Computer bidders wear a small teal plate BOT.** Players see at once who is real. Whoever loses is never named, there is only a number.
+- **The two upper corners belong to Roblox:** the chat on the left, the list of players on the right, and both lie over everything of ours. On a computer our big buttons stand in the lower corners. On phones and tablets they stand in the upper half, because the thumbs are below. While a window or an item is open, chat and list fold away.
+- **The stamp card:** a guess that was right is a golden stamp with an eye, a wrong one is brown. Never green or red, that would be the answer.
 
 ## 6. Light
 | Preset | When | Feel |

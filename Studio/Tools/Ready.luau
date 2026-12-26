@@ -124,7 +124,11 @@ function Ready.weak(what)
 	local list = {}
 	if what == "on" then
 		pcall(function() (workspace :: any).StreamingTargetRadius, (workspace :: any).StreamOutBehavior = 130, Enum.StreamOutBehavior.Opportunistic end)
-		shared.weak = shared.weak or table.clone(s.Values)
+		if not shared.weak then -- what counts as normal is this PC without any simulated device
+			pcall(function() S:StopSimulationAsync() end); task.wait(1)
+			s = read() or s
+			shared.weak = table.clone(s.Values)
+		end
 		pcall(function() S:SetDeviceAsync(PHONE) end); task.wait(1.5)
 		s = read()
 		set(list, "graphics-play-quality", "3")

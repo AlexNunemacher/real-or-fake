@@ -54,14 +54,14 @@ One person at a time, 20 minutes each. Let them share their screen, and **don't 
 **It does not work:** don't build the plain shop version. That is the one that keeps failing.
 
 ## Where the numbers stand
-After every auction the game writes one line about each person, and one about the auction. When somebody leaves, it writes only his line. Press **F9** in the running game, then **Log** and **Server**. On a phone: the Roblox menu, **Settings**, **Developer Console**, or write `/console` into the chat. Only people who may edit the game can open that page. It looks like this:
+After every auction the game writes one line about each person, and one about the auction. When somebody leaves, it writes only their line. Press **F9** in the running game, then **Log** and **Server**. On a phone: the Roblox menu, **Settings**, **Developer Console**, or write `/console` into the chat. Only people who may edit the game can open that page. It looks like this:
 
 > TEST DAY  Ann: here 14:10 | robot 0:41 | shop open 3:20 | slowest step: lot 1:05 | right: 6 of the first 10, 8 of the last 10, 17 of all 23 | own fakes: 2 shown, 1 sold
 > TEST DAY  auction of day 3: 2 fakes of players shown, 1 sold | 9 of 14 calls were right
 
 - **Right** is: bought something real, stamped a fake, the right call at the auction, or the right guess at the Fake of the Day. "No thanks" is neither right nor wrong. The lesson and the two customers after it do not count
 - **Slowest step** tells you where they got stuck: `serve` find the first customer, `pointed` find the third eye, `robot` stamp it, `shelf` put a price on the card, `buy` sell it, `lot` and `auction` the small auction, `open` close the last window, `guest1` and `guest2` the two customers after that
-- 🛑 **Be on the same server, let the tester leave first, then copy his line.** When the server is empty the lines are gone
+- 🛑 **Be on the same server, let the tester leave first, then copy their line.** When the server is empty the lines are gone
 
 ## Listen (15 minutes, only you, on your phone)
 I can measure how loud a sound is, but only a person can hear if it is good. Play one market day with headphones and one without. Then answer yes or no:

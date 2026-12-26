@@ -8,7 +8,100 @@ Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
 
 _Newest first. One entry per session. "Left to do" at the bottom is always the current list._
 
-> **Where it stands (2026-12-25, night):** the whole game runs, from the first customer to the auction. Everything has the same studs, all tests pass, and the finished game is in your private Roblox version. Nothing is public and nothing is on sale. Next: tutorial, player retention, sound.
+> **Where it stands (2026-12-26, morning):** the game has a new first visit, reasons to come back tomorrow, and a finished sound mix. All tests pass, and this version is in your private Roblox game. Nothing is public and nothing is on sale. **Next: people.** The two tests with real players decide if it is fun, and nobody but you can find them.
+
+## 2026-12-26, night: the first visit, reasons to come back, sound
+You said: continue with the next phase, and what comes after it. That was tutorial, player retention, sound.
+
+### The first visit is new
+The old lesson had five parts and took more than five minutes. An average visit to a big Roblox game lasts about seven to ten. So everything was cut down to what a new player really needs, and the rest is explained at the moment they need it.
+- [x] **Three short lessons** (about 3 minutes): catch a robot with three eyes, buy and sell a real card, then a small auction only for you. One sentence and one hand at a time, never more than 8 words
+- [x] **A window at the end:** WELL DONE!, $100 as a present, and what comes now, soon and always
+- [x] **Two arranged customers afterwards:** a scratched shoe that gets cheaper, and a good fake you catch, keep and send to the auction with one tap
+- [x] **The market clock waits for beginners,** then the bell comes within 45 seconds. Your first own fake meets easy bots once, as long as no other real player takes part, and the game says so
+- [x] **Seven small tips** in the right moment, each one only until you know it
+- [x] **You can stop at any second.** Whoever comes back goes on where they were, and nothing pays twice
+
+### Reasons to come back
+Only things that wait for the player. Nothing runs out, and staying away never costs anything.
+- [x] **WELCOME BACK:** a window shows what your shelf sold while you were away, coin by coin
+- [x] **Stamp card:** every guess of the Fake of the Day is a stamp. Seven stamps bring a golden eye on your shop sign and 3 free throws
+- [x] **Honest numbers:** the sign now counts the real guesses of all servers. Before, it began with an invented number
+- [x] **The winners' window** says what to do before you go: "2 of 4 are empty: FILL MY SHELF", and how far the next Eye Rank is
+- [x] **Settings** for voices and shaking, and TIPS AGAIN
+- [x] **Five badges for the Roblox profile** are built in and have their pictures: My Own Shop, Sharp Eyes, Fooled You!, Golden Eye, The Gallery. They sleep until you make them in the Creator Hub → [[Roblox Page]]
+
+### Sound
+- [x] **All 80 sounds were measured,** without playing one. Each has its place: a tap is quiet, the big stamp is the loudest thing in the game
+- [x] **The figures have voices,** short and different for bear, cat, pig and the others
+- [x] **One rhythm for the big moment:** drums, silence, stamp, then the crowd
+- [x] **Never a happy sound when you lost coins,** and no casino sounds
+- [x] **Everything together is louder now.** The whole game was about 7 dB quieter than other games on a phone, now 3 dB of that are made up. One number changes it, `Config.LOUD`
+- [ ] **Not heard yet.** I can measure loudness, but not taste. That needs your ears for 15 minutes
+
+### Lighter for phones
+- [x] **New copies for far away.** Every collectible has a simple version that you see from a distance. The 105 on the map now need 113,000 triangles together instead of 266,000, and you don't see the change
+- [x] On a phone, collectibles in far shops that would only be a dot are not drawn any more
+- [x] **The view over the whole map** needs 448,000 triangles now, before it was 589,000. In the worst case (all eight shops at the biggest size, 160 things in them) it is 568,000 instead of 766,000. This PC shows a steady 60 pictures a second in all these places, day and night
+- [x] **On a simulated weak phone** (little memory, low graphics) the same view needs only 233,000 triangles, because such a phone leaves a lot out by itself. A real one still has to prove it
+
+### Mistakes I found by playing it myself, on a simulated phone
+- [x] **In the first small shop a tap on the book showed only a brown beam.** On a wide phone screen the camera went so far back that a roof beam stood in the way. Every new player would have seen that in the first minute. Now it stays in front of the beam, and a test measures the room in all shops
+- [x] **On phones the camera didn't turn to the customer,** because Roblox's own phone camera turned it back at once
+- [x] **The first item of every auction was black for two seconds,** because the sky changed to night at that moment. Now the lights go out while the last two seconds count down, like in a theater
+- [x] **Two numbers instead of one:** you paid $25 and got $10 for the right call, but the paper only said -$15
+- [x] **The two big screens at the stage read backwards:** "FAKE! IT IS" and "FAKE? REAL OR", because the small line hangs below the big word. Now it says "FAKE! STAMPED!" and "$75 SOLD!"
+- [x] **The words on the buttons at the edge were tiny on a phone.** AUCTION, MY SHOP and EXTRAS had only 11 px, now the buttons are wider and all words have the same size
+- [x] **On a computer Roblox's own windows lay on our buttons.** The chat hangs in the upper left corner, the list of players in the upper right one, and that list grows: with three players it lies on AUCTION, with five on MY SHOP too. My pictures never show Roblox's own windows, and alone you don't notice it. Now the big buttons stand in the lower corners on a computer. While a window or an item is open, chat and list fold away. On phones nothing changed
+- [x] **In the first person view no window could be clicked,** because Roblox holds the mouse in the middle there. Now every window sets it free. And whoever writes in the chat can't press a game button with a letter
+- [x] **The first picture waits until your own shop can be seen,** at most 8 seconds longer. On the very first start a phone has to fetch every shape, and nobody should watch how the shop comes together
+- [x] **The big market clock jumped back 15 seconds every morning,** and birds sang while it was still dark. Both are gone
+- [x] **Roblox would have translated the names on the items.** It translates every game for players from other countries by itself. But on a fake the name can be the clue: BOLTB0T instead of BOLTBOT. Now the letters on an item stay as they are, on the item, in the Guidebook and in every list of mistakes. All other words may be translated, and the longer ones shrink until they fit
+- [x] **Players who can't read small letters** can choose bigger ones in Roblox's settings. The words would have grown out of our boxes then. Now they stay inside, in all windows
+- [x] **Players who don't like shaking and spinning** can switch on *Reduce Motion* in Roblox's settings. Our game listens to it now: no camera shake, no turning pictures, no windows that jump
+
+Then five fresh pairs of eyes looked for mistakes in everything new, and two others checked what they had found:
+- [x] **The lesson could get stuck.** Whoever waited more than 20 seconds before choosing a price for the first card saw a page without a way out, because the server had sold the card already. Now the page closes and the lesson goes on
+- [x] **An evening counts only for whoever stays until the end.** Before, somebody who left after the first item got the reward for the first auction too
+- [x] **No window opens in the seconds before the auction any more.** The first item tore it away before you could read it
+- [x] **Signs that say SOON!** While only beginners are here the market clock waits for them. Every sign showed a time that stood still and then jumped. Now they say SOON! until the clock runs again
+- [x] **A very weak phone could lose your shop.** Phones with little memory forget what is far away. At the stage MY SHOP was missing then, and in the lesson nothing showed the way home. Both work now, also when the shop is not loaded
+- [x] **Your own fake shows two numbers** after the auction: what it was sold for, and what the trick itself earned. When a bot has bought it, the window also says that it comes back to you as a trophy
+- [x] **The scratched shoe of the first customer** said "nobody knows yet" in its window, although the game had just told you that it is real
+- [x] **Bots were called people.** Now it says "fooled 3 bidders!", in the winners' window, over the show stands and in the newspaper
+- [x] **A quick double tap on SKIP** threw you out of the lesson. Now the second tap has to be on purpose
+- [x] **Two leaks are closed.** Every thing that had ever been in a shop stayed in the phone's memory. After an hour that would have made the game slower
+- [x] **With a controller** the window TONIGHT'S AUCTION had no button to start on when you had nothing to send
+- [x] **The Fake of the Day lost guesses.** When you were alone, guessed and went home, your guess was not counted for the world. Now a closing server writes the last ones down first
+- [x] **Messages that overtake each other.** A button asks the server, and the answer could arrive before the news that belongs to it. Roblox says so in its own documentation. Then a window would show the old state for a moment, or play the wrong sound. Now everything travels one behind the other, and a lost answer can't block a window any more
+
+Then I played the whole first visit two more times, on a phone and on a computer screen. Three more fresh readers looked at every repair, and a fourth one checked them:
+- [x] **Nobody said why it was a fake.** The stamp came down, FAKE!, and you never learned what you had missed. Now up to two small red plates under the word show it, for example "There are 3 buttons"
+- [x] **READY became I'M OUT.** Both buttons lie in the same place. Whoever tapped READY half a second late was out of the bidding. Now I'M OUT waits a little longer before it listens
+- [x] **A camera that stayed behind.** "Reset Character" at the counter or on the stage left the camera in the empty shop for ever
+- [x] **The golden eye stood in the middle of the big letters on the roof.** Now it has its place right beside the shop name, and it gets smaller with the distance like everything else
+- [x] **The chat folded away in the middle of a word** when a window opened by itself. The rest of the sentence would have pressed buttons: R means REAL, E means BID. Now it stays open as long as you write
+- [x] **Chat and list blinked for a second** between the last item and TONIGHT'S WINNERS
+- [x] **A tablet that loses its keyboard:** the chat lay on ITEMS
+- [x] **Another language in the middle of the game:** the words that were there already didn't shrink
+
+### Help for the launch
+- [x] **[[2026-12-26 First Visit and Coming Back Research]]:** what the big games do in the first minutes, what really brings people back, and which rules count for children. Every number has its source
+- [x] **[[Test Day]]:** how you let 5 people in without going public, and what they do. The game counts right calls and sold fakes by itself and writes them into its log, so you can watch their faces instead
+- [x] **[[Numbers to Watch]]:** at which step new players stop, where you see that, and when you should act
+- [x] **[[Roblox Page]]:** every answer for Roblox's content questionnaire, checked against the code
+- [x] **Pictures for all nine Robux offers,** drawn with our own icons: folder `Art/Roblox Page/Offers`. Nothing is uploaded, and nothing is on sale
+- [x] **All notes compared with the finished code,** sentence by sentence: 30 corrections. The most important one is in [[Test Day]]: which button in the Publish window would open the game for everybody
+
+### Scratches and dirt
+- [x] **They now lie flat on every item.** I measured the places on all 47 items again, so no scratch hovers in the air or hides inside
+
+### Tests
+- [x] **1,125 checks in 57 test files,** all of them on the finished version. None failed
+- [x] **A test child** plays the whole first visit: it reads as slowly as a 9 year old and does only what the hand shows. A second one presses wildly around. Neither gets stuck
+- [x] **A beginner and an old player on one server** are tested together
+- [x] **I played the whole first visit** on a simulated phone and on a computer screen, up to the second day: the lesson, both customers, the bell, the big auction as seller and as buyer, the Fake of the Day with a full stamp card, WELCOME BACK and all four shop sizes. No error in the log
+- [x] **Tablet, weak phone and a bad mobile connection,** all simulated. On the tablet nothing covers anything. The weak phone finds the way home even when it has forgotten the shop. With 0.4 seconds of delay the whole lesson and the small auction run through, and three hasty taps on BID are still one bid
 
 ## 2026-12-25, day and evening: the whole game runs, one stud look for everything
 You asked for safe testing, the missing pieces, the same studs everywhere, smaller windows when you inspect something, and everything that was left on the list.
@@ -292,17 +385,21 @@ Roblox version 7. The game is private: only you can open it.
 ---
 
 # Left to do
-Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], section 12.
+Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 
 ## Only you can do these
 - [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, and an answer can take days, so send it before anything else
-- [ ] **Find 5 testers aged 16+.** Needed for "Is it fun?". At least 4 of them should be online at the same time for Test 2
+- [ ] **Find 5 testers aged 16+.** Now this is the most important step of all. How you let them in without going public, what they do and what you write down: [[Test Day]]. At least 4 of them should be online at the same time for Test 2
+- [ ] **Listen to the game for 15 minutes** on your phone, with and without headphones. I can measure loudness, but only you can hear if it sounds good. What to listen for: [[Test Day]]
 - [ ] **Server size to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
+- [ ] **Switch on Roblox's new chat** (10 seconds). In Studio click *TextChatService* in the Explorer, then set *ChatVersion* to *TextChatService* in the Properties window. Our place still starts the old chat, which Roblox has retired, and no script may change that
 - [ ] **Decide if the GitHub page stays public.** Everybody can read the plans and scripts there, also how the fakes are made
 - [ ] **Look at the game on your phone.** First press File, Publish in Studio: a phone shows the last *published* version. The game stays private as long as you never press **Continue** in that window → [[Test Day]]
 - [ ] **Say yes to the 5 passes and 4 products** of the Robux shop. Roblox never lets anybody delete them, so I don't create them without you
 - [ ] **Dates for the first weekly drops,** when you know the launch day
+- [ ] **Make the five badges** (free, 5 minutes). Pictures, names and texts are ready → [[Roblox Page]]. Give me their numbers, then they work
+- [ ] **Two switches in the Creator Hub,** on the launch day. *Analytics:* press Activate Analytics ([[Numbers to Watch]]). *Leaderboard:* create one with the store `Eyes_v1`. Then Roblox's own list of players shows everybody who of their friends has the best eyes, and we don't have to build anything
 - [ ] Optional: a subtitle such as "Real or Fake? Auction Night", because a game "[💎] Real or Fake?" exists (0 players)
 
 ## What the game can do
@@ -311,39 +408,41 @@ Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], secti
 | Items and fakes, haggling, customers, shelves, stalls | 1, 4, 4b | works, tested, played |
 | Saving, coins, no lost or copied items | 11 | works, tested |
 | Auction with computer bidders and players | 3 | works, tested, played |
-| Eye Rank, Fake of the Day, leaderboards, first day | 9, 10 | works, tested, played |
+| Eye Rank, Fake of the Day, leaderboards | 10 | works, tested, played |
+| First visit: lesson, two arranged customers, seven tips | 9 | new since 2026-12-26: works, tested, played |
+| Reasons to come back: welcome window, stamp card, real numbers | 10 | new since 2026-12-26: works, tested, played |
 | Four shop buildings per player | 4b | works, tested, played |
 | All windows | 8 | work, tested, played |
 | Robux shop | 14 | works, tested. Nothing is on sale yet |
 | Weekly drops | 12, 15 | ready, no date yet |
-| Sounds | 13 | in the game, but nobody has listened to them critically |
+| Sounds | 13 | all measured and mixed, but no human has heard them yet |
 
 ## The plan, in this order
-**Next, as you said: tutorial, player retention, sound.**
-- [ ] **Tutorial:** a new player catches a fake within 60 seconds, without help (step 9). A test already plays the whole first day by following the hand (`FirstDay_Test`)
-- [ ] **Player retention:** reasons to come back tomorrow
-- [ ] **Sound:** the reveal feels great with your eyes closed (step 13)
-
-**Is it fun?** Nothing big is added before both tests with real people.
+**Next: is it fun?** Tutorial, reasons to come back and sound are built. Nothing big is added before both tests with real people → [[Test Day]].
 - [ ] 🚦 **Test 1: spotting fakes.** 5 people, 20 items each. Goal: right calls rise from about 55% to 75%, and 4 of 5 want more. If not, change items and tools once and test again. Still not fun? Then stop
 - [ ] 🚦 **Test 2: fooling people.** 4 or more people. Goal: 30-60% of fakes get sold, and most want another round. If not, don't build the plain shop version
+- [ ] **Watch a new player do the first visit** and say nothing. Where do they stop and look around? Do they catch the robot within 60 seconds?
 - [ ] Prices and fake rates, with the numbers from the tests (step 5)
-- [ ] Look and speed on a real, weak phone (step 7). First suspect: eight big shops full of goods. The way out is known: hide the goods in shops that are far away
+- [ ] Look and speed on a real, weak phone (step 7). The heaviest part is eight big shops full of goods. Since 2026-12-26 goods far away have less than half the triangles, and goods too small to see are not drawn at all
 
 **Launch to 16+**
 - [ ] The 7 points in the [[Monetization Plan]], section 9 (step 14)
 - [ ] Have the item names and the shapes of cars, shoes and watches checked. Closest to real brands: Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag, Rollo Submarino
 - [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Not made yet. New pictures for these notes are missing too: many still show the look of 2026-12-24
-- [ ] **You:** Roblox's content questionnaire, and the final yes to go public
+- [ ] **You:** Roblox's content questionnaire (every answer is prepared in [[Roblox Page]]), and the final yes to go public
 
 ## After launch
-- [ ] **Look at the numbers** from the [[Monetization Plan]], section 8. The game counts them already
+- [ ] **Look at the numbers** after the first week → [[Numbers to Watch]]. The game counts them already
+- [ ] **You: other languages.** Roblox translates all words for free. Creator Hub → your game → Audience → Localization → Settings: look if "Capture text from experience UI while users play" and "Use Translated Content" are on. Then look in the tab *Languages* if the languages are on. In Yoink all of that was on already. The names on the items stay as they are, because they are clues
 - [ ] **First update:** Color Wheel, Shop Themes, Collector Bundle (the paint shop gets its job), Wanted board
+- [ ] **Play with friends:** a small button SHOW A FRIEND in the winners' window. Roblox says visits with friends last almost twice as long
+- [ ] **One kind of notification,** only for players who say yes: "Your fake fooled somebody!" Roblox allows it from 100 visits on
 - [ ] **Month 2:** gifts, private markets
 - [ ] **Weekly drops:** 17 items are built and waiting → [[Item List]]
-- [ ] **Later:** Fake Files, restoring items, seasons
+- [ ] **Later:** Fake Files (a book with every kind of fake you have caught), the cat who keeps his word (you promise a customer something for tomorrow), restoring items, seasons. All of them are reasons to come back, and all of them wait for the two tests
 
 ## The map, later
 - [ ] Try SLIM: weak phones then see far buildings in a simple version
 - [ ] What is behind the boards in the cave (first event)
 - [ ] A Christmas version, if you want one
+- [ ] The purple part of the big market clock is painted a hair too small (195 degrees, 201.6 would be right). Only worth it when the map is built again anyway

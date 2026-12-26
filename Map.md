@@ -13,7 +13,7 @@ Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2
 
 **Open it:** on Roblox it is your private game **Real or Fake** (Studio, start page). The same map is in the file `Real or Fake/Studio/Real or Fake.rbxl`. It has nothing to do with the Yoink place.
 
-> **The curved parts of all collectibles are uploaded to Roblox** (2026-12-25, the version with the new studs). When a model changes later, its new shapes have to go up once more. Until then only the building mode shows it right. The running game shows the old shape, or it leaves the whole item out when a new shape is missing. The report of a build says if something is missing: look for the line with ATTENTION.
+> **The curved parts of all collectibles are uploaded to Roblox** (2026-12-25 with the new studs, 2026-12-26 the light copies for far away). When a model changes later, its new shapes have to go up once more. Until then only the building mode shows it right. The running game shows the old shape, or it leaves the whole item out when a new shape is missing. The report of a build says if something is missing: look for the line with ATTENTION.
 
 **What changed and what is left** → [[Change Log - Real or Fake]]
 
@@ -161,23 +161,24 @@ A board in front of levels 1 to 3 shows a drawing of the next building. The map 
 **What counts in play is still short:** the bell rings 15 seconds before the auction, and every player reaches every bid stand in time, from any place on the map.
 
 ## 5. Speed
-Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe. Measured in the running game on 2026-12-25, with the studs on all collectibles, automatic graphics level.
+Draw calls and triangles in one picture, shadows included. **Our limits are 500 and 500,000**, so weak phones have room to breathe. Measured in the running game on 2026-12-26, with the new light copies for far away, automatic graphics level, on a computer screen.
 
 | Where you stand | Draw calls day | night | Triangles day | night |
 |---|---|---|---|---|
-| Spawn | 310 | 342 | 403,000 | 420,000 |
-| On the stage, looking back | 276 | 292 | 421,000 | **433,000** |
-| Top corner of the map | 316 | 325 | 348,000 | 355,000 |
-| Shop street | 292 | 282 | 351,000 | 358,000 |
-| Bid stand 5 | 120 | 119 | 111,000 | 111,000 |
-| At the stalls | 278 | 280 | 395,000 | 392,000 |
-| Inside a shop | 311 | **348** | 421,000 | 430,000 |
+| Spawn | **346** | 334 | 295,000 | 338,000 |
+| On the stage, looking back | 284 | 287 | 325,000 | 326,000 |
+| Top corner, looking over the whole map | 327 | 328 | **448,000** | **448,000** |
+| Shop street | 251 | 256 | 275,000 | 277,000 |
+| Bid stand 5 | 126 | 129 | 130,000 | 131,000 |
+| At the stalls | 290 | 282 | 350,000 | 350,000 |
+| Inside a shop | 302 | 291 | 293,000 | 291,000 |
 
 - Every run is a little different, because the visitors walk around.
-- **There is less room left than before:** the highest place uses 70% of the limit for draw calls and 87% of the one for triangles. New big things on the map should take the place of old ones, or be simple from far away.
-- **Eight of the biggest shops, all of them full of goods:** up to 360 draw calls and 600,000 triangles. That is over our own limit. This PC still showed 60 pictures a second. When a weak phone gets slow, look here first: hide the goods in shops that are far away.
+- **Where people really stand** the market needs at most 350,000 triangles, that is 70% of the limit. Only the view over the whole map comes close to it (90%). New big things on the map should take the place of old ones, or be simple from far away.
+- **Eight of the biggest shops with 160 things in them** (measured 2026-12-26): up to 356 draw calls, and at most 450,000 triangles where people stand. Only the view over the whole map is over our own limit then: 568,000. With the old copies it was 766,000. This PC still showed 60 pictures a second. When a weak phone gets slow, look here first.
 - The giant collectibles on the roofs throw no shadow. Nobody sees it up there, and it cost 100,000 triangles.
 - **From far away every collectible turns into one simple piece** without movement (a watch on a shelf from 35 studs, a car on a roof from 100). You don't see the change, and without it the market would be too heavy for phones.
+- **What would only be a dot is not drawn at all** (new 2026-12-26). On a phone that begins at about 130 studs for things on a shelf, on a computer screen at about 340. Together with the lighter copies this saves a quarter: the view over the whole map needed 589,000 triangles before.
 - This PC: a steady 60 pictures a second in all these places, day and night. The slowest single picture took 19 thousandths of a second.
 - 13,489 parts, 2,375 of them cast a shadow.
 - **Looks right at every graphics level** (checked at 1, 4, 10 and 21 of 21).
@@ -221,6 +222,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `Look` | `Day`, `Bell` or `Night` |
 | `Phase` | `Shop`, `Bell`, `Auction` or `Results` |
 | `NextAuction` | server time when the next auction starts: `workspace:GetServerTimeNow()` plus the seconds until then |
+| `Waits` | true while only beginners are here: the clock stands still for them, and every sign says SOON! instead of a time |
 | `DayLength` | planned length of one market day in seconds, 375 now. The big clock turns once in this time. The auction takes as long as its items take, so a real day can be a little longer or shorter |
 | `Day` | number of the market day: 1, 2, 3 and so on |
 | `Host` | name of the player who hosts, or empty (then the rooster hosts) |

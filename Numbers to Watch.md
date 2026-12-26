@@ -25,23 +25,23 @@ create.roblox.com, **Creations**, the game, then **Analytics** in the menu on th
 ## 1. The first visit (Funnel)
 Always repair the **first big drop** before anything else. Every later step gets better by itself then.
 
-| Step | He has | Good | Act below | Then look at |
+| Step | The player has | Good | Act below | Then look at |
 |---|---|---|---|---|
 | joined | pressed Play | 100% | | |
-| ready | seen his shop | 90% | 80% | loading: `Loaded` and `Gone` in part 3 |
-| serve | served his first customer | 85% | 75% | does he see the button SERVE!? |
+| ready | seen their shop | 90% | 80% | loading: `Loaded` and `Gone` in part 3 |
+| serve | served the first customer | 85% | 75% | do they see the button SERVE!? |
 | pointed | found the third eye | | | |
-| robot | stamped his first fake | 80% | 65% | the first lesson |
-| shelf | put a price on his card | | | |
-| buy | sold his first thing | 70% | 55% | the second lesson |
+| robot | stamped the first fake | 80% | 65% | the first lesson |
+| shelf | put a price on their card | | | |
+| buy | sold the first thing | 70% | 55% | the second lesson |
 | lot | seen the first stamp come down | | | |
-| auction | sold his own fake | 60% | 45% | the small auction is too long or too hard |
-| open | opened his shop | | | |
+| auction | sold their own fake | 60% | 45% | the small auction is too long or too hard |
+| open | opened their shop | | | |
 | guest1, guest2 | served the two arranged customers | | | |
 | night | seen a real auction to the end | 50% | 35% | too much waiting before the bell |
 
 - **The marks are my own guess.** Nobody publishes real ones for Roblox games. After the first 200 players your own numbers are better than mine
-- Whoever skips the lesson counts as if he had done it. The number `Skip` says how many that are
+- Whoever skips the lesson counts as if they had done it. The number `Skip` says how many that are
 
 ## 2. Do they come back?
 | | Middle of the big games | A good aim for us |
@@ -57,14 +57,14 @@ Always repair the **first big drop** before anything else. Every later step gets
 | Name | What it says | Watch out when |
 |---|---|---|
 | `Call` | share of right calls: 1 = always right | under 0.5: too hard. Over 0.85: too easy, or cheats (`NeverWrong`) |
-| `Left` | minutes of a visit, the last step he reached, and if a fake had just cost him coins | many leave right after buying a fake: losing hurts too much |
-| `Back` | hours he was away, and how full his shelf was | most shelves were empty: they leave without filling them |
-| `Card` | stamps on his Fake of the Day card, one for each day with a guess | hardly any at all: they don't find the tent. Nobody gets past 2: they don't come back for it |
-| `Hint` | which small tip somebody does not need any more: he has done it himself, or he has seen the tip three times | one tip is missing for most: they never get to that moment |
+| `Left` | minutes of a visit, the last step they reached, and if a fake had just cost them coins | many leave right after buying a fake: losing hurts too much |
+| `Back` | hours away, and how full the shelf was | most shelves were empty: they leave without filling them |
+| `Card` | stamps on the Fake of the Day card, one for each day with a guess | hardly any at all: they don't find the tent. Nobody gets past 2: they don't come back for it |
+| `Hint` | which small tip somebody does not need any more: they have done it themselves, or they have seen the tip three times | one tip is missing for most: they never get to that moment |
 | `Night` | real players at an auction | mostly 1: the server needs more people before the auction is fun |
 | `Fooled` | how many believed one of your fakes. Computer bidders count too | |
 | `Talk` | how a talk ended, with a customer or with a keeper of a stall | many `left`: they lose patience too fast |
-| `Loaded`, `Gone` | seconds until he could play, or until he gave up | over 20 seconds |
+| `Loaded`, `Gone` | seconds until they could play, or until they gave up | over 20 seconds |
 | `Skip`, `Rank`, `Offer` | lesson skipped, new Eye Rank, something for Robux: seen, opened, asked for, bought or used | |
 
 ## 4. When is a number real?

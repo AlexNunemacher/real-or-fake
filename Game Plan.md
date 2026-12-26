@@ -334,7 +334,7 @@ The first version had five lessons and took more than five minutes. An average v
 - **Your first own fake in a real auction** gets an easy audience of bots, one single time, and only when no other real player takes part. The game says so honestly.
 - **Seven small tips** come at the moment you need them (your first bell, your first call, your first offer ...), one at a time, and never again once you know it. TIPS AGAIN in the settings brings them back.
 
-Who knows the game already can press SKIP, from step 2 on. Who leaves in the middle goes on where he was. The times are measured with a test that reads as slowly as a 9 year old, not with real players yet.
+Who knows the game already can press SKIP, from step 2 on. Who leaves in the middle goes on where they were. The times are measured with a test that reads as slowly as a 9 year old, not with real players yet.
 
 ## 13. Smallest version worth launching
 - 1 square, 8 shops, stalls and the auction

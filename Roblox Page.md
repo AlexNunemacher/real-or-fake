@@ -7,7 +7,7 @@ status: draft, nothing uploaded
 # Real or Fake: Roblox Page
 Back to [[Game Plan]] · [[Monetization Plan]] · Rules for pictures → [[Marketing - Thumbnail and Icon]]
 
-_Everything a visitor sees before he presses Play. Ready to paste on the day the game goes public._
+_Everything a visitor sees before pressing Play. Ready to paste on the day the game goes public._
 
 ## Name
 **Real or Fake?** Optional, because an empty game called "[💎] Real or Fake?" exists: **Real or Fake? Auction Night**
