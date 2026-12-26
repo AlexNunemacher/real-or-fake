@@ -58,7 +58,10 @@ local function shops(live)
 			local name = q:GetAttribute("Name")
 			write(plate, i == plot and "MY SHOP" or name and name ~= "" and owner(name) or "OPENING SOON")
 			local label = plate and plate:FindFirstChildWhichIsA("TextLabel", true)
-			if label then label.TextColor3 = gold and GOLD or WHITE end
+			if label then
+				label.TextColor3 = gold and GOLD or WHITE
+				label.AutoLocalize = i == plot or not name or name == "" -- the name of a person is no word
+			end
 		end
 		hang(i .. "Open", "OpenSign", q and q:GetAttribute("Open") and s and s:FindFirstChild("OpenSpot", true) or nil)
 		hang(i .. "Gold", "GoldName" .. math.min(s and s:GetAttribute("Level") or 1, 2), gold and plate or nil) -- from the Corner Shop on the board with the name is always the same
@@ -132,9 +135,10 @@ local function boards(live)
 				put(f:FindFirstChild("Item"), level and string.upper(level) or "?") -- the word SPECIAL stands beside it already
 				put(f:FindFirstChild("Seller"), "from the market")
 			elseif f then
-				local who = q:GetAttribute("Name" .. i)
+				local who, label = q:GetAttribute("Name" .. i), f:FindFirstChild("Seller")
+				if label then label.AutoLocalize = who == nil end
 				put(f:FindFirstChild("Item"), who and "from" or "free place")
-				put(f:FindFirstChild("Seller"), who or "send yours!")
+				put(label, who or "send yours!")
 			end
 		end
 	end

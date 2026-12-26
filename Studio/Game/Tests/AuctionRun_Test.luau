@@ -697,6 +697,17 @@ return function(t)
 		t.equal(run.stage, "over")
 		t.equal(run:results(), { eyes = { name = "Ann", by = ANN, n = 4 }, bluff = { name = "Cat", by = CAT, id = "boltbot", n = 3 }, bargain = { name = "Ann", by = ANN, id = "boltbot", price = FIRST, worth = V } })
 	end)
+	t.test("just as good: they have won too, and nobody who was worse", function()
+		local s, run = begun({ { item = fake("Good"), seller = CAT }, { item = fake("Good"), seller = BEN }, { item = thing() } }, some(ANN, BEN, CAT, "bot1", "bot2"))
+		run:call(ANN, true); run:call(BEN, false); run:call("bot1", false); run:call("bot2", true); onward(s) -- a tie among all: Cat fools two
+		run:call(ANN, false); run:call(CAT, false); run:call("bot1", false); run:call("bot2", true); onward(s) -- Ben fools three
+		run:call(ANN, true); run:call(BEN, false); run:call(CAT, true); onward(s) -- it was real: now Ann and Ben have one right call each, and Cat has none
+		local r = run:results(); t.equal(r.bluff, { name = "Ben", by = BEN, id = "boltbot", n = 3 }, "alone")
+		t.equal(r.eyes, { name = "Ann", by = ANN, n = 1, also = { { by = BEN } } })
+		s, run = begun({ { item = fake("Good"), seller = ANN }, { item = fake("Good"), seller = BEN } }, some(ANN, BEN, CAT))
+		run:call(CAT, false); onward(s); run:call(CAT, false); onward(s)
+		t.equal(run:results().bluff, { name = "Ann", by = ANN, id = "boltbot", n = 1, also = { { by = BEN, id = "boltbot" } } })
+	end)
 	t.test("nothing to praise: that part is missing", function()
 		local s, run = begun({ { item = fake("Good"), seller = ANN }, { item = thing() } }, some(ANN, BEN))
 		run:call(BEN, true); onward(s); run:call(BEN, true); onward(s)
@@ -709,6 +720,21 @@ return function(t)
 		t.equal({ run:results().bargain.name, run:results().bargain.worth }, { "Ben", V * Config.ODD.times })
 		s, run = bidding({ { item = thing({ wear = "scratched" }) } }, some(ANN, BEN))
 		run.lot.top, run.lot.topId = V - 5, BEN; raise(run, ANN); onward(s); t.equal(run:results().bargain, nil)
+	end)
+	t.test("the same bargain: everybody has won who paid the same part of the worth, everybody once", function()
+		local function evening(...) -- who buys the next thing for the first price
+			local list, people = {}, some(ANN, BEN, CAT)
+			for i in { ... } do list[i] = { item = thing() } end
+			local s, run = begun(list, people)
+			for _, id in { ... } do to(s, "bid"); raise(run, id); onward(s) end
+			return run:results().bargain
+		end
+		local function has(id) return { by = id, id = "boltbot", price = FIRST, worth = V } end
+		t.equal(evening(ANN, BEN, ANN, BEN, CAT), { name = "Ann", by = ANN, id = "boltbot", price = FIRST, worth = V, also = { has(BEN), has(CAT) } })
+		t.equal(evening(ANN, ANN), { name = "Ann", by = ANN, id = "boltbot", price = FIRST, worth = V }, "alone, with two of them")
+		local s, run = begun({ { item = thing() }, { item = thing() }, { item = thing() } }, some(ANN, BEN, CAT))
+		to(s, "bid"); raise(run, ANN); raise(run, BEN); onward(s); to(s, "bid"); raise(run, ANN); raise(run, CAT); onward(s); to(s, "bid"); raise(run, ANN); onward(s)
+		t.equal(run:results().bargain, { name = "Ann", by = ANN, id = "boltbot", price = FIRST, worth = V }, "somebody was better than both: they are forgotten")
 	end)
 
 	---------------------------------------------------------------- nothing secret

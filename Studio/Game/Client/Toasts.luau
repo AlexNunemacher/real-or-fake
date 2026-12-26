@@ -1,7 +1,7 @@
 --[[
 	REAL OR FAKE - small messages at the top, coins that fly, and the big moments (rank up).
 	Toasts.start()
-	Toasts.show({ text, kind = "good" / "bad" / "info", icon, coins, long = true, sound, click = fn })      click: a tap on it does this
+	Toasts.show({ text, kind = "good" / "bad" / "info", icon, coins, long = true, sound, click = fn, stays = fn })      click: a tap on it does this. stays: when this says no, the message is not true any more and goes at once
 	Toasts.hush(seconds)                 so long nothing comes: a stamp is about to fall (Line.hold)
 	Toasts.fly(n, from)                  n coins fly from a point on the screen (Vector2 in pixels, nothing = the middle) to the coin counter
 	Toasts.big({ title, text, icon, color, sound })     covers the middle for a moment, with rays behind it. text: one or two lines. sound: nothing = the fanfare
@@ -44,7 +44,7 @@ function Toasts.show(o)
 	Ui.sound(o.sound or o.kind == "bad" and "careful" or "news")
 	if o.coins and o.coins > 0 then Toasts.fly(math.clamp(math.floor(o.coins / 40) + 3, 4, 14)) end
 	task.spawn(function()
-		repeat task.wait(0.1) until os.clock() > q.till
+		repeat task.wait(0.1) until os.clock() > q.till or o.stays and not o.stays()
 		local i = table.find(shown, q)
 		if i then table.remove(shown, i) end
 		Ui.show(f, false)

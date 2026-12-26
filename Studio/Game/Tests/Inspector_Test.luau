@@ -125,6 +125,14 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- a tap on a line
+	t.test("a friend in front of the camera cannot be seen, and he can be seen again as soon as he goes away", function()
+		local body, head, face = Instance.new("Model"), Instance.new("Part"), Instance.new("Decal")
+		head.Parent, face.Parent, body.PrimaryPart = body, head, head
+		local look = setmetatable({ hidden = {} }, Inspector.Look)
+		local function at(studs) head.Position = Vector3.new(0, 5, -studs); look:hide(Vector3.new(0, 5, 0), { { Character = body }, {} }); return head.LocalTransparencyModifier + face.LocalTransparencyModifier end
+		t.equal({ at(30), at(13), at(15), at(17), at(15), at(3) }, { 0, 2, 2, 0, 0, 2 }, "at the edge nothing flickers")
+		look:show(body); t.equal({ head.LocalTransparencyModifier, next(look.hidden) }, { 0, nil }); body:Destroy()
+	end)
 	t.test("a tap on LIKE NEW? turns the thing once around, until something is found there", function()
 		bench:open({ key = "old shoe", id = "skyhoopster1", model = workspace.GameTest }); t.equal({ bench.asked, bench:turned() }, { {}, false })
 		local function tap(what) table.clear(did); bench.guide.o.look(what); return did[1] end
@@ -144,9 +152,12 @@ return function(t)
 		local model = Instance.new("Model", workspace.GameTest)
 		Ui.make("Part", model, { Anchored = true, Size = Vector3.new(3, 5, 2) })
 		local point, seen = Vector3.new(0.4, 1.9, -1), {}
+		local body, head, me, asked = Instance.new("Model"), Instance.new("Part"), { NameDisplayDistance = 100 }, 0 -- a friend beside him, and he himself
+		head.Parent, body.PrimaryPart, Inspector.me = body, head, me
 		local ok, err = pcall(function()
 			for i, deep in { false, DEEP } do
 				local look = open({ model = model, at = CFrame.new(300, 60, 300), up = 0.26, deep = deep or nil, free = function() return 0.35, 0.12, 0.69, 0.7 end })
+				function look.hide(self, from) asked += 1; head.Position = from + Vector3.new(0, 0, 5); Inspector.Look.hide(self, from, { { Character = body } }) end
 				look.is.yaw = look.to.yaw
 				for _, zoom in { 0, 1.8, 3.4 } do -- 0 = the whole thing
 					if zoom == 0 then look:home() else look:spot(point, -Vector3.zAxis, zoom) end
@@ -157,12 +168,16 @@ return function(t)
 					local tall = (Vector2.new(a.X, a.Y) - Vector2.new(b.X, b.Y)).Magnitude
 					if i == 1 then seen[zoom] = tall else t.ok(tall > seen[zoom] * 0.94 and tall < seen[zoom] * 1.2, `{zoom} times: {tall} instead of {seen[zoom]}`) end -- a little smaller: from close by its front corners need more room
 				end
+				t.equal({ head.LocalTransparencyModifier, me.NameDisplayDistance }, { 1, 0 }, "while he looks: no friend in the picture, and no name")
 				look:close()
+				t.equal({ head.LocalTransparencyModifier, next(look.hidden), me.NameDisplayDistance }, { 0, nil, game:GetService("StarterPlayer").NameDisplayDistance }, "afterwards all of them are back")
 			end
 		end)
 		if Inspector.now then Inspector.now:close() end
+		Inspector.me = nil; body:Destroy()
 		cam.CameraType, cam.CFrame, cam.FieldOfView = table.unpack(before)
 		if not ok then error(err, 0) end
+		t.ok(asked >= 360, "looked for people in every picture: " .. asked)
 	end)
 	t.test("once around: slowly, one time, and never against his hand", function()
 		local cam = workspace.CurrentCamera

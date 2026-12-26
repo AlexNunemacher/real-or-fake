@@ -4,6 +4,8 @@
 	local Ready = loadstring(game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/Ready.luau", true))()
 	return Ready.play({ device = "iphone_17_pro" })     before Play: stops the test bench, puts the newest files in, brings PlayLab, and nothing makes a sound.
 	                                                    device = nothing: the normal screen. from = "Export/trial/": plays a copy with files that are not in the real folder yet
+	return Ready.play({ friends = 2 })                  the same, and then Studio starts a server with 2 real players at once. How to steer them: Studio/Tools/FriendLab.luau.
+	                                                    Never more on this PC: each one is a whole Studio of about 2.6 GB. Save and reopen the place first (section 3 of the contract)
 	return Ready.save({ refar = false })                before save_place: takes everything of tests and playtests out, puts the newest files in, compares every script
 	                                                    with the disk and looks if the place is clean. Read the answer, then call save_place by itself.
 	                                                    refar = true: makes the far copies of all collectibles new (after new shapes were uploaded, see HOW TO BUILD.md, "Shapes")
@@ -33,12 +35,15 @@ local function quiet() -- the test bench stops and cleans up. false = it still w
 	return tostring(require(module("Tools/GameLab.luau")).clean())
 end
 local function out() -- the things of a playtest
-	if RS:FindFirstChild("PlayLab") then RS.PlayLab:Destroy() end
+	for _, name in { "PlayLab", "FriendLab", "LabWire" } do if RS:FindFirstChild(name) then RS[name]:Destroy() end end
+	local start = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("FriendStart")
+	if start then start:Destroy() end
 	for _, k in { "Quiet", "Do", "Done" } do workspace:SetAttribute(k, nil) end
 end
 
 function Ready.play(o)
 	o = o or {}
+	if (o.friends or 0) > 2 then return "not more than 2 at once: a full memory has crashed this PC before" end
 	local said = quiet()
 	if not said then return "the test bench is still busy" end
 	out()
@@ -53,6 +58,20 @@ function Ready.play(o)
 	task.wait(1)
 	local v = workspace.CurrentCamera.ViewportSize
 	table.insert(list, string.format("ready to play, silent. The screen has %d x %d", v.X, v.Y))
+	if o.friends then
+		module("Tools/FriendLab.luau", base).Parent = RS
+		local wire = Instance.new("RemoteEvent")
+		wire.Name, wire.Parent = "LabWire", RS
+		local start = Instance.new("LocalScript")
+		start.Name, start.Source = "FriendStart", 'require(game:GetService("ReplicatedStorage"):WaitForChild("FriendLab")).listen()'
+		start.Parent = game:GetService("StarterPlayer").StarterPlayerScripts
+		shared.friends = "running"
+		task.delay(0.5, function() -- it comes back only when the test is over
+			local ok, answer = pcall(function() return (game:GetService("StudioTestService") :: any):ExecuteMultiplayerTestAsync(o.friends, "friends") end)
+			shared.friends = (ok and "ended: " or "FAILED: ") .. tostring(answer)
+		end)
+		table.insert(list, "a server with " .. o.friends .. " players starts now. shared.friends tells how it ended")
+	end
 	return table.concat(list, "\n")
 end
 

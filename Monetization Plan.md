@@ -115,10 +115,10 @@ Roblox bans "betting, wagering, or casino-style mechanics", and simulated gambli
 |---|---|
 | Yes | Save the answer in this folder |
 | Yes, but as a gambling theme | The game becomes 13+. Fine for a 16+ launch, but younger kids can't join later |
-| No, or no answer by Test 2 | A fooled buyer gets all coins back but loses some Eye Points. The game pays the seller a small fixed reward, never the bid, or second accounts could print coins |
+| No, or no answer until the launch | A fooled buyer gets all coins back but loses some Eye Points. The game pays the seller a small fixed reward, never the bid, or second accounts could print coins |
 | No to that too | Players only call REAL or FAKE for points, without bids |
 
-The auction is already built, and you can test it while you wait. The game isn't public.
+The auction is already built, and you can test it with friends while you wait: the game isn't public. Only the launch needs the answer.
 
 ---
 

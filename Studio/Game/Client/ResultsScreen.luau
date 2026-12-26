@@ -4,7 +4,8 @@
 	It opens by itself when the message `results` comes, but never over something else: it waits for its turn (Line), until no other screen is open and a new Eye Rank has been celebrated.
 	When the new market day is faster it does not come at all. Once it is there it stays until he closes it, or until the next bell rings.
 
-	Screens.open("Results")      shows State.results = { eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }, by = UserId. Every part can be missing, also all of them
+	Screens.open("Results")      shows State.results = { eyes = { name, by, n, also }, bluff = { name, by, id, n, also }, bargain = { name, by, id, price, worth, also } }, by = UserId. Every part can be missing, also all of them
+	                             also = { { by, id, price, worth } }: they were just as good, so they have won too
 	ResultsScreen.start()        waits for the message
 	ResultsScreen.parts          done, fill (FILL MY SHELF), and the cards: eyes, bluff, bargain
 	ResultsScreen.nights         so many auctions he has seen on this visit
@@ -31,14 +32,18 @@ local CARDS = { -- which part, title, picture, colour, what stands there when no
 local gui, cards = {}, {}
 local run, since = 0, 0 -- run counts how often it was opened or closed, so an old show stops. since = when it was opened
 
-local function me(w) -- not by the name: two people can have the same one
+local function own(w) -- my part of it, or nil. Not by the name: two people can have the same one
 	local my = Results.me or Players.LocalPlayer
-	return my ~= nil and w.by == my.UserId
+	if not my or w.by == my.UserId then return my and w end
+	for _, q in w.also or {} do if q.by == my.UserId then return q end end
+	return nil
 end
-local function fact(what, w)
-	if what == "eyes" then return w.n .. (w.n == 1 and " right call!" or " right calls!") end
-	if what == "bluff" then return "fooled " .. w.n .. (w.n == 1 and " bidder!" or " bidders!") end -- not "people": the computer bidders count too, and they are called bots
-	return "worth " .. Rules.money(w.worth) .. "\npaid only " .. Rules.money(w.price)
+local function fact(what, w, part) -- part = my own part of it
+	local more = w.also and "\n" .. #w.also + 1 .. " people share it!" or ""
+	if what == "eyes" then return w.n .. (w.n == 1 and " right call!" or " right calls!") .. more end
+	if what == "bluff" then return "fooled " .. w.n .. (w.n == 1 and " bidder!" or " bidders!") .. more end -- not "people": the computer bidders count too, and they are called bots
+	local q = part or w -- $45 of $100 is as good as $180 of $400
+	return "worth " .. Rules.money(q.worth) .. "\npaid only " .. Rules.money(q.price)
 end
 local function early() return os.clock() - since < EARLY end
 
@@ -101,18 +106,19 @@ end
 
 ---------------------------------------------------------------- show it
 local function fill(q, w) -- w = the winner or nil
-	local c, mine = cards[q[1]], w ~= nil and me(w)
+	local c, part = cards[q[1]], w and own(w)
+	local mine = part ~= nil
 	c.win, c.mine = w ~= nil, mine
 	c.gui.BackgroundColor3 = Ui.color(mine and "gold" or w and "navylight" or "gray")
 	c.rays.Visible, c.crown.Visible = mine, mine
-	c.thumb:set(w and w.id)
+	c.thumb:set((part or w or {}).id) -- my own bluff, when somebody else was just as good
 	c.icon.Visible = not w or not w.id
 	c.icon.ImageTransparency = w and 0 or 0.45
 	c.name.Text = mine and "YOU!" or w and w.name or ""
 	c.name.AutoLocalize = mine -- "YOU!" is a word, the name of a person is none
 	c.name.TextColor3 = Ui.color(mine and "white" or "yellow")
 	c.name.TextSize = mine and 46 or #c.name.Text < 10 and 28 or 24 -- 20 wide letters fit in two lines. With fit they would shrink to nothing: such a label never breaks a word
-	c.fact.Text = w and fact(q[1], w) or q[5]
+	c.fact.Text = w and fact(q[1], w, part) or q[5]
 end
 function Results.open()
 	run += 1

@@ -1209,6 +1209,8 @@ return function(t)
 				t.equal(where(uid), sold and "Ben" or "Ann")
 				local item = Stock.get(who[sold and "Ben" or "Ann"], uid)
 				t.equal({ item.state, item.from, item.at }, { sold and "real" or nil, sold and "auction" or "customer", "back" })
+				t.equal(item.ran, ran ~= "bidder" and game.JobId or nil, "only when nobody has seen the truth he may send it in again")
+				if ran and table.find(people, "Ann") then t.equal(box[who.Ann].news, { { text = "Your Boltbot got no stamp. It is in your back room.", kind = "info", icon = "hammer" } }, "she reads it when she comes again, also when the highest bidder went a moment before her") end
 				local row = sold and 10 or 0
 				t.equal({ Stock.coins(who.Ann), Stock.coins(who.Ben), Stock.coins(who.Cat), Stock.coins(who.Dan) }, { 1000 + (sold and 80 or 0) + row, 1000 - (sold and 40 or 0) + row, 1000, 1000 })
 			end)
@@ -1278,6 +1280,7 @@ return function(t)
 		quit(ben)
 		t.equal(box[ann].toasts, { "The highest bidder has left. Your Boltbot is in your back room." })
 		t.equal({ where(item.uid) }, { "Ann", item })
+		phase("Shop"); yes(ann, "send", { uid = item.uid })
 	end)
 
 	---------------------------------------------------------------- whose turn it is
@@ -1308,7 +1311,7 @@ return function(t)
 		for name, p in people do waited[name] = Profiles.get(p).waited end
 		t.equal(waited, { Ann = 0, Ben = 0, Cat = 0, Gus = 0, Dan = 3, Eve = 5, Fay = 0 })
 		for name, p in people do t.equal(Stock.get(p, uids[name]).at, "back", name) end
-		t.equal(box[people.Dan].toasts, { "Your Boltbot had no turn tonight. Next time you go first!" })
+		t.equal(box[people.Dan].toasts, { "Your Boltbot had no turn. Send it again, then you go first!" })
 		t.equal(box[people.Fay].toasts, { "Your Boltbot is back. Come to the stage when the bell rings!" })
 		t.equal(board(), {})
 	end)

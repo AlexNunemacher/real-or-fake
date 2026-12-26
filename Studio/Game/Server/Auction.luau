@@ -44,7 +44,7 @@ local small = {} -- [player] = his practice auction
 ]]
 
 local function called(item) return Catalog.items[item.id].name end
-local function toast(player, text, kind, icon) Net.send(player, "toast", { text = text, kind = kind or "info", icon = icon or "hammer" }) end
+local function toast(player, text, kind, icon) Net.send(player, "toast", { text = text, kind = kind or "info", icon = icon or "hammer", long = #text > 45 or nil }) end -- two sentences: they stay longer
 local function same(a, b)
 	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
 	for k, v in a do if not same(v, b[k]) then return false end end
@@ -131,15 +131,21 @@ local function hold(show) -- only the coins of the highest bidder are held. Who 
 	show.top = top
 end
 
+local function unseen(player, item) table.insert(Profiles.get(player).news, { text = "Your " .. called(item) .. " got no stamp. It is in your back room.", kind = "info", icon = "hammer" }) end -- he is on his way out: he reads it when he comes again
 -- the stamp has come down, or somebody has left before it. r = result of AuctionRun, it does not change any more
 local function result(show, r)
 	hold(show)
 	local item, price, isFake = r.item, r.price, r.truth == "fake"
 	local seller, buyer = show.here[r.seller], show.here[r.winner]
 	local function away(player, text, kind, icon) if player and not show.run:mine(player.UserId) then toast(player, text, kind, icon) end end -- he does not look at the stage any more
-	if r.ran then
+	if r.ran == "bidder" then -- nobody has seen the truth: he may send it in again
+		item.ran = nil
 		home(seller, item)
-		if r.ran == "bidder" then away(seller, "The highest bidder has left. Your " .. called(item) .. " is in your back room.") end
+		away(seller, "The highest bidder has left. Your " .. called(item) .. " is in your back room.")
+		return
+	elseif r.ran then -- the seller himself. Not once more on this server: otherwise he could save every fake in the last second
+		home(seller, item)
+		if seller and show == big then unseen(seller, item) end -- in the small auction Tutorial takes the duck away again
 		return
 	end
 	if show == big then
@@ -308,7 +314,7 @@ local function finish() -- the evening is over: what had no turn goes back
 		if came then data.waited += 1 end
 		Stock.move(player, item.uid, "back")
 		forget(player)
-		toast(player, "Your " .. called(item) .. (came and " had no turn tonight. Next time you go first!" or " is back. Come to the stage when the bell rings!"))
+		toast(player, "Your " .. called(item) .. (came and " had no turn. Send it again, then you go first!" or " is back. Come to the stage when the bell rings!"))
 	end
 	local best, players, stays = big.run:results(), 0, {}
 	best.day = Clock.day
@@ -446,6 +452,8 @@ function Auction.start(now)
 		if small[player] then small[player].stop() end
 		if not big then return end
 		if big.here[player.UserId] == player then
+			local r = big.run.lot and big.run.lot.result
+			if r and r.ran == "bidder" and r.seller == player.UserId then unseen(player, r.item) end -- the server closes: the highest bidder went a moment before him, and nobody can tell him any more
 			big.run:gone(player.UserId) -- what lies on the stage comes home, only an open sale stays
 			big.here[player.UserId] = nil
 		end

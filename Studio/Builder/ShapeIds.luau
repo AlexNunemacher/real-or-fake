@@ -127,13 +127,13 @@ big.boltbot.0.Shine q2a1omsjy vyv1ms 25xk,3y4o,1n3s,0,1z2c,-104
 big.boltbot.0.Shine.t55555555 1287k4aeku krj8qx 1mn4,3ddu,1k76,0,25cx,-g7
 big.boltbot.0.Shine.taaaaaaaa 1akdc6nxfw 48osv 1mn4,3ddu,1km9,0,25cx,-8o
 big.boltbot.1.Dull qnv24qzhm udzn7s 1jn2,zvq,15cw,0,ot1,b4
-big.boltbot.1.Dull.tffff0000 10wdzsff8s yqpg0r 1xu,1oi,wp,-1b8,nuc,klz
+big.boltbot.1.Dull.tffff0000 seag1rsyu t0lf80 1xu,1oi,x0,-1b8,nuc,klu
 big.boltbot.1.Shine twj4tn6mh 361do4 1j9z,qe1,xek,0,g4j,hy
 big.boltbot.1.Shine.t33330000 18uocqn2nu rd67oi 81c,81c,334,0,mdk,joc
 big.boltbot.1.Shine.t33333333 1dn9u2thqs skthz9 6qm,842,5s2,-9a0,k95,d6w
 big.boltbot.1.Shine.tcccc0000 q6ewl691k xgft0x 81c,81c,334,0,mdk,joc
 big.boltbot.1.Shine.tcccccccc yezixee2r e5qtz0 6qm,842,5s2,-9a0,k95,d6w
-big.boltbot.1.Shine.tffff0000 1c6vgpzu6w aox0ka bf4,bf4,2mg,0,mdk,hz8
+big.boltbot.1.Shine.tffff0000 sxcdcvwky or2jaa be5,bfk,2xk,0,mdk,ilg
 big.boltbot.2.Dull r82cdbafo mt1gy6 3uw,bko,bko,-xc,0,0
 big.boltbot.2.Shine q2ki9yemx q1cj70 e4c,1wzl,k51,-8wu,-pfr,-19c
 big.boltbot.3.Dull y8lfmdbra 8u5xpq 3uw,bko,bko,xc,0,0

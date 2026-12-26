@@ -33,12 +33,15 @@ local IDLE = 20 -- seconds: so long his card may lie in the back room
 local HOME = 1.2 -- seconds from the way home to the first thing of the small auction
 local BIDDERS = 3
 local CARD = 70 -- what the card costs, when he has so much
-local CLEAR = { { "captainduckworth", "count" }, { "captainduckworth", "color" }, { "bleepo", "count" }, { "winklo", "count" } } -- what the second guest can bring, and the mistake in it: everybody can see these
+local CLEAR = { -- what the second guest can bring, and the mistake in it: everybody can see these. Not the yellow duck, he has just sold a fake one in the lesson
+	{ "captainduckworth", "count" }, { "captainduckworth", "color" }, { "bleepo", "count" }, { "winklo", "count" }, { "tamagotcha", "count" }, { "skyhoopster1", "color" }, { "winklo", "color" }, { "bleepo", "color" },
+}
 local clock = 0 -- the time of the last step
 local students = {} -- [player] = { n = number of the step, on = it has begun, again = he has come back in the middle, uid = the thing of this step, had = he has the card, back = since when it lies in the back room,
 --                                  seen = his device has said hello, came = since when he waits, at = when the small auction begins, stop = ends it, duck = uid of his own thing in it }
 local guests = {} -- [player] = { n = number of the guest, uid = his thing, nil = he is not on his way yet, since = when the first one began }
 local stood = false -- did the shop time stand still at the last step?
+local given = {} -- [number in CLEAR] = so often somebody on this server got it
 
 local function told(q) return { step = STEPS[q.n], n = q.n, of = #STEPS, again = q.again } end
 local function customer(player, look, want, o) -- he waits as long as it takes and says only one or two words -> the thing that he brings
@@ -48,13 +51,25 @@ local function customer(player, look, want, o) -- he waits as long as it takes a
 	return item.uid
 end
 
+local function clear() -- the one that came least often here. Friends who begin together would all send the same fake to their first auction otherwise, and after the first stamp everybody knows it
+	local least, list = math.huge, {}
+	for i in CLEAR do
+		local n = given[i] or 0
+		if n < least then least, list = n, {} end
+		if n == least then table.insert(list, i) end
+	end
+	local i = Rules.one(Tutorial.rng, list)
+	given[i] = least + 1
+	return CLEAR[i]
+end
+
 ---------------------------------------------------------------- after the lesson: the two guests
 local bring = {
 	function(player)
 		return customer(player, "dog_3", { id = "skyhoopster1", fake = false, wear = "scratched" }, { ask = 80, low = 60, soft = true, tip = "worn", hide = { "offer", "tools", "fake", "hearts" } })
 	end,
 	function(player)
-		local q = Rules.one(Tutorial.rng, CLEAR)
+		local q = clear()
 		return customer(player, "pig_2", { id = q[1], fake = true, tier = "Good", seen = { q[2] }, wear = false },
 			{ ask = 80, low = 60, soft = true, tip = "fake", hide = { "offer", "tools", "hearts", "buy", "no", Offers.trades(player) == false and "cheap" or "send" } }) -- whoever may not trade cannot do anything with a fake
 	end,

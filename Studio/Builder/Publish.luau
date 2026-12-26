@@ -10,6 +10,7 @@
 	Publish.text(1)          the finished ShapeIds.luau in pages of 90000 letters: 1, 2 ... Between the marks <<<PAGE and PAGE>>> stands the text itself
 	Publish.collect()        only looks: which shapes are needed, how many have no number yet, does one name stand for two drawings? Needs much memory when many are new
 	Publish.run(600)         uploads what collect() has found
+	Publish.one("boltbot")   only this item, after a small change of its drawing. The rest of the list stays as it is. Call it from a :Clone() of MapBuilder, its ShapeIds has the new list then
 	Every 25 uploads the list is kept in the text values ShapeIdsNow1, 2 ..., and at the end in the module ShapeIds. So nothing is lost when something breaks.
 	(Not in the module each time: Studio checks a changed script in the background and loses memory for every change.)
 ]]
@@ -210,6 +211,12 @@ function Publish.run(seconds, limit)
 	if #order == 0 then Publish.collect() end
 	local todo, i = waiting(), 0
 	return pool(seconds or 600, function() i += 1; return i <= math.min(#todo, limit or #todo) and todo[i] or false end)
+end
+function Publish.one(id, seconds)
+	forget()
+	item(id)
+	local todo, i = waiting(), 0
+	return #todo .. " new: " .. table.concat(todo, ", ") .. "\n" .. pool(seconds or 300, function() i += 1; return todo[i] or false end)
 end
 function Publish.all(seconds)
 	if whole and #waiting() == 0 then forget() end -- everything was finished: look at it once more

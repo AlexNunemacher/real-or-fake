@@ -238,6 +238,7 @@ return function(t)
 		auction({ stage = "bid", top = 25, topId = "bot1", topName = "Penny Pockets", small = 30, big = 55 }, { call = "real" })
 		local p = Auction.parts
 		t.ok(Ui.seen(p.low.gui), "the highest bid is there"); reads(SAY.bid); points(p.bid.gui, "left"); plate.check("lot 1, bid", bad)
+		task.wait(1); d.slow = true; d.press(p.bid); t.no(p.bid.on); for _ = 1, 20 do t.equal({ plate.text(), plate.hand }, { SAY.bid, p.bid.gui }, "his bid is on its way: the sentence stays"); task.wait(0.05) end; d.slow = false; task.wait(0.05)
 		auction({ top = 30, topId = d.me.UserId, small = 35, big = 60 }, { lead = true }); reads(SAY.lead); points(p.skip.gui, "left"); plate.check("lot 1, lead", bad)
 		auction(nil, { skip = true }); quiet(); hands()
 		auction({ top = 35, topId = "bot1", small = 40 }, { lead = false, skip = false }); reads(SAY.bid, "somebody goes higher")

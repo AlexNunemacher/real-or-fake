@@ -20,6 +20,7 @@ local SWISH, EARLY = 0.42, 0.04 -- seconds before the hit: the air in front of t
 local TABLE = Vector3.new(0, 9, -112) -- where the item stands
 local FAR = 230 -- studs: from further away nobody sees the show
 local STAY, BACK = 2.3, 0.8 -- seconds: the stamp rests on the item, and flies home
+local BESIDE = 0.72 -- so much of the small line under the left screen can be seen beside the rooster. Only for those who take part: they look through the camera of the stage
 local A = CFrame.Angles
 local sin, cos, abs, clamp, rad = math.sin, math.cos, math.abs, math.clamp, math.rad
 
@@ -39,10 +40,12 @@ local function smooth(k) k = clamp(k, 0, 1); return k * k * (3 - 2 * k) end
 
 ---------------------------------------------------------------- the two screens. The big word has room for about 7 letters, and the small line stands BELOW it: "$75 / SOLD!", never "FAKE! / IT IS"
 local own = false -- we wrote on them
-local function write(screen, part, text)
+local function write(screen, part, text, wide) -- wide = so much of its plate the text may use, from the left
 	local x = stage(screen, part)
 	local label = x and x:FindFirstChildWhichIsA("TextLabel", true)
-	if label and label.Text ~= text then label.Text = text end
+	if not label then return end
+	if label.Text ~= text then label.Text = text end
+	if wide and label.Size.X.Scale ~= wide then label.Size = UDim2.fromScale(wide, 1) end
 end
 local function short(name) -- the first 12 letters of a name. Some letters are more than one byte long, they must not be cut in the middle
 	local n = utf8.len(name)
@@ -63,13 +66,13 @@ local function screens()
 	if not lot then
 		if own then -- the show is over. From the next day on the left one belongs to MarketLife again
 			own = false
-			write("LotScreen", "Body", "OVER!"); write("LotScreen", "Title", "SEE YOU SOON!"); write("BidScreen", "Body", "$ ?"); write("BidScreen", "Title", "TOP BID")
+			write("LotScreen", "Body", "OVER!"); write("LotScreen", "Title", "SEE YOU SOON!", 1); write("BidScreen", "Body", "$ ?"); write("BidScreen", "Title", "TOP BID")
 		end
 		return
 	end
 	own = true
 	local a, b, c, d = Stage.words(lot, felt, tostring(math.ceil(math.max(lot.ends - State.now(), 0))))
-	write("LotScreen", "Body", a); write("LotScreen", "Title", b); write("BidScreen", "Body", c); write("BidScreen", "Title", d)
+	write("LotScreen", "Body", a); write("LotScreen", "Title", b, State.lotMe and State.lotMe.run == "big" and BESIDE or 1); write("BidScreen", "Body", c); write("BidScreen", "Title", d)
 end
 
 local covered

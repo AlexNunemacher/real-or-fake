@@ -119,7 +119,7 @@ local STEPS = {
 			if mine.lead then return hand("lead", p.skip.gui) end
 			if mine.call == "fake" then return hand("out", p.skip.gui) end
 			if not mine.call then return hand("silent", p.skip.gui) end
-			if not p.bid.on then return { key = "poor", ui = p.skip.gui, side = "left" } end -- nobody can bid higher, or he cannot pay it
+			if not lot.small or lot.small > (mine.purse or 0) then return { key = "poor", ui = p.skip.gui, side = "left" } end -- nobody can bid higher, or he cannot pay it. Not the button itself: it is gray too while his bid is on its way
 			return hand("bid", p.bid.gui)
 		end
 		local n, open = lines(Auction.bench)

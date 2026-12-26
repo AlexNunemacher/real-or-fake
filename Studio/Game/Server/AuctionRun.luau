@@ -355,16 +355,28 @@ end
 
 function Run:results()
 	local out, best = {}, 1 -- best = price as part of the worth. 1 = no bargain at all
-	for _, p in self.all do
-		if not p.bot and p.rights > (out.eyes and out.eyes.n or 0) then out.eyes = { name = p.name, by = p.id, n = p.rights } end
+	local function try(what, n, new) -- whoever is just as good as the best one has won too
+		local was = out[what]
+		new.n = n
+		if n > (was and was.n or 0) then out[what] = new
+		elseif was and n == was.n then was.also = was.also or {}; table.insert(was.also, { by = new.by, id = new.id }) end
 	end
+	for _, p in self.all do if not p.bot then try("eyes", p.rights, { name = p.name, by = p.id }) end end
 	for _, lot in self.done do
 		local r = lot.result
-		if lot.seller and r.fooled > (out.bluff and out.bluff.n or 0) then out.bluff = { name = lot.sellerName, by = lot.seller, id = lot.item.id, n = r.fooled } end
-		local buyer, worth = r.winner and find(self.all, r.winner), Rules.value(lot.item)
-		if buyer and not buyer.bot and r.truth ~= "fake" and r.price / worth < best then
-			best = r.price / worth
-			out.bargain = { name = buyer.name, by = buyer.id, id = lot.item.id, price = r.price, worth = worth }
+		if lot.seller then try("bluff", r.fooled, { name = lot.sellerName, by = lot.seller, id = lot.item.id }) end
+		local buyer = r.winner and find(self.all, r.winner)
+		if not buyer or buyer.bot or r.truth == "fake" then continue end
+		local worth, was = Rules.value(lot.item), out.bargain
+		local q = { by = buyer.id, id = lot.item.id, price = r.price, worth = worth }
+		if r.price / worth < best then
+			best, q.name = r.price / worth, buyer.name
+			out.bargain = q
+		elseif was and r.price / worth == best and was.by ~= q.by then -- the first price is the same part of the worth for every thing, so this happens
+			was.also = was.also or {}
+			local has = false
+			for _, x in was.also do has = has or x.by == q.by end
+			if not has then table.insert(was.also, q) end -- everybody once, also with two of them
 		end
 	end
 	return out

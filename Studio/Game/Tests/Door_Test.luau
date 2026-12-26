@@ -42,6 +42,11 @@ return function(t)
 		Door.open("offer thunder"); t.equal(Offers.look(ann, "fx"), "thunder"); Door.open("offer throws5"); t.equal(data.extra.throws, 10)
 	end)
 	t.test("an order nobody knows", function() t.equal(Door.open("fly"), "I do not know: fly") end)
+	t.test("an order for only one of them", function()
+		local coins = Stock.coins(ann)
+		t.equal(Door.open("Bob: coins 50"), "nobody is here"); t.equal(Stock.coins(ann), coins)
+		t.equal(Door.open("Ann: coins 50"), "Ann: done"); t.equal(Stock.coins(ann), coins + 50)
+	end)
 
 	t.test("the lesson, with the step that somebody wants to see", function()
 		local function step(order) Door.open(order); t.equal(ann:GetAttribute("Learning"), true); w:run(1); return me.tut and me.tut.step end

@@ -162,7 +162,7 @@ local function allowed(player) -- may he trade with others? Until Roblox has sai
 		if not me then return end
 		if ok and type(info) == "table" then
 			me.trades = info.IsPaidItemTradingAllowed ~= false
-			if not me.trades then tell(player) end -- his screens leave out what he may not do
+			if not me.trades then tell(player); Bus.fire("barred", player) end -- his screens leave out what he may not do
 			return
 		end
 		Offers.wait(AGAIN)

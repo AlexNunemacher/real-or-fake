@@ -204,7 +204,7 @@ return function(Items: any)
 		end
 		if s.fake.eyes then -- the first robot of the tutorial has a third one in the middle of his face. A little in front of the two others, there is no room between them
 			local at = CF(0, 0.28, 0.35) * eye(0)
-			head:cylCF(at * CF(0, 0, -0.09) * ry(90), 1.48, 0.34, o.rim, o.rimMat or "Chrome")
+			head:shCF("dome", at * CF(0, 0, -0.01) * rx(90), 1.48, 0.38, 1.48, o.rim, o.rimMat or "Chrome") -- round and smooth like the two other rims. A cylinder has corners, and a stud in its middle
 			glass(at, o.eyeLeft)
 		end
 		if o.spark then for _, i in { 3, 5 } do -- two quick flashes, then a long rest

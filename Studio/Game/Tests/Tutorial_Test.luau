@@ -81,7 +81,7 @@ return function(t)
 	end
 	local function new(name, saved) local p = come(name, saved); hello(p) return p end
 	local function leave(p) Fake.leave(p); Profiles.leave(p); box[p] = nil end
-	local function back(p) leave(p); go(0.4); local q = come(p.Name, nil, p.UserId); hello(q) return q end
+	local function back(p) leave(p); go(0.4); local q = come(p.Name, nil, p.UserId); t.equal(hello(q).news, {}, "nothing was lost, so there is nothing to tell") return q end
 	local function fresh(seed) -- everybody goes home, and a new day begins. The same seed: the same story
 		for p in table.clone(Profiles.all()) do leave(p) end
 		for i, part in PARTS do if part.rng then part.rng = Random.new((seed or 1) * 100 + i) end end
@@ -355,9 +355,13 @@ return function(t)
 			local item, n = Desk.deal(p).item, 0
 			for _, what in Config.SEEN do n += item.fake[what] and 1 or 0 end
 			t.equal({ n, item.fake.tier, item.wear }, { 1, "Good" })
-			seen[item.id .. " " .. flaw(item)] = true
+			local what = item.id .. " " .. flaw(item)
+			seen[what] = (seen[what] or 0) + 1
 		end
-		t.equal(seen, { ["captainduckworth count"] = true, ["captainduckworth color"] = true, ["bleepo count"] = true, ["winklo count"] = true })
+		for _, what in { "captainduckworth count", "captainduckworth color", "bleepo count", "winklo count", "tamagotcha count", "skyhoopster1 color", "winklo color", "bleepo color" } do
+			t.ok(math.abs((seen[what] or 0) - 5) <= 1, what .. " came " .. tostring(seen[what]) .. " times. All of them have to come equally often"); seen[what] = nil
+		end
+		t.equal(seen, {}, "nothing else")
 	end)
 	scene("Roblox does not let him trade: he sends the fake away, he could not do anything with it", function()
 		local p = new("Jon", pupil(function(data) data.first.guests = 1 end)); talk(p)

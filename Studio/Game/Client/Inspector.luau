@@ -19,7 +19,7 @@
 	look:dark(bool)                    violet darkness for the UV lamp
 	look:shake()    look:swap(model)   look:close()
 	look.model                         the copy in the world, look.moved = when the player has turned it himself for the last time (os.clock), false = never (lesson, hints)
-	Inspector.now                      the open look or nil
+	Inspector.now                      the open look or nil. Inspector.me: only for tests, the player whose device this is
 	Inspector.ready(model, seconds)    waits until every part of this model has arrived and its shapes are loaded. false: not all of them came in time (10 seconds)
 ]]
 local ContentProvider = game:GetService("ContentProvider")
@@ -27,14 +27,17 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
 local UserInputService = game:GetService("UserInputService")
 local Ui = require(script.Parent.Ui)
-local Inspector = { now = nil }
+local Inspector = { now = nil, me = nil }
 local Look = {}
 Look.__index = Look
+Inspector.Look = Look -- a test looks into it
 local FOV, NEAREST, SMOOTH = 40, 3.6, 13 -- degrees, biggest zoom, how fast everything follows
 local FILL = 0.92
 local ROUND = 6 -- seconds: once around
+local NEAR, AWAY = 14, 16 -- studs from the camera: nobody can see him, he can be seen again. Two numbers, so that nobody flickers who stands at the edge
 Inspector.FOV = FOV -- as long as there is room behind him (deep)
 local PLACE = "LookingAt" -- folder in workspace
 local BOX = CFrame.new(0, 900, 0) -- the photo box stands high above the market
@@ -121,10 +124,16 @@ function Inspector.ready(model, seconds) -- a rivet that is still on its way loo
 	return model.Parent ~= nil
 end
 
+local function names(on) -- the names over the heads of the others. They are drawn over everything: the friend at the counter is not to be seen, but his name would lie on the item
+	local me = Inspector.me or Players.LocalPlayer
+	if me then me.NameDisplayDistance = on and StarterPlayer.NameDisplayDistance or 0 end
+end
+
 function Inspector.open(o)
 	if Inspector.now then Inspector.now:close() end
+	names(false)
 	local folder = Ui.make("Folder", workspace, { Name = PLACE })
-	local self = setmetatable({ o = o, folder = folder, signs = {}, cons = {}, moved = false }, Look)
+	local self = setmetatable({ o = o, folder = folder, signs = {}, cons = {}, moved = false, hidden = {} }, Look) -- hidden = [body] = { [part] = true }
 	if not o.at then self.stand = box(folder, o.color) end
 	put(self, o.model)
 	self.at = o.at or BOX * CFrame.Angles(0, 0, 0)
@@ -156,24 +165,33 @@ function Look:close()
 	if self.pad then self.pad:Destroy() end
 	self.folder:Destroy()
 	self.tint:Destroy()
-	for p in self.hidden or {} do p.LocalTransparencyModifier = 0 end
+	for body in table.clone(self.hidden) do self:show(body) end
+	names(true)
 	local cam = workspace.CurrentCamera
 	cam.CameraType = self.before[1] == Enum.CameraType.Scriptable and Enum.CameraType.Custom or self.before[1]
 	cam.FieldOfView = 70
 	cam.CFrame = self.before[2]
 end
 
--- people who stand between the camera and the item would hide it
-function Look:hide(from)
-	self.hidden = self.hidden or {}
-	for _, plr in Players:GetPlayers() do
-		local c = plr.Character
-		if c and c.PrimaryPart and (c.PrimaryPart.Position - from).Magnitude < 14 then
-			for _, p in c:GetDescendants() do
-				if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = 1; self.hidden[p] = true end
+-- people who stand between the camera and the item would hide it. Whoever goes away again can be seen again
+function Look:hide(from, people)
+	for _, player in people or Players:GetPlayers() do
+		local body = player.Character
+		local root = body and body.PrimaryPart
+		if not root then continue end
+		local far = (root.Position - from).Magnitude
+		if far < NEAR then
+			local parts = self.hidden[body] or {}
+			self.hidden[body] = parts
+			for _, p in body:GetDescendants() do
+				if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = 1; parts[p] = true end
 			end
-		end
+		elseif far > AWAY then self:show(body) end
 	end
+end
+function Look:show(body)
+	for p in self.hidden[body] or {} do p.LocalTransparencyModifier = 0 end
+	self.hidden[body] = nil
 end
 
 function Look:rotation(yaw, pitch) -- of the item, in the world

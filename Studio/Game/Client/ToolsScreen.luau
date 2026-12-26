@@ -20,6 +20,7 @@ local PAGES = {
 }
 local gui = { lists = {}, rows = {} }
 local now, since = PAGES[1], 0 -- now = the page I see. since = when the window was opened
+local LATER = "It helps from your 2nd auction on!"
 local busy = {} -- [id] = true: I have pressed it, and the server has not answered yet. It stays when the window closes, or a second press would buy it twice
 local render, choose
 
@@ -28,6 +29,7 @@ local function mine(p, id) -- do I have it? A snack: only today. What I ate on a
 	if not all or all[id] ~= true then return false end
 	return p.name == "tools" or State.day == nil or string.match(all.day or "", "%d+$") == tostring(State.day)
 end
+local function useless(q) return q.id == "popcorn" and (State.me.extra and State.me.extra.nights or 0) == 0 end -- in his first real auction there are no tools yet (AuctionScreen.simple), so one more test is worth nothing
 local function buy(p, q)
 	if busy[q.id] or os.clock() - since < EARLY then return end
 	busy[q.id] = true
@@ -57,10 +59,10 @@ local function buildRow(list, p, i, q) -- picture, name, what it does for me, an
 	Ui.icon(row, q.id, { at = UDim2.new(0, 10, 0.5, 0), pin = { 0, 0.5 }, box = { 76, 76 }, z = 2 })
 	local words = Ui.box(row, { name = "Words", at = UDim2.new(0, 98, 0.5, 0), pin = { 0, 0.5 }, box = UDim2.new(1, -98 - BUY - 22, 0, 80), z = 2 })
 	Ui.text(words, { name = "Title", text = string.upper(q.name), size = 30, color = "yellow", align = "left", box = UDim2.new(1, 0, 0, 31) })
-	Ui.text(words, { name = "Does", text = q.text, size = 24, color = "cream", align = "left", wrap = true, at = { 0, 31 }, box = UDim2.new(1, 0, 0, 49) })
+	local does = Ui.text(words, { name = "Does", text = q.text, size = 24, color = "cream", align = "left", wrap = true, at = { 0, 31 }, box = UDim2.new(1, 0, 0, 49) })
 	local place = Ui.box(row, { name = "Place", at = UDim2.new(1, -8, 0.5, 0), pin = { 1, 0.5 }, box = UDim2.new(0, BUY, 1, -12), z = 2 })
 	local b = Ui.button(place, { name = "Buy", box = UDim2.fromScale(1, 1), key = KEYS[i], click = function() buy(p, q) end,
-		refused = function() if not busy[q.id] then State.say("Not enough coins!", "bad", "coin") end end })
+		refused = function() if useless(q) then State.say(LATER, "info", "popcorn") elseif not busy[q.id] then State.say("Not enough coins!", "bad", "coin") end end })
 	parts[q.id] = b
 	local can = Ui.box(b.face, { name = "Can", z = 4 })
 	Ui.icon(can, "coin", { at = UDim2.new(0, 14, 0.5, 0), pin = { 0, 0.5 }, box = { 52, 52 } })
@@ -71,7 +73,7 @@ local function buildRow(list, p, i, q) -- picture, name, what it does for me, an
 	local have = Ui.plate(place, { name = "Have", color = "navydark", round = 12, ink = 3, shine = false })
 	Ui.icon(have, "check", { at = UDim2.new(0, 8, 0.5, 0), pin = { 0, 0.5 }, box = { 48, 48 }, z = 2 })
 	Ui.text(have, { text = p.have, size = 25, at = { 58, 0 }, box = UDim2.new(1, -64, 1, 0), z = 2 })
-	gui.rows[q.id] = { gui = row, can = can, cannot = cannot, need = need, have = have }
+	gui.rows[q.id] = { gui = row, does = does, can = can, cannot = cannot, need = need, have = have }
 end
 function Tools.build(root)
 	local panel = Ui.panel(root, { title = "TOOLS", icon = "scale", color = "blue", at = UDim2.new(0.5, 0, 0.5, 14), box = UDim2.new(1, -44, 1, -52), close = function() Screens.close("Tools") end })
@@ -84,7 +86,7 @@ function Tools.build(root)
 		for n, q in p.list do buildRow(list, p, n, q) end
 	end
 	gui.note = Ui.text(panel.body, { name = "Note", size = 25, wrap = true, at = { 484, 4 }, box = UDim2.new(1, -490, 0, TAB - 8) })
-	for _, key in { "coins", "tools", "snacks", "phase" } do State.on(key, function() render() end) end -- phase: a new day has begun
+	for _, key in { "coins", "tools", "snacks", "phase", "extra" } do State.on(key, function() render() end) end -- phase: a new day has begun. extra: his first real auction is over
 end
 
 ---------------------------------------------------------------- show it
@@ -100,11 +102,13 @@ function render()
 	end
 	for _, q in now.list do
 		local row, b, has, enough = gui.rows[q.id], parts[q.id], mine(now, q.id), coins >= q.price
+		local can = enough and not useless(q)
+		row.does.Text = useless(q) and LATER or q.text
 		b.gui.Visible, row.have.Visible = not has, has
 		row.can.Visible, row.cannot.Visible = enough, not enough
 		row.need.Text = enough and "" or "NEED " .. Rules.money(q.price - coins) .. " MORE"
-		if not has then all = false; first = first or enough and q.id end
-		b:set({ on = enough and not busy[q.id], glow = now.name == "tools" and first == q.id and next(busy) == nil }) -- a tool is always worth it, a snack is only for fun
+		if not has then all = false; first = first or can and q.id end
+		b:set({ on = can and not busy[q.id], glow = now.name == "tools" and first == q.id and next(busy) == nil }) -- a tool is always worth it, a snack is only for fun
 	end
 	gui.note.Text = all and now.all or now.note
 	gui.note.TextColor3 = Ui.color(all and "yellow" or "white")

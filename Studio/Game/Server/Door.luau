@@ -16,6 +16,7 @@
 	daily 6                the card of the Fake of the Day has so many marks, and everybody may guess once more
 	offer throws5          the same as if everybody had bought it (Config.OFFERS). For passes only until he leaves
 	wish serve             the same as if the player had pressed it. With fields:  wish deal {"act":"buy"}
+	Player2: coins 5000    only the player with this name
 	The answer stands in the attribute Done.
 ]]
 local HttpService, RunService = game:GetService("HttpService"), game:GetService("RunService")
@@ -77,14 +78,16 @@ end
 function ORDERS.daily(player, n) Daily.card(player, whole(n, Config.DAILY.days - 1, 0, Config.DAILY.days)) end
 
 function Door.open(text) -- does what the text says, answers in words
-	local words = string.split(text, " ")
+	local only, order = string.match(text, "^([%w_]+): (.+)$")
+	local words = string.split(order or text, " ")
 	if words[1] == "next" then Clock.skip() return "next" end
-	local order = ORDERS[words[1]]
-	if not order then return "I do not know: " .. words[1] end
+	local fn = ORDERS[words[1]]
+	if not fn then return "I do not know: " .. words[1] end
 	local out = {}
 	for player in Profiles.all() do
+		if only and player.Name ~= only then continue end
 		local rest = words[1] == "wish" and table.concat(words, " ", 3) or words[3]
-		table.insert(out, player.Name .. ": " .. (order(player, words[2], rest ~= "" and rest or nil) or "done"))
+		table.insert(out, player.Name .. ": " .. (fn(player, words[2], rest ~= "" and rest or nil) or "done"))
 	end
 	return #out > 0 and table.concat(out, ", ") or "nobody is here"
 end

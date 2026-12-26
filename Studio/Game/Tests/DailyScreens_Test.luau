@@ -523,6 +523,18 @@ return function(t)
 		Net.send(me, "results", ALL); t.equal(Results.nights, n + 1, "one more auction on this visit")
 		Net.send(me, "results", false); Screens.close()
 	end)
+	t.test("somebody else was just as good: I have won too, with my own thing. And the others read how many it were", function()
+		local c = Results.parts
+		State.results = { eyes = { name = "Ben", by = 1, n = 4, also = { { by = 3 }, { by = me.UserId } } }, bluff = { name = "Cat", by = 2, id = "grimjaw", n = 3, also = { { by = me.UserId, id = "boltbot" } } } }
+		Screens.open("Results")
+		t.ok(has(c.eyes, "YOU!")); t.ok(has(c.eyes, "4 right calls!\n3 people share it!")); t.ok(has(c.bluff, "YOU!")); t.ok(has(c.bluff, "fooled 3 bidders!\n2 people share it!")); t.ok(c.eyes.Crown.Visible and c.bluff.Crown.Visible)
+		t.equal(c.bluff.Place.Thumb:FindFirstChildWhichIsA("Model").Name, "boltbot"); task.wait(2 * LOCK); tidy("Results", "all of them have won"); Screens.close()
+		local BARGAIN = { name = "Cat", by = 2, id = "grimjaw", price = 45, worth = 100, also = { { by = 3, id = "bleepo", price = 45, worth = 100 }, { by = me.UserId, id = "boltbot", price = 180, worth = 400 } } }
+		State.results = { bargain = BARGAIN }; Screens.open("Results"); t.ok(has(c.bargain, "YOU!")); t.ok(has(c.bargain, "worth $400\npaid only $180"), "my own thing"); t.ok(c.bargain.Crown.Visible); t.equal(c.bargain.Place.Thumb:FindFirstChildWhichIsA("Model").Name, "boltbot"); Screens.close()
+		BARGAIN.also[2] = nil; Screens.open("Results"); t.ok(has(c.bargain, "Cat")); t.ok(has(c.bargain, "worth $100\npaid only $45")); t.no(c.bargain.Crown.Visible); Screens.close()
+		State.results = { eyes = { name = "WWWWWWWWWWWWWWWWWWWW", by = 1, n = 4, also = { { by = 3 }, { by = 4 } } } }
+		Screens.open("Results"); t.ok(has(c.eyes, "WWWWWWWWWWWWWWWWWWWW")); t.ok(has(c.eyes, "3 people share it!")); t.no(c.eyes.Crown.Visible); task.wait(2 * LOCK); tidy("Results", "others have won"); Screens.close()
+	end)
 	t.test("the show, with the longest names and the biggest numbers", function()
 		State.results = { eyes = { name = "WWWWWWWWWWWWWWWWWWWW", n = 5 }, bluff = { name = "Patrick_Grandmaster7", id = "patrickgrandmaster", n = 12 }, bargain = { name = "Ann", by = me.UserId, id = "machinoman", price = 1234500, worth = 2345600 } }
 		table.clear(heard)

@@ -53,7 +53,7 @@ function State.stage()
 	return State.phase == "Bell" or State.phase == "Auction" and lot ~= nil and (lot.stage == "wait" or lot.stage ~= "over" and lot.n < lot.of)
 end
 
-function State.say(text, kind, icon, long) fire("toast", { text = text, kind = kind or "info", icon = icon, long = long, now = true }) end -- a small message made on this device: the answer to a tap, so it never waits. long = true: it stays longer
+function State.say(text, kind, icon, long, stays) fire("toast", { text = text, kind = kind or "info", icon = icon, long = long, stays = stays, now = true }) end -- a small message made on this device: the answer to a tap, so it never waits. long = true: it stays longer. stays = fn: it goes at once when this is no longer true
 function State.ask(name, data)
 	local ok, answer = Net.ask(name, data)
 	if not ok and type(answer) == "string" then
@@ -107,7 +107,7 @@ function State.start()
 		ok, all = Net.ask("hello", nil, 600) -- hardly ever given up: what happened while he was away the server tells only once
 		if not ok then
 			tries += 1
-			if tries % 8 == 4 then State.say("Your shop is opening. One moment!", "info", "shop") end
+			if tries % 8 == 4 then State.say("Your shop is on its way. Nothing is lost!", "info", "shop", true) end -- seen only when it takes longer than the first picture, for example after a server has crashed
 			task.wait(1)
 		end
 	until ok

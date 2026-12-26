@@ -120,7 +120,10 @@ local function repair(data)
 	for uid, item in data.items do
 		if not Catalog.items[item.id] then data.lost[uid], data.items[uid] = item, nil
 		elseif free[item.at] then free[item.at] = nil
-		else item.at, item.price = "back", nil end
+		else
+			if item.at == "auction" then news(data, "info", "hammer", "Your " .. called(item) .. " waits in your back room. Send it again!") end -- he had sent it in, and then he was gone
+			item.at, item.price = "back", nil
+		end
 	end
 end
 

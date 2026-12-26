@@ -158,7 +158,7 @@ local function buildTop() -- the bar
 	Ui.list(row, { side = "x", gap = 16, align = "left" })
 	local coins = pill(row, { name = "Coins", icon = "coin", box = { 176, 46 }, order = 1 })
 	parts.coins = coins
-	local money = Ui.text(coins, { text = "$0", size = 28, align = "center", at = { 42, 0 }, box = UDim2.new(1, -50, 1, 0), fit = true, z = 3 })
+	local money = Ui.text(coins, { text = "...", size = 28, align = "center", at = { 42, 0 }, box = UDim2.new(1, -50, 1, 0), fit = true, z = 3 })
 	local last
 	State.on("coins", function(n)
 		if last and n ~= last then

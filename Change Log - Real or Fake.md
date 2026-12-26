@@ -8,7 +8,7 @@ Back to [[Game Plan]] · [[Map]] · [[Style Guide]] · [[Monetization Plan]]
 
 _Newest first. One entry per session. "Left to do" at the bottom is always the current list._
 
-> **Where it stands (2026-12-26, afternoon):** the game has a new first visit, reasons to come back tomorrow, and a finished sound mix. All 1,135 checks pass, and this version is in your private Roblox game. The plan for the launch is written, down to the day and the button: [[Launch Plan]]. The game is not public and nothing is on sale. Only the GitHub page is public: everybody can read the plans and scripts there, also how the fakes are made. **Next: people.** The two tests with real players decide if it is fun, and nobody but you can find them.
+> **Where it stands (2026-12-26, afternoon):** the game has a new first visit, reasons to come back tomorrow, and a finished sound mix. It also holds when several friends play at once. All 1,149 checks pass, and this version is in your private Roblox game (version 49). The plan for the launch is written, down to the day and the button: [[Launch Plan]]. The game is not public and nothing is on sale. Only the GitHub page is public: everybody can read the plans and scripts there, also how the fakes are made. **Next: people.** The two tests with real players decide if it is fun, and nobody but you can find them.
 
 ## 2026-12-26, day: ready for its page at Roblox
 Played, searched and written while you were away. Nothing big was added to the game, that waits for the two tests with people.
@@ -21,6 +21,25 @@ Played, searched and written while you were away. Nothing big was added to the g
 - [x] **Ten short videos "Which one is fake?"** for TikTok and YouTube, with a table for every day: when, what to write below, and when to stop → [[Short Videos]]. Nobody has posted them
 - [x] **The film for the Roblox page:** 22 seconds of the real game, `Art/Roblox Page/Page video.mp4`. Roblox takes it only when the game is public → [[Roblox Page]]
 - [x] **All notes compared with the finished game:** 35 mistakes corrected. The launch notes of the frog game had old numbers too
+
+### Several players on one server
+Until now I had only played alone, against computer bidders. Studio can start a real server with two devices on this PC. So I steered two friends, and later a third one, through five market days.
+- [x] **It holds.** Two friends arrive in the same second, sell to each other, bid in the same moment, want the same thing at once, stand in each other's shops, and leave in the worst second. No error, every coin was right, and the server still counted 60 steps a second
+- [x] **Eight helpers read the code with one question:** what goes wrong when real friends play? Six searched, two tried to prove them wrong. 33 of the 34 reports were true, most of them small. Then six fresh ones read my repairs and found ten more small things. All of them are repaired too. What changed:
+	- **BID was dead for half a second** after somebody had gone higher. Now it listens at once
+	- **"You are the highest bidder!"** stayed there although it was no longer true
+	- **Two equally good players:** only one of them won the evening. Now both win, and the window says how many share it
+	- **Whoever lost the connection** found their fake in the back room again, without a word. Now a message says: send it again
+	- **A friend at my counter** stood in the picture, and their name could lie on top of the item. Both are hidden while an item is open
+	- **Friends who begin together** got one of the same four fakes for their first auction. After the first stamp everybody knew the answer. Now there are eight, and they take turns
+	- **Popcorn before the first auction** was lost money. Now it can be bought from the second one on
+	- A double tap on the cross left the auction without asking first. And a call right after the bids began could miss its button
+	- **REAL or FAKE lights up at once** when you tap it, also with a slow connection
+- [x] **[[Test Day]] is written anew.** The old plan had a mistake that would have spoiled Test 2: when everybody sends a fake, everybody knows the answer. Now a coin decides in secret. The game also writes down a better number: how many of the *fakes* somebody caught. Whoever buys everything without looking is right 65 times out of 100, so "right" alone says nothing
+- [x] **The robot of the first lesson** has a round third eye now. And the words on the left screen of the stage no longer hide behind the rooster
+
+![[37 Several players on one server.jpg]]
+_Two friends at the toy stall (one was faster), a friend at my counter, the winners, the Fake of the Day._
 
 ## 2026-12-26, night: the first visit, reasons to come back, sound
 You said: continue with the next phase, and what comes after it. That was tutorial, player retention, sound.
@@ -409,7 +428,7 @@ Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 
 ## Only you can do these
 **For the first test, in this order.** Every step with its buttons: [[Test Day]]
-- [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). This is the biggest open risk, and an answer can take days, so send it before anything else. No answer until Test 2? Then we take the softer version from the same section, and that one has to be built first
+- [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). This is the biggest open risk, and an answer can take days, so send it before anything else. The two tests with friends don't have to wait for it, the launch does. No answer by then? Then we take the softer version from the same section, and that one has to be built first
 - [ ] **Ask 7 people aged 16+ if they want to test,** so that 5 come. This is the most important step of all. At least 4 of them should be online at the same time for Test 2. They need the Roblox app and a finished age check
 - [ ] **Three settings in Studio** (5 minutes), before you publish. No tool of mine may change them: *server size 8* (8 shops, 8 bid stands), *avatars on R15 only*, and *Roblox's new chat* (our place still starts the old one, which Roblox has retired)
 - [ ] **Look at the game on your phone.** First press File, Publish in Studio: a phone shows the last *published* version. The game stays private as long as you never press **Continue** in that window
@@ -429,7 +448,7 @@ Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 |---|---|---|
 | Items and fakes, haggling, customers, shelves, stalls | 1, 4, 4b | works, tested, played |
 | Saving, coins, no lost or copied items | 11 | works, tested with a stand-in for Roblox's store. Not tried with the real one yet: [[Test Day]], step 3 |
-| Auction with computer bidders and players | 3 | works, tested. Played only alone against computer bidders so far, with real people in Test 2 |
+| Auction with computer bidders and players | 3 | works, tested. Played alone against computer bidders, and on one server with three players that I steered. With real people in Test 2 |
 | Eye Rank, Fake of the Day, leaderboards | 10 | works, tested, played |
 | First visit: lesson, two arranged customers, seven tips | 9 | new since 2026-12-26: works, tested, played |
 | Reasons to come back: welcome window, stamp card, real numbers | 10 | new since 2026-12-26: works, tested, played |
@@ -441,8 +460,8 @@ Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 
 ## The plan, in this order
 **Next: is it fun?** Tutorial, reasons to come back and sound are built. Nothing big is added before both tests with real people → [[Test Day]].
-- [ ] 🚦 **Test 1: spotting fakes.** 5 people. First they play the first visit: watch and say nothing. Where do they stop and look around? Do they catch the robot within 60 seconds? Then 20 items each. Goal: right calls rise from about 55% to 75%, and 4 of 5 want more. If not, change items and tools once and test again. Still not fun? Then stop
-- [ ] 🚦 **Test 2: fooling people.** 4 or more people. Goal: 30-60% of fakes get sold, and most want another round. If not, don't build the plain shop version
+- [ ] 🚦 **Test 1: spotting fakes.** 5 people. First they play the first visit: watch and say nothing. Where do they stop and look around? Do they catch the robot within 60 seconds? Then customers, stalls and the auction until 20 minutes are over. Goal: all together catch clearly more fakes in the last half than in the first, and 4 of 5 want more. If not, change items and tools once and test again. Still not fun? Then stop
+- [ ] 🚦 **Test 2: fooling people.** 4 or more people. Goal: they laugh, argue or accuse each other, and most want another round. If not, don't build the plain shop version
 - [ ] Prices and fake rates, with the numbers from the tests (step 5)
 - [ ] Look and speed on a real, weak phone (step 7). The heaviest part is eight big shops full of goods. Since 2026-12-26 goods far away have less than half the triangles, and goods too small to see are not drawn at all
 
