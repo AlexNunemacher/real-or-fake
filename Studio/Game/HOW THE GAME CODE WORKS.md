@@ -57,9 +57,10 @@ end
 - The place is open in Edit mode, nobody is playing: no players, no characters. The map is there (`workspace.Map`). **A test must not change it.** Build only inside `workspace.GameTest`, the bench empties it after every run. `ReplicatedStorage.Live`, `GameNet` and `workspace.GameWorld` are cleaned up too.
 - `Net.send` and `Net.all` write into `Net.log` as long as `Net.start()` was not called. `Net.call(name, player, data)` does what a player's wish does.
 - `Models.off = true` at the start of a test: no real models, no waiting for shapes, the map stays as it is.
-- Screens are tested with `Tests/Device.luau`: the real screen, the real server modules and the wire between them. Example: `Tests/ItemScreens_Test.luau`. What has to be different before the device asks the server for the first time goes into `before = function(d) ... end`. **Load no module of `Client` before `Device.new`:** `State` takes the functions of `Net` when it is loaded, and `Device` has its own ones. `Tests/Walls.luau` measures a window on three screens (phone, square, computer): nothing sticks out, nothing covers something else, no text too small, no button too small for a thumb. Example: `Tests/OffersScreens_Test.luau`.
-- `Tests/World.luau` plays days with several players on the real server, without windows.
+- Screens are tested with `Tests/Device.luau`: the real screen, the real server modules and the wire between them. Example: `Tests/ItemScreens_Test.luau`. What has to be different before the device asks the server for the first time goes into `before = function(d) ... end`. **Load no module of `Client` before `Device.new`:** `State` takes the functions of `Net` when it is loaded, and `Device` has its own ones. `Tests/Walls.luau` measures a window on three screens (phone, square, computer): nothing sticks out, nothing covers something else, no text too small, no button too small for a thumb. Example: `Tests/OffersScreens_Test.luau`. `Tests/BackScreen_Test.luau` measures all windows of the next day (`Back`, `Results`, `Settings`, `Tonight`, `Daily` with the card): run it too after a change in one of them.
+- `Tests/World.luau` plays days with several players on the real server, without windows. `w:beginner("Cat", World.KID)` is somebody who is here for the first time (lesson, two arranged customers, everything after that), `w:night(10)`: everybody goes home and comes back after so many hours. `Tests/Economy_Test.luau` calculates coins per day and the day of every next shop for a careful and a careless player: **run it after every change of a price.** It fails when the careful one does not get the Corner Shop on day 3 to 7 and the Gallery on day 17 to 25.
 - `Tests/Child.luau` is a child in front of `Device`: he reads every sentence as slowly as a 9 year old and presses only what the hand points at, or with `how.wild` anything he sees. `FirstDay_Test` plays the whole first visit with him, `FirstWild_Test` children who press around, leave, come back or skip, `Mixed_Test` a beginner and an old player on one server. **Run all three (6 to 7 minutes together) after every change of the lesson, the counter, the auction screen, the hints or the clock.** When one says "he is stuck. ...", a real child would be stuck there too: the message says what stands on the screen, where the hand is and which step it was.
+- `Tests/Plate.luau` tells what the Coach shows (sentence, hand, side, frame, big arrow), and `plate.check(name, bad)` measures on the walls that the plate covers no button and nothing he shall look at, and that the hand lies on no word. `Coach_Test`, `Lesson_Test` and `Hints_Test` use it.
 - `Tests/Market_Test.luau` looks at everything he sees while he walks around (bar, big buttons, goal, messages, the signs FOOLED and COMING SOON, the buttons over the things) on the real map: after a rebuild it tells you when a marker is missing. `Tests/Folk_Test.luau` does the same for the customers, but it moves the camera of Studio for a minute.
 - **Safe for this PC:** the bench stops a test in the middle of its loop when the time is over, when a loop runs for 10 seconds without a pause (`t.breathe()`) or when Studio grows by 700 MB. The answer names the loop. No test begins when Studio has taken 9 GB or the PC has less than 600 MB of free RAM: then close the place, open it again, start the bench anew. Every loop needs an end that is sure to come (count the steps), also `while Clock.phase ~= "Bell"`. On 2026-12-25 one loop without an end took 13.7 GB, and the PC crashed.
 - Test the rules, not the inside: what must always be true (coins never below 0, no item twice, nothing lost), every edge (full, empty, too late, twice, wrong owner), and that nothing secret is in a message (`Fake.secret`).
@@ -84,7 +85,7 @@ Bus.helloFor(player) -> table
 | `bought` | player, item, price, from | from: `customer`, `stall`, `auction` |
 | `sold` | player, item, price, by | by: `shopper`, `auction` |
 | `returned` | player, item, price, away | an angry buyer brought a fake back. away = true: that was while he was offline, then it costs no reputation |
-| `laughed` | player, item, price, away | a shopper saw at once that something on the shelf is fake |
+| `laughed` | player, item, price, away | a shopper saw at once that something on the shelf is fake. away as in `returned` |
 | `claimed` | player, item, answer | `claim` was answered: `odd`, `fake` or `fine` |
 | `caught` | player, item, where | a fake was proven and stamped. where: `customer`, `stall` |
 | `serve` | player, item | a talk at his own counter began. Not when he only goes on with one that he had put aside |
@@ -173,9 +174,10 @@ Progress.rich(player) -> 0.7 .. 1.5                   -- how much more often cus
 Progress.rank(player) -> 1 .. 5
 Progress.stat(player, name, by)
 Progress.goal(player) -> { text, icon, have, need, go }
+Progress.trades = fn                                  -- Offers sets it: may he trade with others? false = no, then nobody asks him to send something
 ```
-It listens and does everything that belongs to it, so **nobody else gives Eye Points or reputation**: `over` → `deal.over.eye` and `deal.over.rep`. `sold` by a shopper and not fake → reputation. `sold` (to a shopper or at the auction) and `bought` at the auction, not fake → `found`. **Never `bought` from a customer or at a stall:** the book would tell him that it is real. `returned`, `laughed` → reputation. `called` and right → Eye Points (`lot` → `Config.EYE.call`, `special`, `daily`). `claimed` with `odd` → `Config.EYE.odd`. `caught`, `called`, `fooled`, `sold` → `stats`.
-**The goal** is the first that fits: something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the next shop, the special item of tonight as long as he has less than 2 x V of its level (`workspace.Special`: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`. From the Corner Shop on it comes even before the next shop, when he has at least half of the sum already), the next Eye Rank, and at last the collection ("Find all collectibles!", go = `book`, need = `#Catalog.launch`). Only who has found them all has no goal (nil), until a weekly drop brings new ones. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`. Sent as `me.goal` whenever it changes (looked at once a second).
+It listens and does everything that belongs to it, so **nobody else gives Eye Points or reputation**: `over` → `deal.over.eye` and `deal.over.rep`. `sold` by a shopper and not fake → reputation. `sold` (to a shopper or at the auction) and `bought` at the auction, not fake → `found`. **Never `bought` from a customer or at a stall:** the book would tell him that it is real. `returned`, `laughed` → reputation, but not with away = true. `called` and right → Eye Points (`lot` → `Config.EYE.call`, `special`, `daily`). `claimed` with `odd` → `Config.EYE.odd`. `caught`, `called`, `fooled`, `sold` → `stats`.
+**The goal** is the first that fits: his two arranged customers as long as `first.guests` < 2 ("Serve your customers!", go = `shop`), in his first 3 market days a proven fake that he can send, as long as he has never seen an auction to the end ("Send your fake to the auction!", go = `tonight`), something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the next shop, the special item of tonight (not in his first 3 market days) as long as he has less than 2 x V of its level (`workspace.Special`: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`. From the Corner Shop on it comes even before the next shop, when he has at least half of the sum already), the next Eye Rank, and at last the collection ("Find all collectibles!", go = `book`, need = `#Catalog.launch`). Only who has found them all has no goal (nil), until a weekly drop brings new ones. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`, or `shop` ("Serve your customers!": it serves when somebody waits and he is near his counter, otherwise it brings him home). As long as his first real auction can be reached the device shows "Go to the auction!" instead. Sent as `me.goal` whenever it changes (looked at once a second).
 
 ### Models: items you can see
 ```lua
@@ -222,7 +224,7 @@ Forge.read(item, what) -> value, wrong    -- what a tool shows. weight -> "80 g"
 Forge.tests(item, { weight = true }) -> { weight = "80 g" }                                    -- for the views
 Forge.flaws(item) -> { count = "Only 5 rivets", weight = "80 g instead of 120 g" }             -- for the explanation afterwards
 
-local deal = Deal.new({ kind = "counter" or "stall", item =, tools = data.tools, hearts = 3, now = now, rng = rng, ask =, low =, fixed = bool, who =, book =, only =, patient = bool })
+local deal = Deal.new({ kind = "counter" or "stall", item =, tools = data.tools, hearts = 3, now = now, rng = rng, ask =, low =, fixed = bool, who =, book =, only =, patient = bool, short = bool, soft = bool, hide =, tip = })
 deal:act("wrong", { what = "count" }, now) -> true or false, reason
 deal:cost("offer", 62) -> n               -- what he would have to pay for this step right now (buy, offer, cheap). 0 = nothing
 deal:pause(now)   deal:go(now)            -- the clock stands still while the talk is put aside
@@ -240,10 +242,11 @@ Desk gives the player the full model (`Models.give`) while the talk is open and 
 ### People and trade
 ```lua
 Counter.start()   Counter.step(now)
-Counter.bring(player, item, { look =, ask =, low =, hearts =, book =, only =, patient = true })    -- tutorial: this customer comes next
+Counter.bring(player, item, { look =, ask =, low =, hearts =, book =, only =, patient = true, short = true, soft = true, hide =, tip = })    -- tutorial: this customer comes next. What these mean stands in the head of Deal
 Counter.pause(player, bool)                                                                         -- no normal customers
 Counter.clear(player)                -- tutorial was skipped: his talk at the counter ends without anything happening, and everybody in the line goes away
 Shoppers.start()  Shoppers.step(now)     Shoppers.comeNow(player, uid)                              -- tutorial: one comes and surely buys this
+Shoppers.absent(player, 8) -> news or nil                                                          -- only for the Door: as if he had been away for so many hours
 Stalls.start()    Stalls.step(now)       -- goods of the four stalls, new every day
 Extras.start()    Extras.has(player, "cup") -> bool                                                 -- tools and snacks
 ```
@@ -253,6 +256,7 @@ Offers.start()    Offers.step(now)
 Offers.has(player, "gold") -> bool               -- does he have it now? Ask again every time: a pass can be a free trial or be paid back
 Offers.look(player, "stamp") -> id or nil        -- what he wears: "stamp" -> "kit" or "gold", "fx" -> "stars", "thunder", "fireworks". What he tries out goes first
 Offers.throw(player) -> bool                     -- takes one of his throws          Offers.trades(player) -> true, false or nil    -- may he trade paid things? (Roblox decides that by country.) nil = no answer yet, so not now
+Offers.throws(player, 3)                         -- a present: so many throws more. No toast, whoever gives them says so
 Offers.first(player) -> bool                     -- he hosts the next auction         Offers.begin(here) -> { player, music, lights } or nil    -- the auction begins, who is the host?
 Offers.receipt(info) -> bool                     -- every receipt of Roblox comes here (Offers.start connects it). true only when the gift is saved
 ```
@@ -260,7 +264,7 @@ The list is `Config.OFFERS`, the numbers of the show `Config.SHOW`, the why `Mon
 - **Exactly once.** Roblox repeats a receipt until we say "Processed". The gift and the number of the receipt (`extra.paid`) go into the saved game together, and only when that is saved we say yes. So nothing is lost and nothing comes twice. The device never says that something was paid, it only opens the window of Roblox.
 - **A pass is never saved as his.** Only Roblox knows (`UserOwnsGamePassAsync`). We ask when he comes, when he opens the window, when a new part of the day begins and after a purchase. A trial can end at any time, so a pass never gives something that stays. During a trial (`GetPassOwnershipAsync`: not `Owned`) the price stays on the button, so he can keep it.
 - **Roblox has a shop of its own** in the menu of every game. It may sell what our window would refuse. A second Kit brings 10 throws, and whoever has a show always sees the row where he takes his turn.
-- **Nobody is asked for Robux during the auction.** Who has no throws sees no buttons there. A card comes at most once per offer (`Config.SHOW.cards`), in a quiet moment.
+- **Nobody is asked for Robux during the auction.** Who has no throws sees no buttons there. A card comes at most once per offer (`Config.SHOW.cards`), by itself only right after an auction that was good for him: he has seen it to the end, has not bought a fake, and his own fake was not busted (`OffersScreen.watch`, kind `card` in `Line`).
 - **The host.** Everybody who has a show stands in a line. When the auction begins, the first one in line who stands at the stage is the host: his name, his music and his lights are on, his place is the desk (`spot = 9`). He calls and bids like everybody else. A show that was not used stays his. Everybody hears about every change of the line, so the place beside the price is always the real one. A turn that is not paid yet is kept for 2 minutes (once), and when the bell rings it goes behind the paid ones. Who hosts is remembered by `UserId`: after a lost connection it is still his evening. While he hosts, `extra.on` stands in his saved game: when the server closes or dies in the middle of his show, he gets it back.
 ### Day and auction
 ```lua
@@ -270,22 +274,24 @@ Clock.busy = nil or fn() -> bool         -- Auction sets it: as long as it says 
 Clock.still = nil or fn() -> bool        -- Tutorial sets it: true = somebody is here and everybody is a beginner. Then the phase "Shop" does not get shorter
 Clock.soon(now)                          -- only Tutorial calls it, when the time goes on because the last beginner is done: at most Config.DAY.SOON seconds of the phase "Shop" are left
 Auction.start()   Auction.step(now)      Auction.busy() -> bool       Auction.run -> the AuctionRun of the big show or nil. Only tests look at it
-Auction.practice(player, { { item =, mine = bool, bots = "real" or nil }, ... }, number of computer bidders, over, stamped) -> stop
+Auction.practice(player, { { item =, mine = bool, bots = "real", "fake" or nil }, ... }, number of computer bidders, over, stamped) -> stop
 	-- tutorial: a small one only for him, wherever he stands. Coins and items are as real as in the big one. bots = what the computer bidders call in this lot.
-	-- inspect takes Config.LOT.PRACTICE seconds there, nobody is hurried. On his own lot it ends some seconds after he has chosen a sentence.
+	-- Every stage there lasts up to Config.LOT.PRACTICE seconds, nobody is hurried. Only what he has begun himself goes on alone: 2 seconds after his sentence the bids begin, his first
+	-- bid leaves at most Config.LOT.BID seconds. On his own thing the bots bid every Config.BOTS.quick seconds, and it is over Config.LOT.QUIET seconds after the last bid.
+	-- The stamp comes after Config.LOT.STAMP seconds, then it waits for NEXT
 	-- over(player) when it has ended by itself. stop() ends it at once, as if he had left: his own thing goes into the back room, over is not called
 	-- stamped(player, n): lot n has had its stamp, and in the same moment coins and things have changed hands. Whoever stops it before that has changed nothing
 ```
 **AuctionRun: only the rules of the show.** It knows no coins, no Stock and no players, only people. Auction is built on top of it.
 ```lua
 AuctionRun.new({ id = "big" or "practice", of = 5, people = { person, ... }, rng =, now =, finish = Bots.finish,
-	next = fn(n) -> { item =, seller = person id or nil, sellerName = "Ann" or nil, special = bool, line = "..." or nil, bots = "real" or "fake" or nil },      -- asked right before lot n begins. bots = what all computer bidders call (tutorial), kept in run.lot.bots
+	next = fn(n) -> { item =, seller = person id or nil, sellerName = "Ann" or nil, special = bool, line = "..." or nil, bots = "real" or "fake" or nil },      -- asked right before lot n begins. bots = what all computer bidders call (the lesson, and his first own fake), kept in run.lot.bots
 	on = fn(what, data) }) -> run
 -- next can also give: more = { sentences } (Seller Lines: the seller has these too), fx = "stars" (his effect). Everybody sees fx only together with the truth
 --                     easy = true: all computer bidders believe the seller's fake on purpose (his first one on the big stage), and he hears so after the stamp
 -- person = { id = UserId or "bot1", name =, bot = true or nil, look = "bear_2" or nil, spot = 1..8 (9 = the desk of the host) or nil, purse = 450, tests = 2, gold = true or nil (Gold Card: golden sign) }
 -- purse = what he may spend in all lots together. The run takes what he pays off it
-run:step(now)            run.n, run.stage, run.ends, run.people, run.lot (run.lot.item: only for Bots and the server)
+run:step(now)            run.n, run.stage, run.began, run.ends (when this stage began and when it ends), run.people, run.lot (run.lot.item: only for Bots and the server)
 run:join(person)         -- somebody comes, he plays from the next lot on (or the one in inspect). The same id again: old purse, tests, call and row
 run:leave(id)            -- goes away from the stage, a bid of his stays          run:gone(id)       -- left the server
 run:call(id, fake)   run:bid(id, price)   run:test(id, tool)   run:line(id, n)   run:skip(id, n, stage, lead)        -> true, answer  or  false, reason
@@ -298,7 +304,7 @@ Bots.make(rng, count, taken names) -> people       Bots.step(run, rng, now)     
 ```
 "odd" counts as REAL, for the calls and for the sale. The seller's own lot counts for his row: `coins[id]` is there, `right[id]` is nil (no call, no Eye Points, no `called`). Auction holds the coins first (`Stock.hold(player, "auction", price)`), then `run:bid`, and puts the old amount back when it says no.
 ### The rest
-`Drops` (a new family of collectibles on its day, `Config.DROPS`. `Rules.drops(day)` opens it, on the devices too), `Daily` (Fake of the Day), `Boards` (4 leaderboards, newspaper), `Stats` (numbers for the creator page. `NeverWrong` tells the owner once that somebody has called very often on one visit and was nearly never wrong, `Config.NEVER_WRONG`: there may be cheats. Nobody is punished), `Tutorial` (first 5 minutes), `Door` (orders for testing, only in Studio), `Main`.
+`Drops` (a new family of collectibles on its day, `Config.DROPS`. `Rules.drops(day)` opens it, on the devices too), `Daily` (Fake of the Day. `Daily.card(player, 6)` is only for the Door), `Boards` (4 leaderboards, newspaper: what a fake has brought is no news, only how many people it has fooled, and no name ever stands beside something that was lost), `Stats` (numbers for the creator page. `NeverWrong` tells the owner once that somebody has called very often on one visit and was nearly never wrong, `Config.NEVER_WRONG`: there may be cheats. Nobody is punished. The first visit is a funnel of 13 steps: joined, ready, serve, pointed, robot, shelf, buy, lot, auction, open, guest1, guest2, night. Other events of it: Skip, Loaded, Gone, Left, Back, Card, Hint. `Stats.step1(player, name)`, `Stats.skip(player, step)`, `Stats.hint(player, id)`: Tutorial calls them), `Tutorial` (the lesson, the two arranged customers, and which hints he knows. `Tutorial.again(player, 1 to 3)` is only for the Door), `Door` (orders for testing, only in Studio: `coins`, `item`, `tools`, `shop`, `learned`, `lesson 2`, `hints`, `next`, `night`, `away 8`, `daily 6`, `offer`, `wish`, see the head of the file), `Main`.
 
 ## 5. Messages
 All go through `Net`. A wish answers `true, answer` or `false, reason`. The reason is a short sentence the player can read ("Your back room is full!") or one word without a space for the code (`late`, `gone`, `busy`, `again`, `proof`, `unknown`, `only`, `nobody`, `loading`). Everything with a space in it is shown to the player.
@@ -309,7 +315,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 | `hello` | | everything a starting game needs: `{ me, items = { [uid] = view }, deal, lot, lotMe, daily, tut, news = { toasts }, away }`. `false, "loading"` while the saved game is not there yet | Main |
 | `serve` | | start talking to the customer at my counter (goes on where a talk was put aside). `false, "nobody"`: nobody is there or on his way. `false, "wait"`: he is still walking up | Counter |
 | `deal` | `act: word, what: word?, price: int?` | one step in the running talk, section 8. `act = "aside"`: the cross in the window, puts the talk aside (not in the tutorial) | Desk |
-| `stall` | `stall: word, slot: int` | look at a thing on a stall, starts a talk | Stalls |
+| `stall` | `stall: word, slot: int` | look at a thing on a stall, starts a talk. Not during the lesson | Stalls |
 | `look` | `uid: word` | inspect my own item: `{ key, item = view }` | Shops |
 | `lookTest` | `uid: word, tool: word` | use my tool on my item: the new view | Shops |
 | `lookDone` | | put it back | Shops |
@@ -333,7 +339,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 | `upgrade` | | next shop level | Shops |
 | `go` | `to: word` | bring me there: `shop, auction, stalls, tools, daily` | Shops |
 | `daily` | | look at the Fake of the Day: `{ key }` | Daily |
-| `vote` | `fake: bool` | my one guess of today: `{ right, truth, flaws, coins, eye, fooled }` | Daily |
+| `vote` | `fake: bool` | my one guess of today: `{ right, truth, tier, flaws, coins, eye, fooled = { n, wrong } or false, card = { marks, full } }` | Daily |
 | `tut` | `act: word` | the lesson: `next` (into the small auction), `skip`, `open` (he has closed the window at its end) | Tutorial |
 | `hint` | `id: word?` | he knows this one now (`Config.HINTS`). Without id: show all of them again | Tutorial |
 | `settings` | `music: int, sound: int, voice: int?, buzz: bool?` | 0 to 10, buzz = phones shake | Progress |
@@ -500,15 +506,15 @@ Tools, snacks, bigger shop. Progress looks once a second: who has less than $85 
 
 ### The first visit
 **1. The lesson** (Server/Tutorial, on the device Tutorial and Coach). `data.tut` = how many of the three steps are done, `Config.LEARNED` = all of them, or skipped.
-- `robot`: three eyes. WRONG!, stamp, send away. `buy`: a real one, buy it, choose a price, somebody buys it at once. `auction`: `Auction.practice` with two lots: first a real thing that all bots call FAKE, then his own fake duck that all bots believe in. This small auction waits for him, no clock runs there.
-- He has the attribute `Learning`, no customers of his own, no `lot` of the big auction, and `send` and `stand` answer `false, "Finish your first day first!"`.
+- `robot`: three eyes. WRONG!, stamp, send away. `buy`: a real one, buy it, choose a price, somebody buys it at once. `auction`: `Auction.practice` with two lots: first a real thing that all bots call FAKE, then his own fake duck that all bots believe in. This small auction waits for him: only what he has begun himself goes on alone (section 4, `Auction.practice`). A card that lies in the back room for 20 seconds goes onto the shelf by itself. With a full back room nobody brings a card, and with a full shelf it stays where it is: then this step counts as done.
+- He has the attribute `Learning`, no customers of his own, no `lot` of the big auction, and `send`, `stand` and `stall` answer `false, "Finish your first day first!"`.
 - **Leaving is allowed at any moment.** The step begins again. In the small auction `first.lot` counts the lots whose stamp has come down, so only what is left comes again and nothing pays twice. At the end `$100` once (`first.gift`), and the window YOUR SHOP IS OPEN until he has closed it (`first.open`).
 
 **2. Two arranged customers** (also Server/Tutorial, on the device Hints). One brings a scratched shoe, the other one a Good fake with one visible mistake. They wait without end, a wrong tap costs nothing. Their view has `tip` (`worn`, `fake`) and `hide` (parts of the screen that are not there yet). `first.guests` counts them. After the second his normal customers come.
 
-**3. The clock waits for beginners.** `Clock.still`: everybody on this server is learning or has open arranged customers that began less than `Config.DAY.GUESTS` seconds ago. Then the shop time stands still (`Clock.step` moves `ends` and `NextAuction` along). When the last of them is done, `Clock.soon` leaves at most `Config.DAY.SOON` seconds until the bell. When it goes on because somebody who knows the game has joined, nothing is cut.
+**3. The clock waits for beginners.** `Clock.still`: everybody on this server is learning or has open arranged customers that began less than `Config.DAY.GUESTS` seconds ago. Then the shop time stands still (`Clock.step` moves `ends` and `NextAuction` along). When the last of them is done, or has taken longer than that, `Clock.soon` leaves at most `Config.DAY.SOON` seconds until the bell. When it goes on because somebody who knows the game has joined, nothing is cut.
 
-**4. His first own fake in a real auction goes well,** when no other real player takes part: the bots believe in it (`easy`). Only for Common and Rare, only once (`first.believed`), and the result says so honestly. An easy lot fires no `fooled`: it brings no rank, no board, no news.
+**4. His first own fake in a real auction goes well,** when no other real player takes part: the bots believe in it (`easy`). Only for Common and Rare, only once (`first.believed`, set by the stamp of any own fake there), and he hears so honestly after the stamp, never before: that would tell him what nobody has proven yet. An easy lot fires no `fooled`: it brings no rank, no board, no news.
 
 **5. Seven hints** (`Config.HINTS`, Client/Hints) help in the moment he needs them. One at a time, never over something else (Client/Line). `data.hints[id]` = he knows it. The wish `hint` without id forgets them all again (settings, HINTS AGAIN).
 
@@ -527,18 +533,20 @@ After a sale or a FAKE! stamp the place is empty until the next day (`Sold` = tr
 - Where something is on an item (a mistake, the hidden mark, scratches and dirt) stands in `Shared/Spots.luau`. It is measured from the shapes with `Studio/Tools/MakeSpots.luau`: for every place of a scratch also how long it can be and in which direction, and how wide a stain can be. **After a change of an item measure it again,** or its scratches hang in the air.
 - From far away `ItemIdle` shows only the part `Far` of an item, and what would be a mere dot on this screen not at all. It writes `Away` on `Far` so that others know.
 - The things of the show lie in `ReplicatedStorage.GameAssets.Show` (`Studio/Builder/ShowThings.luau`): `rose`, `confetti`, `tomato`, `splat` for the throws, `OpenSign` (hangs at the marker `OpenSpot` of a shop), `GoldName1` (golden frame around `OwnerName` of a Stall) and `GoldName2` (the same for all bigger shops). Every device hangs them up by itself.
-- The words on the signs are written by every device too (`Client/World`, once a second): the names over the shops, the boards, SPECIAL on the stalls (`PickSlot_n`), FOOLED 7 PEOPLE! on the show stands (`PedestalSlot_n`, from `Live.Shops`), and the name plates in the show windows of the Mythics: parts with the tag `MythicName` and the attribute `Item` (id). They say COMING SOON as long as `Catalog.items[id].launch` is false.
+- The words on the signs are written by every device too (`Client/World`, once a second): the names over the shops, the boards, SPECIAL on the stalls (`PickSlot_n`), FOOLED 7 PEOPLE! on the show stands (`PedestalSlot_n`, from `Live.Shops`), the golden eyes at the name of a shop (`Cards` in `Live.Shops`, `World.eyes`), how many were fooled at the tent of the Fake of the Day (`Rules.fooled`, `World.score`: a big word and a small one), and the name plates in the show windows of the Mythics: parts with the tag `MythicName` and the attribute `Item` (id). They say COMING SOON as long as `Catalog.items[id].launch` is false.
 - A phone draws at most 500 different things at once and the map already needs 400. **There is only one model on each place:** goods of the game replace the example goods (`Models.hide`), they never stand beside them. Never leave a model lying around.
 
 ## 10. The player's device
-The heads of the files explain how to use them. `Ui` = the kit everything is made of, `State` = all we know (and `State.ask`), `Screens` = one window at a time, `Line` = who comes first, `Hud`, `Toasts`, `Coach` (the plate and the hand), `Hints` (help in the moment), `Prompts` (buttons that float in the market), `Folk` (customers), `Bench` + `Inspector` + `Guide` (look closely at a thing), `CounterScreen`, `AuctionScreen`, `Stage` (the show on the big stage), `Throws` (roses, confetti, tomatoes), `Fx` (stars, thunder, fireworks when an item is revealed), `OffersScreen` (what costs Robux), `View` (turns the camera after a jump), `World` (signs), `Arrow` + `Tutorial`, `Sounds` + `SoundList` (names of the sounds), `Icons` (names of the pictures).
+The heads of the files explain how to use them. `Ui` = the kit everything is made of, `State` = all we know (and `State.ask`), `Screens` = one window at a time, `Line` = who comes first, `Hud`, `Toasts`, `Coach` (the plate and the hand), `Hints` (help in the moment), `Prompts` (buttons that float in the market), `Folk` (customers), `Bench` + `Inspector` + `Guide` (look closely at a thing), `CounterScreen`, `AuctionScreen`, `Stage` (the show on the big stage), `Throws` (roses, confetti, tomatoes), `Fx` (stars, thunder, fireworks when an item is revealed), `OffersScreen` (what costs Robux), `View` (turns the camera after a jump, and softly to a point of the world: `View.show`), `World` (signs), `Tutorial` (the lesson), `Arrow` (only `Coach` calls it), `OpenScreen` (YOUR SHOP IS OPEN, the window at the end of the lesson), `Sounds` + `SoundList` (names of the sounds), `Icons` (names of the pictures).
 - **The server decides, the device shows.** A screen never calculates what only the server may know, and never waits for an answer without showing it: a pressed button is gray until the answer is there. `State.ask` already shows every sentence of a "no" as a small message.
 - **A window** has `name`, `mode = false`, `build(root)`, `open(args)`, `close()` and builds `Ui.panel(root, { name = "Panel" ... })`. A **mode** (`mode = true`) fills the screen, nobody walks around meanwhile, and it gives the camera back when it closes.
 - **What comes by itself asks `Line`:** messages, a new rank, windows that nobody has opened, hints. So there are never two things in the same moment, the important one goes first, and nothing covers a stamp. The answer to a press never asks, it comes at once.
 - **How the help and the windows know each other.** `Coach` shows one plate, one hand and one arrow. What to say is decided by `Tutorial` (the lesson) and `Hints` (afterwards), the lesson goes first. They look at `Counter.parts`, `Auction.parts` and `Hud.parts` (buttons with `.gui` and `.on`), and at the thing in front of him: `bench.asked[what]` = so often he has tapped this line of the Guidebook, `bench:idle()` = seconds without a tap, `bench:turned()` = he has turned it. `Counter.wait({ "buy" })` and `Auction.wait({ "skip" })` = these buttons are not there yet, `nil` = all of them: only the lesson and the hints call them. `Auction.low(false)` puts the plate with the secret calls away while the Coach stands there. `Auction.simple()` = he has never seen a real auction to the end, so this screen shows only what he needs. `State.learning()` = he is in the lesson.
+- **A beginner gets the screen piece by piece** (`Hud`): in the lesson only his coins, then ITEMS, gear and the goal, AUCTION and BOOK after his first two customers, EXTRAS after his first real auction (`me.first.guests`, `me.extra.nights`).
+- **Every button that leads to the auction calls `Hud.stand()`,** not `State.ask("stand")`: while the bell rings only the answer to this wish tells the device that he has his place (`Hud.waits()`), and then neither the goal nor the hand sends him there again.
 - **Who needs room below the item asks for it:** `bench:room("coach", 120)`, `nil` = not any more. Several can ask, the largest counts.
 - **What the game says to a beginner** stands in `Lines.lesson` and `Lines.hints`: at most 8 words and 40 letters. A slow reader of 9 needs 0.7 seconds for a word, so every sentence stays at least 2 + 0.7 x words seconds, or until he does it.
-- **Sounds:** `Ui.sound(name, o)`, the names stand in `SoundList`, how loud each one is was measured with `Tools/SoundLab.luau` and `Tools/sound_lab.py`. Three loudnesses: `sound`, `voice` (whoever speaks), `music`. The music makes room for a stamp. Only recordings of APMOfficial, ProSoundEffects or Roblox itself. Never a happy sound when he has lost coins on the whole, never a longer one because it was more money.
+- **Sounds:** `Ui.sound(name, o)`, the names stand in `SoundList`, how loud each one is was measured with `Tools/SoundLab.luau` and `Tools/sound_lab.py`. Three loudnesses: `sound`, `voice` (whoever speaks), `music`. Everything together: `Config.LOUD`. The music makes room for a stamp. Only recordings of APMOfficial, ProSoundEffects or Roblox itself. Never a happy sound when he has lost coins on the whole, never a longer one because it was more money.
 - A phone shows about 960 x 540 design units, a computer more (`Ui.size`). In the game the bar with the Roblox buttons pushes every window down by 58 pixels, in Edit it does not: `Tests/Screens_Look.luau` calculates with it.
 - **Around an item everything is smaller.** The windows of a mode (`Counter`, `Auction`, `Look`, `Daily`) lie in small layers: `Ui.layer(name, order, edge, true)`, `Screens` does it by itself. On a computer they are drawn 15% smaller than all others (`Ui.small`), on a phone as big as before, because there nobody could read them. Their own screen is `Ui.size / Ui.small` big: calculate with that, not with `Ui.size`.
 - **The item always fits.** `Bench` tells the `Inspector` which part of the screen is free: between Guidebook and buttons (`LEFT`, `RIGHT`), under the words of the seller (`bench.top`) and over what stands below (`bench.low`). Both can change at any time, the camera then moves softly. `Inspector.fit` calculates how far away the camera has to be, so that the item stays inside while it is turned and tipped. `Tests/Inspector_Test.luau` tries it with all items on eight screens. A new row or bubble in such a window must change `bench.top` or call `bench:room`, or it covers the item. `look:home(true)` shows the whole thing and turns it slowly once around, until he takes it into his own hands.
@@ -547,13 +555,14 @@ The heads of the files explain how to use them. `Ui` = the kit everything is mad
 - `State.say(text, kind, icon, long)` = a small message that this device makes itself, long = true: it stays longer. `State.stage()` = may I go to the auction now. `Rules.uv(uv)` = the hidden mark in words. `Ui.measure(size)` = as if the screen were so big, only for previews and tests.
 - `Bench.slam(root, word, bench)` lets the big stamp come down, with the stamp and the effect the player wears (`State.me.extra.look`). `Ui.stamp(p, word, { look = "kit" or "gold" })` draws only the stamp: also a bought one shows the word large, in green or red. Who wears no bought one gets a frame in the color of his Eye Rank for it, for free (`stamp` in `Config.RANKS`, `Ui.stamp` takes it as `frame`). Only the frame: green and red belong to REAL and FAKE.
 - With a controller, A presses the button that is chosen (`Ui.choose`). So no button has `pad = ButtonA`: both would be pressed.
+- `StockScreen.shelf()` -> free, all, could = how many places are empty and what FILL MY SHELF could do now. `StockScreen.trades()` = may he trade? `StockScreen.sends(v)` = can this thing go to an auction at all? The other windows ask there; about the thing itself decides `Rules.sendable`.
 
 | Screen | `open(args)` | Opened by | Wishes |
 |---|---|---|---|
 | `Counter` (mode) | | message `deal` | `serve`, `deal`, `shelve`, `send`, `stand` |
 | `Auction` (mode) | | message `lotMe` | `call`, `lotTest`, `bid`, `line`, `skip`, `leave`, `throw` |
 | `Look` (mode) | `{ uid, back }` | `Item` | `look`, `lookTest`, `lookDone`, `sticker`, `claim` |
-| `Stock` | | HUD, the shelf | `shelve`, `unshelve` |
+| `Stock` | | HUD, the shelf, `Results`, `Back` | `shelve`, `unshelve` |
 | `Item` | `{ uid, look, back }` | `Stock`, a message | `shelve`, `unshelve`, `price`, `sticker`, `scrap`, `send` |
 | `Tonight` | | HUD, the board NEXT 5 ITEMS | `send`, `stand` |
 | `Upgrade` | | the blueprint at the shop | `upgrade` |
@@ -561,9 +570,9 @@ The heads of the files explain how to use them. `Ui` = the kit everything is mad
 | `Tools` | `"tools"` or `"snacks"` | the two stalls | `tool`, `snack` |
 | `Travel` | | the map in the market | `go`, `stand` |
 | `Daily` (mode) | | the Fake of the Day | `daily`, `vote` |
-| `Results` | | message `results` | |
+| `Results` | | message `results`. Stays until a button or the next bell, also into the new day. Opens `Stock` | |
 | `Offers` | `"looks"`, `"show"` or the id of an offer (`"host"`: the page of the host) | HUD (EXTRAS), the stand THROW STUFF! | `offer` |
-| `Card` | id of an offer | by itself, once (`OffersScreen.start`) | `offer` |
+| `Card` | id of an offer | by itself, once, after a good auction (`OffersScreen.watch`) | `offer` |
 | `Settings` | | HUD | `settings`, `hint` |
-| `Open` | | message `open` | `tut`, `stand`, `go` |
-| `Back` | | message `away` | `stand` |
+| `Open` | `{ gift, party }`, both can be missing | message `open` | `tut`, `stand`, `go` |
+| `Back` | | message `away`. Opens `Stock` | `stand`, `go` |

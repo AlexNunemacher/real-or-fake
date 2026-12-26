@@ -120,13 +120,13 @@ function Toasts.start()
 			if not Screens.open("Item", { uid = v.uid, look = true }) then State.say("Finish this first! It is in your back room.", "info", "box") end -- he has started to talk since then
 		end or nil })
 	end)
-	local told -- can his game be saved? What he knows. nil = nothing yet, at the start the news of the server tell him
+	local told, now -- can his game be saved? What he knows, and what is true. nil = nothing yet, at the start the news of the server tell him
 	State.on("safe", function(is)
-		is = is ~= false
-		if told ~= nil and is ~= told then
-			Toasts.show(is and { text = "Saving works again!", kind = "good", icon = "check" } or { text = "Roblox can't save your game right now. We keep trying!", kind = "bad", icon = "lock", long = true })
-		end
-		told = is
+		now = is ~= false
+		if told == nil then told = now return end
+		if not Line.turn("news", { still = function() return now ~= told end }) then return end
+		told = now
+		Toasts.show(now and { text = "Saving works again!", kind = "good", icon = "check" } or { text = "Roblox can't save your game right now. We keep trying!", kind = "bad", icon = "lock", long = true })
 	end)
 	State.on("rank", function(v)
 		local r, gets = Config.RANKS[v.n], {}

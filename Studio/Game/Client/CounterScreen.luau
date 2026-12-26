@@ -16,7 +16,7 @@ local RunService = game:GetService("RunService")
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules, Lines = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules")), require(Game:WaitForChild("Lines"))
 local Ui, State, Screens, Bench, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Bench), require(script.Parent.Inspector)
-local Folk, Toasts = require(script.Parent.Folk), require(script.Parent.Toasts)
+local Folk, Toasts, Hud = require(script.Parent.Folk), require(script.Parent.Toasts), require(script.Parent.Hud)
 local Counter = { name = "Counter", mode = true, parts = {} }
 local parts = Counter.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
@@ -92,7 +92,7 @@ function Counter.build(root)
 	gui.time = Ui.bar(low, { box = { 120, 20 }, color = "yellow", order = 2 })
 	-- the bell rings while you talk: he waits, you go
 	button(mid, "auction", { text = "AUCTION", small = "he will wait for you", icon = "hammer", isize = 52, size = 25, color = "royal", at = UDim2.new(0.5, 0, 1, -12), pin = { 0.5, 1 }, box = { 300, 70 }, key = Enum.KeyCode.T, click = function()
-		if State.ask("stand") and view and view.over then Screens.close("Counter") end -- an open talk is closed by the server, but this page would stay
+		if Hud.stand() and view and view.over then Screens.close("Counter") end -- an open talk is closed by the server, but this page would stay
 	end })
 	parts.auction.gui.Visible = false
 

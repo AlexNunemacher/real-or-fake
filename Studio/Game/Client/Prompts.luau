@@ -54,7 +54,7 @@ local function points_()
 		return a and b and (a + b) / 2
 	end, function()
 		local n = 0
-		for _, q in State.items do if q.at == "back" then n += 1 end end
+		for _, q in State.items do if q.at == "back" and not q.trophy then n += 1 end end -- a trophy may stay there, as for the red number on ITEMS
 		return "MY SHELF", n > 0 and n .. " in the back room" or nil, "box", "orange"
 	end, open("Stock"), { range = 9, up = 1.5, moving = true })
 	add("upgrade", function()

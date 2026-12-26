@@ -41,7 +41,7 @@ local function press()
 	local mine = run
 	busy = true
 	render()
-	local ok = State.ask("stand", {})
+	local ok = Hud.stand()
 	if run ~= mine then return end
 	busy = false
 	if ok then Screens.close("Back") else render() end -- it was too late: the button does something else now

@@ -86,9 +86,9 @@ end
 
 ---------------------------------------------------------------- phones and controllers shake
 local shakes = {}
+local buzzes = true -- may this phone shake? From the settings
 local function shake(kind)
-	local s = State.me.settings
-	if s and s.buzz == false or workspace:GetAttribute("Quiet") then return end
+	if not buzzes or workspace:GetAttribute("Quiet") then return end
 	if not shakes[kind] then shakes[kind] = make("HapticEffect", workspace, { Name = "GameShake", Type = Enum.HapticEffectType[kind == "hard" and "GameplayExplosion" or kind == "soft" and "GameplayCollision" or "UIClick"] }) end
 	shakes[kind]:Play()
 end
@@ -131,8 +131,7 @@ end
 local speech = 0 -- which sentence: a new one cuts the old one off
 local function speak(name, q, o) -- one note for every few letters, none between two words. A liar sounds like everybody else: the voice never tells the truth about a thing
 	speech += 1
-	local s = State.me.settings
-	if s and s.voice == 0 then return end
+	if goals[faders.voice] == 0 then return end -- what he hears now, not what the server knows: the first tap on + in the settings is heard
 	local mine, text, high, feel = speech, o.text, pitch(o.who or "dog"), FEEL[o.mood] or { 1, 1 }
 	local n = math.clamp(math.floor(#text * LETTER / q.every), 2, 9)
 	for i = 1, n do
@@ -339,7 +338,7 @@ function Sounds.start(player)
 		faders[name] = make("AudioFader", home, { Name = name, Volume = volume or 1 })
 		wire(faders[name], to)
 	end
-	fader("all", limiter, RunService:IsStudio() and workspace:GetAttribute("Quiet") and 0 or 1)
+	fader("all", limiter, RunService:IsStudio() and workspace:GetAttribute("Quiet") and 0 or Config.LOUD)
 	fader("sound", faders.all, 0) -- all three are silent until we know how loud he wants them
 	fader("voice", faders.all, 0)
 	fader("music", faders.all, 0)
@@ -365,7 +364,7 @@ function Sounds.start(player)
 	local known = false
 	State.on("settings", function(s)
 		for _, kind in { "sound", "voice", "music" } do fade(faders[kind], ((s[kind] or Config.SETTINGS[kind]) / Config.SETTINGS.most) ^ 1.5, known and 0.1 or 1) end
-		known = true
+		known, buzzes = true, s.buzz ~= false
 	end)
 	-- everything is loaded before somebody needs it, a stamp that comes too late is no stamp. The first ones at once, the others one by one: a slow phone needs its line for the market
 	local names, seen = table.clone(FIRST), {}

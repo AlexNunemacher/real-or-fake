@@ -81,6 +81,7 @@ Lines.lesson = { -- the first three steps (Client/Tutorial)
 	-- the real card
 	next = "Next one! Tap SERVE!", buy = "Same as in the book? Buy it!", price = "Now sell it! Pick a price.", watch = "Look! Somebody wants your card!", profit = "You paid {paid} and got {price}!",
 	-- the small auction
+	practice = "Practice first, only for you!", one = "1. Buy a REAL thing!", two = "2. Sell YOUR fake duck!", -- the card before it
 	look = "Is it REAL or FAKE? Look closely!", line = "Tap a line. It shows you where!", real = "All the same? Tap REAL!", unsure = "Sure? Which line is wrong? Look again!", ready = "Secret until the stamp! Tap READY!",
 	bid = "You said REAL. Tap BID to buy!", lead = "You lead! Tap GO ON.", out = "You said FAKE. Tap I'M OUT!", silent = "Not sure? Then do not buy!", own = "Your FAKE duck! Tap a sentence!", shh = "Shh! They want your fake!",
 }

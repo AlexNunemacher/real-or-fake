@@ -2,11 +2,11 @@
 	REAL OR FAKE - the MAP of the market: five places, the auction lies in the north as in the real one. One tap and I am there.
 	From the bell on the big button brings me to my bid stand, as in TonightScreen.
 
-	TravelScreen.parts      auction, shop, stalls, tools, daily: for the arrow of the tutorial
+	TravelScreen.parts      auction, shop, stalls, tools, daily: for tests
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
-local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
+local Ui, State, Screens, Hud = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Hud)
 local Travel = { name = "Travel", mode = false, parts = {} }
 local parts = Travel.parts
 local EDGE, STREET, TOP = 14, 28, 124 -- the grass around the places, the streets between them, the height of the auction
@@ -26,7 +26,7 @@ local function go(name)
 	busy = name
 	render()
 	local ok, why
-	if name == "auction" and State.stage() then ok, why = State.ask("stand") else ok, why = State.ask("go", { to = name }) end
+	if name == "auction" and State.stage() then ok, why = Hud.stand() else ok, why = State.ask("go", { to = name }) end
 	busy = nil
 	if ok then
 		Screens.close("Travel")

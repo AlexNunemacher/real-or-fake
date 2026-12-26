@@ -20,7 +20,7 @@ local CARD, DUCK = "winklo", "rubaduck" -- the card of step 2, and the fake that
 local PROFIT, COINS = 6, 8 -- seconds: so long "You paid $70 and got $100!" stands there. And so many coins fly
 local ENOUGH = 2 -- so many lines he shall look at before he calls something FAKE
 local ROWS = { "count", "color", "label", "seams", "worn" } -- the lines of the Guidebook from top to bottom
-local AUCTION = { first = "Practice first, only for you!", buy = "1. Buy a REAL thing!", sell = "2. Sell YOUR fake duck!" } -- the card before the small auction
+local AUCTION = { first = SAY.practice, buy = SAY.one, sell = SAY.two } -- the card before the small auction
 local step -- the message of the server: { step, n, of }. nil = no lesson
 local back = false -- he has come back in the middle of it, and nobody has talked to him yet
 local shown, since = nil, 0 -- what the Coach says now, and since when

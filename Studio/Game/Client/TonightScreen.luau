@@ -7,7 +7,7 @@
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Lines, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Lines")), require(Game:WaitForChild("Rules"))
-local Ui, State, Screens, Stock = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.StockScreen)
+local Ui, State, Screens, Stock, Hud = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.StockScreen), require(script.Parent.Hud)
 local Tonight = { name = "Tonight", mode = false, parts = {} }
 local parts = Tonight.parts
 local LEFT, GAP, BIG = 290, 14, 84 -- the big card on the left, the room between things, the height of the big button
@@ -75,7 +75,7 @@ function Tonight.build(root)
 	Ui.grid(gui.scroll, { cell = { 100, 100 }, gap = 8, align = "left" }).CellSize = UDim2.new(1 / 6, -8, 0, Ui.phone and 100 or 116)
 	gui.empty = Ui.text(gui.list, { name = "Empty", size = 25, line = 1.1, hide = true })
 	parts.stage = Ui.button(right, { name = "Stage", text = "GO TO THE STAGE", icon = "bell", isize = 64, size = 38, color = "gold", at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = UDim2.new(1, 0, 0, BIG), z = 3, key = Enum.KeyCode.E, click = function()
-		if act("stage", function() return State.ask("stand") end, "none") then Screens.close("Tonight") end -- the flight has its own sound (View)
+		if act("stage", Hud.stand, "none") then Screens.close("Tonight") end -- the flight has its own sound (View)
 	end })
 	Tonight.pile = Stock.newPile(tap)
 	for _, key in { "items", "phase", "lot", "extra" } do State.on(key, function() render() end) end

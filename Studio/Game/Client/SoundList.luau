@@ -34,7 +34,7 @@ return {
 	lay = { id = 9117478382, volume = 1.9, speed = 0.8, vary = 0.06, long = 0.35 }, -- Plastic Cup, put down on wood, ProSoundEffects. The thing lies on the counter
 	stamp = { vary = 0.03, buzz = "soft", parts = { -- a dull knock of the table, the slap of the paper, the click of the stamp
 		{ id = 9114460583, volume = 1.1, speed = 0.95, from = 0.158 }, -- Fist Pounds Table Wooden Impacts 14, ProSoundEffects
-		{ id = 9114348279, volume = 1.2 }, -- Envelope Slam Down 4, ProSoundEffects
+		{ id = 9114348279, volume = 0.9 }, -- Envelope Slam Down 4, ProSoundEffects
 		{ id = 9125482087, volume = 0.7, speed = 1.1, from = 0.2, long = 0.7 }, -- Rubber Stamp Date Stamp (office), ProSoundEffects
 	} },
 	find = { near = STAGE, id = 9126073026, volume = 1.9, speed = 1, from = 0.105, steps = UP }, -- Synth Sparkle Tone High Pitch Bell Tone Ding 1, ProSoundEffects

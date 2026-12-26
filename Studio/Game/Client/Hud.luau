@@ -59,6 +59,7 @@ local function first() return State.stage() and nights() == 0 and not State.lotM
 local came -- the market day on which he has got his place at the auction
 function Hud.waits() return came ~= nil and came == State.day and not State.lotMe end
 local function aim() -- the goal. nil = nothing: he waits for his first auction, then no other goal shall lead him away
+	if State.me.first and State.me.first.open == false then return nil end -- the lesson is over, and the window YOUR SHOP IS OPEN comes in a moment. Nothing else to press before it
 	if nights() == 0 and Hud.waits() then return nil end
 	return first() and FIRST or State.me.goal
 end

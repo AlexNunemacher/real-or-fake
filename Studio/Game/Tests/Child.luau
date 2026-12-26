@@ -194,7 +194,7 @@ function Child:act()
 		elseif Screens.now == nil and self.how.street ~= false then
 			local goal, g = require(Client.Hud).parts.goal, State.me.goal
 			if goal and g and (g.go == "shop" or g.go == "stand") and Ui.seen(goal.gui) then did = true; self:press(goal) end
-		elseif Screens.now == "Counter" and State.deal and State.deal.over and now - self.idle > 1.5 then did = true; self:press(self.Counter.parts.next) -- an ordinary customer is gone
+		elseif Screens.now == "Counter" and State.deal and State.deal.over and now - self.idle > 1.5 and Ui.seen(self.Counter.parts.next.gui) then did = true; self:press(self.Counter.parts.next) -- an ordinary customer is gone
 		end
 	end
 	if did then self.idle = now end

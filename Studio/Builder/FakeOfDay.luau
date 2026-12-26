@@ -4,6 +4,7 @@
 	FakeOfDay.build(parent, originCF)   origin = middle of the tent, on the ground. Front faces +Z. About 31 wide, 31 deep, 38 high.
 	Markers: DailyItem (put the item of the day here), VoteReal, VoteFake (where a player stands to vote)
 	Named for game code: ButtonReal, ButtonFake, FooledText, Sample (the example item, remove it)
+	The game also writes the small text under FooledText (Client/World, World.score): it is the only other text on the board Score. Do not add a third one
 ]]
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Parent.Layout)

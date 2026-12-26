@@ -6,12 +6,21 @@ local Profiles = { time = os.time, saves = 0, kick = function(p, text) p:Kick(te
 local all, unsafe = {}, {}
 function Profiles.new()
 	return { v = 1, coins = Config.START.coins, rep = Config.REP.start, eye = 0, shop = 1, tools = {}, items = {}, found = {}, refunds = 0, saved = 0, waited = 0,
-		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 }, settings = { music = 5, sound = 8 }, tut = 0, buys = {}, news = {}, lost = {}, joined = os.time() }
+		stats = { days = 0, sold = 0, caught = 0, fooled = 0, calls = 0, right = 0, best = 0 },
+		settings = { music = Config.SETTINGS.music, sound = Config.SETTINGS.sound, voice = Config.SETTINGS.voice, buzz = Config.SETTINGS.buzz },
+		tut = 0, first = { lot = 0, gift = false, open = false, guests = 0, believed = false }, hints = {}, card = { marks = {}, full = 0 },
+		buys = {}, news = {}, lost = {}, joined = os.time(), extra = { throws = 0, hosts = 0, visits = 0, nights = 0, sales = 0, look = {}, seen = {}, paid = {} } }
+end
+function Profiles.learned(data)
+	data.tut, data.first, data.hints = Config.LEARNED, { lot = 2, gift = true, open = true, guests = 2, believed = true }, {}
+	for _, id in Config.HINTS do data.hints[id] = true end
+	return data
 end
 function Profiles.start()
 	Bus.hello("me", function(p)
 		local d = all[p]
-		return { coins = d.coins, rep = d.rep, eye = d.eye, shop = d.shop, tools = d.tools, found = d.found, stats = d.stats, settings = d.settings, tut = d.tut, snacks = d.snacks, safe = not unsafe[p] }
+		return { coins = d.coins, rep = d.rep, eye = d.eye, shop = d.shop, tools = d.tools, found = d.found, stats = d.stats, settings = d.settings,
+			tut = d.tut, first = d.first, hints = d.hints, snacks = d.snacks, safe = not unsafe[p] }
 	end)
 end
 function Profiles.step() end

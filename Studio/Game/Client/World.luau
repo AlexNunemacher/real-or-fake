@@ -220,8 +220,12 @@ end
 
 local NOISE = { ShopBuilding = { "Falling", "build" }, Pigeon = { "Flying", "wings" } } -- what Scripts/MarketLife moves on this device can be heard: a new shop falls into place, a pigeon flies up. tag = { attribute, sound }
 function World.start()
+	local known = setmetatable({}, { __mode = "k" }) -- the same pigeon goes out of sight and comes back: it is heard once, not twice
 	for tag, q in NOISE do
-		local function listen(m) m:GetAttributeChangedSignal(q[1]):Connect(function() if m:GetAttribute(q[1]) then Ui.sound(q[2], { at = m:GetPivot().Position }) end end) end
+		local function listen(m)
+			if known[m] then return end
+			known[m] = m:GetAttributeChangedSignal(q[1]):Connect(function() if m:GetAttribute(q[1]) then Ui.sound(q[2], { at = m:GetPivot().Position }) end end)
+		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(listen)
 		for _, m in CollectionService:GetTagged(tag) do listen(m) end
 	end

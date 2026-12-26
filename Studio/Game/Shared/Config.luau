@@ -219,6 +219,7 @@ Config.SHOW = { -- the fun around the auction
 ---------------------------------------------------------------- beginning and safety net
 Config.START = { coins = 300, gift = 100 } -- gift = from the market when the lesson is over, once
 Config.SETTINGS = { most = 10, music = 5, sound = 8, voice = 8, buzz = true } -- loudness: 0 to 10, and what a new player has. buzz = phones shake
+Config.LOUD = 1.4 -- everything together. 1 = as mixed, that is about 7 dB quieter than other games on a phone. 1.4 = 3 dB louder. A limiter keeps the hardest stamp from cracking, but not above 1.8
 Config.LEARNED = 99 -- data.tut of somebody who has finished or skipped the lesson. Less: so many steps are done
 Config.COACH = { -- the lesson and the hints
 	act = 1.2, -- seconds until the hand comes when he only has to do something ...

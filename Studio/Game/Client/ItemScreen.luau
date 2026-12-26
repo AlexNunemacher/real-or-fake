@@ -126,7 +126,7 @@ end
 local function buildFacts(right)
 	local paper = Ui.paper(right, { name = "Facts", box = UDim2.new(1, 0, 0, TOP) })
 	gui.facts = {}
-	for i, word in { "WORTH", "YOU PAID", "CONDITION" } do
+	for i, word in { "WORTH", "YOU PAID", "LOOKS" } do -- Like new, Scratched or Dirty
 		local at = UDim2.fromScale((i - 1) / 3, 0)
 		local title = Ui.text(paper, { text = word, size = 21, color = "brown", ink = false, at = at + UDim2.fromOffset(6, 7), box = UDim2.new(1 / 3, -12, 0, 22), fit = true, z = 2 })
 		gui.facts[i] = { title, Ui.text(paper, { size = 34, color = "ink", ink = false, at = at + UDim2.fromOffset(6, 29), box = UDim2.new(1 / 3, -12, 0, 38), fit = true, z = 2 }) }
