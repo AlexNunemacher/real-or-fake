@@ -56,6 +56,7 @@ function Stats.step1(player, name)
 	local n = table.find(FUNNEL, name)
 	if n <= (last[player] or 0) then return end
 	last[player] = n
+	Bus.fire("step1", player, name)
 	Stats.send("LogOnboardingFunnelStepEvent", player, n, name)
 end
 function Stats.skip(player, step) event(player, "Skip", 1, step) end

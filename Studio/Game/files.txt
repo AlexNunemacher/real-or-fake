@@ -55,6 +55,7 @@ Game/Server/Forge.luau
 Game/Server/Live.luau
 Game/Server/Main.server.luau
 Game/Server/Models.luau
+Game/Server/Notes.luau
 Game/Server/Offers.luau
 Game/Server/Profiles.luau
 Game/Server/Progress.luau

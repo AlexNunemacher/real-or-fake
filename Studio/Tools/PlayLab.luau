@@ -18,6 +18,8 @@
 	P.listen()   return P.loud()      the highest peak and the loudest 0.4 seconds of the groups sound, voice and music since P.listen(), in dB. Also when workspace.Quiet is on
 	return P.cost(3)            pictures per second, the slowest picture, draw calls and triangles of these seconds
 	return P.tour()             the same for the seven places of the table in Map.md, chapter 5. Takes about a minute. Play for half a minute first: Studio raises its graphics level slowly
+	return P.scene()            how many things are there, which scripts hold the most memory, and which things lie in the memory although they are nowhere in the game (leftovers).
+	                            Also on the Server. Twice with some minutes of play between them: what grows?
 	P.mute()                    the noises that Roblox itself makes for my character
 ]]
 local GuiService, Players, RunService, Stats = game:GetService("GuiService"), game:GetService("Players"), game:GetService("RunService"), game:GetService("Stats")
@@ -325,6 +327,38 @@ function P.tour(only)
 	end
 	if body then body.CFrame = home; body.Anchored = false end
 	cam.CameraType = was
+	return table.concat(out, "\n")
+end
+
+---------------------------------------------------------------- what lies in the memory
+function P.scene()
+	local Look = game:GetService("SceneAnalysisService") :: any
+	local out = { string.format("%d MB in all", Stats:GetTotalMemoryUsageMb()) }
+	local function ask(what) -- waits
+		local ok, r = pcall(function() return Look[what](Look) end)
+		if not ok or type(r) ~= "table" then table.insert(out, what .. ": " .. tostring(r)) return { Size = 0, Children = {} } end
+		return r
+	end
+	local function big(list, most) -- the biggest ones first
+		local rows = table.clone(list or {})
+		table.sort(rows, function(a, b) return a.Size > b.Size end)
+		return table.move(rows, 1, math.min(#rows, most), 1, {})
+	end
+	local function names(list, most, unit)
+		local words = {}
+		for _, q in big(list, most) do table.insert(words, string.format("%s %d", q.Name, q.Size // (unit or 1))) end
+		return table.concat(words, ", ")
+	end
+	local things = ask("GetInstanceCompositionAsync")
+	table.insert(out, string.format("%d things", things.Size))
+	for _, q in big(things.Children, 8) do table.insert(out, string.format("  %s %d: %s", q.Name, q.Size, names(q.Children, 5))) end
+	local heap, leaves = ask("GetScriptMemoryAsync"), {}
+	local function walk(q) if q.Children then for _, x in q.Children do walk(x) end else table.insert(leaves, q) end end
+	walk(heap)
+	table.insert(out, string.format("scripts hold %d KB: %s", heap.Size // 1024, names(leaves, 14, 1024)))
+	local lost = ask("GetUnparentedInstancesAsync")
+	table.insert(out, string.format("%d things are nowhere in the game", lost.Size))
+	for _, q in big(lost.Children, 14) do table.insert(out, string.format("  %s %d: %s", q.Name, q.Size, names(q.Children, 5))) end
 	return table.concat(out, "\n")
 end
 

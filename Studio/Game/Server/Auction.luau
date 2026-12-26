@@ -142,7 +142,10 @@ local function result(show, r)
 		if r.ran == "bidder" then away(seller, "The highest bidder has left. Your " .. called(item) .. " is in your back room.") end
 		return
 	end
-	if show == big then show.fall = clock + LOT.FALL end
+	if show == big then
+		show.fall = clock + LOT.FALL
+		if seller then Bus.fire("stage", seller, item, price ~= nil) end
+	end
 
 	item.state = r.truth
 	if isFake then

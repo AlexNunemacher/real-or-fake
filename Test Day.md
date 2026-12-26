@@ -19,7 +19,7 @@ The game stays private the whole time.
 One person at a time, 15 minutes each. Let them share their screen, and **don't help**. Every "what do I do now?" is a gift: write it down.
 
 - They play the first visit, then 20 more items: customers and stalls
-- Make a tick for every item: right (bought a real one, or stamped a fake) or wrong
+- You don't have to count: the game does it, see *Where the numbers stand* below. Watch their faces instead
 - Ask at the end: *What was the best moment? When was it boring? What did you not understand? Do you want to go on?*
 
 | Who | Robot caught after | First 10 right | Last 10 right | Got stuck where? | Wants more? |
@@ -46,6 +46,16 @@ One person at a time, 15 minutes each. Let them share their screen, and **don't 
 
 **It works when** 30 to 60% of the fakes get sold, and most people want another round.
 **It does not work:** don't build the plain shop version. That is the one that keeps failing.
+
+## Where the numbers stand
+After every auction, and when somebody leaves, the game writes one line about each person. Press **F9** in the running game, then **Log** and **Server**. On a phone: the Roblox menu, **Settings**, **Developer Console**, or write `/console` into the chat. Only people who may edit the game can open that page. It looks like this:
+
+> TEST DAY  Ann: here 14:10 | robot 0:41 | shop open 3:20 | slowest step: lot 1:05 | right: 6 of the first 10, 8 of the last 10, 17 of all 23 | own fakes: 2 shown, 1 sold
+> TEST DAY  auction of day 3: 2 fakes of players shown, 1 sold | 9 of 14 calls were right
+
+- **Right** is: bought something real, stamped a fake, or the right call at the auction. "No thanks" is neither right nor wrong, and the lesson does not count
+- **Slowest step** tells you where they got stuck: `serve` find the first customer, `pointed` find the third eye, `robot` stamp it, `shelf` put a price on the card, `buy` sell it, `lot` and `auction` the small auction, `open` close the last window, `guest1` and `guest2` the two customers after that
+- 🛑 **Copy the lines before everybody leaves.** When the server is empty they are gone
 
 ## Listen (10 minutes, only you, on your phone)
 I can measure how loud a sound is, but only a person can hear if it is good. Play one market day with headphones and one without. Then answer yes or no:
