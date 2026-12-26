@@ -167,7 +167,7 @@ function Shop.build(parent, origin, o)
 	for row = 0, 1 do
 		local y = 5.5 + row * 4
 		i:box(-5.5, y, -9.75, 12, 0.5, 2.5, C.woodLight, "Smooth", { solid = false })
-		for _, x in { -11, -5.5, 0 } do i:box(x, y - 1, -10.3, 0.6, 1, 1.6, C.woodDark, "Smooth", DECO) end
+		for _, x in { -11.75, 0.75 } do i:box(x, y - 0.75, -10.2, 0.5, 0.75, 1.5, C.woodDark, "Smooth", DECO) end -- outside of the places: tall goods stand below them
 		for k = 1, 4 do
 			local x = -11.5 + (k - 0.5) * Shop.SLOT
 			b:marker("ShelfSlot_" .. (row * 4 + k), x, y + 0.5, -9.7, 0, { Slot = row * 4 + k, Scale = 0.2 })

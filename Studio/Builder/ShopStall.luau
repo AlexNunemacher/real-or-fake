@@ -10,7 +10,7 @@ local C, shade = Kit.C, Kit.shade
 local ShopStall = {}
 local DECO = { solid = false, shadow = false }
 local SOFT = { solid = false }
-local function place(k) return -8.2 + (k - 1) * 2.6 end -- x of the four places on the shelf
+local function place(k) return -7.7 + (k - 1) * 2.6 end -- x of the four places on the shelf. Further left big goods stand in the post
 
 -- the next shop as a drawing
 local PLAN = {

@@ -24,7 +24,8 @@ return function(t)
 	local houses, homes, texts, labels, attributes, plots = {}, {}, {}, {}, {}, {} -- labels[house][slot] = the words on the price tag of this place
 	for _, street in { STREET, SPARE } do for _, house in street:GetChildren() do
 		table.insert(houses, { house, house:GetAttribute("BuiltAt") })
-		table.insert(homes, { house, street }); table.insert(homes, { house.Samples, house })
+		table.insert(homes, { house, street })
+		if house:FindFirstChild("Samples") then table.insert(homes, { house.Samples, house }) end -- levels 3 and 4 have no example goods
 		labels[house] = {}
 		for _, x in house:GetDescendants() do if x:HasTag("PriceTag") then
 			local label = x.Price.Gui.Label
@@ -173,7 +174,7 @@ return function(t)
 			t.equal(#labels[house], info.slots, house.Name)
 			for _, label in labels[house] do t.equal(label.Text, "$?", "what stands on the tags of a free shop") end
 			for _, x in house:GetDescendants() do
-				if x:HasTag("Item") and not x:IsDescendantOf(house.Samples) then for slot = 1, info.slots do t.ok((x:GetPivot().Position - house["ShelfSlot_" .. slot].Position).Magnitude > 6, house.Name) end end
+				if x:HasTag("Item") and not (house:FindFirstChild("Samples") and x:IsDescendantOf(house.Samples)) then for slot = 1, info.slots do t.ok((x:GetPivot().Position - house["ShelfSlot_" .. slot].Position).Magnitude > 6, house.Name) end end
 			end
 		end
 	end)

@@ -131,6 +131,7 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 - Start with `local Kit = require(script.Parent.Kit)`.
 - Local space: **x = right, y = up, z = towards the viewer. The front faces +Z.** y = 0 is the ground.
 - Positions and sizes are whole numbers wherever a studded material shows. Only trims use 0.5.
+- **No half studs:** `Kit` looks at every box. When a row of studs would end in the middle of a stud, the box gets the next stud size that fits, and may grow or shrink by up to 0.09 studs. Bricks, planks, tiles, roofs and leaves are not changed: give those whole sizes. `Check.studs` lists what is still cut.
 - `b:box(cx, y0, cz, sx, sy, sz, ...)` uses the centre in x/z and the BOTTOM in y. With an odd size, a whole-number centre puts the edges on .5: that is fine for free-standing things.
 - Never set physics by hand. `solid = false` for decoration, `solid = true` for things players bump into. Walk-through props are bad: give every prop one solid core.
 - Two faces must never lie in exactly the same plane (they flicker). Offset one by at least 0.05.

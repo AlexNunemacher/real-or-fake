@@ -313,7 +313,7 @@ function ShopBoutique.build(parent, origin, o)
 	i:box(-5.5, 1.2, -9.7, 12, 3.3, 2.4, trim, "Smooth", { solid = true })
 	for k = 1, 4 do i:box(-13 + k * 3, 1.8, -8.5, 2.4, 2.4, 0.3, M, "Smooth", DECO) end
 	i:box(-5.5, 3, -8.4, 11, 0.2, 0.3, accent, "Smooth", DECO)
-	for _, x in { -11.75, 0.75 } do i:box(x, 1.2, -9.75, 0.5, 14.8, 2.7, D, "Smooth", SOFT) end
+	for _, x in { -11.75, 0.75 } do i:box(x, 1.2, -9.75, 0.5, 14.8, 2.7, D, "Smooth", { solid = true }) end -- solid: the camera goes around it instead of looking at its back
 	for row = 0, 2 do
 		local y = 4.5 + row * 3.8
 		i:box(-5.5, y, -9.75, 12, 0.5, 2.5, trim, "Smooth", SOFT)

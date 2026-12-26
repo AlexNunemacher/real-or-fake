@@ -22,7 +22,7 @@ local BASE = "http://localhost:8766/Studio/Builder/"
 local FILE = { "ShopStall", "Shop", "ShopBoutique", "ShopGallery" }
 local LOAD = { "Kit", "Layout", "Light", "Shapes", "ShapeIds", "ItemKit", "Thin", "Studs", "Hidden", "Bake", "Collection", "ItemsRobots", "ShopProps", "ShopParts", "ShopStall", "Shop", "ShopBoutique", "ShopGallery", "Check" }
 local PLACES = { { 4, 0 }, { 8, 2 }, { 12, 3 }, { 16, 4 } } -- [level] = shelf places, show stands
-local ROOM = Vector3.new(2.9, 3.2, 2.5) -- an item on a shelf
+local ROOM = { Vector3.new(2.5, 3.2, 2.8), Vector3.new(2.9, 3.2, 2.9), Vector3.new(2.9, 3.2, 2.9), Vector3.new(2.9, 3.2, 2.9) } -- an item on a shelf, as in Config.ROOM. The back of a deep one may stand in the wall
 local ROBOTS = { "boltbot", "aibark", "grimjaw", "goldenboltbot" }
 local V, CF = Vector3.new, CFrame.new
 
@@ -124,12 +124,27 @@ return function(o)
 				for k in list do table.insert(names, k) end
 				return names
 			end
+			local function pokes(cf, size) -- the same, also with soft parts: the engine does not find those. Turned parts count as the box around them
+				local names = {}
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.Transparency < 1 and p.Name ~= "PriceTag" and not (samples and p:IsDescendantOf(samples)) then -- the tag of the row above hangs in front of very deep goods, that is fine
+						local q, s, deep = cf:ToObjectSpace(p.CFrame), p.Size / 2, {}
+						for i, a in { "X", "Y", "Z" } do
+							local half = math.abs(q.RightVector[a]) * s.X + math.abs(q.UpVector[a]) * s.Y + math.abs(q.LookVector[a]) * s.Z
+							deep[i] = size[a] / 2 + half - math.abs(q.Position[a])
+						end
+						if math.min(deep[1], deep[2], deep[3]) > 0.06 then table.insert(names, string.format("%s/%s %.1f x %.1f x %.1f (%.2f)", p.Parent.Name, p.Name, p.Size.X, p.Size.Y, p.Size.Z, math.min(deep[1], deep[2], deep[3]))) end
+					end
+				end
+				return names
+			end
 			local slots = {}
 			for k = 1, PLACES[level][1] do
 				local c = place("ShelfSlot_" .. k)
 				if c then
 					slots[k] = c
-					local list = within(at * c * CF(0, ROOM.Y / 2 + 0.1, 0), ROOM - V(0.1, 0.1, 0.1))
+					local r = ROOM[level]
+					local list = pokes(at * c * CF(0, r.Y / 2 + 0.08, -0.3), r - V(0, 0, 0.6)) -- 0.6 of the depth at the back does not count: there is the wall. (-Z = to the front)
 					if #list > 0 then bad("SHELF PLACE %d has no room: %s", k, table.concat(list, ", ", 1, math.min(#list, 3))) end
 				end
 			end
