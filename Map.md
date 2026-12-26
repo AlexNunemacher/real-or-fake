@@ -1,8 +1,8 @@
 ---
 tags: [design, map]
 game: "Real or Fake"
-date: 2026-12-24
-status: built, third version (with the real collectibles)
+date: 2026-12-25
+status: built, fourth version (the same studs on everything, four buildings per shop)
 ---
 # Real or Fake: Map
 Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2026-12-23 Studded Maps Research]]
@@ -13,7 +13,7 @@ Back to [[Game Plan]] · Look and colors → [[Style Guide]] · Research → [[2
 
 **Open it:** on Roblox it is your private game **Real or Fake** (Studio, start page). The same map is in the file `Real or Fake/Studio/Real or Fake.rbxl`. It has nothing to do with the Yoink place.
 
-> **Both are the same (2026-12-24):** the curved parts of the collectibles are uploaded to Roblox, so you see the real models in the building mode, when you press Play and after opening the place again.
+> **The curved parts of all collectibles are uploaded to Roblox** (2026-12-25, the version with the new studs). When a model changes later, its new shapes have to go up once more. Until then only the building mode shows it right. The running game shows the old shape, or it leaves the whole item out when a new shape is missing. The report of a build says if something is missing: look for the line with ATTENTION.
 
 **What changed and what is left** → [[Change Log - Real or Fake]]
 
@@ -30,7 +30,7 @@ The first version felt cramped, so the whole market was moved apart and filled a
 
 ![[26 Before and after.jpg]]
 
-New in the extra space: six gardens with benches you can sit on, a stand for things to throw at the auction, a board with the next four items, a market map, a newspaper, signs on the town houses. **Wide places are filled with pictures on the ground** (paint splashes, chalk games), so nothing stands in your way.
+New in the extra space: six gardens with benches you can sit on, a stand for things to throw at the auction, a board with the next five items, a market map, a newspaper, signs on the town houses. **Wide places are filled with pictures on the ground** (paint splashes, chalk games), so nothing stands in your way.
 
 ![[28 Boards and chalk games.jpg]]
 
@@ -44,23 +44,23 @@ Numbers are studs. A player is about 5 high. North is the stage, south is the ga
 | **Arrival terrace** | south, 4 studs up | Spawn. The gate has two towers, one is a fake with **5 mistakes** |
 | **Question board, signpost** | left and right of the stairs | "REAL OR FAKE?" with BUY, CHECK, TRICK in three pictures. The signpost shows the time to the next auction and three ways |
 | **Leaderboards** (4) | on the terrace | Richest and Best Bluff face the spawn. Collectors and Sharp Eyes face the paint shop and Fake of the Day |
-| **Newspaper and Wanted board** | left and right of the gate | THE DAILY FAKE, the game can change its headline. The Wanted board shows what pays extra. It is only for show until after launch ([[Game Plan]], section 13) |
+| **Newspaper and Wanted board** | left and right of the gate | THE DAILY FAKE: its headline is the biggest news of this server. The Wanted board shows what will pay extra one day. It has a sign SOON!, its job comes with the first update ([[Game Plan]], section 13) |
 | **Guidebook and market map** | between the stairs and the first stalls | What a real one looks like, and "you are here". There is something to read on the back of both |
 | **Shops** (8) | 4 on each side | One per player. Each has its own color, giant item and a big prop in front. There are 4 roof shapes and 3 awning shapes |
 | **Gardens** (6) | in the gaps between the shops | Jump on a bench and you sit down. In every garden something is not what it seems |
-| **Market stalls** (6) | the square | Pick your own stock: 6 item spots per stall. In four of them a real item stands beside its fake: TOYS, LOST & FOUND, ANTIQUES, GADGETS |
+| **Market stalls** (6) | the square | Pick your own stock: 6 item spots each at TOYS, LOST & FOUND, ANTIQUES and GADGETS, with new goods every market day. One of these places holds the SPECIAL item, in another place every day. TOOLS and SNACKS sell tools and snacks |
 | **Chalk games** | between the stalls | Hopscotch, and two robots: "FIND 3 MISTAKES". The left one is right, like in the Guidebook |
 | **Wishing fountain** | middle | "Solid gold" robot (a painted Golden Boltbot), stamped FAKE. From behind, through the magnifier, you see it is made of paint |
 | **Auction yard** | north | 8 bid stands in shop colors, 6 benches in one row |
 | **THROW STUFF!** | stand left of the yard | Sells Host a Show and throws: roses, confetti, tomatoes ([[Monetization Plan]]). It says SOON! until the offers exist at Roblox |
-| **NEXT 4 ITEMS** | board right of the yard | The four items of the next auction. Question marks until the game fills them in |
-| **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock. **Six show windows** in the two wings hold the Mythics, they can only be won here |
+| **NEXT 5 ITEMS** | board right of the yard | Who has sent something in for tonight, but never what it is: the question marks stay. The fifth place shows the level of tonight's special item |
+| **Auction stage** | north end | Show table, two screens, REAL and FAKE stamps, bell tower with a working clock. **Six show windows** in the two wings hold the Mythics, they can only be won here. Two of them come with a weekly drop, their plates say COMING SOON until then |
 | **Fake moon** | north-east sky, right of the stage | Comes down on ropes at night. Price tag: $5 |
 | **Fake of the Day** | south-east | Round tent with the daily item and two big buttons |
-| **Paint shop** | south-west | Paint your shop. Paint splashes on the street lead to it |
-| **Weekly drop truck, old tree with a cat** | south corners | New items, a place to sit |
+| **Paint shop** | south-west | Here you will paint your shop. It has a sign SOON!, its job comes with the first update. Paint splashes on the street lead to it |
+| **Weekly drop truck, old tree with a cat** | south corners | The truck is only for show: a message and the newspaper tell when new items come. The tree has a round bench around it, only to look at |
 | **Photo spot** | north-west corner | Golden frame, stand inside: "THE REAL YOU" |
-| **"NOT A" Fake Factory** | north-east corner | Three robots on a belt, one has its eyes swapped |
+| **"NOT A" Fake Factory** | north-east corner | Three robots on a belt, the last one has an orange eye |
 | **Cave and waterfall** | cliffs | Boarded up, "coming soon", for later events |
 
 ### Shops
@@ -79,16 +79,19 @@ All items are real models from the [[Item List]], with their small movements. Th
 
 ![[32 All eight shops inside.jpg]]
 
-**Every shop has two buildings, so players see it grow:**
+**Every shop has four buildings, so players see it grow:**
 
-| Level | Building | Has |
-|---|---|---|
-| 1 | **Stall** | Small kiosk on grass, 4 shelf spots, a blueprint of the next shop |
-| 2 | **Corner Shop** | Counter, 8 shelf spots, 2 show pedestals, a Back Room door |
+| Level | Building | Costs | Shelf | Show stands | Looks like |
+|---|---|---|---|---|---|
+| 1 | **Stall** | free | 4 | none | small kiosk on grass |
+| 2 | **Corner Shop** | 3,500 | 8 | 2 | a real shop with a counter and a Back Room door |
+| 3 | **Boutique** | 15,000 | 12 | 3 | fashion house: two floors, tall windows, balcony, chandelier |
+| 4 | **Gallery** | 60,000 | 16 | 4 | little museum: white columns, a gable with a big eye behind a magnifying glass, a dome, a wall of 16 golden niches, a round vault door |
 
 ![[16 Shop level 1.jpg|400]] ![[17 Shop level 2.jpg|400]]
+![[33 Shop level 3.jpg|400]] ![[34 Shop level 4.jpg|400]]
 
-The map shows level 2 everywhere. **Try it:** press Play, switch to the server view, select `Workspace`, add an attribute `Shop3` of type `number` with the value 1. Then change it to 2: the shop builds itself brick by brick.
+A board in front of levels 1 to 3 shows a drawing of the next building. The map shows level 2 everywhere until players move in. **Try it:** press Play, switch to the server view and type `workspace:SetAttribute("Do", "shop")` into the command bar. Your shop grows by one level, brick by brick, and it costs nothing. Only works in Studio.
 
 ### Gardens
 | Garden | The joke |
@@ -188,7 +191,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 **Pieces that can be rebuilt one by one:** `Ground`, `Shops`, `Gardens`, `Stage`, `Yard`, `Landmark`, `Stalls`, `Arrival`, `Boards`, `StyleShop`, `FakeOfDay`, `Decor`, `Corners`, `Town`, `Nature`, `Moon`, `Arrows`, `Folk`, `Visitors`
 
 - Shared parts are in `Kit`, positions and walking routes in `Layout`, collectibles in `Items...` (see `HOW TO BUILD ITEMS.md`). **Which item stands where** is one line per shop and stall in `Layout`.
-- **Collectibles have curved shapes that must be uploaded once** after every change of a model (`HOW TO BUILD.md`, "Shapes"). Without that they look right in Studio, but not in the running game.
+- **Collectibles have curved shapes that must be uploaded once** after every change of a model (`HOW TO BUILD.md`, "Shapes"). Without that only the building mode shows them right. The running game shows the old shape, or it leaves the whole item out when a new shape is missing.
 - `Install` puts back the outer walls, scripts, light and settings, and repairs flickering faces.
 - The technical guide is `Studio/Builder/HOW TO BUILD.md`. It also has the checks: holes in the walls, traps, flicker, blocked ways, camera views and walking times.
 - To try something first, `Studio/Tools/Lab.luau` builds a second market far away from the real one.
@@ -208,48 +211,52 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `StarterPlayerScripts.ItemIdle`, `ReplicatedStorage.ItemMotion` | The small movements of the collectibles. Every model with the tag `Item` moves by itself, also new ones |
 | `ReplicatedStorage.MarketLight` | The three looks |
 | `ReplicatedStorage.MarketTools`, `MarketLayout` | Helpers and positions |
+| `ReplicatedFirst.Loading` | The first picture while the game loads (at most 40 seconds) |
 
-**The map follows these attributes on `Workspace`.** The game code (`Clock`, `Auction`) writes them.
+**The map follows these attributes on `Workspace`.** The game code (`Clock`, `Auction`, `Offers`, `Shops`) writes them.
 
 | Attribute | Value |
 |---|---|
 | `Look` | `Day`, `Bell` or `Night` |
+| `Phase` | `Shop`, `Bell`, `Auction` or `Results` |
 | `NextAuction` | server time when the next auction starts: `workspace:GetServerTimeNow()` plus the seconds until then |
 | `DayLength` | length of one market day in seconds, 360 now |
 | `Day` | number of the market day: 1, 2, 3 and so on |
 | `Host` | name of the player who hosts, or empty (then the rooster hosts) |
+| `HostLights` | the light colors this host has picked (a name from `Config.SHOW.lights`), or empty |
+| `Special` | level of tonight's special item, for the board NEXT 5 ITEMS |
 | `Reveal` | `REAL` or `FAKE` at the reveal, empty before the next item |
-| `Shop1` to `Shop8` | level of that shop, 1 or 2 |
+| `Shop1` to `Shop8` | level of that shop, 1 to 4 |
 
 **Invisible markers** (tag `Marker`) show where things belong:
 
 | Place | Names |
 |---|---|
-| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`, `OpenSpot` (the glowing OPEN sign of the Grand Opening Kit hangs there). Only at level 2: `ShelfSlot_5..8`, `PedestalSlot_1..2`, `BrowseSpot_1..3`, `DoorBack` |
+| Shop | `OwnerSpot`, `CustomerSpot`, `QueueSpot_1..2`, `InspectSpot`, `ShelfSlot_1..4`, `RoofSlot`, `OpenSpot` (the glowing OPEN sign of the Grand Opening Kit hangs there). From level 2 on: more `ShelfSlot_`, `PedestalSlot_` (2, 3, 4), `BrowseSpot_1..3`, `DoorBack` |
 | Stall | `PickSlot_1..6`, `VendorSpot` |
 | Stage | `ItemSlot`, `StampHit`, `StampHome_REAL`, `StampHome_FAKE`, `HostSpot`, `SellerSpot`, `BidSpot_1..8`, `WinnerSpot_1..3` |
-| Cameras | `CounterCam` (every shop, while the owner serves), `AuctionCam` (table, stamps and both screens) |
+| Cameras | `AuctionCam` (table, stamps and both screens), `CounterCam` (behind every counter, not used by the game) |
 | Others | `GuideSpot`, `MapSpot`, `WantedSpot`, `ExtrasSpot`, `TonightSpot`, `GardenSpot` (one per garden, attribute `Garden`), `DailyItem`, `VoteReal`, `VoteFake`, `KeeperSpot`, `StyleSpot`, `DropSpot`, `PhotoSpot`, `CameraSpot`, `FactoryDoor`, `EventCave`, `LandmarkTop` (above the fountain) |
 
-- **Camera:** behind your own counter use `CounterCam` (`CameraType = Scriptable`, camera = the marker's `CFrame`). The normal camera has little room there.
-- **Winners on the stage:** use `AuctionCam`, or hide the covered item while they stand there. Otherwise it is in front of the camera.
-- **Stage screens:** `LotScreen` (left) and `BidScreen` (right). The big text is in `Body.SurfaceGui.Label`, the small line below it in `Title.SurfaceGui.Label`. About 7 characters fit in the big one, for example `$1,250`. On `LotScreen` the countdown runs until the auction opens and then writes OPEN! once. Wait 2 seconds after `Look` is `Night`, then the game can write there. `BidScreen` is always free.
+- **Camera:** who takes part in the auction sees the stage through `AuctionCam` (`Client/Stage.luau`). While an item floats in front of you, `Client/Inspector.luau` moves the camera.
+- **Winners on the stage** (`WinnerSpot_1..3`) are not used yet, the winners stand in a window. If they get their places one day: hide the covered item then, or it is in front of the camera.
+- **Stage screens:** `LotScreen` (left) and `BidScreen` (right). The big text is in `Body.SurfaceGui.Label`, the small line below it in `Title.SurfaceGui.Label`. About 7 characters fit in the big one, for example `$1,250`. `MarketLife` shows the countdown on `LotScreen`. During the auction `Client/Stage.luau` writes both screens: item number, seconds, calls, top bid and SOLD FOR.
 - **Only use markers inside `Workspace.Map`.** The spare shops in `ServerStorage.ShopLevels` have the same ones.
 - **Price tags:** tag `PriceTag`, text in `Price.Gui.Label`. They show `$?` until the game writes a price.
-- **Covered item on the show table:** tag `MysteryItem`. Hide it when the first lot comes.
-- **When a player takes a shop:** every device writes the name into `OwnerName.SurfaceGui.Label` (`Client/World.luau`), and the example goods (`Samples`) are hidden, not deleted: an empty shop shows them again. The spare building in `ServerStorage.ShopLevels` has its own `Samples`.
-- **Stalls:** the goods on `PickSlot_1..6` are examples too. They are the child models of `Front` and `Back` in each stall.
-- **Fake of the Day:** delete the model `Sample` before you put your own item on `DailyItem`. The 81% is in `FooledText.SurfaceGui.Label`.
+- **Covered item on the show table:** tag `MysteryItem`. The game hides it as long as a real item stands there.
+- **When a player takes a shop:** every device writes the name into `OwnerName.SurfaceGui.Label` (`Client/World.luau`), and the example goods (`Samples`) are hidden, not deleted: an empty shop shows them again. Three spare buildings per shop wait in `ServerStorage.ShopLevels`. Of these only the Stall has its own `Samples`.
+- **Stalls:** the goods on `PickSlot_1..6` are examples too, a real item beside its fake. They are the child models of `Front` and `Back` in each stall. The game hides them and puts out its own goods (`Server/Stalls.luau`).
+- **Fake of the Day:** the game hides the model `Sample` and puts the item of the day on `DailyItem` (`Server/Daily.luau`). The 81% is in `FooledText.SurfaceGui.Label`, there the game writes the real number.
 - **Colors on the stage:** a red and an orange robot eye can be told apart, at night and at every graphics level (tested).
-- **Finished items to clone:** `ServerStorage.Collectibles`, folders `Full` (all parts, for the table and the stage) and `Shelf` (light copy). Put one somewhere with `item:PivotTo(marker.CFrame)`, its front then looks the way the marker looks. Attributes: `Item`, `Family`, `Level`.
+- **Finished items to clone:** `ServerStorage.Collectibles`, folders `Full` (the big copy, for the table and the stage) and `Shelf` (light copy). Never delete this folder: from its part `Recipes` the running game builds all its items. Put one somewhere with `item:PivotTo(marker.CFrame)`, its front then looks the way the marker looks. Attributes: `Item`, `Family`, `Level`.
 - **Real and fake versions** come from `Items.build(id, parent, cframe, size, { fake = { count = true, label = true } })` in `MapBuilder.Collection`. Kinds: `count`, `color`, `label`, `seams`.
-- **How big an item is there:** every item spot has the attribute `Scale` (shelf 0.2, inspection 0.3, stage 0.6). The items are 14 to 29 units long, so use `Items.fit`.
+- **How big an item is there:** the room for every place stands in `Config.ROOM` (width, height, depth), and the game makes the item fit. The attribute `Scale` of a spot is only a hint, nothing reads it.
 - **Path finder:** leave `AgentCanJump` on (Roblox's normal). Without it, a computer walker finds no way up to the stage. Players walk up without jumping.
 - **Shop colors for sale later:** tags `Theme_Wall`, `Theme_InnerWall`, `Theme_Floor`, `Theme_Counter`, `Theme_Sign`, `Theme_Awning`. Change `Color` only, the studs stay.
 - **Leaderboards:** `List` holds `Row1..Row8`, each with `Rank`, `PlayerName`, `Value`.
 - **THROW STUFF!** (model `Auction extras`): the three trays are the models `ThrowRose`, `ThrowConfetti`, `ThrowTomato` (attribute `Throw`). Texts: `HostOffer`, `NextHost`, `HostState`, `ThrowOffer`. `Client/World.luau` writes the live prices and the name of the next host there, or SOON!.
-- **NEXT 4 ITEMS** (model `Next items`): the SurfaceGui `Lots` holds `Lot1..Lot4`, each with `Mark` (the question mark), `Number`, `Item`, `Seller`. The last two are empty.
-- **Newspaper:** the text `Headline`.
+- **NEXT 5 ITEMS** (model `Next items`): the SurfaceGui `Lots` holds `Lot1..Lot5`. `Client/World.luau` writes into `Item` and `Seller` who has sent something in, or `free place` and `send yours!`. In `Lot5` it writes the level of the special item. The question mark (`Mark`) stays.
+- **Newspaper:** the text `Headline`. The game writes the biggest news of this server there (`Server/Boards.luau`).
 
 ## 8. Item names
 WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only turned up a [dead 2015 US trademark for batteries](https://markinton.com/trademark/boltbot-86744722). This was a quick look, not a legal check.
@@ -258,8 +265,8 @@ WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only tu
 - [ ] Look at it on your own phone. First press File, Publish to Roblox in Studio: a phone shows the last published version, not the last saved one. The game stays private
 - [ ] **Server size: 50 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
 - [ ] **Avatars: R15 only** (File, Experience Settings, Avatar). The [[Monetization Plan]] needs it for the higher 18+ rate
-- [ ] Sounds: bell, crowd, water (step 13 of the [[Game Plan]])
-- [ ] Shop levels 3 and 4 (Boutique, Gallery)
+- [ ] Sounds: the water at the fountain and the waterfall, a quiet murmur of the crowd (step 13 of the [[Game Plan]]). The bell, the cheer and the groan are in the game already
+- [x] Shop levels 3 and 4 (Boutique, Gallery)
 - [ ] Try SLIM on the houses and the bell tower. Weak phones then still see far buildings ([Roblox page](https://create.roblox.com/docs/workspace/streaming/slim)). It only works in the Roblox version, not in the local file
 - [ ] A Christmas version, if you want one
 

@@ -3,7 +3,7 @@
 	Stage.build(parent, originCF)   origin = middle of the stage front, on the ground. Front faces +Z.
 	Size: about 100 wide, 46 deep (z -40 .. +12), 92 high. The yard in front of it reaches to z +61, its places are in Layout.YARD.
 	Markers: ItemSlot, HostSpot, SellerSpot, BidSpot_1..8, StampHome_REAL, StampHome_FAKE, StampHit
-	Named for game code: Stamp_REAL, Stamp_FAKE, Bell, ClockLabel, LotScreen, BidScreen, HostBanner
+	Named for game code: Stamp_REAL, Stamp_FAKE, Bell, ClockLabel, LotScreen, BidScreen, HostBanner, MythicName (also a tag. Attribute Item = whose name it is)
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Kit = require(script.Parent.Kit)
@@ -401,7 +401,9 @@ function Stage.build(parent, origin)
 			if info then Items.place(w, id, CFrame.new(x, y + 0.25, 1.9), q[3] - 0.5, q[4] - 0.25, q[5], { full = true, turn = i == 1 and math.sign(info.yaw or 1) * 12 or nil })
 			else w:text(CFrame.new(x, y + 2.4, 1), 3, 3.4, "?", { color = MYTHIC }) end
 			w:box(x, y - 0.93, 5, math.min(q[3], 9), 0.86, 0.24, C.ink, "Smooth", DECO)
-			w:text(CFrame.new(x, y - 0.5, 5.15), math.min(q[3], 9) - 0.2, 0.86, info and string.upper(info.name) or "?", { color = MYTHIC, stroke = false, pad = 0.02, dist = 90, name = "MythicName" })
+			local plate = w:text(CFrame.new(x, y - 0.5, 5.15), math.min(q[3], 9) - 0.2, 0.86, info and string.upper(info.name) or "?", { color = MYTHIC, stroke = false, pad = 0.02, dist = 90, name = "MythicName" })
+			plate:SetAttribute("Item", id) -- two of them arrive with a weekly drop. Until then the game writes COMING SOON on their plates
+			CollectionService:AddTag(plate, "MythicName")
 		end
 		w:box(0, 14.25, 5, 10.6, 2.6, 0.3, C.ink, "Smooth", DECO)
 		w:text(CFrame.new(0, 15.95, 5.2), 10.2, 1.7, "MYTHICS", { color = GOLD, strokeW = 0.05, name = "MythicSign" })

@@ -122,7 +122,7 @@ function ShopStall.build(parent, origin, o)
 	i:box(6.3, 4.95, -5, 2.3, 0.25, 1.6, C.cream, "Smooth", DECO)
 	for k, y in { 4.75, 4.95, 5.15 } do i:cyl(8.4, y, -4.8, 0.95 - k * 0.05, 0.2, k == 2 and C.goldDark or C.gold, "Smooth", DECO) end
 	-- stock on the floor, lantern under the roof
-	i:crate(-7, 1.2, -2.4, 2.5, 0, C.woodLight) -- just below the first price tag
+	i:crate(-7, 1.2, -2.4, 2.3, 0, C.woodLight) -- stays below the first price tag, also after the flicker repair makes it grow
 	i:crate(-7.2, 1.2, 0.6, 2, 14, L)
 	local s = i:box(-2, 10.25, 1, 1.8, 1.5, 1.8, C.lamp, "Neon", { solid = false, shadow = false, name = "Glow", tag = "LampGlow" })
 	i:box(-2, 11.75, 1, 2.4, 0.4, 2.4, accent, "Smooth", DECO)

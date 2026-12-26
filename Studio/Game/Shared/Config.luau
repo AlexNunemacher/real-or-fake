@@ -107,7 +107,7 @@ Config.SHOP = {
 	[3] = { name = "Boutique", slots = 12, stands = 3, back = 24, price = 15000 },
 	[4] = { name = "Gallery", slots = 16, stands = 4, back = 32, price = 60000 },
 }
-Config.STAND = 100 -- the show stands are the slots 101, 102, ... What stands there is never for sale
+Config.STAND = 100 -- the show stands are the slots 101, 102 ... up to 104 in the biggest shop. What stands there is never for sale
 Config.SHOPPERS = { -- people who buy from the shelves
 	every = { 30, 44 }, -- seconds, while one thing is for sale
 	more = 0.3, -- every further thing for sale brings them 30% faster: a full shop is worth it
@@ -130,7 +130,7 @@ Config.AUCTION = {
 	step = 0.1, -- the next bid is at least 10% higher
 	jump = 0.3, -- the big bid button
 	most = 2, -- a bid stops at 2 x V
-	half = 0.5, -- all bids of one auction together: half the coins you had at the bell
+	half = 0.5, -- all bids of one auction together: half the coins you have when the show begins (or when you join later)
 	bonus = 1, -- the game doubles the price for the seller of a real one ...
 	bonusMost = 1.3, -- ... up to 1.3 x V. Once per item, and only for things he bought from a customer or at a stall
 	row = { 10, 20, 40, 80, 150 }, -- coins from the game for the 1st, 2nd ... right call in a row in one auction
@@ -167,10 +167,11 @@ Config.REP = { -- reputation 0..100, shown as five stars
 	rich = { 0.7, 1.5 }, -- and so much more often they bring something Rare or better
 }
 Config.EYE = { Lazy = 2, Decent = 3, Good = 5, Perfect = 8, odd = 25, call = 5, special = 10, daily = 15 } -- Eye Points: only for being right
-Config.RANKS = { -- gift = coins on reaching it
-	{ name = "Rookie", at = 0, gift = 0 }, { name = "Spotter", at = 60, gift = 100 }, { name = "Appraiser", at = 250, gift = 400 },
-	{ name = "Expert", at = 800, gift = 1500 }, { name = "Master", at = 2000, gift = 5000 },
+Config.RANKS = { -- gift = coins on reaching it. stamp = the frame of his stamp gets this color, for free. Every rank but the first has one
+	{ name = "Rookie", at = 0, gift = 0 }, { name = "Spotter", at = 60, gift = 100, stamp = "teal" }, { name = "Appraiser", at = 250, gift = 400, stamp = "blue" },
+	{ name = "Expert", at = 800, gift = 1500, stamp = "purple" }, { name = "Master", at = 2000, gift = 5000, stamp = "pink" },
 }
+Config.NEVER_WRONG = { calls = 40, wrong = 1 } -- who has called REAL or FAKE so often on one visit and was wrong at most once: the owner hears of it once (Stats), there may be cheats. Nobody is punished
 Config.FAMILY_BONUS = 0.05 -- a complete family (a Mythic is extra): shoppers find 5% more fair for it
 Config.DAILY = { right = 150, wrong = 40 } -- Fake of the Day
 

@@ -8,6 +8,7 @@
 	    Funnel      the first five minutes: joined, robot, buy, worn, stall, auction. Where do new players give up?
 	    Talk        how a talk ended. Fields: bought, sent, left ... / real, Lazy, Good ... / Common, Rare ...
 	    Call        1 = right, 0 = wrong, so the average is the share of right calls. Fields: lot, special or daily / real, Lazy ... / level
+	    NeverWrong  somebody has called very often on this visit and was (nearly) never wrong: are there cheats? The number = his calls. Once per visit, see Config.NEVER_WRONG
 	    Fooled      so many people believed your fake.        Rank      a new Eye Rank
 	    Night       somebody was at an auction. The number = how many real players were there
 	    Offer       what costs Robux. Fields: gold, kit, host ... / card (he saw the card), open (he looked at the list), asked (the window of Roblox opened), bought, used
@@ -16,7 +17,8 @@
 	Roblox takes 120 events a minute and 20 more for every player. A full server sends about 110.
 ]]
 local AnalyticsService = game:GetService("AnalyticsService")
-local Catalog = require(game:GetService("ReplicatedStorage").Game.Catalog)
+local Game = game:GetService("ReplicatedStorage").Game
+local Config, Catalog = require(Game.Config), require(Game.Catalog)
 local S = script.Parent
 local Bus, Stock = require(S.Bus), require(S.Stock)
 local Stats = {}
@@ -50,13 +52,22 @@ function Stats.start()
 	Bus.on("offer", function(player, id, what) event(player, "Offer", 1, id, what) end)
 
 	local came, fooled = {}, {} -- [player] = when he came, when he found out that he had bought a fake
-	Bus.on("ready", function(player) came[player] = os.clock() end)
+	local calls = {} -- [player] = { n = so often he has called on this visit, wrong = so often he was wrong, told = the event is sent }
+	Bus.on("ready", function(player) came[player], calls[player] = os.clock(), { n = 0, wrong = 0 } end)
+	Bus.on("called", function(player, right)
+		local q, limit = calls[player], Config.NEVER_WRONG
+		if not q then return end
+		q.n, q.wrong = q.n + 1, q.wrong + (right and 0 or 1)
+		if q.told or q.n < limit.calls or q.wrong > limit.wrong then return end
+		q.told = true
+		event(player, "NeverWrong", q.n)
+	end)
 	Bus.on("bought", function(player, item, _, from) if from == "auction" and item.fake then fooled[player] = os.clock() end end)
 	for _, name in { "returned", "laughed" } do Bus.on(name, function(player) fooled[player] = os.clock() end) end -- what he has bought from a customer was a fake
 	Bus.on("leaving", function(player)
 		local now = os.clock()
 		if came[player] then event(player, "Left", math.floor((now - came[player]) / 60), fooled[player] and now - fooled[player] < SOFT and "fooled" or "fine") end
-		came[player], fooled[player] = nil, nil
+		came[player], fooled[player], calls[player] = nil, nil, nil
 	end)
 end
 

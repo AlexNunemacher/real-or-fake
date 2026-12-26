@@ -648,7 +648,7 @@ return function(Items: any)
 		for _, at in { CF(13.98, 2.88, 0) * ry(90), CF(-13.58, 2.42, 0) * ry(-90) } do
 			chrome.add(function() return G.move(G.frame(G.roundRect(2.14, 0.9, 0.1, 2), G.roundRect(1.96, 0.74, 0.05, 2), 0.1), at * CF(0, 0, 0.04)) end, TRIM)
 			soft.add(function() return G.move(G.cube(2, 0.78, 0.1), at) end, c(28, 40, 74))
-			s:text(at * CF(0, -0.01, 0.06), 1.68, 0.6, "LUCKY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
+			s:text(at * CF(0, -0.01, 0.06), 1.68, 0.6, "SUNNY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
 		end
 		soft.done(); red.done(); chrome.done(); lenses.done()
 		------------------------------ every four seconds a small puff at the exhaust. The first one still sits in the pipe, so nothing sticks to it at rest

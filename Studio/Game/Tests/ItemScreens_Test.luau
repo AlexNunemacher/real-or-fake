@@ -5,7 +5,7 @@ local Game = game:GetService("ReplicatedStorage").Game
 local Device, Fake, Show = require(script.Parent.Device), require(script.Parent.Fake), require(script.Parent.Screens_Look)
 
 return function(t)
-	local Config, Catalog, Rules, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Net)
+	local Config, Catalog, Rules, Lines, Net = require(Game.Config), require(Game.Catalog), require(Game.Rules), require(Game.Lines), require(Game.Net)
 	local Forge, Profiles, Stock = require(Server.Forge), require(Server.Profiles), require(Server.Stock)
 	local dice, phase, d = Random.new(1), "Shop", nil
 
@@ -187,6 +187,9 @@ return function(t)
 		{ 1, { odd = "count" }, nil, { state = "odd" }, "fast normal slow look trash" },
 		{ 2, { odd = "count" }, 1, { state = "odd" }, "less more back look trash" },
 		{ 2, {}, 101, {}, "back look send real fake trash" },
+		{ 2, {}, nil, {}, "fast normal slow look send show real fake trash" },
+		{ 2, {}, nil, { state = "real" }, "fast normal slow look send show trash" },
+		{ 2, { odd = "count" }, nil, { state = "odd" }, "fast normal slow look show trash" },
 	}
 	local function visible(p)
 		local out = {}
@@ -214,9 +217,9 @@ return function(t)
 		local on, item, trophy = {}, give(), give({ fake = true }, nil, TROPHY)
 		for i, at in { 1, 2, 3, 4, 5, 6, 7, 8, 101, 102 } do on[i] = give({}, at) end
 		local p = open("Item", { uid = item.uid })
-		t.equal(visible(p), "look send real fake trash"); t.ok(reads("Item", "Your shelf is full!"))
+		t.equal(visible(p), "look send show real fake trash"); t.ok(reads("Item", "Your shelf is full!")); t.no(p.show.on)
 		Stock.remove(me, on[3].uid)
-		t.equal(visible(p), "fast normal slow look send real fake trash")
+		t.equal(visible(p), "fast normal slow look send show real fake trash")
 		p = open("Item", { uid = trophy.uid })
 		quiet()
 		press(p.show)
@@ -224,6 +227,31 @@ return function(t)
 		Stock.remove(me, on[9].uid)
 		press(p.show)
 		t.equal(trophy.at, 101)
+	end)
+	t.test("item: what everybody here has seen cannot go on this stage again, and the gray button says so", function()
+		fresh(2)
+		for i, q in { { {}, {} }, { {}, { state = "real" } }, { { fake = true }, { state = "fake", fooled = 2 } } } do
+			q[2].ran = game.JobId
+			local item = give(q[1], nil, q[2])
+			local p = open("Item", { uid = item.uid })
+			quiet(); press(p.send)
+			t.equal({ p.send.on, #asked, #told, told[1] and told[1].text, item.at }, { false, 0, 1, Lines.seen, "back" }, "thing " .. i)
+			item.ran = "another server"; Stock.touch(me, item)
+			t.ok(p.send.on, "on his next visit it may go"); press(p.send); t.equal({ #asked, item.at }, { 1, "auction" }, "thing " .. i)
+		end
+	end)
+	t.test("item: a proven fake says how many people it has fooled", function()
+		fresh(2)
+		for _, q in { { nil, "It is a FAKE. This is wrong:" }, { 0, "It is a FAKE. This is wrong:" }, { 1, "It is a FAKE. It fooled 1 person!" }, { 1234, "It is a FAKE. It fooled 1,234 people!" } } do
+			local item = give({ fake = true }, nil, { state = "fake", fooled = q[1] })
+			for _, at in { "back", 101 } do
+				Stock.move(me, item.uid, at)
+				open("Item", { uid = item.uid }); t.ok(reads("Item", q[2]), q[2])
+			end
+			Stock.remove(me, item.uid)
+		end
+		open("Item", { uid = give({ fake = true }, nil, TROPHY).uid })
+		t.ok(reads("Item", "It fooled 3 people!")); t.ok(reads("Item", "It is a FAKE. That is proven!"), "a trophy says it in its big sentence, once is enough")
 	end)
 	t.test("item: the price on the button is the price on the shelf", function()
 		for _, o in { {}, { id = "yeti350", wear = "dirty" }, { id = "henryslostcrown" }, { odd = "count" } } do
@@ -525,6 +553,20 @@ return function(t)
 		quiet()
 		press(card("Tonight", b)); press(card("Tonight", a))
 		t.equal({ #asked, b.at, a.at, #told }, { 0, "back", "auction", 2 })
+	end)
+	t.test("tonight: what everybody here has seen is dark, stands at the end, and a tap says why", function()
+		fresh(2)
+		local dear, fake = give({ id = "yeti350" }, nil, { ran = game.JobId }), give({ fake = true }, nil, { state = "fake", ran = game.JobId })
+		open("Tonight")
+		t.no(reads("Tonight", "Tap an item!"), "there is none that can go")
+		local good = give()
+		local cards = Screens.get("Tonight").pile.cards
+		t.equal({ cards[good.uid].gui.LayoutOrder, cards[fake.uid].gui.LayoutOrder, cards[dear.uid].gui.LayoutOrder }, { 1, 2, 3 }); t.ok(reads("Tonight", "Tap an item!"))
+		for _, item in { dear, fake } do
+			quiet(); press(card("Tonight", item))
+			t.equal({ cards[item.uid].gui.Dark.Visible, #asked, #told, told[1] and told[1].text, item.at }, { true, 0, 1, Lines.seen, "back" })
+		end
+		t.no(cards[good.uid].gui.Dark.Visible); press(card("Tonight", good)); t.equal(good.at, "auction")
 	end)
 	t.test("tonight: a hint that is true", function()
 		fresh(1)

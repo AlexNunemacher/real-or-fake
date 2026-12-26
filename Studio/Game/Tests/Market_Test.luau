@@ -9,6 +9,7 @@ return function(t)
 	local d = Device.new(t, { screens = { "Counter", "Stock", "Item", "Settings", "Book", "Tonight", "Upgrade", "Tools", "Offers" }, start = "all" })
 	local me, Ui, State, Screens, Toasts, m = d.me, d.Ui, d.State, d.Screens, d.Toasts, d.m
 	local Hud, Prompts, Folk = require(Client.Hud), require(Client.Prompts), require(Client.Folk)
+	local fooled, mythics = require(Client.World).fooled, require(Client.World).mythics
 	local data = m.Profiles.get(me)
 	data.tut = Config.LEARNED; me:SetAttribute("Learning", nil) -- he has finished his first day
 	Hud.start(); Toasts.start(); Prompts.start()
@@ -82,8 +83,11 @@ return function(t)
 		data.daily = { day = m.Profiles.time() // 86400 }
 		for _, tool in Config.TOOLS do look(); data.tools[tool.id] = true end
 		for shop = 1, #Config.SHOP do data.shop = shop; look() end
-		t.ok(seen >= #Config.TOOLS + #Config.SHOP, "all of them were there")
-		data.shop = 1
+		local eye, special = data.eye, workspace:GetAttribute("Special")
+		data.eye = Config.RANKS[#Config.RANKS].at; workspace:SetAttribute("Special", nil)
+		look(); t.equal(m.Progress.goal(me).text, "Find all collectibles!", "the last one of all")
+		t.ok(seen > #Config.TOOLS + #Config.SHOP, "all of them were there")
+		data.shop, data.eye = 1, eye; workspace:SetAttribute("Special", special)
 	end)
 	t.test("the red number counts what lies in the back room", function()
 		local dot = p.stock.gui:FindFirstChild("Dot")
@@ -97,7 +101,10 @@ return function(t)
 		State.set("phase", "Bell")
 		Hud.auction(); task.wait(); t.equal(Screens.now, "Tonight", "he has not sent anything yet"); Screens.close()
 		t.equal(#d.wishes("stand"), 0)
-		send("me", { send = "u1" }); task.wait()
+		for _, v in State.items do v.ran = true end
+		Hud.auction(); task.wait(); t.equal(#d.wishes("stand"), 1); t.equal(Screens.now, nil, "nothing of his can go, everybody has seen it")
+		for _, v in State.items do v.ran = nil end
+		d.quiet(); send("me", { send = "u1" }); task.wait()
 		Hud.auction(); task.wait(); t.equal(#d.wishes("stand"), 1); t.equal(Screens.now, nil)
 		send("me", { send = false }); State.set("phase", "Shop")
 	end)
@@ -134,6 +141,73 @@ return function(t)
 		send("me", { safe = true }); task.wait(); t.equal(#toasts(), 0, "nothing new")
 		send("me", { safe = false }); send("me", { safe = false }); task.wait(); t.equal(#toasts(), 1)
 		send("me", { safe = true }); task.wait(); t.equal(#toasts(), 2)
+	end)
+
+	t.test("new in the Guidebook: this waits for everything else, also for what comes a moment later, and never two of them stand there together", function()
+		quiet()
+		local ONE, TWO = "New in your Guidebook: Boltbot!", "New in your Guidebook: Winklo!"
+		for _, text in { ONE, TWO } do send("toast", { text = text, kind = "good", icon = "guide", later = true }) end
+		send("sold", { id = "boltbot", price = 90 })
+		local seen = {}
+		d.soon(function()
+			local now = toasts()
+			t.ok(#now <= 1, "two at once")
+			if now[1] and seen[#seen] ~= words(now[1]) then table.insert(seen, words(now[1])) end
+			return #seen == 3
+		end, "all three", 16)
+		t.equal(seen, { "Sold: Boltbot for $90", ONE, TWO })
+	end)
+	t.test("new in the Guidebook, at the auction: first the stamp comes down, then the new Eye Rank, then this", function()
+		quiet()
+		State.lot, State.lotMe = { stage = "reveal", ends = d.now + 8, n = 1, of = 5 }, {}
+		send("toast", { text = "New in your Guidebook: Aibark!", kind = "good", icon = "guide", later = true })
+		task.wait(Config.LOT.FALL + 0.2); t.equal(#toasts(), 0, "the stamp is still falling")
+		local big = Instance.new("Frame", Ui.home.Toasts.Root) -- Device keeps the real big moments off the screen
+		big.Name = "Big"
+		task.wait(1.4); t.equal(#toasts(), 0, "something big stands in the middle")
+		big:Destroy(); State.lot, State.lotMe = nil, nil
+		d.soon(function() return #toasts() == 1 end, "now it is its turn")
+	end)
+	t.test("a new Eye Rank: what it brings, in two short lines", function()
+		d.quiet()
+		for n = 2, #Config.RANKS do send("rank", { n = n, gift = Config.RANKS[n].gift }) end
+		task.wait(); t.equal(#d.big, #Config.RANKS - 1)
+		for i, q in d.big do
+			local r = Config.RANKS[i + 1]
+			t.equal({ q.title, q.text, q.color }, { string.upper(r.name) .. "!", "New Eye Rank! You get " .. Rules.money(r.gift) .. "\nand a new stamp color!", r.stamp })
+			for line in string.gmatch(q.text, "[^\n]+") do t.ok(#line <= 30, line) end -- wider than that and the letters get small
+		end
+		d.quiet(); send("rank", { n = 3, gift = 0 }); task.wait(); t.equal(d.big[1].text, "New Eye Rank! You get a new stamp color!")
+	end)
+
+	---------------------------------------------------------------- what every device writes onto the things of the market
+	t.test("FOOLED 7 PEOPLE! floats over the fake on a show stand, and goes away with it", function()
+		local live = game:GetService("ReplicatedStorage").Live
+		local q = live.Shops[tostring(State.me.plot)]
+		local function signs() -- { [name of the place] = the words over it }
+			fooled(live)
+			local out = {}
+			for _, x in Ui.home:GetChildren() do if x.Name == "Fooled" then t.no(out[x.Adornee.Name], "two signs over one stand"); out[x.Adornee.Name] = words(x); t.no(x.AlwaysOnTop) end end
+			return out
+		end
+		t.equal(signs(), {})
+		q:SetAttribute("Fooled1", 7); q:SetAttribute("Fooled2", 1); q:SetAttribute("Fooled4", 3) -- a Corner Shop has only two stands
+		for _ = 1, 2 do t.equal(signs(), { PedestalSlot_1 = "FOOLED\n7 PEOPLE!", PedestalSlot_2 = "FOOLED\n1 PERSON!" }) end
+		q:SetAttribute("Fooled1", 1234); q:SetAttribute("Fooled2", nil); t.equal(signs(), { PedestalSlot_1 = "FOOLED\n1,234 PEOPLE!" })
+		q:SetAttribute("Fooled1", nil); q:SetAttribute("Fooled4", nil); t.equal(signs(), {})
+	end)
+	t.test("the name plates of the Mythics say COMING SOON until the thing is in the game", function()
+		local plate = Instance.new("Part", workspace.GameTest)
+		local label, item = Instance.new("TextLabel", Instance.new("SurfaceGui", plate)), Catalog.items.henryslostcrown
+		local was = item.launch
+		plate:SetAttribute("Item", item.id)
+		for is, text in { [false] = "COMING SOON", [true] = "HENRY'S LOST CROWN" } do item.launch = is; mythics({ plate }); t.equal(label.Text, text) end
+		item.launch = was
+		label.Text = "?"
+		for _, id in { "nonsense", false } do plate:SetAttribute("Item", id or nil); mythics({ plate }); t.equal(label.Text, "?") end
+		local plates = game:GetService("CollectionService"):GetTagged("MythicName") -- the six show windows of the map, only read
+		t.equal(#plates, 6, "rebuild the piece Stage")
+		for _, x in plates do t.ok(Catalog.items[x:GetAttribute("Item")], x:GetFullName() .. " has a name that nobody knows") end
 	end)
 
 	---------------------------------------------------------------- the buttons that float over the things

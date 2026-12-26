@@ -3,7 +3,8 @@
 	Toasts.start()
 	Toasts.show({ text, kind = "good" / "bad" / "info", icon, coins, long = true, click = fn })      click: a tap on it does this
 	Toasts.fly(n, from)                  n coins fly from a point on the screen (Vector2 in pixels, nothing = the middle) to the coin counter
-	Toasts.big({ title, text, icon, color })     covers the middle for a moment, with rays behind it
+	Toasts.big({ title, text, icon, color })     covers the middle for a moment, with rays behind it. text: one or two lines
+	A message of the server with later = true (Progress: new in your Guidebook) waits until nothing else is shown: together with "Sold ..." it would cover twice as much.
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
@@ -11,6 +12,7 @@ local Ui, State, Hud, Screens = require(script.Parent.Ui), require(script.Parent
 local Toasts = {}
 local COLORS = { good = "real", bad = "fake", info = "navylight" }
 local MOST = 3
+local BEHIND, PATIENCE = 0.3, 10 -- seconds. A message that waits for the others: what was sent in the same moment may arrive after it. And when there is no end to the others it comes anyway
 local root, list, count = nil, nil, 0
 local shown = {}
 
@@ -73,17 +75,28 @@ function Toasts.big(o)
 	Ui.tween(rays, 4, { Rotation = 90 }, "Linear")
 	Ui.icon(f, o.icon or "star", { at = UDim2.fromScale(0.5, 0.3), pin = { 0.5, 0.5 }, box = { 170, 170 }, z = 3 })
 	Ui.text(f, { text = o.title, size = 54, font = "sign", ink = 6, at = UDim2.fromScale(0, 0.56), box = UDim2.new(1, 0, 0, 60), z = 4, fit = true })
-	Ui.text(f, { text = o.text or "", size = 27, ink = 4, at = UDim2.fromScale(0, 0.78), box = UDim2.new(1, 0, 0, 40), z = 4, fit = true })
+	Ui.text(f, { text = o.text or "", size = 27, ink = 4, valign = "top", at = UDim2.fromScale(0, 0.79), box = UDim2.new(1, 0, 0, 60), z = 4, fit = true })
 	Ui.pop(f, 0.3)
 	Ui.sound("fanfare")
 	task.delay(2.8, function() Ui.show(f, false); task.wait(0.15); f:Destroy() end)
+end
+
+local function stamped() -- at the auction the news comes when the stamp begins to fall. First it has to come down: a message would tell him what it shows, and hide it
+	if State.lotMe and State.lot and State.lot.stage == "reveal" then task.wait(Config.LOT.FALL + 0.8) end
+end
+local function alone() -- until nothing else is shown any more
+	local till = os.clock() + PATIENCE
+	while (list:FindFirstChild("Toast") or root:FindFirstChild("Big")) and os.clock() < till do task.wait(0.1) end
 end
 
 function Toasts.start()
 	root = Ui.layer("Toasts", 60)
 	list = Ui.box(root, { name = "List", at = UDim2.new(0.5, 0, 0, 74), pin = { 0.5, 0 }, box = { 580, 240 } })
 	Ui.list(list, { gap = 8 })
-	State.on("toast", Toasts.show)
+	State.on("toast", function(v)
+		if v.later then task.wait(BEHIND); stamped(); alone() end
+		Toasts.show(v)
+	end)
 	State.on("sold", function(v)
 		Toasts.show({ text = "Sold: " .. Catalog.items[v.id].name .. " for " .. Rules.money(v.price), kind = "good", icon = "coin", coins = v.price })
 	end)
@@ -103,9 +116,11 @@ function Toasts.start()
 		told = is
 	end)
 	State.on("rank", function(v)
-		local r = Config.RANKS[v.n]
-		if State.lotMe and State.lot and State.lot.stage == "reveal" then task.wait(Config.LOT.FALL + 0.8) end -- first the stamp has to come down: this would tell him that he was right, and hide it
-		Toasts.big({ title = string.upper(r.name) .. "!", text = "New Eye Rank" .. (v.gift and v.gift > 0 and " and " .. Rules.money(v.gift) or ""), icon = "eye", color = "yellow" })
+		local r, gets = Config.RANKS[v.n], {}
+		if v.gift and v.gift > 0 then table.insert(gets, Rules.money(v.gift)) end
+		if r.stamp then table.insert(gets, "a new stamp color") end
+		stamped()
+		Toasts.big({ title = string.upper(r.name) .. "!", text = "New Eye Rank!" .. (gets[1] and " You get " .. table.concat(gets, "\nand ") .. "!" or ""), icon = "eye", color = r.stamp or "yellow" }) -- the rays show the new color
 		if v.gift and v.gift > 0 then Toasts.fly(12) end
 	end)
 end

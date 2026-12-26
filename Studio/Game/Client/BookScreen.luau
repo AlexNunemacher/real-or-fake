@@ -19,6 +19,7 @@ local LEFT, FOUND, GAP = 236, 142, 12 -- the column with my rank, the plate unde
 local HEAD = 34 -- the name of a family, over its cards
 local NEAR = 90 -- a controller can only go to a card that is there already, so for him the next row comes this much earlier
 local WIDE, LOW = 250, 76 -- a page: the picture, the button under it
+local GIFT = 98 -- what the next rank brings: so much room has the picture of the stamp, right of it are the coins
 local BONUS = math.floor(Config.FAMILY_BONUS * 100 + 0.5) .. "%" -- so much more people pay for a family that is complete
 local BROWN = Ui.shade(Ui.C.brown, -0.35) -- the brown of the kit is too light for small letters on dark paper
 local gui = { rows = {}, facts = {} }
@@ -120,9 +121,11 @@ local function buildAll(body)
 	gui.eyes = Ui.bar(rank, { color = "teal", at = { 12, 72 }, box = UDim2.new(1, -24, 0, 22) })
 	gui.next = Ui.text(rank, { size = 25, at = { 8, 99 }, box = UDim2.new(1, -16, 0, 27), fit = true })
 	gui.points = Ui.text(rank, { size = 23, color = "cream", at = { 8, 126 }, box = UDim2.new(1, -16, 0, 24), fit = true })
-	gui.gift = Ui.box(rank, { name = "Gift", at = UDim2.new(0.5, 0, 0, 151), pin = { 0.5, 0 }, box = { 128, 30 } }) -- coins on reaching it
+	gui.gift = Ui.box(rank, { name = "Gift", at = UDim2.new(0.5, 0, 0, 151), pin = { 0.5, 0 } }) -- what he gets on reaching it: his stamp with a frame in a new color, and coins
 	Ui.icon(gui.gift, "gift", { box = { 30, 30 } })
-	gui.coins = Ui.text(gui.gift, { size = 26, color = "yellow", align = "left", at = { 38, 1 }, box = UDim2.new(1, -38, 0, 28) })
+	gui.stamp = Ui.plate(gui.gift, { name = "Stamp", color = "cream", round = 7, ink = 4, shine = false, at = { 41, 2 }, box = { 46, 26 } })
+	Ui.icon(gui.stamp, "stamp", { at = UDim2.fromScale(0.5, 0.5), pin = { 0.5, 0.5 }, box = { 26, 26 } })
+	gui.coins = Ui.text(gui.gift, { size = 26, color = "yellow", align = "left", at = { GIFT, 1 }, box = UDim2.new(1, -GIFT, 0, 28) })
 	have, gui.count = plate(all, "Found", "check", "FOUND", { tall = 134, at = UDim2.fromScale(0, 1), pin = { 0, 1 }, box = { LEFT, FOUND } })
 	gui.have = Ui.bar(have, { color = "green", at = { 12, 68 }, box = UDim2.new(1, -24, 0, 20) })
 	gui.hint = Ui.text(have, { size = 22, color = "cream", wrap = true, at = { 8, 90 }, box = UDim2.new(1, -16, 0, 45) })
@@ -174,6 +177,8 @@ local function drawRank()
 	local n = new.at - eye
 	gui.points.Text = Rules.commas(n) .. (n == 1 and " point to go" or " points to go")
 	gui.coins.Text = Rules.money(new.gift)
+	gui.gift.Size = UDim2.fromOffset(GIFT + #gui.coins.Text * 16, 30)
+	gui.stamp.UIStroke.Color = Ui.color(new.stamp)
 end
 local function drawAll()
 	drawRank()
@@ -191,7 +196,7 @@ local function drawAll()
 	end
 	gui.count.Text = have .. " OF " .. all
 	gui.have:set(have / math.max(all, 1), have == all and "gold" or "green")
-	gui.hint.Text = have == all and "You found them all!" or have == 0 and "Sell real ones in your shop!" or "A whole family sells for " .. BONUS .. " more!"
+	gui.hint.Text = have == all and "You found them all!" or have == 0 and "Sell or win real ones!" or "A whole family sells for " .. BONUS .. " more!"
 	fill()
 end
 
@@ -210,7 +215,7 @@ local function buildPage(body)
 	gui.yes = Ui.box(gui.sign, { name = "Yes", z = 2 })
 	Ui.icon(gui.yes, "check", { at = UDim2.new(0, 22, 0.5, 0), pin = { 0, 0.5 }, box = { 48, 48 } })
 	Ui.text(gui.yes, { text = "FOUND!", size = 32, align = "left", at = { 80, 0 }, box = UDim2.new(1, -84, 1, 0) })
-	gui.no = Ui.text(gui.sign, { name = "No", text = "NOT FOUND YET\nSell it in your shop!", size = 23, wrap = true, z = 2 })
+	gui.no = Ui.text(gui.sign, { name = "No", text = "NOT FOUND YET\nSell it or win it!", size = 23, wrap = true, z = 2 })
 	-- what the lamp shows
 	gui.lamp = Ui.plate(pic, { name = "Mark", color = Ui.shade(Ui.C.purple, -0.72), round = 10, ink = 3, inkcolor = "purple", shine = false, at = UDim2.new(1, -8, 0, 8), pin = { 1, 0 }, box = { 78, 78 }, z = 4 })
 	gui.mark = Ui.box(gui.lamp, { name = "Grid", at = { 10, 10 }, box = UDim2.new(1, -20, 1, -20), z = 2 })

@@ -7,6 +7,7 @@
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
+local Lines = require(Game:WaitForChild("Lines"))
 local Ui, State, Screens = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens)
 local Item = { name = "Item", mode = false, parts = {} }
 local parts = Item.parts
@@ -181,14 +182,17 @@ local function buildLow(right)
 	add("look", { text = "LOOK CLOSELY", icon = "glass", color = "teal", key = Enum.KeyCode.F, click = function() if not gui.ask.Visible and os.clock() - since >= EARLY then Screens.open("Look", { uid = uid, back = back }) end end })
 	add("send", { text = "SEND TO AUCTION", icon = "hammer", color = "royal", key = Enum.KeyCode.T, click = function()
 		act("send", function() return State.ask("send", { uid = uid }) end, "gavel", true)
-	end, refused = closed })
+	end, refused = function()
+		local v = State.items[uid]
+		if v and v.ran then State.say(Lines.seen, "info", "hammer", true) else closed() end
+	end })
 	add("back", { text = "", icon = "box", color = "blue", key = Enum.KeyCode.B, click = function()
 		act("back", function()
 			if State.items[uid].at == "auction" then return State.ask("send", {}) end -- nothing goes there tonight
 			return State.ask("unshelve", { uid = uid })
 		end, "shelf")
 	end, refused = closed })
-	add("show", { text = "SHOW IT IN MY SHOP", icon = "trophy", color = "yellow", click = function()
+	add("show", { text = "SHOW IN MY SHOP", icon = "trophy", color = "yellow", click = function()
 		act("show", function() return State.ask("shelve", { uid = uid, slot = free(Config.STAND + 1, shop().stands) }) end, "shelf", true)
 	end, refused = function() State.say("Your show stands are full!", "bad", "trophy") end })
 	add("bigger", { text = "BIGGER SHOP", icon = "shop", color = "blue", click = function() Screens.open("Upgrade") end })
@@ -245,9 +249,13 @@ local function stamp(v)
 	gui.stamp.BackgroundTransparency, gui.stamp.BackgroundColor3 = 0.1, Ui.C.cream -- the word has to be read in front of every colour
 	Ui.round(gui.stamp, 16)
 end
+local function fooled(n) return "It fooled " .. Rules.commas(n) .. (n == 1 and " person!" or " people!") end
 local KNOWN = { -- what is proven: sentence and colour. list = the mistakes stand below
 	real = function() return "It is REAL. That is proven!", Ui.shade(Ui.C.real, -0.35) end,
-	fake = function(_, list) return list and "It is a FAKE. This is wrong:" or "It is a FAKE. That is proven!", Ui.C.fake end,
+	fake = function(v, list) -- of a trophy the big sentence tells it already
+		if not v.trophy and (v.fooled or 0) > 0 then return "It is a FAKE. " .. fooled(v.fooled), Ui.C.fake end
+		return list and "It is a FAKE. This is wrong:" or "It is a FAKE. That is proven!", Ui.C.fake
+	end,
 	odd = function(v) local _, words = next(v.flaws or {}); return "FACTORY ERROR! " .. (words or "It is real."), Ui.C.golddark end,
 }
 local function facts(v, list)
@@ -279,10 +287,7 @@ local function say(text, icon, color)
 end
 local function middle(v) -- which of the four pages
 	if v.at == "auction" then return say("It waits for tonight's auction.", "hammer", "royal") end
-	if v.trophy then
-		local n = v.fooled or 0
-		return say(n > 0 and "It fooled " .. n .. (n == 1 and " person!" or " people!") or "Busted! But it is a nice trophy.", "trophy", "navylight")
-	end
+	if v.trophy then return say((v.fooled or 0) > 0 and fooled(v.fooled) or "Busted! But it is a nice trophy.", "trophy", "navylight") end
 	if v.state == "fake" then return "flaws" end
 	if v.at == "back" then return free(1, shop().slots) and "sell" or say("Your shelf is full!", "tag", "navylight") end
 	return v.at > Config.STAND and say("Everybody can see it in your shop!", "star", "navylight") or "price"
@@ -292,9 +297,10 @@ local function row(names, first) -- the buttons at the bottom. first: the first 
 	local now = table.concat(names, " ")
 	if gui.names ~= now then gui.names, since = now, os.clock() end -- another button lies under his finger now: TAKE IT BACK where SEND was. The second half of a double tap must not undo the first
 	for _, n in { "look", "send", "back", "show", "bigger" } do parts[n].gui.Visible = false end
-	local all, x = #names + (first and 0.6 or 0), 0
+	local more = first and (#names > 2 and 0.2 or 0.6) or 0 -- so much wider is the first one. Beside two others not much: on a phone their words need the room
+	local all, x = #names + more, 0
 	for i, n in names do
-		local w = (i == 1 and first and 1.6 or 1) / all
+		local w = (i == 1 and 1 + more or 1) / all
 		local b = parts[n].gui
 		b.Visible, b.Position, b.Size = true, UDim2.new(x, i > 1 and GAP / 2 or 0, 0, 0), UDim2.new(w, (i > 1 and -GAP / 2 or 0) - (i < #names and GAP / 2 or 0), 1, 0)
 		x += w
@@ -303,9 +309,9 @@ end
 local function low(v)
 	if v.at == "auction" then return row({ "back", "look" }) end
 	if v.trophy then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "show", "look" } or { "bigger", "look" }, v.at == "back") end
-	if v.state == "fake" then return row(v.at ~= "back" and { "send", "look", "back" } or shop().stands > 0 and { "send", "look", "show" } or { "send", "look" }, true) end
+	if v.state == "fake" then return row(v.at ~= "back" and { "send", "look", "back" } or shop().stands > 0 and { "send", "look", "show" } or { "send", "look" }, not v.ran) end
 	if v.state == "odd" then return row(v.at ~= "back" and { "back", "look" } or shop().stands > 0 and { "look", "show" } or { "look" }) end -- too precious for the auction: people bid at most twice the normal price
-	return row(v.at == "back" and { "look", "send" } or { "back", "look", "send" })
+	return row(v.at ~= "back" and { "back", "look", "send" } or shop().stands > 0 and { "look", "send", "show" } or { "look", "send" })
 end
 
 function render()
@@ -341,7 +347,7 @@ function render()
 	low(v)
 	parts.look:set({ on = busy == nil })
 	local open = State.phase == nil or State.phase == "Shop" or State.phase == "Bell" -- only then something can be sent in or taken back
-	parts.send:set({ on = busy ~= "send" and open })
+	parts.send:set({ on = busy ~= "send" and open and not v.ran })
 	parts.back:set({ text = v.at == "auction" and "TAKE IT BACK" or "TAKE BACK", on = busy ~= "back" and (v.at ~= "auction" or open) })
 	parts.show:set({ on = busy ~= "show" and free(Config.STAND + 1, shop().stands) ~= nil })
 end

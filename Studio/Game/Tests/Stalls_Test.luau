@@ -119,6 +119,15 @@ return function(t)
 		body:PivotTo(CFrame.new(spot + Vector3.new(0, 0, 35))); run(0.4); t.ok(Desk.deal(gus)); body:PivotTo(CFrame.new(spot + Vector3.new(0, 0, 60))); run(0.4); t.equal(Desk.deal(gus), nil)
 		body:PivotTo(CFrame.new(spot)); t.ok((lookAt(gus, "Toys", 1))); t.equal(last(gus, "deal").hearts, left); Profiles.leave(gus)
 	end)
+	t.test("the special thing never lies in the same place as the day before", function()
+		local before
+		for _ = 1, 150 do
+			morning(); t.breathe()
+			local now
+			for _, name in Live.stalls do for i = 1, 6 do if at(name, i).Special then now = name .. " " .. i end end end
+			t.ok(now); t.ok(now ~= before, now); before = now
+		end
+	end)
 	t.test("nothing secret, no trouble", function()
 		for _, q in Net.log do local s = Fake.secret(q[3]); if s then t.ok(false, q[2] .. s) end end
 		t.equal(Bus.errors, 0)

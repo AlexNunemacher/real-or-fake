@@ -836,7 +836,7 @@ function Shapes.get(name, make, crease)
 	cache[name] = e
 	return e
 end
--- names of the shapes that were built but are not uploaded: in the running game they would be plain blocks
+-- names of the shapes that were built but are not uploaded: the running game does not show an item that needs one of them
 function Shapes.open()
 	local list = {}
 	for name, u in Shapes.used do if not u.uploaded then table.insert(list, name) end end

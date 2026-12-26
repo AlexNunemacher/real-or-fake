@@ -54,6 +54,11 @@ return function(t)
 		return out
 	end
 	local ALL = { scale = true, book = true, lamp = true }
+	local function says(player) -- the small messages on his screen
+		local out = {}
+		for i, toast in Fake.sent(Net, player, "toast") do out[i] = toast.text end
+		return out
+	end
 
 	---------------------------------------------------------------- Eye Points, ranks, reputation
 	t.test("a new player", function()
@@ -117,11 +122,25 @@ return function(t)
 				quiet()
 				Progress.found(p, id); Progress.found(p, id)
 				t.ok(data.found[id]); t.equal(#Fake.sent(Net, p, "me"), 1, "twice is told only once")
+				t.equal(says(p), { i == #left and "All " .. family .. " found! They sell for 5% more!" or "New in your Guidebook: " .. Catalog.items[id].name .. "!" })
 				t.near(Progress.fair(p, id), i == #left and 1.05 or 1, 1e-9, family)
 			end
-			for _, id in ids do if Catalog.items[id].launch then t.near(Progress.fair(p, id), 1.05, 1e-9, id) end end
+			for _, id in ids do
+				if Catalog.items[id].launch then t.near(Progress.fair(p, id), 1.05, 1e-9, id) end
+				if not data.found[id] then quiet(); Progress.found(p, id); t.equal(says(p), { "New in your Guidebook: " .. Catalog.items[id].name .. "!" }, "the family was complete before") end
+			end
 		end
 		t.throws(function() Progress.found(p, "nonsense") end); t.throws(function() Progress.found(p) end)
+	end)
+	t.test("new in the Guidebook: no message about what was sold while he was away, and none on the first day", function()
+		local p, data = comes("News")
+		quiet()
+		Progress.found(p, "winklo")
+		t.equal(Fake.sent(Net, p, "toast"), { { text = "New in your Guidebook: Winklo!", kind = "good", icon = "guide", later = true } })
+		quiet()
+		data.left = 5; Progress.found(p, "boltbot"); data.left = nil
+		p:SetAttribute("Learning", true); Progress.found(p, "bleepo"); p:SetAttribute("Learning", nil)
+		t.equal({ data.found, #Fake.sent(Net, p, "me"), says(p) }, { { winklo = true, boltbot = true, bleepo = true }, 2, {} }, "but they are in it")
 	end)
 
 	---------------------------------------------------------------- what every event gives
@@ -140,9 +159,21 @@ return function(t)
 		t.equal(sold(make({ id = "winklo", odd = "count" }), 101, "shopper"), { rep = 1, sold = 1, best = 1, found = "winklo" })
 		t.equal(sold(make({ id = "bleepo", fake = true }), 5000, "shopper"), {}, "a fake comes back, that was no sale")
 		t.equal(sold(make({ id = "aibark", fake = true }), 300, "auction"), { sold = 1, best = 199 }, "at the auction nobody brings it back")
-		t.equal(sold(make({ id = "aibark" }), 200, "auction"), { sold = 1 })
+		t.equal(sold(make({ id = "aibark" }), 200, "auction"), { sold = 1, found = "aibark" }, "everybody has seen that it is real")
 		t.equal(difference(p, function() Bus.fire("returned", p, make({ fake = true }), 100) end), { rep = -6 })
 		t.equal(difference(p, function() Bus.fire("laughed", p, make({ fake = true })) end), { rep = -1 })
+	end)
+	t.test("events: something is bought. Only what he wins at the auction is found: anywhere else that would tell him whether it is real", function()
+		local p = comes("Buyer")
+		local function bought(o, from) return difference(p, function() Bus.fire("bought", p, make(o), 60, from) end) end
+		quiet()
+		for _, from in { "customer", "stall" } do
+			for _, o in { {}, { odd = "count" }, { fake = true }, { id = "grimjaw" } } do t.equal(bought(o, from), {}, from) end
+		end
+		t.equal(bought({ fake = true }, "auction"), {}); t.equal(#Net.log, 0, "his screen hears nothing either")
+		t.equal(bought({}, "auction"), { found = "boltbot" }); t.equal(bought({}, "auction"), {})
+		t.equal(bought({ id = "winklo", odd = "count" }, "auction"), { found = "winklo" }, "a Factory Error is real too")
+		for id, q in Catalog.items do if q.level == "Mythic" then t.equal(bought({ id = id }, "auction"), { found = id }, id) end end
 	end)
 	t.test("events: REAL or FAKE?", function()
 		local p = comes("Call")
@@ -259,7 +290,10 @@ return function(t)
 		workspace:SetAttribute("Special", nil); t.equal(Progress.goal(p), { text = "Next Eye Rank: Spotter", icon = "eye", have = 0, need = 60, go = "book" })
 		Progress.eye(p, 61); t.equal(Progress.goal(p), { text = "Next Eye Rank: Appraiser", icon = "eye", have = 61, need = 250, go = "book" })
 		Progress.eye(p, 189); t.equal(goal(p), "Next Eye Rank: Expert"); Progress.eye(p, 550); t.equal(goal(p), "Next Eye Rank: Master")
-		Progress.eye(p, 1200); t.equal(goal(p), nil, "he has reached everything")
+		for id, q in Catalog.items do data.found[id] = not q.launch or nil end -- what is not in the game now does not count
+		Progress.eye(p, 1200); t.equal(Progress.goal(p), { text = "Find all collectibles!", icon = "guide", have = 0, need = #Catalog.launch, go = "book" })
+		for i, id in Catalog.launch do t.equal({ goal(p), Progress.goal(p).have }, { "Find all collectibles!", i - 1 }); data.found[id] = true end
+		t.equal(goal(p), nil, "he has reached everything")
 		time += 86400; t.equal(goal(p), "New Fake of the Day!", "tomorrow there is a new one")
 		time -= 2 * 86400; t.equal(goal(p), nil, "the clock of another server was a little faster: Daily would say no")
 		time += 86400
@@ -336,6 +370,7 @@ return function(t)
 		local hello = Bus.helloFor(p).me.goal
 		t.equal(hello, Progress.goal(p)); t.equal(hello.text, "Buy the Serial Book!"); go(3); t.equal(#Net.log, 0, "hello has told it already")
 		data.tools, data.shop, data.eye = ALL, #Config.SHOP, 5000
+		for _, id in Catalog.launch do data.found[id] = true end
 		go(4); t.equal(Fake.sent(Net, p, "me"), { { goal = false } }, "nothing left, told once"); t.equal(Bus.helloFor(p).me.goal, nil)
 	end)
 
@@ -423,7 +458,7 @@ return function(t)
 			Progress.eye(p, 5); Progress.rep(p, 5); Progress.found(p, "boltbot"); Progress.stat(p, "sold")
 			t.equal({ Progress.rank(p), Progress.fair(p, "boltbot"), Progress.goal(p) == nil }, { 1, 1, true }); t.near(Progress.pull(p), 0.98); t.near(Progress.rich(p), 1.02)
 			local real, fake = make(), make({ fake = true })
-			Bus.fire("over", p, { over = { eye = 5, rep = 5 } }); Bus.fire("sold", p, real, 50, "shopper"); Bus.fire("sold", p, real, 50, "auction")
+			Bus.fire("over", p, { over = { eye = 5, rep = 5 } }); Bus.fire("sold", p, real, 50, "shopper"); Bus.fire("sold", p, real, 50, "auction"); Bus.fire("bought", p, real, 50, "auction")
 			Bus.fire("returned", p, fake, 50); Bus.fire("laughed", p, fake); Bus.fire("caught", p, fake, "stall"); Bus.fire("fooled", p, fake, 3)
 			Bus.fire("called", p, true, real, "lot"); Bus.fire("claimed", p, real, "odd")
 		end

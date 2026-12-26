@@ -30,7 +30,7 @@ Every item is one Luau function that builds the thing from studded parts, after 
 
 ```lua
 -- ItemsRobots.luau
-return function(Items)
+return function(Items: any)                                                  -- with ": any", or the type checker of Studio takes gigabytes of memory
 	local V, CF, rx, ry, rz, c, C, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.C, Items.G
 
 	-- BOLTBOT: one line that says what it is
@@ -50,7 +50,7 @@ end
 ## 2. Space and size
 - x = right, y = up, z = towards the viewer. **Left and right are what the viewer sees.** The item stands on y = 0, its middle is x = 0, z = 0.
 - Make an item 14 to 24 units tall or long (cars and shoes 24 to 28 long).
-- **The studs come by themselves:** 13 along the longest side of an item. `row = 22` in the head of an item (`Items.add`) makes them smaller, for things with many narrow panels like the cars. Take 13 whenever it looks good: big studs look like our market.
+- **The studs come by themselves:** 13 along the longest side of an item. `row = 22` in the head of an item (`Items.add`) makes them smaller, for things with many narrow panels like the cars, and for the cards. Take 13 whenever it looks good: big studs look like our market.
 - Cars and shoes lie along X with the nose at **-X**, so the viewer sees their left side.
 - `yaw` in `Items.add` = the turn that shows the best side in the shop.
 - Budget: up to **100 parts** (cars 140), 30 moving parts, 6 words, 4 see-through parts, 40 own shapes, 30 thousand triangles. Many small things of one color go into **one** mesh with `G.spin` or `G.join` (rivets, spokes, teeth, stitches).
@@ -118,7 +118,7 @@ end
 
 **Simpler for the light copy.** `s.rec` is set only while the light shelf copy is being drawn: `if s.rec then` leave out stitches, tiny rivets and the like. Never use it for anything the full model needs.
 - **Keep at least one movement in it,** one you can see from the front. Players see the shelf copies most of the time.
-- An open hollow (a cockpit, a trunk) can lie inside out in the light copy. Draw it with a back side there, like `tub` in `ItemsCarsRare.luau`.
+- **An open hollow** (a cockpit, a trunk) can lie inside out, because the kit turns a drawing round when most of it looks to its middle. Draw it with `pit` and put `shaded(...)` around it, both are in `ItemsCarsRare.luau`. For a whole cabin or trunk look at `rolls2.cabin` and `rolls2.trunk` there: they are drawn far above the car and moved back at the end.
 
 **Tools other families have made,** open the top of the file to see how they are used:
 | Where | What |
@@ -127,7 +127,7 @@ end
 | `Items.handheld` (`ItemsHandhelds.luau`) | `slab` case with round edges, `outline`, `plate`, `pix` pixel picture as one shape, `letters` with own colors, `knob`, `plus` |
 | `Items.crown` (`ItemsCrowns.luau`) | things on a ring: `at`, `wrap`, `circle`, `row`, `beads`, `cushion`, `seam`, `tassels`, `glitter`. **Rich gold and stones:** draw a piece flat, `tint` gives it its tones and bends it onto the ring (`ringAt`) or the cap (`capAt`); `gold`, `gilt`, `jewel`, `pearl`, `pea`, `rope`, `layers`, `strip`. The header of the file explains it |
 | `Items.car` (`ItemsCars.luau`) | `shell`, `pair`, `wheel`. At the top of the file tools for real cabins: `ribs` body from your own cross sections, `net` and `finder` sheets through measured points, `rounded`, `holed`, `plate`, `wire`, `bumper`. **To save triangles:** `hollow`, `lid`, `inner`, `seen` throw away what nobody sees. `pile` many pieces with own colors in one shape, `polish` chrome with a bright top, a dark line and a darker lower half |
-| `ItemsCarsRare.luau` | For bodies with real openings: `hide` a car skin with holes for wheels, lamps and vents (its last value is the collar, a strip inside every opening: always add it, or one looks in under the skin), `dent` and `pit` hollows behind them, `rim` the edge of a panel as a line, `strip` a bar on a round wall, `tub` a hollow that is right in the light copy too |
+| `ItemsCarsRare.luau` | For bodies with real openings: `hide` a car skin with holes for wheels, lamps and vents (its last value is the collar, a strip inside every opening: always add it, or one looks in under the skin), `dent` and `pit` hollows behind them, `rim` the edge of a panel as a line, `strip` a bar on a round wall, `shaded` keeps an open hollow the right way round |
 | `Items.watch` (`ItemsWatches.luau`) | **Metal that looks like metal:** `paint` gives every triangle its own tone, `turned` a polished ring with bright and dark fields, `polish` round bars and crowns, `relief` flat pieces with lit edges. Also `mix`, `digits`, `blade` (hands), `strap` (bracelet) |
 
 ## 4. Look

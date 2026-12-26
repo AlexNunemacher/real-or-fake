@@ -209,6 +209,20 @@ return function(t)
 		for rep, stars in { [50] = 2.5, [100] = 5, [7] = 0.5 } do Profiles.get(ann).rep = rep; Shops.step(1000); t.equal(live(plot).Stars, stars) end
 		away(ann); Shops.step(1001); t.equal(live(plot), { Owner = 0 })
 	end)
+	test("a fake on a show stand tells everybody how many people it has fooled, but only when it is proven", function()
+		local ann = new("Ann", { shop = #Config.SHOP, items = { [STAND + 1] = "boltbot", [STAND + 2] = "winklo", [STAND + 3] = "grimjaw", [STAND + 4] = "manxter" } }); local plot = Shops.plot(ann)
+		local function fooled() local q = live(plot) return { q.Fooled1 or 0, q.Fooled2 or 0, q.Fooled3 or 0, q.Fooled4 or 0 } end
+		t.equal(fooled(), { 0, 0, 0, 0 })
+		for i, o in { { state = "fake", fooled = 7 }, { state = "fake", trophy = true, fooled = 1234 }, { fooled = 5 }, { state = "fake", trophy = true, fooled = 0 } } do
+			local item = thing(ann, STAND + i); t.ok((Stock.move(ann, item.uid, "back")))
+			for k, v in o do item[k] = v end
+			t.ok((Stock.move(ann, item.uid, STAND + i)))
+		end
+		t.equal(fooled(), { 7, 1234, 0, 0 }, "nothing about the third one: nobody knows yet that it is a fake")
+		local seven = thing(ann, STAND + 1); Stock.move(ann, seven.uid, "back"); t.equal(fooled(), { 0, 1234, 0, 0 }, "it does not stand there any more")
+		Stock.move(ann, thing(ann, STAND + 3).uid, "back"); Stock.move(ann, seven.uid, STAND + 3); t.equal(fooled(), { 0, 1234, 7, 0 }, "on another stand")
+		away(ann); t.equal(live(plot), { Owner = 0 }); t.equal(Shops.plot(new("Ben")), plot); check(plot)
+	end)
 	test("a bigger shop", function()
 		local ann, heard, paid = new("Ann", { coins = BIG - 1, items = { [4] = "boltbot" } }), {}, {}
 		local stop = Bus.on("level", function(p, level) table.insert(heard, { p, level, Profiles.get(p).shop, Stock.coins(p) }) end)

@@ -60,7 +60,7 @@ function S:finish(p, mat, o)
 	local m = MATS[mat or "Stud"] or error("unknown material " .. tostring(mat))
 	p.Material = m[1]
 	p.Reflectance = o and o.reflect or m[2]
-	if m[3] then p.TextureID = PICTURE end
+	if m[3] and not self.log then p.TextureID = PICTURE end -- a recorder has plain boxes, they can not carry a picture
 	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
 	p.CastShadow = self.shadow and mat ~= "Neon" and not (o and o.t and o.t > 0.3) and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 1.6
 	if o and o.t then p.Transparency = o.t end

@@ -20,7 +20,7 @@ Read first: `../../Style Guide.md`, then `Kit.luau` (the header explains the API
 | `Folk` | The eight shopkeepers |
 | `Visitors` | Animals that stroll around, and the cardboard audience |
 | `Arrows` | Purple floor arrows for the bell |
-| `Boards` | Leaderboards, Guidebook, market map, Wanted board, the stand THROW STUFF! (`extras`) and the board NEXT 4 ITEMS (`tonight`) |
+| `Boards` | Leaderboards, Guidebook, market map, Wanted board, the stand THROW STUFF! (`extras`) and the board NEXT 5 ITEMS (`tonight`) |
 | `ShowThings` | What the game code brings along: roses, confetti and tomatoes to throw, the glowing OPEN sign and the golden name frames |
 | `GameCode` | Puts the game code (`Studio/Game`) and the things it copies (figures, light items, `ShowThings`) into the place. `Install` calls it |
 | `StyleShop` | The paint shop. Its first name was Style Shop, in the code it still has it |
@@ -72,6 +72,7 @@ A curved shape is drawn by code. In the building mode of Studio you see it at on
 
 - **While building** (Edit) every shape is drawn and compared with its check number, so a changed drawing is noticed at once.
 - **In the running game nothing is drawn.** `Shapes` takes number, size and middle from the list. So a changed drawing that is not uploaded yet still shows its old form there, and a new one is a plain block with a warning in the output.
+- **The game itself is stricter:** when only one shape of an item is missing, also one that only a fake needs, it does not show this item at all (`Server/Models.luau`), because a plain block looks like a mistake. So upload all of them before you test or publish.
 
 **After changing or adding collectibles:**
 1. Local place: load the files (`Reload` with `{}`), copy `ServerStorage.MapBuilder` into the Roblox version (see "Scripts into the Roblox version"). Uploading only works there, a local file may not upload.
@@ -84,7 +85,7 @@ return Publish.text(1)      -- the new ShapeIds file in pages of 90000 letters: 
 ```
    The report says how many are left and what went wrong. The list is kept in the place all the time (`ShapeIdsNow`), so a broken connection costs nothing.
 3. A page is so long that Claude's tool writes it straight into a file in its folder `tool-results`. Put the pages together into `Studio/Builder/ShapeIds.luau`. Every page starts and ends with a mark, so nothing gets lost.
-4. Rebuild everything in both copies. The last line of the report must say "every curved shape is uploaded".
+4. Rebuild everything in both copies. The report must have the line "every curved shape is uploaded" (it stands just above "made now").
 - **The first big upload** (2026-12-24): 2,253 shapes, the parts that only fakes have included. 2,236 of them went up in one go in 15 minutes, four at a time, without an error. Roblox showed no limit for this kind of upload. Only one Studio at a time, two are too much for the memory. All drawings at once are too much as well (2026-12-25: Studio took 1.5 GB more), so `Publish.all` forgets every drawing as soon as it is uploaded.
 - **Later changes are quick:** on the same day 146 new and changed shapes went up in 66 seconds. `Publish.all` finds them by itself. An old drawing stays in the account, it is only not used any more.
 - **Only the name of a shape changes, not its drawing?** Then nothing is uploaded: change the name in `ShapeIds.luau`, keep the lines sorted, and do the same in the Roblox version by code. `changes_for_roblox.pl` leaves this file out. Compare length and check number of both at the end.
@@ -111,7 +112,7 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 ## Scripts (`Studio/Scripts`)
 | File | Lands in | Job |
 |---|---|---|
-
+| `Loading.client` | ReplicatedFirst | The first picture with the name of the game, until everything is loaded (at most 40 seconds) |
 | `MarketLife.client` | StarterPlayerScripts | Light, clock, moon, arrows, water, pigeons, balloons, shops that build themselves |
 | `MarketFolk.client` | StarterPlayerScripts | Shopkeepers, visitors, cardboard audience |
 | `ShopCamera.client` | StarterPlayerScripts | Starts the game with the camera 16 studs away and brings it closer inside shops (rooms are listed in `Layout.ROOMS`) |
@@ -124,7 +125,7 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 - Limbs are child Models: `Body`, `Head`, `ArmL`, `ArmR`, `LegL`, `LegR`, `Tail`, `Spin`. Each has its pivot in the joint. Put every part you can see into a limb, because loose parts stay behind when the figure moves. A cardboard guest is different: it moves as one piece and has only the child Model `Paddle`.
 - L and R are as seen by somebody who stands in front of the figure.
 - Tag it `Folk` (shopkeeper), `Visitor` or `Cutout`, and `MarketFolk` moves it.
-- Texts that change by themselves: tag `AuctionWord` (the word above the countdown), `AuctionCountdown`, `AuctionTime`, `AuctionTitle`, `AuctionLine`. `MarketLife` writes them.
+- Texts that change by themselves: tag `AuctionWord` (the word above the countdown), `AuctionCountdown`, `AuctionTime`, `AuctionTitle`, `AuctionLine`. `MarketLife` writes them. The game code writes on all other signs (`Client/World.luau`, the screens of the stage: `Client/Stage.luau`). A name plate of a Mythic (tag `MythicName`, attribute `Item`) says COMING SOON until its weekly drop.
 
 ## Your module
 - One file in this folder, for example `Stage.luau`. It returns a table with a `build(parent, originCF, opts)` function. A new file is not loaded by itself: add its name to `FILES` in `Reload.luau` and in `Studio/Tools/Lab.luau`, and give it a line in `Build.ORDER` and `Build.PIECES` in `Build.luau`.
@@ -135,11 +136,11 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 - `b:box(cx, y0, cz, sx, sy, sz, ...)` uses the centre in x/z and the BOTTOM in y. With an odd size, a whole-number centre puts the edges on .5: that is fine for free-standing things.
 - Never set physics by hand. `solid = false` for decoration, `solid = true` for things players bump into. Walk-through props are bad: give every prop one solid core.
 - Two faces must never lie in exactly the same plane (they flicker). Offset one by at least 0.05.
-- Use `b:sub("Name", cf)` to group parts, `b:marker(...)` for places the game code needs, `b:camera(name, from, to)` for camera places. A marker for an item gets the attribute `Scale`: how big the item is there (shelf 0.2, inspection 0.3, stage 0.6).
+- Use `b:sub("Name", cf)` to group parts, `b:marker(...)` for places the game code needs, `b:camera(name, from, to)` for camera places. A marker for an item gets the attribute `Scale`, but only as a hint: the game takes the size from `Config.ROOM`.
 - **Room:** the owner wants an airy map. Streets and the gaps between shops are 26 wide, all distances are in `Layout`. The whole market grows from there.
 - **Fill a wide place with a picture on the ground** (`Decor`: paint splashes, chalk games), not with things in the way. No ropes across a street: they hang in the players' cameras. About 15 studs before every shop door stay empty.
 - **Letters:** `b:text(cf, w, h, str, {...})` picks its own sharpness. For a painted word give at least 1.1 studs of height, for a street sign 2 or more. Block letters: `b:letters`, but not with blocks under half a stud: Roblox stops drawing them from far away.
-- Price tags: `Kit.priceTag(b, x, y0, z, w, h, size)`. Awnings: option `edge = "round"`, `"square"` or `"point"`. `tips` = round tips per stripe, `flap` = how far the cloth hangs down before the tips. Check that it does not cover the face of whoever stands behind it.
+- Price tags: `Kit.priceTag(b, x, y0, z, w, h, size)`. The yellow sign SOON! for a thing that gets its job with an update: `Kit.soon(b, cf, k)`, k = 1 is 2.2 wide. Awnings: option `edge = "round"`, `"square"` or `"point"`. `tips` = round tips per stripe, `flap` = how far the cloth hangs down before the tips. Check that it does not cover the face of whoever stands behind it.
 - **Big plates (over about 2 x 2.5 studs) become solid** in `Install`, because the camera only stops at solid parts. Put the attribute `Soft` on a part or model that must stay soft.
 - **Backs count.** If players can walk behind it, it needs a finished back.
 - Lines players look along stay free: spawn to stage, bid stands to host, screens and item.
@@ -149,10 +150,11 @@ Items.place(Kit.new("Shelf", parent, CFrame.new()), "boltbot", CFrame.new(0, 3, 
 ```lua
 local Check = require(game.ServerStorage.MapBuilder.Check)
 print(Check.leaks())                            -- ways out of the market, traps, and the bare lane behind the shops. All must say 0
-print(Check.levels())                           -- the same with the shops of level 1, 3 and 4 standing there
+print(Check.levels())                           -- the same with the shops of level 1, 3 and 4 standing there. Flicker must say 0 here too
 print(Check.views())                            -- does something hide the player from the normal camera? About 2 of 100 views is fine
 print(Check.walkways())                         -- does anything stand in the visitors' way? Must say 0
 print(Check.flicker(workspace.Map, 0.12, 25, true))  -- must say 0 after Install
+for _, h in game.ServerStorage.ShopLevels:GetChildren() do print(h.Name, h:GetAttribute("Level"), Check.flicker(h, 0.12, 25, true)) end  -- must say 0 too
 print(Check.studs(workspace.Map))               -- which big surfaces have no studs? Only glass, water, light, words and thin trims may be in this list
 print(Check.count(workspace.Map))               -- parts and shadows per piece
 print(Check.same())                             -- one number for every piece. Run it in both copies: equal lines mean equal maps
@@ -183,12 +185,16 @@ print(Check.fakes())                            -- builds every item with every 
 | `item_sheets.sh` | Makes one picture sheet out of those photos, with name and level (needs ffmpeg). Result: `Art/Items` |
 | `changes_for_roblox.pl` | Writes only the changed lines of the scripts, for the Roblox version. See "Two copies of the place" |
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
+| `MakeSpots.luau`, `merge_spots.pl` | Find the places of the mistakes on every collectible and put them into `Studio/Game/Shared/Spots.luau`. Needed after every change of a shape. See `HOW TO BUILD ITEMS.md` |
+| `PagePictures.luau` | Builds the scenes for the pictures of the Roblox page. Never save the place while one stands there |
+| `TypeTest.luau` | Finds the file on which the type checker of Studio never ends. Only for the day when Studio suddenly takes gigabytes. Never in the game itself, see its head |
 
 ## Try a change without touching the real map
 ```lua
 local m = Instance.new("ModuleScript"); m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/Lab.luau", true); print(require(m)())
 ```
-- Builds a second market at (1400, 0, 900) from the files on disk, in about 80 seconds (most of it for the collectibles). `require(m)({ "Stalls" })` rebuilds one piece. It also fills `ServerStorage.Collectibles`, delete that folder afterwards.
+- Builds a second market at (1400, 0, 900) from the files on disk, in about 80 seconds (most of it for the collectibles). `require(m)({ "Stalls" })` rebuilds one piece.
+- A full test build (without a list) also replaces `ServerStorage.Collectibles`. **Never delete that folder:** the game builds its items from it. If you tried changed collectibles, build the real market again afterwards.
 - `require(m)("remove")` takes it away. **Do that before you press play or save.**
 
 ## Try it in Studio

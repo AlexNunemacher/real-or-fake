@@ -1,11 +1,11 @@
 --[[
 	REAL OR FAKE - TONIGHT'S AUCTION: which of my items goes on the stage tonight. One tap sends it in, a tap on the big card takes it back.
-	From the bell on the big button brings me to the stage.
+	What was on this stage already is dark and stands at the end, a tap on it says why. From the bell on the big button brings me to the stage.
 
 	TonightScreen.parts      stage: for the arrow of the tutorial      TonightScreen.pile.cards[uid].gui      the card of an item
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
-local Catalog, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Rules"))
+local Catalog, Lines, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Lines")), require(Game:WaitForChild("Rules"))
 local Ui, State, Screens, Stock = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.StockScreen)
 local Tonight = { name = "Tonight", mode = false, parts = {} }
 local parts = Tonight.parts
@@ -36,6 +36,7 @@ local function act(name, wish, sound) -- wish = fn() -> ok. What was pressed is 
 	return ok
 end
 local function tap(v)
+	if v.ran then Ui.sound("no"); State.say(Lines.seen, "info", "hammer", true) return end
 	if not open() then Ui.sound("no"); State.say("Wait for the new market day!", "info", "clock") return end
 	if v.at == "auction" then act("back", function() return State.ask("send", {}) end, "shelf") -- nothing goes there tonight
 	else act(v.uid, function() return State.ask("send", { uid = v.uid }) end, "gavel") end
@@ -93,6 +94,7 @@ local function sort() -- the chosen one, and everything else that can go: first 
 		if v.at == "auction" then mine = v elseif not v.trophy and v.state ~= "odd" then table.insert(list, v) end
 	end
 	table.sort(list, function(a, b)
+		if a.ran ~= b.ran then return b.ran == true end -- what everybody here has seen comes last
 		if (a.state == "fake") ~= (b.state == "fake") then return a.state == "fake" end
 		if a.worth ~= b.worth then return a.worth > b.worth end
 		return a.id .. a.uid < b.id .. b.uid
@@ -106,15 +108,15 @@ function render()
 	local mine, others = sort()
 	local list = {}
 	if mine then table.insert(list, { view = mine, into = gui.place, dim = busy ~= nil and busy ~= "stage" }) end
-	for i, v in others do table.insert(list, { view = v, into = gui.scroll, order = i, price = true, dim = busy == v.uid or not open() }) end
+	for i, v in others do table.insert(list, { view = v, into = gui.scroll, order = i, price = true, dim = busy == v.uid or v.ran == true or not open() }) end
 	if Tonight.pile:show(list) and not gui.more then
 		gui.more = true
 		task.delay(0, function() gui.more = nil; render() end)
 	end
 	gui.none.Visible, gui.take.Visible, gui.empty.Visible = mine == nil, mine ~= nil and open(), #others == 0
-	gui.empty.Text = mine and "Your item is ready. Good luck!" or "You have nothing to send in yet.\nBuy things from your customers!"
+	gui.empty.Text = mine and "Your item is ready for the show!" or "You have nothing to send in yet.\nBuy things from your customers!"
 	gui.title.Text = mine and string.upper(Catalog.items[mine.id].name) or "MY ITEM TONIGHT"
-	gui.hint.Text = mine and hint(mine) or #others > 0 and open() and "Tap an item!" or ""
+	gui.hint.Text = mine and hint(mine) or others[1] and not others[1].ran and open() and "Tap an item!" or ""
 	local special = workspace:GetAttribute("Special")
 	gui.special.Parent.Visible = special ~= nil
 	if special then gui.special.Text, gui.special.TextColor3 = string.upper(special), Ui.shade(Ui.color(special), 0.35) end

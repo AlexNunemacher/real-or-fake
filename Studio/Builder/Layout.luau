@@ -135,9 +135,9 @@ Layout.FAKE_OF_DAY = at(90, 0, 138, -90)
 -- boards
 Layout.GUIDE = at(-31, 0, 93, 18) -- whoever reads it has the camera behind him still in front of the terrace, not between its signs
 Layout.MAP = at(31, 0, 93, -18)
-Layout.WANTED = at(31.65, 4, 154.5, 180) -- beside the gate: it has no job before the launch, so it does not stand in the first view
+Layout.WANTED = at(31.65, 4, 154.5, 180) -- beside the gate: it gets its job with the first update, so it does not stand in the first view
 Layout.EXTRAS = at(-41, 0, -56, 18) -- the stand THROW STUFF!: throws and hosting are sold here, beside the yard
-Layout.TONIGHT = at(41, 0, -56, -18) -- the board NEXT 4 ITEMS
+Layout.TONIGHT = at(41, 0, -56, -18) -- the board NEXT 5 ITEMS
 Layout.LEADERBOARDS = {
 	{ id = "Richest", title = "RICHEST", icon = "coin", color = "gold", cf = at(-35, 4, 125, 90) },
 	{ id = "Bluff", title = "BEST BLUFF", icon = "mask", color = "pink", cf = at(35, 4, 125, -90) },

@@ -155,7 +155,7 @@ function Hud.auction() -- from the bell on: go there. Before that, or when nothi
 	local something = false
 	for _, it in State.items do
 		local shown = type(it.at) == "number" and it.at > Config.STAND
-		if it.at ~= "auction" and not shown and not it.trophy then something = true end
+		if it.at ~= "auction" and not shown and not it.trophy and not it.ran and it.state ~= "odd" then something = true end -- the same things that TONIGHT shows
 	end
 	if State.stage() and (State.phase ~= "Bell" or State.me.send or not something) then State.ask("stand") else Screens.toggle("Tonight") end
 end

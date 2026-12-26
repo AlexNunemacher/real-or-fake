@@ -1,6 +1,7 @@
 --[[
 	REAL OR FAKE - the four stalls with collectibles: Toys, Lost, Antiques, Gadgets. Here the player is the customer. The price is fixed, and he may point
 	at two things that are fine, then this keeper sells him nothing until tomorrow. New goods every morning, an empty place stays empty until then.
+	One special thing a day, never in the same place of the same stall as the day before: people have to look for it.
 
 	Stalls.start(now)   Stalls.step(now)
 	Wish     stall: look at a thing. That starts a talk, the rest is the wish "deal" (Desk)
@@ -18,6 +19,7 @@ local places = {} -- [name] = { { spot = marker, tag = price tag }, ... } on the
 local goods = {} -- [name] = { { item, price, model, sold }, ... }
 local hearts = {} -- [UserId] = { [name] = what is left today }. By UserId: leaving the server does not bring them back
 local talks = {} -- [player] = { deal, good, name, slot }
+local lastStar, lastSlot -- where the special thing lay yesterday
 local clock = 0
 
 ---------------------------------------------------------------- the map
@@ -83,6 +85,8 @@ local function morning() -- everything is new
 	local function fits(name, id) return table.find(Config.STALL.families[name], Catalog.items[id].family) ~= nil end
 	for _, name in Live.stalls do if fits(name, special.id) then table.insert(fitting, name) end end
 	local star, slot = Rules.one(Stalls.rng, fitting[1] and fitting or Live.stalls), Stalls.rng:NextInteger(1, PLACES)
+	if star == lastStar and slot == lastSlot then slot = slot % PLACES + 1 end -- not there again, one place further
+	lastStar, lastSlot = star, slot
 	for _, name in Live.stalls do
 		for _, q in goods[name] or {} do if q.model then q.model:Destroy() end end
 		goods[name] = {}

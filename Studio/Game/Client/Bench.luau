@@ -19,6 +19,7 @@
 	bench.look (Inspector), bench.guide (Guide), bench.buttons[tool], bench.shown
 	Bench.LEFT, Bench.RIGHT        how much room the two sides take. Like every number here in the units of a small layer (Ui.layer): Ui.size / Ui.small is the whole screen
 	Bench.slam(root, "FAKE", bench)    my big stamp comes down in the middle, with the look and the effect that I wear (State.me.extra.look)   -> CanvasGroup
+	                                   who wears no bought stamp has a frame in the color of his Eye Rank (Config.RANKS)
 ]]
 local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Catalog, Config, Rules = require(Game:WaitForChild("Catalog")), require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules"))
@@ -173,8 +174,9 @@ end
 ---------------------------------------------------------------- the stamp comes down
 function Bench.slam(root, word, bench)
 	local look = State.me.extra and State.me.extra.look or {}
+	local _, rank = Rules.rank(State.me.eye or 0)
 	local at = UDim2.new(0.5, (Bench.LEFT - Bench.RIGHT) / 2, 0.56, 0)
-	local s = Ui.stamp(root, word, { look = look.stamp, at = at, pin = { 0.5, 0.5 }, box = look.stamp == "kit" and { 330, 256 } or { 320, 128 }, z = 6 })
+	local s = Ui.stamp(root, word, { look = look.stamp, frame = rank.stamp, at = at, pin = { 0.5, 0.5 }, box = look.stamp == "kit" and { 330, 256 } or { 320, 128 }, z = 6 })
 	local k = Ui.make("UIScale", s, { Name = "Move", Scale = 2.6 })
 	s.GroupTransparency = 1
 	Ui.tween(s, 0.1, { GroupTransparency = 0 })

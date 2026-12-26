@@ -16,16 +16,16 @@ _Everything a visitor sees before he presses Play. Ready to paste on the day the
 ```text
 Can you spot the fake?
 
-🔍 A customer puts a collectible on your counter. Look closely, check the Guidebook, use your tools and stamp it: REAL or FAKE!
+🔍 A customer puts a collectible on your counter. Look closely, check the Guidebook and use your tools. Real? Buy it. Fake? Stamp it!
 🏪 Run your own shop in a studded market town. Buy low, sell high, build it bigger.
 🤖 Find 30 collectibles: robots, cards, sneakers, cars, ducks and handheld games. Can you find all four Mythics?
 🔨 Every 6 minutes the bell rings. Everybody meets at the stage, calls REAL or FAKE in secret and bids. Then the big stamp comes down!
 🤫 Got a good fake? Send it in and try to fool the whole market.
 📅 Fake of the Day: one item, one guess, the same for every player in the world.
 
-Good eyes win here. Coins are earned, never sold, and nothing in the shop helps you win.
+Good eyes win here. Coins are earned, never sold, and nothing for Robux helps you win.
 ```
-736 characters. If the page says it is too long, take out the line about the Fake of the Day first.
+About 720 characters. If the page says it is too long, take out the line about the Fake of the Day first.
 
 ## Pictures
 | | What it shows | Words |

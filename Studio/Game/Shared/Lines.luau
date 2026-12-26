@@ -7,6 +7,7 @@
 	Lines.names                                                      names for computer bidders
 	Lines.keepers                                                    { Toys = "Hopper", ... } the keepers of the six stalls
 	Lines.all[key]                                                   all sentences of a key
+	Lines.seen                                                       why a thing cannot go on the same stage twice: the server and both windows say the same
 
 	KEYS  customer:     hello (stands at the counter), wait (in the line), tool (you use a tool), nervous (you found a mistake), fine (nothing is wrong there, now it costs more),
 	                    worn (you saw that it is scratched or dirty), low (offer refused), rude (offer far too low), deal (you bought it), cheapdeal (you keep the fake for a few coins),
@@ -72,6 +73,7 @@ Lines.names = {
 	"Nora Nose", "Toto Tin", "Rosie Rare", "Benny Boxes", "Milo Mint", "Fuzzy Finn", "Queen Quilla", "Kiki Keys", "Hugo Hunch", "Aunt Attic", "Wanda Wink", "Mister Maybe",
 }
 Lines.keepers = { Toys = "Hopper", Lost = "Rusty", Antiques = "Madam Hoo", Gadgets = "Foxy Fix", Tools = "Digby", Snacks = "Chilly" } -- rabbit, raccoon, owl, fox, mole, penguin
+Lines.seen = "Everybody here has seen it. Try it on your next visit!"
 
 local function one(rng, list) return list[math.min(math.floor(rng:NextNumber() * #list) + 1, #list)] end
 local function fill(text, words) return (string.gsub(text, "{(%a+)}", function(k) return words and words[k] or "it" end)) end

@@ -3,20 +3,22 @@
 	Boards.leaderboard(parent, cf, { id = "Eyes", title = "SHARP EYES", icon = "coin"|"eye"|"mask"|"star", color = "teal" })
 	Boards.guide(parent, cf)
 	Boards.map(parent, cf)             the market from above
-	Boards.wanted(parent, cf)          what collectors look for. It has no job before the launch, so it stands beside the gate
+	Boards.wanted(parent, cf)          what collectors look for. It gets its job with the first update: until then SOON! hangs on it, and it stands beside the gate
 	Boards.extras(parent, cf)          THROW STUFF!: roses, confetti and tomatoes for the auction, and "be the host"
-	Boards.tonight(parent, cf)         NEXT 4 ITEMS: what the next auction sells
+	Boards.tonight(parent, cf)         NEXT 5 ITEMS: what the next auction sells, four things of the players and the special item of the market
 	Boards.buildAll(parent)            all nine at their places from Layout
 	Boards.build(parent, originCF)     test sheet, all nine next to each other
 	Every cf = middle of the base on the ground, the front faces +Z.
 
 	For game code
 		leaderboard   attribute Board = id. SurfaceGui "List" with Frames Row1..Row8, each with TextLabels Rank, PlayerName, Value
-		wanted        models Poster1..Poster4 (attribute Item), each with a TextLabel "Reward". Marker WantedSpot = where a player stands to read it
+		wanted        models Poster1..Poster4 (attribute Item), each with a TextLabel "Reward". Marker WantedSpot = where a player stands to read it.
+		              The sign SOON! is the model Soon
 		guide, map    markers GuideSpot and MapSpot = where a player stands to read them
 		extras        models ThrowRose, ThrowConfetti, ThrowTomato (attribute Throw) = the three trays to click. Texts NextHost, and ThrowOffer and
 		              HostState = "SOON!" until the game can sell them. Marker ExtrasSpot
-		tonight       SurfaceGui "Lots" with Frames Lot1..Lot4, each with TextLabels Mark, Number, Item, Seller. Marker TonightSpot
+		tonight       SurfaceGui "Lots" with Frames Lot1..Lot4, each with TextLabels Mark, Number, Item, Seller. Below them the golden Lot5 = the special item,
+		              with Number, Item (its level) and Seller. Marker TonightSpot
 ]]
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Parent.Layout)
@@ -233,6 +235,9 @@ function Boards.wanted(parent, cf)
 		for _, x in { -6.6, 6.6 } do r:slope(x, 0.15, 0, 0.5, 2.55, 1.9, 1, yaw, C.cream, "Smooth", DECO) end
 	end
 	r:box(0, -0.35, 0, 13.8, 0.6, 1.1, C.cream, "Smooth", DECO)
+	-- nobody pays here before the first update. The sign stands in front of the roof edge: any lower it would cover the word, or your own figure would hide it
+	for _, x in { -1.3, 1.3 } do b:box(x, 9.9, 1.75, 0.3, 0.3, 1.5, D, "Smooth", DECO) end
+	Kit.soon(b, CF(0, 10.05, 2.54) * rz(6), 2)
 
 	-- posters: item, tilt, lift, x
 	for i, q in { { "robot", 4, 0, -3.63 }, { "sneaker", -3, 0.16, -1.21 }, { "duck", 2.5, -0.12, 1.21 }, { "crown", -4.5, 0.08, 3.63 } } do
@@ -415,9 +420,7 @@ function Boards.extras(parent, cf)
 	b:text(CF(0, 8.1, 0.23), 8.2, 2.7, "BE THE\nHOST!", { lines = 2, strokeW = 0.1, pad = 0.03, name = "HostOffer" })
 	b:box(0, 5.6, -0.2, 7.8, 1.3, 1, C.ink, "Smooth", DECO)
 	b:text(CF(0, 6.25, 0.33), 7.6, 1.2, "NEXT HOST: YOU?", { color = C.gold, stroke = false, pad = 0.03, name = "NextHost" })
-	local soon = b:sub("Soon", CF(3.05, 7.45, 0.35) * rz(10)) -- beside the short word, so it covers no letters
-	soon:box(0, -0.5, 0, 2.2, 1, 0.2, C.yellow, "Smooth", DECO)
-	soon:text(CF(0, 0, 0.14), 2.1, 0.9, "SOON!", { color = C.ink, stroke = false, pad = 0.02, name = "HostState" })
+	Kit.soon(b, CF(3.05, 7.45, 0.35) * rz(10), 1, "HostState") -- beside the short word, so it covers no letters
 	b:box(0, 2, -1.1, 9, 8, 0.2, C.royalDark, "Smooth", DECO) -- its plain back
 	-- the counter
 	b:box(0, 0, 2, 8, 2, 3, C.royal, "Plain", CORE)
@@ -458,7 +461,7 @@ function Boards.extras(parent, cf)
 end
 function Boards.tonight(parent, cf)
 	local b = Kit.new("Next items", parent, cf)
-	stand(b, "NEXT 4 ITEMS")
+	stand(b, "NEXT 5 ITEMS")
 	-- a giant hammer
 	local g = b:sub("Hammer", CF(0.2, 14.5, 0) * rz(-20))
 	g:box(1.9, -0.35, 0, 3.6, 0.7, 0.7, C.woodLight, "Smooth", DECO)
@@ -475,15 +478,21 @@ function Boards.tonight(parent, cf)
 	local plate = b:part(CF(0, 4.85, 0.56), V(8.6, 6, 0.05), C.white, "Smooth", { solid = false, shadow = false, t = 1, keep = true, name = "LotPlate" })
 	local pps = 60
 	local gg = gui(plate, "Lots", Enum.NormalId.Back, pps, 0, 220)
-	for i = 1, 4 do -- two rows of two
-		local f = frame(gg, "Lot" .. i, (i - 1) % 2 * 0.5, math.floor((i - 1) / 2) * 0.5, 0.5, 0.5)
+	for i = 1, 4 do -- two rows of two: the places of the players. The picture is narrow, because the words need the width to be big
+		local f = frame(gg, "Lot" .. i, (i - 1) % 2 * 0.5, math.floor((i - 1) / 2) * 0.4, 0.5, 0.4)
 		frame(f, "Plate", 0.025, 0.035, 0.95, 0.93, C.royal, 0.1)
-		frame(f, "Photo", 0.06, 0.1, 0.42, 0.8, ({ C.teal, C.pink, C.orange, C.blue })[i], 0.12)
-		label(f, "Mark", "?", 0.06, 0.1, 0.42, 0.8, 2.4 * pps, { font = Kit.SIGN_FONT, stroke = 7 })
-		label(f, "Number", "ITEM " .. i, 0.5, 0.1, 0.46, 0.34, 0.95 * pps, { color = C.gold })
-		label(f, "Item", "", 0.5, 0.42, 0.46, 0.26, 0.62 * pps) -- the game writes these two when somebody has given an item to the auction
-		label(f, "Seller", "", 0.5, 0.66, 0.46, 0.22, 0.5 * pps)
+		frame(f, "Photo", 0.05, 0.1, 0.36, 0.8, ({ C.teal, C.pink, C.orange, C.blue })[i], 0.12)
+		label(f, "Mark", "?", 0.05, 0.1, 0.36, 0.8, 1.9 * pps, { font = Kit.SIGN_FONT, stroke = 7 })
+		label(f, "Number", "ITEM " .. i, 0.435, 0.08, 0.52, 0.36, 0.95 * pps, { color = C.gold })
+		label(f, "Item", "", 0.435, 0.42, 0.52, 0.26, 0.62 * pps) -- the game writes these two when somebody has given an item to the auction
+		label(f, "Seller", "", 0.435, 0.68, 0.52, 0.24, 0.5 * pps)
 	end
+	-- below them the special item of the market. Its level is no secret, it may be read all day
+	local five, DARK = frame(gg, "Lot5", 0, 0.8, 1, 0.2), { color = C.ink, stroke = 0 }
+	frame(five, "Plate", 0.0125, 0.07, 0.975, 0.86, C.gold, 0.2)
+	label(five, "Number", "SPECIAL", 0.03, 0.1, 0.38, 0.5, 0.6 * pps, DARK)
+	label(five, "Seller", "from the market", 0.03, 0.56, 0.38, 0.34, 0.42 * pps, DARK)
+	label(five, "Item", "?", 0.43, 0.1, 0.54, 0.8, 0.95 * pps, DARK) -- the game writes the level here: LEGENDARY
 	-- the back, for curious people
 	b:box(0, 3, -0.4, 7.6, 4.4, 0.4, C.woodLight, "Smooth", DECO)
 	b:text(CF(0, 5.2, -0.63) * ry(180), 7.2, 4, "HEY!\nNO PEEKING", { lines = 2, color = C.ink, stroke = false, pad = 0.03 })

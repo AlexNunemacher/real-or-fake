@@ -82,7 +82,7 @@ function Build.run(names)
 	end
 	for _, l in CollectionService:GetTagged("LampLight") do l.Enabled = false end
 	local open = Shapes.open()
-	table.insert(report, #open == 0 and "every curved shape is uploaded" or string.format("ATTENTION: %d curved shapes are not uploaded. In the running game they are plain blocks, see HOW TO BUILD.md, Shapes. The first ones: %s", #open, table.concat(open, ", ", 1, math.min(#open, 12))))
+	table.insert(report, #open == 0 and "every curved shape is uploaded" or string.format("ATTENTION: %d curved shapes are not uploaded. In the running game the items that need them are missing, see HOW TO BUILD.md, Shapes. The first ones: %s", #open, table.concat(open, ", ", 1, math.min(#open, 12))))
 	return table.concat(report, "\n") .. "\nmade now: " .. total
 end
 

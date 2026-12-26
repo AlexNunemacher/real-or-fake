@@ -24,6 +24,24 @@ return function(t)
 		t.equal(sent[3], { "LogCustomEvent", "Ann", "Fooled", 4, { CustomField01 = "Good", CustomField02 = "Common" } })
 		t.equal(sent[4][4], 1); t.equal(sent[4][5].CustomField02, "Factory Error"); t.equal(sent[5], { "LogCustomEvent", "Ann", "Rank", 2, {} })
 	end)
+	t.test("nearly never wrong: 40 calls on one visit, at most one of them wrong. Told once", function()
+		local cleo = Fake.player("Cleo")
+		local function calls(n, wrong) -- so many more calls, the first ones wrong -> what is told
+			table.clear(sent)
+			for i = 1, n do Bus.fire("called", cleo, i > wrong, { id = "boltbot" }, "lot") end
+			local out = {}
+			for _, q in sent do if q[3] == "NeverWrong" then table.insert(out, q) end end
+			return out
+		end
+		local ONE = { { "LogCustomEvent", "Cleo", "NeverWrong", 40, {} } }
+		Profiles.enter(cleo)
+		t.equal(calls(39, 1), {}); t.equal(calls(1, 0), ONE); t.equal(calls(100, 0), {}, "only once")
+		Profiles.leave(cleo); Profiles.enter(cleo)
+		t.equal(calls(39, 0), {}, "a new visit begins at 0"); t.equal(calls(1, 0), ONE)
+		Profiles.leave(cleo); Profiles.enter(cleo)
+		t.equal(calls(40, 2), {}); t.equal(calls(300, 0), {}, "wrong twice: a good player")
+		Profiles.leave(cleo); t.equal(calls(50, 0), {}, "somebody who is not here")
+	end)
 	t.test("the evenings, what costs Robux, and who goes home", function()
 		table.clear(sent)
 		Bus.fire("night", ann, 5); Bus.fire("offer", ann, "kit", "asked")

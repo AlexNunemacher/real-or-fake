@@ -1,7 +1,7 @@
 ---
 tags: [design, style]
 game: "Real or Fake"
-date: 2026-12-23
+date: 2026-12-25
 status: in use
 ---
 # Real or Fake: Style Guide
@@ -59,7 +59,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 | Shops | red 238 66 72 · orange 255 138 44 · yellow 255 196 46 · green 72 198 92 · teal 32 196 188 · blue 58 132 255 · purple 146 90 242 · pink 255 112 182 |
 
 - **Rarity tags** (small, on price tags and in menus): Common gray 150 156 172 · Rare blue 58 132 255 · Epic purple 146 90 242 · Legendary gold 244 166 42 · Mythic pink 255 112 182. Always with the word on it. There is no green level, because of the next rule.
-- Green and red mean REAL and FAKE. Always pair them with a word or a shape, for color-blind players.
+- Green and red mean REAL and FAKE. Always pair them with a word or a shape, for color-blind players. The stamp of a player is always green or red too. Only its frame gets the color of the Eye Rank.
 - Purple and gold together belong to the auction. The CROWN shop is the only building that may use the pair too, in a lighter purple. Everywhere else only in small details, like the badge on the photo spot.
 - Never use pure black, pure grey or pure white.
 
@@ -69,12 +69,12 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 **The collectibles** are half realistic, but still studded:
 - **Each one is built from photos of a real collectible:** its proportions, its colors, and the details people know it by. Then it gets its own name, its own signs, and four places where a fake can be wrong.
 - **Real curves, covered with studs.** The same clean stud as on the market lies on every face, also on chrome and on the backs. Smooth stay only glass, eyes, lenses, clock faces, screens and printed words.
-- **Only whole studs.** About 13 fit on the longest side of an item (22 on a car). They follow the curve, and under a word they are left out.
+- **Only whole studs.** About 13 fit on the longest side of an item (22 on a car or a card). They follow the curve, and under a word they are left out.
 - **Darker colors than on the photo.** The game shows them brighter, and silver or white would burn out.
 - Every item must be recognizable as a black silhouette.
 - **Something always moves a little:** watch hands, gears, a head, a light. One slow main movement and one small one, never hectic.
 - Rivets, buttons and eyes are real shapes, so a wrong one can be spotted.
-- **Three versions of each:** all parts for the hand, the stage and the shop roofs, a light copy for shelves, and a copy in one piece that takes over when you are far away. You don't see the change.
+- **Three versions of each:** a full copy (about 20 pieces) for the hand, the stage and the shop roofs, a light copy for shelves, stalls and counters, and a copy in one piece that takes over when you are far away. You don't see the change.
 - How to build one: `Studio/Builder/HOW TO BUILD ITEMS.md`. All finished ones: [[Item List]].
 
 ### Animals (shopkeepers and visitors)

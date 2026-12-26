@@ -1,4 +1,5 @@
--- MY ITEMS and BIGGER SHOP in every shop level on every kind of screen: no place is missing, everything can be read and pressed. What a press does: ItemScreens_Test
+-- MY ITEMS, the big buttons of one thing and BIGGER SHOP in every shop level on every kind of screen: no place is missing, everything can be read and pressed. What a press does: ItemScreens_Test
+local TextService = game:GetService("TextService")
 local Server = game:GetService("ServerScriptService").Game
 local Game = game:GetService("ReplicatedStorage").Game
 local Device, Walls = require(script.Parent.Device), require(script.Parent.Walls)
@@ -37,6 +38,21 @@ return function(t)
 		end
 		return low[4] - low[2]
 	end
+	local measured = {} -- so big are these words. Every question costs a picture, so each is asked only once
+	local function fits(x) -- is there room for its words in letters of 21 units? Then it shows them that big or bigger: such a label takes the biggest letters that fit, and never breaks a word
+		local function measure(words, width)
+			local key = table.concat({ words, width, Ui.scale, tostring(x.FontFace) }, "/")
+			if not measured[key] then
+				local q = Instance.new("GetTextBoundsParams")
+				q.Text, q.Font, q.Size, q.Width = words, x.FontFace, 21 * Ui.scale, width
+				measured[key] = TextService:GetTextBoundsAsync(q)
+			end
+			return measured[key]
+		end
+		local room, all, longest = x.AbsoluteSize + Vector2.one, measure(x.Text, x.TextWrapped and x.AbsoluteSize.X or 1e4), ""
+		for word in string.gmatch(x.Text, "%S+") do if #word > #longest then longest = word end end
+		return all.X <= room.X and all.Y <= room.Y and (not x.TextWrapped or measure(longest, 1e4).X <= room.X)
+	end
 
 	for name, size in Walls.sizes do
 		t.test("everything can be read and pressed on " .. name, function()
@@ -74,6 +90,35 @@ return function(t)
 			t.log(name .. ": so high is the back room in each level", rooms)
 			for level, high in rooms do t.ok(high >= 134, "room for the button and more than one row in level " .. level .. ": " .. high) end
 			t.equal(bad, {})
+		end)
+		t.test("one thing: two or three big buttons side by side, and what is proven about it, on " .. name, function()
+			walls.screen(size)
+			local FAKE = { state = "fake", fooled = 1234 }
+			for level, n in { 2, 3 } do -- without and with show stands
+				for i, q in { { {} }, { { ran = game.JobId } }, { FAKE }, { {}, 1 } } do
+					fresh(level)
+					local item, note, row = Forge.make(dice, { id = "boltbot", fake = q[1] == FAKE }), "level " .. level .. ", thing " .. i, {}
+					for k, v in q[1] do item[k] = v end
+					Stock.add(me, item)
+					if q[2] then Stock.move(me, item.uid, q[2]) end
+					Screens.open("Item", { uid = item.uid }); task.wait(); task.wait()
+					local body = Ui.home.ItemScreen.Root.Panel.Body
+					for _, part in { "look", "send", "back", "show" } do
+						local b = Screens.get("Item").parts[part]
+						if not Ui.seen(b.gui) then continue end
+						local a, high, wide = walls.area(b.gui), b.gui.AbsoluteSize.Y / Ui.scale, b.gui.AbsoluteSize.X / Ui.scale
+						t.ok(high >= 65.5 and wide >= 65.5, note .. ": " .. part .. " is too small for a finger")
+						t.ok(walls.inside(a, walls.area(body), 1), note .. ": " .. part .. " is outside of the window")
+						t.ok(fits(b.label), note .. ": too small to read: " .. b.label.Text)
+						for _, other in row do t.no(walls.touch(a, other, 0.5), note .. ": " .. part .. " lies on another button") end
+						table.insert(row, a)
+					end
+					t.equal(#row, q[2] and 3 or n, note)
+					local known = body.Right.Facts.Known
+					t.ok(fits(known), note .. ": too small to read: " .. known.Text)
+					Screens.close("Item")
+				end
+			end
 		end)
 	end
 	t.test("no message told him more than he may know", function() t.equal(d.secret, nil) end)

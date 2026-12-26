@@ -13,7 +13,8 @@
 	A free shop is a Corner Shop with example goods and "$?" on its price tags. As soon as somebody lives there only his own things stand in it.
 	The shelves are always drawn from what Stock says, nobody has to tell this file what to show.
 	Everybody arrives at the gate, only the first day (as long as he is learning) begins at his own counter.
-	Wishes: upgrade, go, look, lookTest, lookDone. It writes Owner, Name, Level and Stars into Live and the attribute Plot onto the player.
+	Wishes: upgrade, go, look, lookTest, lookDone. It writes Owner, Name, Level, Stars and Fooled1 .. Fooled4 (so many people believed the fake on
+	this show stand) into Live and the attribute Plot onto the player.
 	The sign over the door is written by every device from Live (Client/World), so nothing has to be cleared there when somebody leaves.
 ]]
 local ServerStorage = game:GetService("ServerStorage")
@@ -37,6 +38,7 @@ local LIFT = 3.5 -- studs from the floor to the middle of a character, and a lit
 local PATIENCE = 2 -- seconds to wait for the place he goes to. With an old phone he would fall through a floor that is not there yet
 local SETTLE = 0.1 -- seconds: Roblox puts a new character onto the arrival a moment after it has come into the world
 local DRESSING = 300 -- so many times we look (every 0.1 seconds) whether it has come. Its clothes are loaded first, and that can take a while
+local STANDS = Config.SHOP[#Config.SHOP].stands -- no shop has more show stands
 
 local plots, owners = {}, {} -- [player] = plot, [plot] = player
 local samples = {} -- [plot] = the example goods of both buildings
@@ -108,6 +110,10 @@ local function draw(plot) -- only what has changed. Everything else stays where 
 			q.model.Name = tostring(slot)
 		end
 		if q.tag then Models.tag(q.tag, not owner and EXAMPLE or item and item.price or nil) end
+	end
+	for i = 1, STANDS do -- only for a proven fake. The stamp of the auction writes this number, so before the truth is out there is none
+		local item = items[Config.STAND + i]
+		Live.set(Live.shop(plot), { ["Fooled" .. i] = item and (item.state == "fake" or item.trophy) and (item.fooled or 0) > 0 and item.fooled or false })
 	end
 end
 local function settle(plot, level, new) -- everything anew. new = it was just built, and everybody shall see that

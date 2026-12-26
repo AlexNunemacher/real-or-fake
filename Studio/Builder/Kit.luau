@@ -394,6 +394,14 @@ function Kit.priceTag(b, x, y0, z, w, h, size)
 	return tag
 end
 
+-- the yellow sign SOON! for a thing that gets its job with an update. cf = its middle, k = how big (1 = 2.2 wide)
+-- name = only where the game writes something else into it (the price at THROW STUFF!)
+function Kit.soon(b, cf, k, name)
+	local s = b:sub("Soon", cf)
+	s:box(0, -0.5 * k, 0, 2.2 * k, k, 0.2, C.yellow, "Smooth", { solid = false, shadow = false })
+	return s:text(CFrame.new(0, 0, 0.14), 2.1 * k, 0.9 * k, "SOON!", { color = C.ink, stroke = false, pad = 0.02, name = name or "SoonText" })
+end
+
 -- 3D block letters, five studs high at px = 1
 local FONT = {
 	A = ".##./#..#/####/#..#/#..#", B = "###./#..#/###./#..#/###.", C = ".###/#.../#.../#.../.###", D = "###./#..#/#..#/#..#/###.",

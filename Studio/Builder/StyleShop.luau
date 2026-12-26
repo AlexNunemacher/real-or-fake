@@ -2,6 +2,7 @@
 	REAL OR FAKE - the PAINT SHOP (in the code it is called StyleShop): a clean white paint workshop, all eight shop colours run down over its edges
 	StyleShop.build(parent, originCF)   origin = middle of the plot, on the ground. Front faces +Z. Floor top is y = 1.
 	Markers: KeeperSpot (behind the counter), StyleSpot (customer side, the menu opens here)
+	It gets its job with the first update: until then the sign SOON! hangs over the entrance (model Soon)
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Kit = require(script.Parent.Kit)
@@ -102,6 +103,8 @@ function StyleShop.build(parent, origin)
 	f:span(-12.5, 22.5, -11, 12.5, 23, 8, C.stone, "Smooth", SOFT)
 	f:span(-13.875, 10.475, 9.7, 13.875, 17.725, 10.6, C.ink, "Smooth", SOFT) -- ink plate behind the letters
 	f:letters("PAINT", CFrame.new(0, 14.1, 10.4), 1.25, 1, C.white, "Plain", { gap = 0.6, name = "Sign", shadow = false }) -- plain white: rainbow letters under rainbow paint were hard to read
+	-- in the gap that the painted canopy leaves free. Not lower: there it would hide the face of the chameleon
+	Kit.soon(f, CFrame.new(0, 9.98, 11.66) * CFrame.Angles(0, 0, rad(-4)), 1.6)
 	for _, x in { -7, 7 } do -- lamps for the letters, on only at night
 		local h = f:box(x, 13, 17, 0.2, 0.2, 0.2, C.white, "Smooth", { solid = false, shadow = false, t = 1, name = "SignLight" })
 		CollectionService:AddTag(f:light(h, 17, 0.9, Color3.fromRGB(255, 240, 214)), "LampLight")

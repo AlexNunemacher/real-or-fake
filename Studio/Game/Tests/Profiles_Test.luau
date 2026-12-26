@@ -617,6 +617,20 @@ return function(t)
 			end
 		end
 	end)
+	t.test("a real one counts for the Guidebook of both, a fake never does", function()
+		for _, real in { true, false } do
+			local ann, bob = fresh("Ann", "Bob")
+			local item = thing("u1", "auction")
+			if real then item.fake = nil end
+			put(ann, old({ auction = { item = item, sale = "s1" } })); put(bob, old({ coins = 500, buys = { s1 = true } }))
+			record("s1", { pays = 90, gets = 130, item = item })
+			for _, p in { ann, bob } do Profiles.enter(p); t.equal(Profiles.get(p).found, real and { boltbot = true } or {}, real and "real" or "fake") end
+		end
+		local ann, bob = fresh("Ann", "Bob") -- the sale is off: nobody has sold or won anything
+		local item = thing("u1", "auction"); item.fake = nil
+		put(ann, old({ auction = { item = item, sale = "s1" } })); put(bob, old({ coins = 500, buys = { s1 = true } }))
+		for _, p in { ann, bob } do Profiles.enter(p); t.equal(Profiles.get(p).found, {}, "off") end
+	end)
 	t.test("the old server finishes the same sale at the same moment: both see the same end", function()
 		local ends = {}
 		for first = 1, 2 do

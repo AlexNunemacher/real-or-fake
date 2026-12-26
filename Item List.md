@@ -1,7 +1,7 @@
 ---
 tags: [design, items]
 game: "Real or Fake"
-date: 2026-12-24
+date: 2026-12-25
 status: all 47 models built, 30 in the game, 17 wait as weekly drops
 ---
 # Real or Fake: Item List
@@ -23,7 +23,10 @@ Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change 
 | Crowns | - | 1 | 1 | 1 | 1 | 4 | drop 4 |
 | **All** | **9** | **9** | **12** | **11** | **6** | **47** | |
 
-**How a drop works (built 2026-12-25):** write its date into `Config.DROPS`, for example `date = "2027-01-15"`. At midnight UTC of that day the family comes into the game by itself, on every server at once: customers bring it, the stalls sell it, the Guidebook has a new page, the newspaper says NEW: TEDDIES! and everybody gets a message.
+**How a drop works (built 2026-12-25):**
+1. Write its date into `Config.DROPS` in `Studio/Game/Shared/Config.luau`, for example `date = "2027-01-15"`. The dates have to go up from line to line.
+2. **Publish the game some days before this date.** The date is part of the published code. A server that started earlier does not know it.
+3. The rest comes by itself. At midnight UTC of that day the family comes into the game, on every server at once. Customers bring it, the stalls sell it, the Guidebook has its new pages. Everybody gets a message, and for one week the newspaper starts with NEW: TEDDIES!
 
 ## 1. All items
 | # | Item | Family | Level | Normal price | Where it comes from |
@@ -76,10 +79,10 @@ Back to [[Game Plan]] · Look → [[Style Guide]] · Done and left → [[Change 
 | 46 | **Bugnotti Charon** | Cars | Legendary | 6,000 | Corner Shop customers, daily special place, auction |
 | 47 | **Grand Sekai** | Watches | Epic | 1,500 | customers, daily special place, auction |
 
-"Auction" means the special item. Players can put up any item they own, also a Mythic. When a Mythic comes up (15%), each one has the same chance. One certain Mythic then shows up in a server about every 2 hours and 40 minutes at launch (4 Mythics), and every 4 hours when all 6 are out.
+"Auction" means the special item. When players send in fewer than 4 items, the game adds Common and Rare ones. Players can also put up a Mythic that they have won. When a Mythic comes up (15%), each one has the same chance. One certain Mythic then shows up in a server about every 2 hours and 40 minutes at launch (4 Mythics), and every 4 hours when all 6 are out.
 
 ## 2. Real or fake?
-In every box: **real** / fake. The first four columns can be checked with the tools you start with (eyes and magnifier), and all of them are built into the models. The last three need the scale, UV lamp and serial book. They come with the game code.
+In every box: **real** / fake. You can check the first four columns with your eyes, and all of them are built into the models. The last three need the Scale, the UV Lamp and the Serial Book. You buy them at the TOOLS stall.
 
 ### Robots (wind-up toys)
 ![[Items Robots.jpg]]
@@ -273,22 +276,22 @@ Slow and small, always fitting the real thing. In a shop only the biggest moveme
 | Henry's Lost Crown | turns slowly from side to side, the rubies glow, a loose pearl dangles |
 
 ## 4. Rules for the list
-- A fake mixes any of these mistakes: Lazy 3-4, Decent 2, Good 1. A Perfect fake is only wrong in the last three columns.
-- **Factory Error** (Common and Rare only): one mistake from the first four columns, but the UV mark is right.
+- A fake mixes mistakes from the first four columns: Lazy 3-4, Decent 2, Good 1. Weight, UV mark and serial number can be wrong on top of that. A Perfect fake is only wrong in the last three columns.
+- **Factory Error** (Common and Rare only): one mistake from the first four columns, but the UV mark is right. It is real. When you have proven it, it is worth 20 times as much.
 - The Guidebook shows the **real** side of every item, also for Mythics.
 - Nobody has to know a word: every label mistake can be compared with the Guidebook.
 - **Cars are models, not real cars.** They lie on the mat like everything else, so the same checks and tools work. A big copy in front of the shop can come later as a trophy.
-- A family counts as complete when you own every item in it. Mythics are extra.
-- Two swapped letters or numbers must be easy to tell apart on a phone. Check this in step 2: 0 and O, 5 and S, W and VV. If the font makes them look the same, change the mistake.
+- A family counts as complete when you have found a real one of every item in it: sold (in your shop or at the auction) or won at the auction. Mythics are extra. Then people pay 5% more for this family in your shop.
+- Two swapped letters or numbers must be easy to tell apart on a phone. The test on a real phone is still open. Look at 0 and O, 5 and S, W and VV there. If the font makes them look the same, change the mistake.
 - **Based on, not copied.** The real item gives the shape, the colors and the reason why people want it. Names, signs, creatures and prints are our own. Never use real logos, real brand names or characters. Which real item each one comes from is in a note on the PC only ([[Item Sources]]). The photos stay on the PC too.
-- Some names are close to the real ones, because you wanted that. **They are not checked by a lawyer.** The riskiest are Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag and Rollo Submarino. Every name stands in one place in the code, so a new one is quick.
+- Some names are close to the real ones, because you wanted that. **They are not checked by a lawyer.** The riskiest are Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag and Rollo Submarino. A new name is quick: it stands in two files, the builder file of its family (`Studio/Builder/Items...`) and `Studio/Game/Shared/Catalog.luau`. A test compares them. The word that is printed on the item stands in both files too. On Tamagotcha, Timberlog, Hasselblast and Rolliflip this word is a shape, so its shapes have to be uploaded again. Never change the short name in small letters (`tamagotcha`), saved games use it.
 
 ## 5. Where you see them on the map now
-All of them are examples until the game code sells real ones.
+These are the examples that you see in the building mode. When you press Play, the game puts its own goods on the stalls and its own item into the tent. A shop keeps its examples until a player moves in. The Mythics always stay in their show windows.
 - **Stalls:** only Common items for sale, as planned (the big sign on the ANTIQUES roof is a Rare one, the Walthum). In four stalls a real one stands beside its fake: Boltbot, Sky Hoopster 1, Theodore 1902 and Bleepo
 - **Player shops:** every shop shows the family of its theme on shelves and roof, with a car or a watch on the stand
-- **Auction:** the six Mythics stand in the show windows beside the stage
-- **Fake of the Day:** Captain Duckworth with two mistakes. Later it changes every day
+- **Auction:** the six Mythics stand in the show windows beside the stage. Two of them come with a weekly drop: Patrick Grandmaster (drop 3) and Henry's Lost Crown (drop 4). Until then their plates say COMING SOON
+- **Fake of the Day:** Captain Duckworth with two mistakes. In the game a new item comes every day at midnight UTC
 
 ## 6. New families for later
 The first goods on the map had more kinds than we have families: vase, globe, snow globe, rocket, radio, lamp, trophy, gem, book, cap, dino, boat, mask. They are good ideas for weekly drops after these 47.

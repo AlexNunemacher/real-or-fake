@@ -141,6 +141,10 @@ local function open(me)
 	return "gone"
 end
 
+local function found(data, item) -- a real one is in his Guidebook now, like Progress.found does it. The news tells him already
+	if not item.fake and Catalog.items[item.id] then data.found[item.id] = true end
+end
+
 -- finishes what the auction had not finished when he left. Whoever writes the record of a sale first decides:
 -- the server that sold the thing, or we, that the sale is off. So both players always end with the same result
 local function settle(me, data)
@@ -156,6 +160,7 @@ local function settle(me, data)
 			news(data, "info", "hammer", "Your " .. called(auction.item) .. " is back from the auction.")
 		else
 			data.coins += sale.gets
+			found(data, auction.item)
 			news(data, "good", "coin", "Your " .. called(auction.item) .. " was sold for " .. Rules.money(sale.gets) .. "!")
 		end
 		data.auction = nil
@@ -171,6 +176,7 @@ local function settle(me, data)
 		else
 			data.coins = math.max(data.coins - sale.pays, 0)
 			take(data, sale.item)
+			found(data, sale.item)
 			news(data, "good", "hammer", "You bought " .. called(sale.item) .. " for " .. Rules.money(sale.pays) .. "! It is in your back room.")
 		end
 		data.buys[id] = nil

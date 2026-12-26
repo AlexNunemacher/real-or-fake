@@ -442,7 +442,7 @@ function Auction.start(now)
 		if data.uid and not new then return false, "gone" end
 		if new == old then return true end
 		if new then
-			if new.ran == game.JobId then return false, "It was on this stage already!" end
+			if new.ran == game.JobId then return false, Lines.seen end
 			local ok, why = Stock.move(player, new.uid, "auction")
 			if not ok then return false, why end
 		end

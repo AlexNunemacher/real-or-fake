@@ -151,18 +151,40 @@ return function(t)
 			t.near(part(), new and 0 or 1, 1e-6, r.name)
 			if new then
 				t.ok(reads("Book", "NEXT: " .. upper(new.name) .. "\n" .. Rules.commas(new.at - r.at) .. " points to go\n" .. Rules.money(new.gift)), r.name)
+				t.equal(body().All.Rank.Inside.Gift.Stamp.UIStroke.Color, Ui.color(new.stamp), "the frame of his next stamp")
 				eye(new.at - 1)
 				t.ok(reads("Book", upper(r.name) .. "\nNEXT")); t.ok(reads("Book", "\n1 point to go"))
 				t.ok(part() > 0.9 and part() < 1)
 			else t.ok(reads("Book", "You are the best!")); t.no(reads("Book", "NEXT:")); t.no(reads("Book", "to go")) end
 		end
 	end)
+	t.test("my stamp: its frame has the color of my Eye Rank, the word stays green or red, and a bought stamp looks as it was bought", function()
+		fresh()
+		local Bench, seen, extra = require(Client.Bench), {}, State.me.extra
+		State.me.extra = nil
+		local function slam(word) -- -> the colors of the frame and of the word, the stamp
+			local s = Bench.slam(Ui.box(home), word)
+			local label = s:FindFirstChildWhichIsA("TextLabel", true)
+			t.equal(label.Text, word)
+			return { label.Parent.UIStroke.Color, label.TextColor3 }, s
+		end
+		for i, r in Config.RANKS do
+			eye(r.at)
+			for word, color in { REAL = Ui.C.real, FAKE = Ui.C.fake } do t.equal((slam(word)), { r.stamp and Ui.color(r.stamp) or color, color }, r.name .. " " .. word) end
+			t.ok(i == 1 or Ui.C[r.stamp] and not seen[r.stamp], r.name .. " needs a color of its own")
+			seen[r.stamp or "none"] = true
+		end
+		State.me.extra = { look = { stamp = "gold" } }
+		local colors, s = slam("REAL"); t.equal({ colors[1], colors[2], s.Gold.UIStroke.Color }, { Ui.color("cream"), Ui.C.real, Ui.color("gold") })
+		State.me.extra = { look = { stamp = "kit" } }; t.equal((slam("FAKE"))[1], Ui.color("white"))
+		State.me.extra = extra
+	end)
 	t.test("the book: news while I read. A family that is complete, without its Mythic, sells better", function()
 		fresh()
 		show("Book")
 		settled()
 		local tag = "+" .. math.floor(Config.FAMILY_BONUS * 100 + 0.5) .. "% PRICE"
-		t.ok(reads("Book", "0 OF " .. #Catalog.launch)); t.ok(reads("Book", "Sell real ones in your shop!")); t.no(reads("Book", tag))
+		t.ok(reads("Book", "0 OF " .. #Catalog.launch)); t.ok(reads("Book", "Sell or win real ones!")); t.no(reads("Book", tag))
 		local before = made
 		for i, id in Catalog.families.Robots do
 			if Catalog.items[id].level == "Mythic" then continue end

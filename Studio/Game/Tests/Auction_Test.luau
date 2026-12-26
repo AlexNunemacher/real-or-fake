@@ -18,7 +18,7 @@ return function(t)
 	function Offers.policy(player) if player.Name == "Kim" then error("no answer") end return { IsPaidItemTradingAllowed = player.Name ~= "Jon" } end -- what Roblox says about him
 	Offers.wait = function() coroutine.yield() end -- and whoever got no answer never asks again
 	local UNSAFE, LEARN = "Your saved game is not here right now. Please join again later.", "Finish your first day first!"
-	local LATE, BELL, STAGE, OPEN, WAITS = "Too late for tonight!", "Wait for the bell!", "It was on this stage already!", "Your last sale is not finished yet!", "It waits for the auction."
+	local LATE, BELL, STAGE, OPEN, WAITS = "Too late for tonight!", "Wait for the bell!", "Everybody here has seen it. Try it on your next visit!", "Your last sale is not finished yet!", "It waits for the auction."
 	local OWN, TOP, POOR, PURSE = "This is your own item!", "You are the highest bidder!", "Not enough coins!", "That is more than you can spend!"
 
 	---------------------------------------------------------------- small helpers
@@ -73,14 +73,14 @@ return function(t)
 	end
 
 	---------------------------------------------------------------- what everybody gets to see
-	local box = {} -- [player] = what his device knows: { me, lot, lotMe, results, toasts = { text }, count = { [message] = n } }
+	local box = {} -- [player] = what his device knows: { me, lot, lotMe, results, toasts = { text }, later = { text of a message that waits for the others }, count = { [message] = n } }
 	local runs = {} -- [UserId] = his practice auction
 	local TRUTH = { lot = words("truth tier flaws busted caught fooled price winner winnerId worth said fx"), lotMe = words("right eye coins refund won") } -- only after the stamp
 	local OPENLY = {
 		lot = words("run n of stage ends id level special seller sellerId line top topName topId bids small big calls callers people ran"),
 		lotMe = words("run n call tests left purse lead skip row next mine key lines"),
 	}
-	local function device(all) return { me = all.me or {}, lot = all.lot, lotMe = all.lotMe, news = all.news, toasts = {}, count = {} } end
+	local function device(all) return { me = all.me or {}, lot = all.lot, lotMe = all.lotMe, news = all.news, toasts = {}, later = {}, count = {} } end
 	function Net.send(player, name, data)
 		local me = box[player] or device({})
 		box[player] = me
@@ -88,7 +88,7 @@ return function(t)
 		local secret = Fake.secret(data)
 		if secret then no("the message", name, "tells", secret) end
 		if name == "me" then for k, v in data do me.me[k] = (v or k == "safe") and v or nil end
-		elseif name == "toast" then table.insert(me.toasts, data.text)
+		elseif name == "toast" then table.insert(data.later and me.later or me.toasts, data.text)
 		else me[name] = data end
 		if not OPENLY[name] or not data then return end
 		local run = data.run == "practice" and runs[player.UserId] or Auction.run
@@ -109,7 +109,7 @@ return function(t)
 	end)
 	local function mark()
 		table.clear(events); table.clear(gains)
-		for _, me in box do me.toasts = {} end
+		for _, me in box do me.toasts, me.later = {}, {} end
 	end
 
 	---------------------------------------------------------------- what the test decides, and what it wants to know
@@ -153,7 +153,7 @@ return function(t)
 	function Shops.go(player, where) table.insert(trips, { player, where }) return Shops.plot(player) ~= nil end
 
 	---------------------------------------------------------------- what must always be true
-	local function board() -- the sign NEXT 4 ITEMS
+	local function board() -- the sign NEXT 5 ITEMS: the four of the players
 		local sign, out = Live.board and game:GetService("ReplicatedStorage").Live.Boards.Next, {}
 		for i = 1, 4 do out[i] = sign:GetAttribute("Name" .. i) end
 		return out
@@ -782,6 +782,11 @@ return function(t)
 			for _, q in o.bids or {} do bid(who[q[1]] or q[1], q[2]) end
 			mark()
 			stamp()
+			local new = {} -- [name] = he has sold or bought a real one: it is in his Guidebook now
+			for _, text in o.done do
+				local what, n = string.match(text, "^(%a+) (%a+)")
+				if (what == "sold" or what == "bought") and not item.fake then new[n] = { "New in your Guidebook: " .. Catalog.items[item.id].name .. "!" } end
+			end
 			for n, p in who do
 				local want, sum = o.coins and o.coins[n] or {}, 0
 				t.equal(gains[p] or {}, want, "coins of " .. n)
@@ -789,6 +794,7 @@ return function(t)
 				t.equal({ Profiles.get(p).coins, box[p].lotMe.coins }, { 1000 + sum, sum }, "what " .. n .. " sees")
 				t.equal(box[p].lotMe.refund, o.refund and o.refund[n], "what the game pays back to " .. n)
 				t.equal(box[p].toasts, {}, "the screen of the auction tells everything")
+				t.equal({ box[p].later, Profiles.get(p).found[item.id] or false }, { new[n] or {}, new[n] ~= nil }, "the Guidebook of " .. n)
 			end
 			local owner, it = where(uid)
 			t.equal(owner, o.at, "who has it")
@@ -1140,6 +1146,8 @@ return function(t)
 			mark()
 			stamp()
 			t.equal({ box[ann].toasts, box[ben].toasts, box[cat].toasts }, { { q[4] }, { q[5] }, {} })
+			local new = q[1] == "sold" and { "New in your Guidebook: Boltbot!" } or {}
+			t.equal({ box[ann].later, box[ben].later, box[cat].later }, { new, new, {} })
 			t.equal({ box[ann].lotMe, box[ben].lotMe }, { false, false })
 		end)
 	end

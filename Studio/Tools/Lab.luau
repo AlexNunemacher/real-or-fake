@@ -8,6 +8,8 @@
 
 	The copy stands at (1400, 0, 900): add that to every position in Layout. The level 1 shops lie on the same places in ServerStorage.Lab_ShopLevels.
 	Things that would move (visitors, pigeons ...) lose their tags, so the market's scripts leave them alone.
+	"everything" also builds the collectibles anew and puts them into ServerStorage.Collectibles, in the place of the real ones. Never delete that folder, the game
+	builds its items from it. Have you tried changed collectibles? Then build the real market again afterwards.
 ]]
 local HttpService, ServerStorage, CollectionService = game:GetService("HttpService"), game:GetService("ServerStorage"), game:GetService("CollectionService")
 local SHIFT = Vector3.new(1400, 0, 900)

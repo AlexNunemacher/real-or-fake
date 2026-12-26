@@ -1,7 +1,7 @@
 ---
 tags: [design, monetization]
 game: "Real or Fake"
-date: 2026-12-23
+date: 2026-12-25
 status: the shop is built and tested, nothing is on sale yet
 ---
 # Real or Fake: Monetization Plan
@@ -10,7 +10,7 @@ Back to [[Game Plan]] · [[Inbox]] · Market → [[2026-12-23 Market Research - 
 ## 1. The short version
 - **We sell looks and show moments. We never sell coins, answers or luck.**
 - Free to play. Coins are only earned. Everything in the launch shop has a plain Robux price, with no second currency.
-- 6 offers at launch, from 29 to 299 Robux. Shop themes and a bundle follow in the first update.
+- 6 kinds of offers at launch (9 things to buy), from 29 to 299 Robux. Shop themes and a bundle follow in the first update.
 - **Plan on about 0.3 Robux per visit, roughly $1,140 per million visits.** That is my estimate, not a promise.
 - **What it costs us:** at least 13 of the 14 games I checked sell their in-game money. We won't. My guess is that this halves what the shop could earn.
 - **Biggest open risk:** Roblox has not confirmed that an auction with hidden fakes is allowed. Ask now (section 6).
@@ -26,13 +26,13 @@ I compared about 900 items from 14 games.
 | **Crowd Throws** | 29 for 5, 119 for 25 | again and again | Throw roses or confetti at the item, or tomatoes at a busted fake. Never at a player. Up to 3 per reveal | 29-129 for 5 (Dress To Impress) |
 | **Grand Opening Kit** | 49 | once | Glowing OPEN sign, star-shaped stamp, 5 Crowd Throws | 39-149 in 7 games, most often 49 |
 | **Seller Lines** | 49 | once | 10 more things to say when your item goes up | No close match found |
-| **Host the Next Auction** | 59 | again and again | Your name on the banner. You pick the music and stage lights, never the lots | 59 (Thrift Off!) and 75 (Dress To Impress) to pick the next theme |
+| **Host a Show** | 59 | again and again | Your name over the stage. You pick the music and stage lights, never the lots | 59 (Thrift Off!) and 75 (Dress To Impress) to pick the next theme |
 | **Reveal Effects** (3) | 49, 79, 99 | once each | Your own stamp slam when your item is revealed, and a short one at your counter | No close match found |
-| **Gold Card** (VIP) | 299 | once | Gold sign, stamp and paddle. One free hosted auction a week | 99-799 in 8 games, most often 399 |
+| **Gold Card** (VIP) | 299 | once | Gold sign, gold stamp and gold bids. One free show to host every week | 99-799 in 8 games, most often 399 |
 
-**Free for everyone:** all tools, all items and every auction. Eye Rank unlocks some looks for free too.
+**Never for Robux:** all tools, all items and every auction. Every new Eye Rank brings coins and a free color for the frame of your stamp.
 
-**Looks are a bet.** No game on my list sells only looks. Dress To Impress (29th in Roblox's Top Earning chart) and Thrift Off! (70th) sell looks for their stage, but also money and 2x money. So we start with what the auction crowd can see, and the game has to be fun first.
+**Selling only looks is a risk.** No game on my list does that. Dress To Impress (29th in Roblox's Top Earning chart) and Thrift Off! (70th) sell looks for their stage, but also money and 2x money. So we start with what the auction crowd can see, and the game has to be fun first.
 
 ---
 
@@ -53,14 +53,14 @@ I compared about 900 items from 14 games.
 ## 4. When each offer shows up
 | Moment | What appears |
 |---|---|
-| First visit | A shop button, with the Grand Opening Kit inside. Nothing pops up |
-| After the first auction | Crowd Throws and Host, at the stand **THROW STUFF!** beside the yard (already built, see [[Map]]). Everyone gets 3 free throws to try |
-| After your first auction sale | Reveal Effects and Seller Lines join the stand |
+| First visit | The button **EXTRAS**, with the Grand Opening Kit inside. Nothing pops up |
+| After the first auction | Crowd Throws, Host a Show and the Gold Card join the window **EXTRAS**. The stand **THROW STUFF!** beside the yard opens its page SHOW (see [[Map]]). Everyone gets 3 free throws to try |
+| After your first auction sale | Reveal Effects and Seller Lines join the window |
 | Second visit | Grand Opening Kit card, shown once |
-| Third visit | Gold Card, shown once, with a free one-visit trial |
+| Third visit | Gold Card, shown once. Its free one-visit trial works as soon as you switch it on at Roblox (section 9) |
 
 - Cards only appear between two customers. **Never** during a lot, or right after someone got fooled.
-- Host is only on sale with 4 or more real players in the server. One host per auction, and you see your turn before you pay.
+- Host a Show is only on sale with 4 or more real players in the server. One host per auction, and you see your turn before you pay.
 
 ---
 
@@ -69,7 +69,7 @@ I compared about 900 items from 14 games.
 |---|---|---|
 | First update | **Color Wheel (149), Shop Themes (249 and 349), Collector Bundle (599)** | With the Color Wheel you pick your shop's colors yourself. The bundle holds it, both themes and all 3 effects, and saves 38%. Hide it from players who own so much that the rest costs less |
 | Month 2 | **Gifts** | 9 of the 14 games sell them. Switch off regional prices for gifts, or people buy cheaply in one country and resell in another |
-| Month 2 | **Private markets, 149 a month** | The auction there is practice only: say so before people pay. Roblox Plus members get them free, and Roblox pays you up to 100 Robux a month for each one who plays 60+ minutes in their own market. Never change the price: that cancels every subscription |
+| Month 2 | **Private markets, 149 a month** | The auction there is practice only: say so before people pay. Roblox Plus members get them free, and Roblox pays you up to 100 Robux a month for each one who plays 60+ minutes in their own market. Never change the price: that cancels every subscription. **The game does not know private markets yet, so private servers stay switched off until this is built** |
 | Month 3 | **Season Pass, 299** | Looks and seller lines, with a free track. Only if people still play after 30 days |
 | 1,000+ daily players | **Collector's Club, $2.99 a month** | About $0.80 for a member's first month, then $1.14 a month. Needs new looks every month, so don't start early |
 | About 1 million visits a month | **Rewarded video** | Reward: 1 Crowd Throw, which must then be for sale on its own too. Never coins, never random. Roblox expected up to 3% of earnings at first, about $34 a month at this size |
@@ -89,12 +89,12 @@ Roblox bans "betting, wagering, or casino-style mechanics", and simulated gambli
 
 1. **Coins can't be bought.** Nothing bought with Robux can be auctioned or traded.
 2. **Calling REAL or FAKE is always free.** Eye Points can't be bought or bid.
-3. **Two tool tests before bidding, with any tool,** and plain white light on the item. With one test, finding a Perfect fake would be mostly luck.
+3. **Two tool tests before bidding, with any tool** (a third one with popcorn, only for earned coins), and plain white light on the item. With one test, finding a Perfect fake would be mostly luck.
 4. **A busted fake goes back to its owner as a trophy.** It can't be auctioned or sold again. If they lost it, it would look like a stake.
-5. **Two limits on bids.** A bid stops at twice the normal price in the Guidebook, so it is harder to pass coins to a friend or sell them outside the game. Factory Errors get the same limit, because a higher one would give the answer away. And in one auction you can spend at most half the coins you had at the bell.
+5. **Two limits on bids.** A bid stops at twice the normal price in the Guidebook, so it is harder to pass coins to a friend or sell them outside the game. Factory Errors get the same limit, because a higher one would give the answer away. And in one auction you can spend at most half the coins you have when the show begins (or when you join later).
 6. **No betting words or pictures.** No chips, dice, playing cards or jackpots. Say "bid" and "call".
-7. **Some players aren't allowed to trade paid items** (Roblox tells the game who). Its pages disagree on whether that includes items bought with earned coins. Until Roblox answers, these players watch and call every lot, but don't bid or send items in.
-8. **Second accounts:** in private markets nothing changes hands. A fake counts each person it fooled only once.
+7. **Some players aren't allowed to trade paid items** (Roblox tells the game who). Its pages disagree on whether that includes items bought with earned coins. Until Roblox answers, these players look, test and call at every lot, but don't bid or send items in.
+8. **Second accounts:** the same item does not run again on the server where it ran last, so friends can't be fooled by it again and again. A fake counts everybody who called it REAL, computer bidders too. In private markets nothing may change hands. They are not built yet, so private servers stay switched off until then.
 
 **Good signs, not a yes:** Roblox said in 2023 that games of luck stay allowed if they aren't casino or gambling based, like bingo. Storage Hunters auctions lockers nobody can fully see into, and is still up after 166 million visits.
 **A bad sign:** one forum user says their game was taken down for betting, even with play money.
@@ -102,10 +102,10 @@ Roblox bans "betting, wagering, or casino-style mechanics", and simulated gambli
 ### The question for Roblox
 - [ ] **You:** send this now at [roblox.com/support](https://www.roblox.com/support)
 
-> In my game, players auction collectibles to each other for coins. The last item of each auction comes from the game itself and can be real or fake too. With fewer than 4 players, computer bidders join. Coins are only earned by playing and can't be bought. Some items are hidden fakes worth about 5% of a real one, a few are real misprints worth 20 times the normal price, and sellers may try to fool buyers. Before bidding, everyone can look at the item and run two tests on it. Calling an item real or fake is free. If most players spot the fake, there is no sale. If not, the winner pays the seller and keeps the fake, so players can lose coins. When a real item is sold, the game adds coins on top for the seller. Robux buys only looks, show effects and extra ready-made lines for sellers, some of them used at the auction. It never buys coins, items or answers.
+> In my game, players auction collectibles to each other for coins. Every auction has 5 items: 4 from players, and the last one always from the game itself. It can be real or fake too. When players send in fewer than 4 items, the game adds its own. Computer bidders fill every auction up to 5 people, and at least 2 of them are always there. (New players first play a short practice auction with 3 computer bidders.) Players start with 300 coins and get all others by playing. Coins can't be bought. The game makes 35 to 50% of all items as hidden fakes, worth about 5% of a real one. A few items are real misprints, worth 20 times the normal price. Sellers may send in a fake on purpose and try to fool buyers with ready-made lines. Before bidding, every buyer can look at the item and run two free tests on it (a third one with popcorn, a snack for 60 coins). Calling an item real or fake is free, and right calls bring points and 10 to 150 coins. A bid stops at twice the normal price, and in one auction nobody can spend more than half of the coins they came with. If more players call a fake FAKE than REAL, there is no sale and nobody pays. If not, the highest bidder pays the seller, or the game for its own items. A player who buys a fake this way keeps it, so players can lose coins. (The calls of computer bidders count only when there is a tie, or when the item comes from the game.) The game pays back the first three bad buys of every player, up to 300 coins each. When a real item is sold for the first time, the game adds coins for the seller, up to 1.3 times the normal price in total. Robux buys only looks, show effects, roses, confetti and tomatoes to throw, the role of the host and extra ready-made lines for sellers, most of them used at the auction. It never buys coins, items or answers.
 > 1. Is this allowed, or is it simulated gambling? If it isn't allowed, would it be if a fooled buyer gets all coins back and only loses skill points?
 > 2. How should I answer the gambling question in the content questionnaire?
-> 3. Must I keep players out of the auction when IsPaidItemTradingAllowed is false, even though Robux can't buy the coins or items in it?
+> 3. Must I keep players out of the auction when IsPaidItemTradingAllowed is false, even though Robux can't buy the coins or items in it? Right now they can look, test and call, but they can't bid or send items in.
 
 | Roblox says | What we do |
 |---|---|
@@ -114,7 +114,7 @@ Roblox bans "betting, wagering, or casino-style mechanics", and simulated gambli
 | No, or no answer by Test 2 | A fooled buyer gets all coins back but loses some Eye Points. The game pays the seller a small fixed reward, never the bid, or second accounts could print coins |
 | No to that too | Players only call REAL or FAKE for points, without bids |
 
-The gray test auction (step 3) can go ahead while you wait. It isn't public.
+The auction is already built, and you can test it while you wait. The game isn't public.
 
 ---
 
@@ -131,7 +131,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 - **Start by expecting the launch row.** That is less than one full server, and only players aged 16+ can join at first.
 - **Where the numbers come from:** Statroblox puts tycoons in the Top Earning chart at 1.19 Robux per visit, and other games at about half. I halved it again because we skip coins. That last step is a guess.
 - **What 0.3 takes:** for every 1,000 visits, about 4 packs of Crowd Throws, 2 hosted auctions, 1 Kit and 1 Reveal Effect, plus a Gold Card every 4,000 visits.
-- **How big is that?** Own a Pawn Shop, a close rival, gets roughly 160,000 visits a month (measured for only a few minutes today). Flip for Profit got 11 million in its first 32 days, so Big means a hit.
+- **How big is that?** Own a Pawn Shop, a close rival, gets roughly 160,000 visits a month (measured for only a few minutes on 2026-12-23). Flip for Profit got 11 million in its first 32 days, so Big means a hit.
 - **Ads cost more than a visit earns.** A player from an ad costs about $0.006-0.01, and one visit earns about $0.001. They must visit 5 to 9 times to pay it back. Use small ad tests to learn, not to earn.
 - **First payout:** from 30,000 Robux ($114), so about 100,000 visits. Robux from your other games on the same account count too. You also need a verified email (still open on your [[Release Checklist]]) and a tax form.
 - **Not counted:** Creator Rewards. If 3 in 100 visits qualify, which is a guess, that adds 0.15 per visit.
@@ -144,7 +144,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 | Like rating | 90%+ | It drops 3 points after a shop change: undo the change |
 | Visits of 10+ minutes | Over half | Under a third: fix the game before the shop |
 | Auctions with 4+ real players | Over half | Under a third: bring in players before adding offers |
-| Real items among the lots | About half | Under a third: pay a bonus for selling a real one, or raise it if there already is one ([[Game Plan]], section 6) |
+| Real items among the lots | About half | Under a third: raise the bonus for selling a real one ([[Game Plan]], section 6) |
 | Players who quit after buying a fake | Same as everyone else | Clearly higher: make losing softer |
 | Robux per visit | 0.3 | Under 0.15 after 10,000 visits: change the offers |
 | Buys per offer | 3 in 100 who open Throws or Host, 1 in 100 for the rest | No buys after 500 views: replace it |
@@ -159,7 +159,9 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 - [x] Trials and refunds are handled: the game checks who owns a pass right now (2026-12-25)
 - [x] Calm wording. No countdowns, no fake discounts (2026-12-25)
 - [ ] **The offers exist at Roblox:** 5 passes (Seller Lines, Star Shower, Thunder Slam, Fireworks, Gold Card) and 4 products (Grand Opening Kit, 5 Throws, 25 Throws, Host a Show). They can never be deleted, so this waits for your yes. Then their numbers go into `Config.OFFERS`
+- [ ] **You:** switch on the free trial of the Gold Card (Creator Hub, page of the pass). The game can handle it already. Only its card does not mention the trial yet
 - [ ] The 4 products stay **unlisted** in the Creator Hub, so only our own window sells them. Roblox's own shop would sell the Kit a second time (if that ever happens, it brings 10 throws instead)
+- [ ] **You:** keep private servers switched off (Creator Hub) until private markets are built (section 5)
 - [ ] One test purchase of a pass and of a product in the private game (in Studio they cost nothing)
 - [ ] Nothing people paid for gets weaker later without telling them
 - [ ] Content questionnaire answered truthfully. A 16+ launch only asks one question. The full form comes before younger players or rewarded video

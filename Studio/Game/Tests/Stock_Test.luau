@@ -430,7 +430,7 @@ return function(t)
 
 	---------------------------------------------------------------- secrets
 	local FIELDS = {}
-	for _, key in { "uid", "id", "at", "price", "paid", "from", "sticker", "state", "worth", "wear", "tests", "flaws", "trophy", "fooled", "claimed" } do FIELDS[key] = true end
+	for _, key in { "uid", "id", "at", "price", "paid", "from", "sticker", "state", "worth", "wear", "tests", "flaws", "trophy", "fooled", "claimed", "ran" } do FIELDS[key] = true end
 	t.test("view: real, fake and Factory Error look the same until something is proven", function()
 		for _, id in Catalog.launch do
 			t.breathe()
@@ -460,6 +460,10 @@ return function(t)
 		end
 		local old = make(); old.tested = nil
 		t.equal(Stock.view(old).tests, {})
+	end)
+	t.test("view: was it on the stage of this server already?", function()
+		for ran, is in { [game.JobId] = true, ["another server"] = false } do t.equal(Stock.view(make({}, { ran = ran })).ran or false, is, ran) end
+		t.equal(Stock.view(make()).ran, nil)
 	end)
 
 	---------------------------------------------------------------- everything at once

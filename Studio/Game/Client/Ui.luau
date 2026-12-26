@@ -24,7 +24,8 @@
 	Ui.level(p, "Epic", { })                                     the coloured word tag of a level       -> Frame
 	Ui.row(p, { n = 5, icon = "star", empty = "starempty", step = 26, size = 30 })     stars, hearts    -> { gui, set = function(self, 3.5) }
 	Ui.thumb(p, "boltbot", { spin = true, dark = true })         a small 3D picture of an item          -> { gui, set = function(self, id) }
-	Ui.stamp(p, "FAKE", { box, look })                           the big stamp                          -> CanvasGroup      look = "kit" (a star, needs a high box) or "gold"
+	Ui.stamp(p, "FAKE", { box, look, frame })                    the big stamp                          -> CanvasGroup      look = "kit" (a star, needs a high box) or "gold"
+	        frame = color of the frame, only for the usual stamp (nothing = like the word). The word is always green or red, so everybody sees at once what it says
 	Ui.list(p, { gap = 8, side = "x" / "y", align, wrap = true })   Ui.grid(p, { cell = { w, h }, gap })   Ui.scroll(p, { })          -> ScrollingFrame
 	Ui.pad(p, { left, top, right, bottom } or n)
 
@@ -532,7 +533,7 @@ function Ui.stamp(p, word, o)
 		return g
 	end
 	local inner = make("Frame", g, { BackgroundColor3 = c, BackgroundTransparency = 0.82, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 1, -16) })
-	Ui.round(inner, 14); Ui.ink(inner, 8, c)
+	Ui.round(inner, 14); Ui.ink(inner, 8, o.frame or c)
 	Ui.text(inner, { text = word, size = o.size or 72, color = c, ink = false, font = "sign", fit = true, at = { 10, 0 }, box = UDim2.new(1, -20, 1, 0) })
 	return g
 end

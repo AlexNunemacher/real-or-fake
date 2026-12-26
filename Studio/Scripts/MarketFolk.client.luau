@@ -68,7 +68,7 @@ local LINES = {
 	penguin = { "The popcorn is real. Mostly.", "Nice moustache? Totally real.", "Ice cream! Still frozen!", "Snacks help you think." },
 	fox = { "It beeps. That's all I know.", "It glows, so it must be good.", "Batteries not included. Ever.", "Press the button. I dare you." },
 	rooster = { "Going once! Going twice!", "The moon is $5. Interested?", "Inspect first. Then decide!", "Trust your eyes, not my smile." },
-	chameleon = { "Pick a color. Any color.", "I was red a minute ago.", "Your shop, your style!", "Green today. Purple tomorrow." },
+	chameleon = { "The paint is still wet. Come back soon!", "I was red a minute ago.", "Soon I paint your shop!", "Green today. Purple tomorrow." },
 }
 local CROW = "DOODLE-DOO! AUCTION TIME!"
 local function bubble(f)

@@ -17,7 +17,7 @@
 	         Stock.add(player, item) -> item              into the back room, also when it is full: who sells him something looks at Stock.free first
 	         Stock.remove(player, uid) -> item or nil     it is gone. item.at and item.price still say where it was
 	         Stock.move(player, uid, to, price)           -> true  or  false, reason
-	             to = "back", "auction", a place on the shelf (1, 2 ...) or a show stand (101, 102). It knows what may stand where.
+	             to = "back", "auction", a place on the shelf (1, 2 ... up to 16) or a show stand (101, 102 ... up to 104). It knows what may stand where.
 	             The price is for the shelf. Without one the thing keeps its price or gets the normal one
 	         Stock.touch(player, item)                    you have changed something inside it: his screens get the new view
 	         Stock.view(item) -> table                    what the owner may know. Never the truth
@@ -152,7 +152,7 @@ function Stock.view(item)
 		uid = item.uid, id = item.id, at = item.at, price = item.price, paid = item.paid, from = item.from, sticker = item.sticker, state = item.state,
 		worth = Rules.worth(item), wear = item.wear and { kind = item.wear.kind } or nil, tests = Forge.tests(item, item.tested),
 		flaws = (item.state == "fake" or item.state == "odd") and Forge.flaws(item) or nil,
-		trophy = item.trophy, fooled = item.fooled, claimed = item.claimed,
+		trophy = item.trophy, fooled = item.fooled, claimed = item.claimed, ran = item.ran == game.JobId or nil, -- ran: it was on the stage of this server already
 	}
 end
 function Stock.touch(player, item)

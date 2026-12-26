@@ -2,7 +2,7 @@
 The contract for everybody who writes code in `Studio/Game`. What the game is: `Game Plan.md`. What stands where: `Map.md`, section 7. How it looks: `Style Guide.md`. Numbers: `Shared/Config.luau`. Items: `Shared/Catalog.luau`.
 If something here is wrong or missing, do not invent a second way: say so in your report.
 
-**The game in five lines.** 8 players share one market. Everybody owns a small shop. Customers bring collectibles, some are fake. You look closely, compare with the Guidebook, use tools, haggle, buy, put things on your shelves and sell them to shoppers. Every 6 minutes the bell rings and all go to the auction: each player can send in one item, everybody secretly calls REAL or FAKE, bids, and then the big stamp shows the truth. Players are 7 to 14 years old, two thirds of them on a phone.
+**The game in five lines.** 8 players share one market. Everybody owns a small shop. Customers bring collectibles, some are fake. You look closely, compare with the Guidebook, use tools, haggle, buy, put things on your shelves and sell them to shoppers. Every 6 minutes the bell rings and all go to the auction: each player can send in one item, everybody secretly calls REAL or FAKE, bids, and then the big stamp shows the truth. At launch only players aged 16+ can join, younger ones follow later. Write everything so that a 9 year old understands it at once. Two thirds of the players are on a phone.
 
 ## 1. Files
 | Folder | In the game | What |
@@ -19,7 +19,7 @@ The models come from the map builder: `game.ServerStorage.MapBuilder` (`Kit`, `C
 ## 2. House rules
 1. **Luau, tabs, short.** Plain words, short comments in simple English that say why. No type annotations needed. Everything `local`. No global variables, no `_G`, no `shared`.
 2. **A module does nothing when it is required.** It starts in `X.start()`. It has no loops of its own: Main calls every `X.step(now)` 5 times a second, one after the other, each in its own pcall. `now` = seconds, in the game `workspace:GetServerTimeNow()`, in a test any number. So a test can play a whole day in a second.
-3. **Requires go down only**, never in a circle: Shared → Bus, Live, Store, Forge, Deal, AuctionRun, Bots, Clock, Lines → Profiles → Drops → Stock → Boards, Stats → Progress → Models → Shops → Desk → Extras → Offers → Counter, Shoppers, Stalls, Auction, Daily → Tutorial → Door → Main. Main loads all of them first and then starts them in this order without a pause, only `Clock` and `Profiles` come last: so everybody hears the first `phase` and the first `ready`. Who has to know something from above listens to the **Bus**.
+3. **Requires go down only**, never in a circle: Shared → Bus, Live, Store, Forge, Deal, AuctionRun, Bots, Clock, Lines → Profiles → Drops → Stock → Sales (has no `start`) → Boards, Stats → Progress → Models → Shops → Desk → Extras → Offers → Counter, Shoppers, Stalls, Auction, Daily → Tutorial → Door → Main. Main loads all of them first and then starts them in this order without a pause, only `Clock` and `Profiles` come last: so everybody hears the first `phase` and the first `ready`. Who has to know something from above listens to the **Bus**.
 4. **Nothing waits** inside `X.step`, a Bus listener, a wish that changes something, or between taking coins and giving the item. What has to wait (`Profiles.save`, everything from `Store`) runs in `task.spawn`. Mark it first (`lot.selling = true`), because the next step comes 0.2 seconds later and must not start it again. After every wait look again whether the player is still there (`Profiles.get(player)`).
 5. **Chance** only through `X.rng` (`X.rng = Random.new()`), so a test can set `X.rng = Random.new(1)`.
 6. **The server decides everything** and checks every wish of a player: does the item belong to you, do you have the coins, is it your turn, are you allowed now. A player can send any message at any time, also twice in the same moment. **A word from a player is never used as a key and never saved** before you have looked whether it is one of the known words.
@@ -57,7 +57,7 @@ end
 - `Models.off = true` at the start of a test: no real models, no waiting for shapes, the map stays as it is.
 - Screens are tested with `Tests/Device.luau`: the real screen, the real server modules and the wire between them. Example: `Tests/ItemScreens_Test.luau`. `Tests/Walls.luau` measures a window on three screens (phone, square, computer): nothing sticks out, nothing covers something else, no text too small, no button too small for a thumb. Example: `Tests/OffersScreens_Test.luau`.
 - `Tests/World.luau` plays days with several players on the real server, without windows. `Tests/FirstDay_Test.luau` plays the whole first day through the real windows: the player reads the sentence and presses only what the hand points at. **Run it (170 seconds) after every change of the tutorial, the counter, the shelf or the auction screen.** When it says "he is stuck at: ...", a real child would be stuck there too.
-- `Tests/Market_Test.luau` looks at everything he sees while he walks around (bar, big buttons, goal, messages, the buttons over the things) on the real map: after a rebuild it tells you when a marker is missing. `Tests/Folk_Test.luau` does the same for the customers, but it moves the camera of Studio for a minute.
+- `Tests/Market_Test.luau` looks at everything he sees while he walks around (bar, big buttons, goal, messages, the signs FOOLED and COMING SOON, the buttons over the things) on the real map: after a rebuild it tells you when a marker is missing. `Tests/Folk_Test.luau` does the same for the customers, but it moves the camera of Studio for a minute.
 - **Safe for this PC:** the bench stops a test in the middle of its loop when the time is over, when a loop runs for 10 seconds without a pause (`t.breathe()`) or when Studio grows by 700 MB. The answer names the loop. No test begins when Studio has taken 9 GB or the PC has less than 600 MB of free RAM: then close the place, open it again, start the bench anew. Every loop needs an end that is sure to come (count the steps), also `while Clock.phase ~= "Bell"`. On 2026-12-25 one loop without an end took 13.7 GB, and the PC crashed.
 - Test the rules, not the inside: what must always be true (coins never below 0, no item twice, nothing lost), every edge (full, empty, too late, twice, wrong owner), and that nothing secret is in a message (`Fake.secret`).
 
@@ -89,7 +89,7 @@ Bus.helloFor(player) -> table
 | `fooled` | player, item, count | your fake fooled so many people at the auction |
 | `rank` | player, number | new Eye Rank |
 | `coins` | player, by, why | his coins have changed (`by` is negative when he paid). Only Stock fires it |
-| `night` | player | he was at an auction until the end (Auction) |
+| `night` | player, players | he was at an auction until the end. players = how many real players were there (Auction) |
 | `offer` | player, id, what | something about an offer for Robux. what: `asked` (he wants to buy it), `bought`, `trial` (a free trial of a pass begins), `used` (his show has begun), `card` (he has seen its card), and `list, "open"`: he has opened the window. Only for counting (Stats), nothing is given because of it |
 | `drop` | family | a weekly drop has come right now, while people play (Drops) |
 | `closing` | | the server closes. Right after it `leaving` comes for everybody who is still here |
@@ -158,7 +158,7 @@ Stock.start()                                    -- wishes shelve, unshelve, pri
 ```lua
 Progress.start()                     Progress.step(now)
 Progress.eye(player, points)         Progress.rep(player, by)
-Progress.found(player, id)           -- this item is now in the player's book
+Progress.found(player, id)           -- this item is now in the player's book. Tells him so: "New in your Guidebook: Boltbot!", or "All Robots found! They sell for 5% more!"
 Progress.fair(player, id) -> 1 or 1.05                -- family bonus
 Progress.pull(player) -> 0.8 .. 1.25                  -- how fast people come
 Progress.rich(player) -> 0.7 .. 1.5                   -- how much more often customers bring something Rare or better
@@ -166,8 +166,8 @@ Progress.rank(player) -> 1 .. 5
 Progress.stat(player, name, by)
 Progress.goal(player) -> { text, icon, have, need, go }
 ```
-It listens and does everything that belongs to it, so **nobody else gives Eye Points or reputation**: `over` → `deal.over.eye` and `deal.over.rep`. `sold` by a shopper and not fake → reputation, `found`. `returned`, `laughed` → reputation. `called` and right → Eye Points (`lot` → `Config.EYE.call`, `special`, `daily`). `claimed` with `odd` → `Config.EYE.odd`. `caught`, `called`, `fooled`, `sold` → `stats`.
-**The goal** is the first that fits: something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the next shop, the special item of tonight as long as he has less than 2 x V of its level (`workspace.Special`: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`. From the Corner Shop on it comes even before the next shop, when he has at least half of the sum already), the next Eye Rank. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`. Sent as `me.goal` whenever it changes (looked at once a second).
+It listens and does everything that belongs to it, so **nobody else gives Eye Points or reputation**: `over` → `deal.over.eye` and `deal.over.rep`. `sold` by a shopper and not fake → reputation. `sold` (to a shopper or at the auction) and `bought` at the auction, not fake → `found`. **Never `bought` from a customer or at a stall:** the book would tell him that it is real. `returned`, `laughed` → reputation. `called` and right → Eye Points (`lot` → `Config.EYE.call`, `special`, `daily`). `claimed` with `odd` → `Config.EYE.odd`. `caught`, `called`, `fooled`, `sold` → `stats`.
+**The goal** is the first that fits: something in the back room and an empty shelf ("Put your Boltbot on the shelf!"), no guess today ("New Fake of the Day!", go = `daily`), the next tool, the next shop, the special item of tonight as long as he has less than 2 x V of its level (`workspace.Special`: "Tonight: a Legendary! Bring $12,000", have = `Stock.all`, need = 2 x V, go = `tonight`. From the Corner Shop on it comes even before the next shop, when he has at least half of the sum already), the next Eye Rank, and at last the collection ("Find all collectibles!", go = `book`, need = `#Catalog.launch`). Only who has found them all has no goal (nil), until a weekly drop brings new ones. `have` and `need` are numbers for a bar or missing. `go` = what a tap on it opens: `stock`, `daily`, `tools`, `upgrade`, `tonight`, `book`. Sent as `me.goal` whenever it changes (looked at once a second).
 
 ### Models: items you can see
 ```lua
@@ -201,7 +201,7 @@ Shops.put(player, cf)                -- brings him exactly there. Loads the plac
 ```
 Everybody arrives at the gate. Only who is still learning (`data.tut` below `Config.LEARNED`) starts at his own counter.
 No free shop at `ready` (a ninth player): `Profiles.kick(player, "This market is full. Please join another one!")`.
-Listens to `stock`, `price`, `level`, `ready`, `leaving`. Wishes `upgrade`, `go`, `look`, `lookTest`, `lookDone`. Writes `Owner, Name, Level, Stars` into `Live`.
+Listens to `stock`, `price`, `level`, `ready`, `leaving`. Wishes `upgrade`, `go`, `look`, `lookTest`, `lookDone`. Writes `Owner, Name, Level, Stars, Fooled1 .. Fooled4` into `Live`.
 
 ### Forge: makes items. Deal: the rules of one talk. Both only calculate
 ```lua
@@ -287,7 +287,7 @@ Bots.make(rng, count, taken names) -> people       Bots.step(run, rng, now)     
 ```
 "odd" counts as REAL, for the calls and for the sale. The seller's own lot counts for his row: `coins[id]` is there, `right[id]` is nil (no call, no Eye Points, no `called`). Auction holds the coins first (`Stock.hold(player, "auction", price)`), then `run:bid`, and puts the old amount back when it says no.
 ### The rest
-`Drops` (a new family of collectibles on its day, `Config.DROPS`. `Rules.drops(day)` opens it, on the devices too), `Daily` (Fake of the Day), `Boards` (4 leaderboards, newspaper), `Stats` (numbers for the creator page), `Tutorial` (first 5 minutes), `Door` (orders for testing, only in Studio), `Main`.
+`Drops` (a new family of collectibles on its day, `Config.DROPS`. `Rules.drops(day)` opens it, on the devices too), `Daily` (Fake of the Day), `Boards` (4 leaderboards, newspaper), `Stats` (numbers for the creator page. `NeverWrong` tells the owner once that somebody has called very often on one visit and was nearly never wrong, `Config.NEVER_WRONG`: there may be cheats. Nobody is punished), `Tutorial` (first 5 minutes), `Door` (orders for testing, only in Studio), `Main`.
 
 ## 5. Messages
 All go through `Net`. A wish answers `true, answer` or `false, reason`. The reason is a short sentence the player can read ("Your back room is full!") or one word without a space for the code (`late`, `gone`, `busy`, `again`, `proof`, `unknown`, `only`, `nobody`, `loading`). Everything with a space in it is shown to the player.
@@ -302,7 +302,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 | `look` | `uid: word` | inspect my own item: `{ key, item = view }` | Shops |
 | `lookTest` | `uid: word, tool: word` | use my tool on my item: the new view | Shops |
 | `lookDone` | | put it back | Shops |
-| `shelve` | `uid: word, slot: int?, price: int?` | onto a shelf (no slot: the first free one) or onto a stand (101, 102, no price) | Stock |
+| `shelve` | `uid: word, slot: int?, price: int?` | onto a shelf (no slot: the first free one) or onto a stand (101 to 104, no price) | Stock |
 | `unshelve` | `uid: word` | into the back room | Stock |
 | `price` | `uid: word, price: int` | new price | Stock |
 | `sticker` | `uid: word, mark: word` | my own note: only `REAL`, `FAKE` or an empty text, everything else is `false` | Stock |
@@ -336,7 +336,7 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 | `lot` | all who are not `Learning`, or one in the practice auction | state of the lot, section 8 |
 | `lotMe` | one | my own part of the lot. `false` = I do not take part any more |
 | `results` | everybody who took part | `{ day, eyes = { name, by, n }, bluff = { name, by, id, n }, bargain = { name, by, id, price, worth } }`, by = UserId, parts can be missing |
-| `toast` | one | `{ text, kind = "good", "bad", "info", icon = word?, coins = n? }` |
+| `toast` | one | `{ text, kind = "good", "bad", "info", icon = word?, coins = n?, long = true? (it stays longer), later = true? (it waits until nothing else is shown and the stamp of the auction has come down) }` |
 | `sold` | one | `{ uid, id, price, slot }`: coins fly |
 | `back` | one | `{ uid, id, price, text, flaws }`: a fake of mine was noticed or brought back. price = 0: he only laughed. The screen shows the item with rings around the mistakes |
 | `rank` | one | `{ n, gift }` |
@@ -346,12 +346,12 @@ All go through `Net`. A wish answers `true, answer` or `false, reason`. The reas
 
 ## 6. Live: what every device may know
 Folders with attributes in `ReplicatedStorage.Live`. They describe a state, not an event: somebody who joins later sees the same.
-- `Live.Shops.<1..8>`: `Owner` (UserId or 0), `Name`, `Level`, `Stars` (0 to 5), `Open` (Grand Opening Kit: the glowing OPEN sign), `Gold` (Gold Card: his name in gold). Only Offers writes the last two.
+- `Live.Shops.<1..8>`: `Owner` (UserId or 0), `Name`, `Level`, `Stars` (0 to 5), `Fooled1` .. `Fooled4` (so many people believed the fake on this show stand. Only there when it is a proven fake or a trophy and the number is above 0, so it tells no secret), `Open` (Grand Opening Kit: the glowing OPEN sign), `Gold` (Gold Card: his name in gold). Only Offers writes the last two.
   - `Folk.<id>`: one figure. `Look` (`bear_2` = figure in `ReplicatedStorage.GameAssets.Figures`), `Role` (`seller`, `shopper`), `Spot`, `At` (server time when he started walking there, the walk takes `Config.CUSTOMERS.walk` seconds), `Item` (id he carries, or nothing), `Mood` (`normal`, `happy`, `angry`, `panic`, `love`), `Say`, `SayAt`.
-  - `Spot`: `counter`, `line1`, `line2`, `slot1` .. `slot8` (looks at this shelf), `out` (walks away to the street).
+  - `Spot`: `counter`, `line1`, `line2`, `slot1` .. `slot16` (looks at this shelf), `out` (walks away to the street).
 - `Live.Stalls.<Toys, Lost, Antiques, Gadgets>.<1..6>`: `Id`, `Price`, `Special`, `Sold`.
 - `Live.Boards`: `<Richest, Bluff, Collectors, Eyes>` with `Name1`, `Value1` .. `Name8`, `Value8`. `Next` with `Name1` .. `Name4`: who has sent something in (never what). Attributes `Headline` and `Host` (who hosts the next auction, Offers).
-- Attributes of `workspace`: `Phase`, `PhaseEnds`, `Day`, `DayLength`, `NextAuction`, `Look` (`Day`, `Bell`, `Night`), only Clock writes them. `Special` (level of the special item of today) and `Reveal` (`REAL`, `FAKE`, nil before the next item), only Auction writes them. `Host` (name), `HostMusic`, `HostLights` (ids from `Config.SHOW`): the host of the show that runs now, nil without one, only Offers writes them. `Drops` (number of the UTC day, only Drops writes it): the devices open the same families with it. `Reveal` comes `Config.LOT.FALL` seconds after the truth in `lot`: so long the big stamp needs to fall.
+- Attributes of `workspace`: `Phase`, `PhaseEnds`, `Day`, `DayLength`, `NextAuction`, `Look` (`Day`, `Bell`, `Night`), only Clock writes them. `Special` (level of the special item of today) and `Reveal` (`REAL`, `FAKE`, nil before the next item), only Auction writes them. `Host` (name), `HostMusic`, `HostLights` (ids from `Config.SHOW`): the host of the show that runs now, nil without one, only Offers writes them. `Drops` (number of the UTC day, only Drops writes it): the devices open the same families with it. `Shop1` .. `Shop8` (level of the building on this plot, only Shops writes them). `Reveal` comes `Config.LOT.FALL` seconds after the truth in `lot`: so long the big stamp needs to fall.
 - Attributes of the player: `Plot`, `Rank`, `Learning` (true until his tutorial is over or skipped). Folder `leaderstats`: `Coins`, `Eye Points`.
 - Models the game makes in the world lie in `workspace.GameWorld`: `Shelves.<plot>.<slot>`, `Counters.<plot>`, `Stalls.<name>.<slot>`, `Stage.Lot` (attribute `N` = number of the lot), `Daily.Item`.
 
@@ -362,13 +362,13 @@ Folders with attributes in `ReplicatedStorage.Live`. They describe a state, not 
   fake = nil or { tier = "Good", count = true, color =, label =, seams =, weight = true, uv = 1 or 2 (which of Catalog uv.wrong), serial = true, eyes = true (only the first robot of the tutorial) },
   odd = nil or "count",                          -- Factory Error: real, but with this visible mistake
   wear = nil or { kind = "scratched", k = 0.8, seed = 4711 },
-  at = "back", 1..8, 101, 102 or "auction",  price = 100 (on a shelf),
+  at = "back", 1..16, 101..104 or "auction",  price = 100 (on a shelf),
   paid = 76, from = "customer", "stall", "auction", "gift",  sticker = "FAKE",
   tested = { weight = true },                    -- what the owner measured
   state = nil, "real", "fake" or "odd",          -- what is proven. nil = nobody knows
-  claimed = true, bonus = true, ran = jobId, fooled = 12, trophy = true }   -- trophy: never for sale again, only for the show stands
+  claimed = true, bonus = true, ran = jobId, fooled = 12, trophy = true }   -- trophy: never for sale again, only for the show stands. ran = game.JobId of the server where it was on the stage last
 ```
-**View** (what the owner gets): `uid, id, at, price, paid, from, sticker, state, worth` (`Rules.worth`), `wear = { kind }`, `tests` (`Forge.tests`, only what is in `tested`), `flaws` (only when state is `fake` or `odd`), `trophy, fooled, claimed`. Never: `fake`, `odd`, `serial` as such.
+**View** (what the owner gets): `uid, id, at, price, paid, from, sticker, state, worth` (`Rules.worth`), `wear = { kind }`, `tests` (`Forge.tests`, only what is in `tested`), `flaws` (only when state is `fake` or `odd`), `trophy, fooled, claimed`, `ran` (true: it was on the stage of this server already, so it cannot go there again. Otherwise nil). Never: `fake`, `odd`, `serial` as such.
 
 **Profile** (saved)
 ```lua
@@ -444,11 +444,12 @@ The same with a fixed price: no offers, the price never moves. 2 hearts per stal
 - A shopper comes every 30 to 44 seconds divided by `Progress.pull` and by 1 + `Config.SHOPPERS.more` x (things for sale - 1), day and night, also when the owner is away. **Precious things stand longer** (from the Corner Shop on): each thing counts only as much as `Config.SHOPPERS.wanted` says for its level, in this sum and when he picks one. So the shelves of a big shop fill up, and the auction is the fast way to sell something dear. A lonely Legendary waits very long. He picks one of the things for sale, looks at it, decides with `Config.SHOPPERS.chance` (price divided by `Rules.worth` x `Progress.fair`), says why he does not buy ("Too expensive!"). After three in a row who found the same thing too expensive the owner gets a toast: "Nobody pays $140 for Boltbot. Try $100."
 - **He takes a fake:** sometimes he notices at once (`notice`) and laughs: no money, reputation -1. Otherwise he pays and comes back 14 to 24 seconds later: refund, reputation -6. **Both times** the item goes into the back room (also when it is full), is proven fake, and the owner gets `back`. `Stock.earn` and `Stock.hold(player, "back " .. uid, price)` happen in one go, so this money cannot be spent until he is back (also when the owner leaves). The first 3 returned fakes are paid by the market (`Config.RESCUE.back`).
 - A proven fake cannot be put on a shelf. It can go to the auction, on a stand or into the bin (`scrap`).
-- A real one that is sold is found: `Progress.found`.
+- **Found** (`Progress.found`, the Guidebook and the leaderboard Collectors): a real one that he sells in his shop, and a real one that he sells or wins at the auction, also a Factory Error or a Mythic. What he only owns does not count, nobody may tell him that it is real. A family is complete when everything in it is found, the Mythic is extra (`Rules.familyDone`): then shoppers find 5% more fair for it (`Config.FAMILY_BONUS`).
+- **Show stands** (from the Corner Shop on): everything may stand there, also a real thing or one that nobody has proven yet. It is not for sale. Over a proven fake every visitor reads how many people it has fooled: FOOLED 7 PEOPLE!
 - **While he is offline:** at `ready` one shopper per 10 minutes of absence (`data.left`), at most 30, looks at the shelves with the usual chances (with only precious things there, most of them do not come in). `hello` brings `away = { coins = 540, sold = { { id, price } }, back = { id } }`.
 
 ### Auction
-- **Sending in.** `send` works in Shop and Bell, one item per player. It gets `at = "auction"` and is locked: `shelve`, `unshelve`, `price`, `scrap` and `claim` answer `false, "It waits for the auction."` Only `send` (another item or nothing) gets it back. Never: trophies, proven Factory Errors (`state = "odd"`: `false, "Too precious for the auction. Put it on your shelf!"`, people bid at most 2 x V), the same item twice in one server (`ran`). The names of the senders are on the board NEXT 4 ITEMS at once.
+- **Sending in.** `send` works in Shop and Bell, one item per player. It gets `at = "auction"` and is locked: `shelve`, `unshelve`, `price`, `scrap` and `claim` answer `false, "It waits for the auction."` Only `send` (another item or nothing) gets it back. Never: trophies, proven Factory Errors (`state = "odd"`: `false, "Too precious for the auction. Put it on your shelf!"`, people bid at most 2 x V), the same item twice in one server (`ran`: `false, "Everybody here has seen it. Try it on your next visit!"`, the sentence is `Lines.seen`. The windows know it from the view, the button is gray at once). The names of the senders are on the board NEXT 5 ITEMS at once, its fifth place is the special item.
 - **Taking part.** `stand` works from the bell until the last lot begins. It ends a running talk, brings him to his stand, and from the next lot on (or the one in `inspect`) he is in. When the show begins, everybody who takes part is brought to his stand once more: he may have gone home during the bell. His purse for all bids of this auction together: half of his free coins at this moment. `leave`: he goes away, a bid of his stays. `stand` again gives the same purse, tests, call and row.
 - **Computer bidders** fill up to 5 people and are always at least 2. What they pay (`Config.BOTS` believes, doubts) counts from `Rules.looks(item)`, not from V: scratched things are worth less. Without a free stand they have no `spot`.
 - **Nobody there:** when the bell ends and nobody takes part, the stage waits up to 30 seconds (`stage = "wait"`). Then there is no auction tonight: everything goes back and the new day begins.
@@ -480,16 +481,17 @@ As long as everybody on the server has the attribute `Learning` (`Clock.still`),
 `data.tut` = how many of the five steps are done, `Config.LEARNED` = all of them or skipped. Steps: `robot` (three eyes: wrong, stamp, send away), `buy` (a real one: buy it, shelf, it sells at once), `worn` (scratches: cheaper), `stall` (look at one thing on a stall and decide), `auction` (`Auction.practice`, the second lot is his own fake).
 
 ### The four stalls
-Toys, Lost, Antiques and Gadgets have six places each. New goods at every `phase` = `Shop` (and at the start). What fits where: `Config.STALL.families`. Never more than two of the same thing on one stall. One place of all 24 holds the special thing of the day (`Special` = true).
+Toys, Lost, Antiques and Gadgets have six places each. New goods at every `phase` = `Shop` (and at the start). What fits where: `Config.STALL.families`. Never more than two of the same thing on one stall. One place of all 24 holds the special thing of the day (`Special` = true), never the same place of the same stall as the day before.
 After a sale or a FAKE! stamp the place is empty until the next day (`Sold` = true, the model is gone, the tag says SOLD).
 
 ## 9. The world for code
 - The shape of everything: `Map.md` section 7. Markers are invisible parts with the tag `Marker`, use `CFrame` and look only inside `workspace.Map`. A marker looks with its front (-Z) to where the front of the item should look.
-- Shops stand under `workspace.Map.Shops` as `Shop 1` .. `Shop 8`, attributes `Plot`, `Level`. `Shops.build` swaps the building, so ask for it anew every time. The building that is not on the street waits in `ServerStorage.ShopLevels`.
-- `Studio/Builder/Shop.luau` and `ShopStall.luau` show what is inside a shop, `Stall.luau` the stalls, `Stage.luau` the stage, `FakeOfDay.luau`, `Boards.luau` the boards.
-- Items: `Studio/Builder/ItemKit.luau` and `Collection.luau`. `Items.place(builder, id, cf, w, h, d, { full = true, fake = { count = true } })` builds one, `Shapes.warm()` first. A full item has 24 to 103 parts, a light one 4 to 28.
+- Shops stand under `workspace.Map.Shops` as `Shop 1` .. `Shop 8`, attributes `Plot`, `Level`. `Shops.build` swaps the building, so ask for it anew every time. The other three buildings of every shop wait in `ServerStorage.ShopLevels`.
+- `Studio/Builder/ShopStall.luau`, `Shop.luau`, `ShopBoutique.luau` and `ShopGallery.luau` (level 1 to 4) show what is inside a shop, `Stall.luau` the stalls, `Stage.luau` the stage, `FakeOfDay.luau`, `Boards.luau` the boards.
+- Items: `Studio/Builder/ItemKit.luau` and `Collection.luau`. `Items.place(builder, id, cf, w, h, d, { full = true, fake = { count = true } })` builds one, `Shapes.warm()` first. A full item is melted into about 20 parts, a light one into 4 to 20 (`Bake.luau`).
 - How much room an item has at each place stands in `Config.ROOM`.
-- The things of the show lie in `ReplicatedStorage.GameAssets.Show` (`Studio/Builder/ShowThings.luau`): `rose`, `confetti`, `tomato`, `splat` for the throws, `OpenSign` (hangs at the marker `OpenSpot` of a shop) and `GoldName1`, `GoldName2` (golden frame around `OwnerName`, one for each level). Every device hangs them up by itself.
+- The things of the show lie in `ReplicatedStorage.GameAssets.Show` (`Studio/Builder/ShowThings.luau`): `rose`, `confetti`, `tomato`, `splat` for the throws, `OpenSign` (hangs at the marker `OpenSpot` of a shop), `GoldName1` (golden frame around `OwnerName` of a Stall) and `GoldName2` (the same for all bigger shops). Every device hangs them up by itself.
+- The words on the signs are written by every device too (`Client/World`, once a second): the names over the shops, the boards, SPECIAL on the stalls (`PickSlot_n`), FOOLED 7 PEOPLE! on the show stands (`PedestalSlot_n`, from `Live.Shops`), and the name plates in the show windows of the Mythics: parts with the tag `MythicName` and the attribute `Item` (id). They say COMING SOON as long as `Catalog.items[id].launch` is false.
 - A phone draws at most 500 different things at once and the map already needs 400. **There is only one model on each place:** goods of the game replace the example goods (`Models.hide`), they never stand beside them. Never leave a model lying around.
 
 ## 10. The player's device
@@ -501,8 +503,8 @@ The heads of the files explain how to use them. `Ui` = the kit everything is mad
 - **The item always fits.** `Bench` tells the `Inspector` which part of the screen is free: between Guidebook and buttons (`LEFT`, `RIGHT`), under the words of the seller (`bench.top`) and over what stands below (`bench.low`). Both can change at any time, the camera then moves softly. `Inspector.fit` calculates how far away the camera has to be, so that the item stays inside while it is turned and tipped. `Tests/Inspector_Test.luau` tries it with all items on eight screens. A new row or bubble in such a window must change `bench.top` or `bench.low`, or it covers the item.
 - A list of Instances must hold them (`{}`, and clean up in `Destroying`). A weak table (`__mode = "k"`) forgets an Instance as soon as no script uses it, even while it is on the screen. What belongs to one Instance is written on it as an attribute.
 - Listeners (`State.on`) of a screen are made once in `build`, and draw only while the screen is open.
-- `State.stage()` = may I go to the auction now. `Rules.uv(uv)` = the hidden mark in words. `Ui.measure(size)` = as if the screen were so big, only for previews and tests.
-- `Bench.slam(root, word, bench)` lets the big stamp come down, with the stamp and the effect the player wears (`State.me.extra.look`). `Ui.stamp(p, word, { look = "kit" or "gold" })` draws only the stamp: also a bought one shows the word large, in green or red.
+- `State.say(text, kind, icon, long)` = a small message that this device makes itself, long = true: it stays longer. `State.stage()` = may I go to the auction now. `Rules.uv(uv)` = the hidden mark in words. `Ui.measure(size)` = as if the screen were so big, only for previews and tests.
+- `Bench.slam(root, word, bench)` lets the big stamp come down, with the stamp and the effect the player wears (`State.me.extra.look`). `Ui.stamp(p, word, { look = "kit" or "gold" })` draws only the stamp: also a bought one shows the word large, in green or red. Who wears no bought one gets a frame in the color of his Eye Rank for it, for free (`stamp` in `Config.RANKS`, `Ui.stamp` takes it as `frame`). Only the frame: green and red belong to REAL and FAKE.
 - With a controller, A presses the button that is chosen (`Ui.choose`). So no button has `pad = ButtonA`: both would be pressed.
 
 | Screen | `open(args)` | Opened by | Wishes |
@@ -512,7 +514,7 @@ The heads of the files explain how to use them. `Ui` = the kit everything is mad
 | `Look` (mode) | `{ uid, back }` | `Item` | `look`, `lookTest`, `lookDone`, `sticker`, `claim` |
 | `Stock` | | HUD, the shelf | `shelve`, `unshelve` |
 | `Item` | `{ uid, look, back }` | `Stock`, a message | `shelve`, `unshelve`, `price`, `sticker`, `scrap`, `send` |
-| `Tonight` | | HUD, the board NEXT 4 ITEMS | `send`, `stand` |
+| `Tonight` | | HUD, the board NEXT 5 ITEMS | `send`, `stand` |
 | `Upgrade` | | the blueprint at the shop | `upgrade` |
 | `Book` | `{ id }` or nothing | HUD, the big Guidebook in the market | |
 | `Tools` | `"tools"` or `"snacks"` | the two stalls | `tool`, `snack` |

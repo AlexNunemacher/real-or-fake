@@ -5,7 +5,7 @@
 	Progress.start()   Progress.step(now)            looks once a second: the goal, the player list, the gift for somebody who has nothing left
 	Progress.eye(player, 5)                          Eye Points, only more and never less. A new rank brings its gift
 	Progress.rep(player, -6)                         reputation. It stays between 0 and 100
-	Progress.found(player, "boltbot")                this one is in his Guidebook now
+	Progress.found(player, "boltbot")                this one is in his Guidebook now, and a small message says so. Real things that he sells get in by themselves, and the ones that he wins at the auction
 	Progress.stat(player, "sold", 1)                 counts something in data.stats. Without a number: 1
 	Progress.fair(player, "boltbot") -> 1 or 1.05    he has found the whole family: people think 5% more is still fair
 	Progress.pull(player) -> 0.8 .. 1.25             how fast people come to his shop
@@ -24,6 +24,7 @@ local Progress = {}
 local LOOK = 0.9 -- seconds between two looks at everybody. The steps come every 0.2 seconds, so it is once a second
 local LETTERS = 34 -- a longer text gets very small on the button with the goal
 local DAY = 86400 -- a new Fake of the Day comes at midnight (UTC)
+local BONUS = math.floor(Config.FAMILY_BONUS * 100 + 0.5) .. "%" -- so much more people pay for a family that is complete
 
 local looked = 0 -- when we have looked at everybody
 local today, counted = 1, {} -- the market day, and { [name] = true } for everybody who was already here today
@@ -70,10 +71,15 @@ end
 ---------------------------------------------------------------- Guidebook and numbers
 function Progress.found(player, id)
 	assert(Catalog.items[id], "Progress.found: nobody knows this thing: " .. tostring(id))
-	local data = Profiles.get(player)
+	local data, item = Profiles.get(player), Catalog.items[id]
 	if not data or data.found[id] then return end
+	local before = Rules.familyDone(data.found, item.family)
 	data.found[id] = true
 	Profiles.tell(player, { found = data.found })
+	if data.left or player:GetAttribute("Learning") then return end -- sold while he was away: WELCOME BACK tells him. And his first day has enough to read
+	local all = not before and Rules.familyDone(data.found, item.family)
+	-- later: Sold ... comes in the same moment, and the stamp of the auction is still falling
+	Net.send(player, "toast", { text = all and "All " .. item.family .. " found! They sell for " .. BONUS .. " more!" or "New in your Guidebook: " .. item.name .. "!", kind = "good", icon = "guide", long = all or nil, later = true })
 end
 function Progress.fair(player, id)
 	local data = Profiles.get(player)
@@ -128,7 +134,10 @@ function Progress.goal(player)
 	if data.shop > 1 and all < need and (not shop or all >= need / 2) then return save(player, need, "Tonight: " .. (level == "Epic" and "an " or "a ") .. level .. "! Bring " .. Rules.money(need), "hammer", "tonight") end
 	if shop then return save(player, shop.price, "Build the " .. shop.name .. "!", "shop", "upgrade") end
 	local _, _, rank = Rules.rank(data.eye)
-	return rank and { text = "Next Eye Rank: " .. rank.name, icon = "eye", have = data.eye, need = rank.at, go = "book" } or nil
+	if rank then return { text = "Next Eye Rank: " .. rank.name, icon = "eye", have = data.eye, need = rank.at, go = "book" } end
+	local n = 0
+	for _, id in Catalog.launch do if data.found[id] then n += 1 end end
+	return n < #Catalog.launch and { text = "Find all collectibles!", icon = "guide", have = n, need = #Catalog.launch, go = "book" } or nil -- a weekly drop brings the goal back
 end
 local function words(goal) return goal and goal.text .. " " .. tostring(goal.have) .. "/" .. tostring(goal.need) or "" end -- two goals with the same words look the same
 
@@ -194,9 +203,11 @@ function Progress.start()
 		if not data or by == "shopper" and item.fake then return end -- he will come back with it and want his coins: that was no sale
 		data.stats.best = math.max(data.stats.best, price)
 		Progress.stat(player, "sold")
-		if by ~= "shopper" then return end
-		Progress.rep(player, Config.REP.sold)
-		Progress.found(player, item.id)
+		if not item.fake then Progress.found(player, item.id) end -- in the shop a real one never comes back, and at the auction the stamp has shown it to everybody
+		if by == "shopper" then Progress.rep(player, Config.REP.sold) end
+	end)
+	Bus.on("bought", function(player, item, _, from) -- won at the auction. About a thing from a customer or a stall nobody may say that it is real
+		if from == "auction" and not item.fake then Progress.found(player, item.id) end
 	end)
 	Bus.on("returned", function(player) Progress.rep(player, Config.REP.angry) end)
 	Bus.on("laughed", function(player) Progress.rep(player, Config.REP.laugh) end)

@@ -8,7 +8,7 @@
 	print(Check.leaks())                  can a player get out of the market, or get stuck in a hole? Walks, jumps and falls everywhere from the spawn (3 seconds)
 	print(Check.ways())                   can players walk to every marked place, and how long does it take?  (needs a running playtest, server side)
 	print(Check.walkways())               does anything stand in the way of the strolling visitors?
-	print(Check.levels())                 leaks and views again, with the shops of level 1, 3 and 4 standing there, one level after the other. Check.levels({ 3 }): only these
+	print(Check.levels())                 leaks, views and flicker again, with the shops of level 1, 3 and 4 standing there, one level after the other. Check.levels({ 3 }): only these
 	print(Check.views())                  stands on every place, looks in 8 directions and reports where something covers the player's camera (10 seconds)
 	print(Check.same())                   one number for every piece of the place. Run it in both copies: equal lines mean equal maps
 	print(Check.fakes())                  does every kind of fake of every item look as it should, big and on a shelf?  (needs a running playtest, server side, 30 seconds)
@@ -397,7 +397,7 @@ function Check.views(map, off, distance, small)
 	return table.concat(out, "\n")
 end
 
--- both tests again with the other shops on the street. Everything is put back afterwards
+-- these tests again with the other shops on the street. Everything is put back afterwards
 function Check.levels(only, map, store, off)
 	map, store = map or workspace.Map, store or game:GetService("ServerStorage"):FindFirstChild("ShopLevels")
 	local shops = map:FindFirstChild("Shops")
@@ -410,7 +410,7 @@ function Check.levels(only, map, store, off)
 			for _, s in store:GetChildren() do
 				if s:GetAttribute("Level") == level then local c = s:Clone(); c.Parent = shops; table.insert(copies, c) end
 			end
-			return "level " .. level .. ", " .. #copies .. " shops: " .. Check.leaks(map, off) .. "\n" .. Check.views(map, off, nil, level == 1)
+			return "level " .. level .. ", " .. #copies .. " shops: " .. Check.leaks(map, off) .. "\n" .. Check.views(map, off, nil, level == 1) .. "\n" .. Check.flicker(map, 0.12, 10, true)
 		end)
 		for _, c in copies do c:Destroy() end
 		for _, s in now do s.Parent = shops end
