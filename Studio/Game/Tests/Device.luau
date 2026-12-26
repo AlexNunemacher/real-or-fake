@@ -5,6 +5,7 @@
 		starts these server modules, then Profiles, lets the player d.me in and builds the device. Wishes that belong to a module you do not start: answer them with
 		Net.handle before you call it (without `hello`, Device does that)
 	Device.new(t, { screens = ..., start = "all" })     the whole server, on its own clock:  d.m.Stock = a server module, d.now = the time, d.run(5) = five seconds go by
+	before = fn(d)                            right before the device asks the server for the first time: here more of its modules can start, as in Main.client
 	d.me, d.Ui, d.State, d.Screens, d.Toasts
 	d.open("Stock", args) -> screen.parts     opens it and waits: in the first 0.3 seconds a window does not listen
 	d.press(button)                           what a finger does. An error when the button is not on the screen
@@ -106,6 +107,7 @@ function Device.new(t, o)
 	function State.learning() return d.me:GetAttribute("Learning") == true end
 	function Toasts.big(q) table.insert(d.big, q) end
 	for _, name in o.screens do Screens.add(require(Client[name .. "Screen"])) end
+	if o.before then o.before(d) end
 	State.start()
 	State.on("toast", function(v) table.insert(d.told, v) end)
 

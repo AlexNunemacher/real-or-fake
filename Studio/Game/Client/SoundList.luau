@@ -8,7 +8,8 @@
 --   gap     the same sound not again within so many seconds (0.06)        steps  notes going up: { step = 3 } is the third one
 --   dip     so many seconds the music makes room for it        buzz  phones and controllers shake: "tap", "soft", "hard"
 --   loop    starts again and again        low  nothing deeper than this (Hz): wind and rumble are gone
---   near    for a sound that comes from a place in the market: full loud up to the first number of studs, silent from the second one on        at  where a loop stands (x, y, z)
+--   near    for a sound that comes from a place in the market: full loud up to the first number of studs, silent from the second one on. Without it the first one is not heard: only these are loaded before they are needed
+--   at      where a loop stands (x, y, z)
 --   every   only the voices: so many seconds between two syllables
 -- Behind each one: its title and who made it. The rule for loudness: the more often, the quieter and the shorter
 local UP = { 0, 2, 4, 7, 9 } -- half tones: a happy row of notes. Higher than that it hurts the ears
@@ -20,7 +21,7 @@ return {
 	open = { id = 17208408337, volume = 0.78, speed = 1, vary = 0.03, long = 0.8 }, -- Roblox GUI - Tab, Roblox
 	close = { id = 17208186900, volume = 0.95, speed = 1, vary = 0.03, long = 0.7 }, -- Roblox GUI - Back, Roblox
 	page = { id = 15675037413, volume = 0.88, speed = 1, vary = 0.08, long = 1.2 }, -- Roblox_UI_Paper_Swipe, Roblox
-	pop = { id = 9112751731, volume = 1.1, speed = 1.15, vary = 0.1 }, -- Bubble Bloop High Pitched Cute 6, ProSoundEffects
+	pop = { near = STAGE, id = 9112751731, volume = 1.1, speed = 1.15, vary = 0.1 }, -- Bubble Bloop High Pitched Cute 6, ProSoundEffects
 	news = { id = 17208361335, volume = 0.27, speed = 1, long = 1.2, gap = 0.4 }, -- Roblox GUI - Notification High, Roblox. A message
 	careful = { id = 9120917438, volume = 1.3, speed = 0.8, long = 0.4, gap = 0.4 }, -- Wood Impacts Soft Impacts On Temple Blocks 1, ProSoundEffects. A message that something is wrong: one low knock
 	tick = { id = 9120917438, volume = 1.8, speed = 1.3, vary = 0.03, long = 0.4 }, -- the same
@@ -36,7 +37,7 @@ return {
 		{ id = 9114348279, volume = 1.2 }, -- Envelope Slam Down 4, ProSoundEffects
 		{ id = 9125482087, volume = 0.7, speed = 1.1, from = 0.2, long = 0.7 }, -- Rubber Stamp Date Stamp (office), ProSoundEffects
 	} },
-	find = { id = 9126073026, volume = 1.9, speed = 1, from = 0.105, steps = UP }, -- Synth Sparkle Tone High Pitch Bell Tone Ding 1, ProSoundEffects
+	find = { near = STAGE, id = 9126073026, volume = 1.9, speed = 1, from = 0.105, steps = UP }, -- Synth Sparkle Tone High Pitch Bell Tone Ding 1, ProSoundEffects
 	heart = { id = 9113959343, volume = 0.98, speed = 1, vary = 0.05, from = 0.175, long = 0.8, buzz = "tap" }, -- Crack Egg Crunchy 11, ProSoundEffects
 	cheaper = { parts = { -- the price goes down: three notes down
 		{ id = 9126162087, volume = 0.7, speed = 0.94 }, -- Violin String Pluck Single Notes Some Muted 12, ProSoundEffects
@@ -87,7 +88,7 @@ return {
 		{ id = 15674975792, volume = 0.54, speed = 0.95, from = 0.06, long = 0.4 }, -- Roblox_UI_Whoosh_03, Roblox
 		{ id = 9117534186, volume = 0.42, speed = 0.9, from = 0.615, long = 0.2, after = 0.2 }, -- Plastic Ice Chest 10, a lid on wood, ProSoundEffects
 	} },
-	magic = { id = 9039420865, volume = 2.25, speed = 1, from = 0.04, dip = 1.6 }, -- Something Magical (sting), APMOfficial. The special item, and a Factory Error
+	magic = { near = STAGE, id = 9039420865, volume = 2.25, speed = 1, from = 0.04, dip = 1.6 }, -- Something Magical (sting), APMOfficial. The special item, and a Factory Error
 	gavel = { vary = 0.04, parts = { -- only this: now you can bid
 		{ id = 9114559794, volume = 2.5 }, -- Gavel Hit Wood, ProSoundEffects
 		{ id = 9114460583, volume = 0.75, speed = 1.1, from = 0.158 }, -- Fist Pounds Table Wooden Impacts 14, ProSoundEffects
@@ -125,7 +126,7 @@ return {
 	} },
 	aww = { near = STAGE, id = 9114010229, volume = 3.5, speed = 1, vary = 0.03, from = 0.7, long = 1.7, dip = 1.2 }, -- Crowd Disappointment 2, ProSoundEffects. My own fake was caught: sad with him, nobody laughs at him
 	---------------------------------------------------------------- show and market
-	whoosh = { id = 15674975792, volume = 0.65, speed = 1.1, vary = 0.1, long = 0.7 }, -- Roblox_UI_Whoosh_03, Roblox
+	whoosh = { near = STAGE, id = 15674975792, volume = 0.65, speed = 1.1, vary = 0.1, long = 0.7 }, -- Roblox_UI_Whoosh_03, Roblox
 	splat = { near = STAGE, id = 9120628908, volume = 0.48, speed = 0.9, vary = 0.08, long = 0.9, gap = 0.12 }, -- Web Shoot Juicy Releases Spurts 2, ProSoundEffects
 	sparkle = { near = STAGE, id = 1841209502, volume = 0.67, speed = 1.1, vary = 0.04, long = 2.4 }, -- Beautiful Shimmer, APMOfficial
 	thunder = { near = STAGE, id = 9120019110, volume = 1.65, speed = 1.1, vary = 0.08, from = 1.385, long = 1.7 }, -- Thunder Lightning 5, ProSoundEffects

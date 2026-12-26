@@ -218,9 +218,9 @@ for my $f (@files) {
 	my $t = $tok{$f};
 	names($f, $t);
 	my $v = sub { my $i = shift; return $i >= 0 && $i <= $#$t ? $t->[$i][1] : '' };
-	my %mod; # local name -> module. Also local A, B = require(x.A), require(x.B)
+	my (%mod, %home); # local name -> module, and the folder that stands in front of it: require(Client.World). Also local A, B = require(x.A), require(x.B)
 	my ($here) = $f =~ m{([^/]+)/[^/]+$};
-	my $find = sub { my $m = shift; for ($here, 'Shared', 'Server', 'Client') { return "$_/$m" if $exports{"$_/$m"} } return undef };
+	my $find = sub { my ($m, $from) = @_; for ($from || (), $here, 'Shared', 'Server', 'Client') { return "$_/$m" if $exports{"$_/$m"} } return undef };
 	for my $i (0 .. $#$t) {
 		next unless $v->($i) eq 'local' && $t->[$i+1][0] eq 'name';
 		my ($k, @names) = ($i + 1);
@@ -229,13 +229,14 @@ for my $f (@files) {
 		$k++;
 		for my $name (@names) {
 			last unless $v->($k) eq 'require' && $v->($k+1) eq '(';
-			my ($d, $last, $dyn, $j) = (0, undef, 0, $k + 1);
+			my ($d, $last, $dyn, $j, $from) = (0, undef, 0, $k + 1);
 			for (; $j <= $#$t; $j++) {
 				my $x = $v->($j); $d++ if $x eq '('; $d-- if $x eq ')';
 				$last = $x if $t->[$j][0] =~ /^(name|str)$/ && $x ne 'WaitForChild' && $x ne 'FindFirstChild';
+				$from = $x if $t->[$j][0] eq 'name' && $x =~ /^(Client|Server)$/;
 				if ($d == 0) { $dyn = 1 if $v->($j+1) =~ /^[.:\[]$/; last } # require(x).part is not the module itself
 			}
-			$mod{$name} = $last if defined $last && !$dyn;
+			($mod{$name}, $home{$name}) = ($last, $from) if defined $last && !$dyn;
 			last if $dyn || $v->($j+1) ne ',';
 			$k = $j + 2;
 		}
@@ -246,7 +247,7 @@ for my $f (@files) {
 	for my $i (0 .. $#$t) {
 		my $w = $v->($i);
 		next unless $t->[$i][0] eq 'name' && $v->($i-1) !~ /^[.:]$/ || 0;
-		my $m = $mod{$w} && $find->($mod{$w});
+		my $m = $mod{$w} && $find->($mod{$w}, $home{$w});
 		if ($m && $v->($i+1) =~ /^[.:]$/ && $t->[$i+2][0] eq 'name') {
 			my ($e, $x) = ($exports{$m}, $v->($i+2));
 			next if $stand{$mod{$w}} && $exports{"Stand/$mod{$w}"} && ($exports{"Stand/$mod{$w}"}{names}{$x} || $exports{"Stand/$mod{$w}"}{dynamic});

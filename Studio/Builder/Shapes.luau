@@ -744,8 +744,9 @@ function Shapes.pieces(name) -- how many pieces name1, name2 ... of a studded bo
 	while Shapes.known(name .. (n + 1)) do n += 1 end
 	return n > 0 and n or nil
 end
-local function template(content)
-	local p = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
+local function template(content, name) -- the simple copies for far away ("far.boltbot") may lose details earlier than everything else: half of their triangles from 200 studs on, not from 250
+	local far = name ~= nil and string.sub(name, 1, 4) == "far."
+	local p = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = far and Enum.RenderFidelity.Performance or Enum.RenderFidelity.Automatic })
 	p.Anchored = true
 	return p
 end
@@ -756,7 +757,7 @@ local function fetch(id, name)
 	if ready[id] then return ready[id] end
 	local ok, p
 	for try = 1, 4 do
-		ok, p = pcall(template, Content.fromUri("rbxassetid://" .. id))
+		ok, p = pcall(template, Content.fromUri("rbxassetid://" .. id), name)
 		if ok then ready[id] = p; Shapes.failed[name] = nil; return p end
 		task.wait(try)
 	end

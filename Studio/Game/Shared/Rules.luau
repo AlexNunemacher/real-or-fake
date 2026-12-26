@@ -57,7 +57,7 @@ function Rules.value(item) -- what it is really worth. Only the server can know
 end
 
 ---------------------------------------------------------------- the auction
-function Rules.sendable(v) -- may this thing go to the auction tonight? v = an item or its view. What stands on a show stand is not meant either: he wants to show it
+function Rules.sendable(v) -- may this thing go to the auction tonight? v = what the device knows about it (Stock.view), not the item itself. What stands on a show stand is not meant either: he wants to show it
 	return v.at ~= "auction" and not (type(v.at) == "number" and v.at > Config.STAND) and not v.trophy and not v.ran and v.state ~= "odd"
 end
 function Rules.firstBid(id) return Rules.round(Rules.price(id) * Config.AUCTION.start) end

@@ -1,0 +1,205 @@
+--[[
+	REAL OR FAKE - eyes for somebody who plays through the tools of Studio: the screen as text, how loud it is, what a picture costs. A tool, nothing of it is in the game.
+
+	In Edit, before Play. NEVER save the place while it is in there:
+		local m = Instance.new("ModuleScript"); m.Name = "PlayLab"
+		m.Source = game:GetService("HttpService"):GetAsync("http://localhost:8766/Studio/Tools/PlayLab.luau", true); m.Parent = game:GetService("ReplicatedStorage")
+	Then Play. Every call on the device (datamodel Client) begins with
+		local P = require(game:GetService("ReplicatedStorage").PlayLab)
+
+	return P.see("Counter")     what can be read now, from above: x,y of the middle, width x height, words. CUT = the words do not fit, OUT = outside of the screen,
+	                            UNDER X = something else lies over it. Nothing: all layers. Pixels as user_mouse_input wants them: y counts from below the bar of Roblox
+	return P.buttons()          what can be pressed: x,y and the words in it
+	return P.state()            where I stand, the part of the day, what is saved on my player, which layers are there
+	return P.near(40)           the buttons that float in the market, and what stands around me
+	P.listen()   return P.loud()      the highest peak and the loudest 0.4 seconds of the groups sound, voice and music since P.listen(), in dB. Also when workspace.Quiet is on
+	return P.cost(3)            pictures per second, the slowest picture, draw calls and triangles of these seconds
+	P.mute()                    the noises that Roblox itself makes for my character
+]]
+local GuiService, Players, RunService, Stats = game:GetService("GuiService"), game:GetService("Players"), game:GetService("RunService"), game:GetService("Stats")
+local me = Players.LocalPlayer
+local P = {}
+
+local function screen() -- as big as the picture, without the bar of Roblox
+	local bar = GuiService:GetGuiInset()
+	local v = workspace.CurrentCamera.ViewportSize
+	return v.X, v.Y - bar.Y, bar.Y
+end
+local function shown(x) -- can it be seen? what cuts it off counts too
+	if x.AbsoluteSize.X < 1 or x.AbsoluteSize.Y < 1 then return false end
+	local p, s = x.AbsolutePosition, x.AbsoluteSize
+	local at = p + s / 2
+	local up = x
+	while up and not up:IsA("LayerCollector") do
+		if up:IsA("GuiObject") then
+			if not up.Visible then return false end
+			if up:IsA("CanvasGroup") and up.GroupTransparency > 0.9 then return false end
+			if up ~= x and up.ClipsDescendants then
+				local a, b = up.AbsolutePosition, up.AbsolutePosition + up.AbsoluteSize
+				if at.X < a.X or at.Y < a.Y or at.X > b.X or at.Y > b.Y then return false end
+			end
+		end
+		up = up.Parent
+	end
+	return up ~= nil and (not up:IsA("ScreenGui") or up.Enabled), up
+end
+local function over(x) -- what lies over the middle of it
+	local at = x.AbsolutePosition + x.AbsoluteSize / 2
+	for _, q in me.PlayerGui:GetGuiObjectsAtPosition(at.X, at.Y) do
+		if q == x or q:IsAncestorOf(x) then return nil end
+		if not x:IsAncestorOf(q) and q.BackgroundTransparency < 0.5 and not q:IsDescendantOf(x.Parent) and shown(q) then return q end
+	end
+	return nil
+end
+local function layers(name)
+	local out = {}
+	for _, g in me.PlayerGui:GetDescendants() do
+		if g:IsA("LayerCollector") and not g:IsA("BillboardGui") and not g:IsA("SurfaceGui") and (not name or string.find(string.lower(g.Name), string.lower(name), 1, true)) then table.insert(out, g) end
+	end
+	table.sort(out, function(a, b) return (a:IsA("ScreenGui") and a.DisplayOrder or 0) < (b:IsA("ScreenGui") and b.DisplayOrder or 0) end)
+	return out
+end
+local function clean(s) return (string.gsub(string.gsub(s, "<[^>]->", ""), "\n", " / ")) end
+
+function P.see(name)
+	local w, h, bar = screen()
+	local out = { string.format("picture %d x %d, below the bar %d x %d", w, h + bar, w, h) }
+	for _, g in layers(name) do
+		local list = {}
+		for _, x in g:GetDescendants() do
+			if (x:IsA("TextLabel") or x:IsA("TextButton") or x:IsA("TextBox")) and x.Text ~= "" and x.TextTransparency < 0.9 and not x:FindFirstAncestorWhichIsA("ViewportFrame") and shown(x) then
+				local p, s = x.AbsolutePosition, x.AbsoluteSize
+				local note = {}
+				if not x.TextFits or x.TextBounds.X > s.X + 2 or x.TextBounds.Y > s.Y + 2 then table.insert(note, "CUT") end
+				if p.X < -1 or p.Y < -bar - 1 or p.X + s.X > w + 1 or p.Y + s.Y > h + 1 then table.insert(note, "OUT") end
+				local q = over(x)
+				if q then table.insert(note, "UNDER " .. q.Name) end
+				table.insert(list, { p.Y + s.Y / 2, p.X, string.format("  %d,%d  %dx%d  %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, clean(x.Text), #note > 0 and "   <<< " .. table.concat(note, ", ") or "") })
+			end
+		end
+		if #list > 0 then
+			table.sort(list, function(a, b) return math.abs(a[1] - b[1]) > 6 and a[1] < b[1] or math.abs(a[1] - b[1]) <= 6 and a[2] < b[2] end)
+			table.insert(out, g.Name .. (g:IsA("ScreenGui") and " (layer " .. g.DisplayOrder .. ")" or ""))
+			for _, q in list do table.insert(out, q[3]) end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+function P.buttons(name)
+	local out = {}
+	for _, g in layers(name) do
+		for _, x in g:GetDescendants() do
+			if x:IsA("GuiButton") and x.Active and x.Interactable and shown(x) then
+				local words = {}
+				for _, t in x:GetDescendants() do if t:IsA("TextLabel") and t.Text ~= "" and shown(t) then table.insert(words, clean(t.Text)) end end
+				local p, s = x.AbsolutePosition, x.AbsoluteSize
+				local q = over(x)
+				table.insert(out, string.format("%d,%d  %dx%d  %s / %s  %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | "), q and "   <<< UNDER " .. q.Name or ""))
+			end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+function P.state()
+	local out = {}
+	local c = me.Character
+	local at = c and c:GetPivot().Position
+	table.insert(out, at and string.format("I stand at %d, %d, %d", at.X, at.Y, at.Z) or "no character")
+	local ends = workspace:GetAttribute("PhaseEnds")
+	table.insert(out, string.format("day %s, %s, %s seconds left", tostring(workspace:GetAttribute("Day")), tostring(workspace:GetAttribute("Phase")), ends and math.floor(ends - workspace:GetServerTimeNow()) or "?"))
+	local list = {}
+	for k, v in me:GetAttributes() do table.insert(list, k .. " = " .. tostring(v)) end
+	table.sort(list)
+	table.insert(out, "me: " .. table.concat(list, ", "))
+	local names = {}
+	for _, g in layers() do if g:IsA("ScreenGui") and g.Enabled then table.insert(names, g.Name) end end
+	table.insert(out, "layers: " .. table.concat(names, ", "))
+	local cam = workspace.CurrentCamera
+	table.insert(out, string.format("camera %s at %d, %d, %d", cam.CameraType.Name, cam.CFrame.X, cam.CFrame.Y, cam.CFrame.Z))
+	return table.concat(out, "\n")
+end
+
+function P.near(far)
+	far = far or 40
+	local at = me.Character and me.Character:GetPivot().Position
+	if not at then return "no character" end
+	local out = {}
+	local prompts = workspace:FindFirstChild("GamePrompts")
+	for _, x in prompts and prompts:GetChildren() or {} do
+		local q = x:FindFirstChildWhichIsA("ProximityPrompt")
+		local d = (x.Position - at).Magnitude
+		if q and q.Enabled and d < far then table.insert(out, { d, string.format("%.0f studs  button %s (works within %d)  at %.0f, %.0f, %.0f", d, x.Name, q.MaxActivationDistance, x.Position.X, x.Position.Y, x.Position.Z) }) end
+	end
+	table.sort(out, function(a, b) return a[1] < b[1] end)
+	for i, q in out do out[i] = q[2] end
+	return #out > 0 and table.concat(out, "\n") or "no button within " .. far .. " studs"
+end
+
+---------------------------------------------------------------- how loud
+local ears, link = {}, nil
+local GROUPS = { "sound", "voice", "music" }
+function P.listen()
+	if link then link:Disconnect() end
+	for _, q in ears do q.ear:Destroy() end
+	table.clear(ears)
+	local home = me.PlayerScripts:FindFirstChild("GameSounds")
+	if not home then return "no GameSounds" end
+	for _, name in GROUPS do
+		local from = home:FindFirstChild(name)
+		if from then
+			local a = Instance.new("AudioAnalyzer")
+			a.SpectrumEnabled, a.Name, a.Parent = false, "Ear " .. name, home
+			local w = Instance.new("Wire")
+			w.SourceInstance, w.TargetInstance, w.Parent = from, a, a
+			ears[name] = { ear = a, peak = 0, loud = 0, window = {}, sum = 0 }
+		end
+	end
+	link = RunService.Heartbeat:Connect(function(dt)
+		for _, q in ears do
+			q.peak = math.max(q.peak, q.ear.PeakLevel)
+			local e = q.ear.RmsLevel ^ 2 * dt
+			table.insert(q.window, { dt, e }); q.sum += e
+			local long = 0
+			for _, x in q.window do long += x[1] end
+			while long > 0.4 and #q.window > 1 do long -= q.window[1][1]; q.sum -= q.window[1][2]; table.remove(q.window, 1) end
+			q.loud = math.max(q.loud, math.max(q.sum, 0) / 0.4)
+		end
+	end)
+	return "listening"
+end
+local function db(x, k) return x > 1e-7 and string.format("%.1f dB", k * math.log10(x)) or "silent" end
+function P.loud(again)
+	local out = {}
+	for _, name in GROUPS do
+		local q = ears[name]
+		if q then
+			table.insert(out, string.format("%s: peak %s, loudest 0.4 seconds %s", name, db(q.peak, 20), db(q.loud, 10)))
+			if again then q.peak, q.loud = 0, 0 end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+---------------------------------------------------------------- what a picture costs
+function P.cost(seconds)
+	local t0, n, worst, calls, tris, shadow = os.clock(), 0, 0, 0, 0, 0
+	while os.clock() - t0 < (seconds or 3) do
+		worst = math.max(worst, RunService.PreRender:Wait())
+		n += 1
+		calls = math.max(calls, Stats.SceneDrawcallCount + Stats.ShadowsDrawcallCount)
+		tris = math.max(tris, Stats.SceneTriangleCount + Stats.ShadowsTriangleCount)
+		shadow = math.max(shadow, Stats.ShadowsTriangleCount)
+	end
+	return string.format("%.0f pictures a second, the slowest took %.0f ms. At most %d draw calls and %d triangles (%d of them for shadows), %d calls for 2D, %d triangles for 3D pictures in windows. %d MB",
+		n / (os.clock() - t0), worst * 1000, calls, tris, shadow, Stats.UI2DDrawcallCount, Stats.UI3DTriangleCount, Stats:GetTotalMemoryUsageMb())
+end
+
+function P.mute()
+	local n = 0
+	for _, x in me.Character and me.Character:GetDescendants() or {} do if x:IsA("Sound") then x.Volume = 0; n += 1 end end
+	return n .. " noises of my character are off"
+end
+
+return P

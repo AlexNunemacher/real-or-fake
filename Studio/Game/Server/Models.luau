@@ -37,9 +37,11 @@ local FIRST = { "boltbot", "winklo", "skyhoopster1", "rubaduck" } -- the tutoria
 local TURN = CFrame.Angles(0, math.pi, 0) -- a marker looks to -Z, the map builder draws the front to +Z
 
 local GROUPS, SPOTS = 5, 10 -- so many groups of 2 or 3 scratches = 14 parts, so many spots of dirt = 20 parts
-local LINE, SPOT = 0.12, 0.12 -- how long the longest scratch and how wide the biggest spot can be, as part of the radius of the item
+local LINE, SPOT, BESIDE = 0.02, 0.12, 0.028 -- how broad a scratch and how wide the biggest spot can be, and how far the short scratches lie beside the long one. All as part of the radius of the item. How long they can be there: Spots
 local SCRATCH, SHADE = Color3.fromRGB(240, 236, 226), Color3.fromRGB(60, 56, 60) -- the dark line in the middle is for white things
 local MUD, DUST = Color3.fromRGB(84, 56, 32), Color3.fromRGB(126, 92, 56)
+local ALONG = CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, Vector3.xAxis, Vector3.yAxis) -- a wedge that lies flat, its point at one end of the line
+local BACK = ALONG * CFrame.Angles(math.pi, 0, 0) -- its point at the other end
 
 ---------------------------------------------------------------- loading. In the running game every shape comes from Roblox, and building an item would wait for each of them
 local line, loading = {}, false -- items that wait for their shapes
@@ -119,14 +121,17 @@ local function wear(model, id, kind, seed) -- the same seed always gives the sam
 	local r = Items.size(id).Magnitude / 2 * unit
 	for i, place in Spots.skin(id, seed, scratched and GROUPS or SPOTS) do
 		local parent = place.limb and model:FindFirstChild(place.limb, true) or model -- a duck rocks a little, and its dirt with it
-		local cf = CFrame.lookAlong(pivot * (place[1] * unit), pivot:VectorToWorldSpace(place[2])) * CFrame.Angles(0, 0, chance:NextNumber(-1, 1))
+		local cf = pivot * CFrame.lookAlong(place[1] * unit, place[2]) * CFrame.Angles(0, 0, place.roll)
 		if scratched then
+			local beside = math.min(BESIDE, place.spot * 0.4)
 			for nr, side in i < GROUPS and { 0, 1, -1 } or { 0, 1 } do -- a long line, and shorter ones left and right of it, all a little crooked
-				local at = cf * CFrame.new(0.028 * side * r, chance:NextNumber(-0.3, 0.3) * LINE * r, 0) * CFrame.Angles(0, 0, chance:NextNumber(-0.2, 0.2))
-				piece(parent, Enum.PartType.Block, Vector3.new(0.015, LINE * (1.25 - 0.25 * nr), 0.012) * r, at, nr == 2 and SHADE or SCRATCH)
+				local long = place.line * chance:NextNumber(0.85, 1) * (1.2 - 0.2 * nr)
+				local at = cf * CFrame.new(beside * side * r, chance:NextNumber(-0.5, 0.5) * (place.line - long) * r, 0) * CFrame.Angles(0, 0, chance:NextNumber(-0.1, 0.1))
+				-- a flat wedge on its side: broad at one end, a point at the other
+				piece(parent, Enum.PartType.Wedge, Vector3.new(0.01, LINE, long) * r, at * (nr == 2 and BACK or ALONG), nr == 2 and SHADE or SCRATCH)
 			end
 		else
-			local wide, flat, color = SPOT * chance:NextNumber(0.45, 1), cf * CFrame.Angles(0, math.pi / 2, 0), i % 3 == 0 and DUST or MUD
+			local wide, flat, color = math.min(SPOT * chance:NextNumber(0.45, 1), place.spot), cf * CFrame.Angles(0, math.pi / 2, 0), i % 3 == 0 and DUST or MUD
 			piece(parent, Enum.PartType.Cylinder, Vector3.new(0.01, wide, wide) * r, flat, color)
 			piece(parent, Enum.PartType.Block, Vector3.new(0.026, wide * 0.52, wide * 0.52) * r, flat, color) -- its stud: even the dirt is made of the same stuff as the market
 		end

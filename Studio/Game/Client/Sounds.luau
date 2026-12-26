@@ -283,6 +283,7 @@ local function mood()
 	-- quieter while somebody looks closely. The drums and the moment before the truth are almost alone, and it comes back when the crowd has calmed down
 	local reveal = night and mine ~= nil and lot ~= nil and lot.stage == "reveal"
 	local key = reveal and lot.run .. lot.n
+	if not reveal then shown = nil end -- tomorrow there is an item number 1 again
 	if reveal and (lot.truth or lot.ran) and shown ~= key then
 		shown = key
 		if lot.ran then Sounds.stop("drums") end -- somebody has left, there is nothing to wait for

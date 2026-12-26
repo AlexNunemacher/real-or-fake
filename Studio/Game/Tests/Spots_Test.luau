@@ -6,7 +6,7 @@ local MISTAKES = { "count", "color", "label", "seams" }
 local PLACES = { "count", "color", "label", "seams", "uv", "uvwrong" }
 -- these are compared with the shapes of the item, one of every family. All 47 take 12 seconds: do that once, in two halves, after a change of many items
 local CLOSE = { "boltbot", "winklo", "timberlog", "mustank", "rubaduck", "farnelflyer", "nikonaut", "bleepogrape", "royalacorn", "henryslostcrown" }
-local AIR = { ["grimjaw color"] = true, ["theodore1902 count"] = true, ["seagull300 seams"] = true } -- two pieces, nothing lies between them
+local AIR = { ["grimjaw color"] = true } -- two pieces, nothing lies between them
 
 return function(t)
 	local Spots, Marks, Catalog, Rules, Fake = require(Game.Spots), require(Game.Marks), require(Game.Catalog), require(Game.Rules), require(script.Parent.Fake)
@@ -77,12 +77,13 @@ return function(t)
 	t.test("dirt: as many places as wanted, never one twice", function()
 		for _, id in Catalog.order do
 			local all = Spots.skin(id, 1, 1e12)
-			t.ok(#all >= 20 and #all <= 30, id .. " has " .. #all .. " places")
+			t.ok(#all >= 14 and #all <= 30, id .. " has " .. #all .. " places")
 			t.equal(#Spots.skin(id, 1, 0), 0); t.equal(#Spots.skin(id, 1, 1), 1); t.equal(#Spots.skin(id, 1, 7), 7)
 			local seen = {}
 			for _, s in all do
 				t.no(seen[s[1]], id .. ": one place twice"); seen[s[1]] = true
 				t.near(s[2].Magnitude, 1, 1e-4)
+				t.ok(s.line <= 0.15 and s.spot >= 0.02 and s.spot <= 0.12 and s.roll >= 0 and s.roll < math.pi, id .. ": how a scratch lies there")
 			end
 		end
 	end)
@@ -158,6 +159,13 @@ return function(t)
 				local p, n = back(s[1]), back(s[2])
 				t.near(hit(it, p + n * 0.5, -n, id == "bleepogrape"), 0.5, 0.1) -- its whole case is clear, the dirt sits on that
 				t.ok(not s.limb or limbs[s.limb], id .. " has no piece " .. tostring(s.limb))
+			end
+			for _, s in Spots.skin(id, 3, 99) do -- a scratch lies on it from end to end, and no spot hangs over an edge: that looks like a stick in the air
+				local cf, n = CFrame.lookAlong(s[1], s[2]) * CFrame.Angles(0, 0, s.roll), back(s[2])
+				local function far(e) return hit(it, back(cf * (e * r)) + n * 0.04 * r, -n, id == "bleepogrape") - 0.04 * r end -- something else may lie above it, like a chin above a neck
+				for _, e in { Vector3.yAxis * 0.46 * s.line, Vector3.yAxis * -0.46 * s.line, Vector3.xAxis * 0.4 * s.spot, Vector3.xAxis * -0.4 * s.spot } do
+					t.ok(far(e) < 0.04 * r or far(e * 0.92) < 0.04 * r, id .. ": at " .. tostring(s[1]) .. " the item is " .. far(e) / r .. " of the radius away") -- the second look: between two parts there can be a crack that nobody sees
+				end
 			end
 			for _, s in Spots.skin(id, 3, 99) do -- dirt inside a red ring would look like a mistake
 				for _, what in MISTAKES do

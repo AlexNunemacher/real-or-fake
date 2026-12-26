@@ -128,7 +128,7 @@ return function(t)
 	end
 
 	---------------------------------------------------------------- loading
-	local asked, began, nr = {}, {}, 0 -- began[id] = as the how manyth its first own shape was asked for
+	local asked, began, came, nr = {}, {}, {}, 0 -- began[id] = as the how manyth its first own shape was asked for
 	-- two shapes of winklo do not come: with the first one Roblox gives no answer, the second one ends in an error. Both work when they are asked for again
 	Shapes.get = function(name, make, crease) -- no loops in here either
 		local whose = string.match(name, "boltbot") or string.match(name, "winklo") or string.match(name, "skyhoopster1") or string.match(name, "rubaduck")
@@ -143,6 +143,7 @@ return function(t)
 				return { size = Vector3.one, mid = Vector3.zero, part = Instance.new("Part") }
 			end
 		end
+		if not came[name] then came[name] = true; task.wait() end -- it comes from far away, also when this Studio has got it before
 		return get(name, make, crease)
 	end
 	t.test("on the bench it begins switched off", function() t.equal(Models.off, true, "or a test that forgets it changes the map") end)

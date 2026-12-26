@@ -446,13 +446,15 @@ return function(MapBuilder)
 	---------------------------------------------------------------- the skin: places for scratches and dirt
 	local VIEWS = { { 0, 8, 8 }, { -42, 12, 6 }, { 42, 12, 6 }, { 0, 48, 4 }, { -88, 8, 2 }, { 88, 8, 2 } } -- from where, how many places
 	local BACK = { { 180, 8, 4 }, { -140, 12, 2 }, { 140, 12, 2 } } -- only for an item that has too little room at the front (cards)
-	local ENOUGH = 20
+	local ENOUGH, LEAST = 20, 14 -- with fewer than the first number the back is looked at too. Bad places are thrown out as long as the second number remains: Models puts up to 10 spots there
 	-- names of what is or looks like glass, a lamp, a picture or words
 	local NOT = { "glass", "lens", "window", "shield", "lamp", "light", "leds", "dome", "visor", "covers", "mirror", "bulb", "shine", "glint", "gleam", "eye", "screen",
 		"words", "name", "number", "print", "title", "letter", "power", "hits", "rules", "sign", "numerals", "chain", "hour", "minute", "second" }
 	local ROOM, TIGHT = 0.033, 0.02 -- so much room is around every place, as part of the radius. The small one only when there is not enough of the other
 	local TRIES = { { gap = 0.12, room = ROOM }, { gap = 0.12, room = TIGHT }, { gap = 0.07, room = ROOM }, { gap = 0.07, room = TIGHT } } -- gap = the way to the next place
 	local WAYS = { 0.02, 0.4, 1.6 } -- how far the place may move, in design units
+	-- what Server/Models puts there, as part of the radius: the longest scratch, how far the short ones lie beside it, the widest spot of dirt. And how much higher or lower the item may be under a scratch: over its studs, not over an edge
+	local LINE, BESIDE, SPOT, UNEVEN = 0.15, 0.028, 0.12, 0.02
 
 	local function way(it, limb, p) -- how far the idle movement carries this point away from its place, at most
 		local sum = 0
@@ -520,7 +522,59 @@ return function(MapBuilder)
 				end
 			end end
 			room /= v.k * r
-			return room >= TIGHT and { p = p, n = n, way = far, limb = far > 0.02 and it.limbs[limb].name or nil, room = room } or nil
+			return room >= TIGHT and { p = p, n = n, way = far, limb = far > 0.02 and it.limbs[limb].name or nil, room = room, on = limb } or nil
+		end
+		local function measure(s, start) -- how wide a spot can be there, and how long a scratch: which way has the most room? All directions are tried, beginning with number start
+			local yaw, pitch = angles(s.n)
+			local eye = aim(floor(yaw + 0.5), floor(pitch + 0.5)) -- as the finished model knows it
+			local home = CFrame.lookAlong(Vector3.zero, V(-eye.X, eye.Y, -eye.Z)) -- there the front looks to -Z, so x and z change their sign
+			local side, up = V(-home.RightVector.X, home.RightVector.Y, -home.RightVector.Z), V(-home.UpVector.X, home.UpVector.Y, -home.UpVector.Z)
+			-- everything around it that looks to the same side, seen straight from above
+			local near, wide, A, B, C, N, P = {}, 0.12 * r, it.A, it.B, it.C, it.N, it.P
+			for i = 1, #A do
+				if dot(N[i], eye) > 0.05 and not (case and it.parts[P[i]].glass) then
+					local a, b, c = A[i] - s.p, B[i] - s.p, C[i] - s.p
+					local ax, bx, cx = dot(a, side), dot(b, side), dot(c, side)
+					if min(ax, bx, cx) < wide and max(ax, bx, cx) > -wide then
+						local ay, by, cy = dot(a, up), dot(b, up), dot(c, up)
+						local area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+						if min(ay, by, cy) < wide and max(ay, by, cy) > -wide and abs(area) > 1e-9 then
+							local h = dot(a, eye)
+							table.insert(near, { x = ax, y = ay, bx = (bx - ax) / area, by = (by - ay) / area, cx = (cx - ax) / area, cy = (cy - ay) / area, h = h, hb = dot(b, eye) - h, hc = dot(c, eye) - h, part = P[i] })
+						end
+					end
+				end
+			end
+			local function flat(x, y) -- does the item go on there like a flat plate? What is much higher does not count: a chin above a neck
+				local best, part = -1e9, nil
+				for _, q in near do
+					local dx, dy = x - q.x, y - q.y
+					local u, v = dx * q.cy - dy * q.cx, dy * q.bx - dx * q.by
+					if u > -1e-5 and v > -1e-5 and u + v < 1.00001 then
+						local h = q.h + u * q.hb + v * q.hc
+						if h > best and h < 2 * UNEVEN * r then best, part = h, q.part end
+					end
+				end
+				return part ~= nil and ok[part] and it.parts[part].limb == s.on and abs(best) < UNEVEN * r
+			end
+			local room = 0
+			for k = 1, 8 do -- wider and wider
+				local fine, q = true, k / 8 * SPOT / 2 * r
+				for i = 0, 11 do fine = fine and flat(math.cos(i * math.pi / 6) * q, math.sin(i * math.pi / 6) * q) end
+				if not fine then break end
+				room = k / 8
+			end
+			s.spot, s.roll, s.line = max(room * SPOT, 0.02), 0, 0
+			local beside = min(BESIDE, s.spot * 0.4) * r
+			for i = 0, 11 do
+				local roll, free = (start + i) % 12 * 15, 10
+				local sin, cos = math.sin(rad(roll)), math.cos(rad(roll))
+				for _, k in { 0, beside, -beside } do for _, way in { 1, -1 } do for t = 1, free do -- longer and longer
+					local q = way * t / 10 * LINE / 2 * r
+					if not flat(cos * k - sin * q, sin * k + cos * q) then free = t - 1 break end
+				end end end
+				if free / 10 * LINE > s.line + 0.004 then s.roll, s.line = roll, free / 10 * LINE end
+			end
 		end
 		local function fill(views)
 			local lists, want = {}, {}
@@ -553,6 +607,8 @@ return function(MapBuilder)
 		end
 		fill(VIEWS)
 		if #out < ENOUGH then fill(BACK) end
+		for i, s in out do measure(s, i * 5) end
+		for i = #out, 1, -1 do if #out > LEAST and (out[i].spot < 0.03 or out[i].line < 0.06) then table.remove(out, i) end end -- a speck is no scratch
 		return out
 	end
 
@@ -609,7 +665,7 @@ return function(MapBuilder)
 		local skin = {}
 		for _, s in Make.skin(real, places) do
 			local yaw, pitch = angles(s.n)
-			table.insert(skin, short(-s.p.X, s.p.Y, -s.p.Z, floor(yaw + 0.5), floor(pitch + 0.5)) .. " " .. (s.limb or "-") .. ";")
+			table.insert(skin, short(-s.p.X, s.p.Y, -s.p.Z, floor(yaw + 0.5), floor(pitch + 0.5)) .. " " .. (s.limb or "-") .. " " .. short(s.roll, floor(s.line * 1000), floor(s.spot * 1000)) .. ";")
 		end
 		table.insert(lines, "skin " .. table.concat(skin, " "))
 		return "\t" .. id .. " = [[\n" .. table.concat(lines, "\n") .. "]],\n"

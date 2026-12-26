@@ -367,7 +367,7 @@ local function buildUp(m, r, t)
 	for i, p in r.parts do
 		if not r.done[i] then
 			local k = (t - r.t0 - r.when[i]) / FALL
-			local seen = r.far[p] and r.far[p].Transparency < 1 and 1 or 0
+			local seen = r.far[p] and r.far[p]:GetAttribute("Away") and 1 or 0
 			if k >= 1 then
 				r.done[i] = true
 				r.left -= 1
