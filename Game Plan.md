@@ -14,7 +14,7 @@ Back to [[Inbox]] · Why this game → [[2026-12-23 Market Research - New Game]]
 
 - **Players:** 8 per server, each with a shop around one market square.
 - **First audience:** 16+, because Roblox opens every new game to 16+ first. Keep it Minimal or Mild so younger players can join later.
-- **Session:** a market "day" lasts 6 minutes. Two or three days is a good session.
+- **Session:** a market "day" lasts a bit more than 6 minutes. Two or three days is a good session.
 
 ### Why the auction is in the plan
 About ten Roblox pawn-shop games already do "inspect, spot fakes, haggle". Nearly all have 0-100 players (Own a Pawn Shop 77, Pawn Shop Empire 105, six others at 0). The shop alone is not enough.
@@ -30,14 +30,14 @@ I found no Roblox auction with hidden fakes. Storage Hunters has "Replica" items
 
 ---
 
-## 2. One market day (6:00)
+## 2. One market day (about 6:15)
 ```mermaid
 flowchart LR
-A[Shop time 2:30] --> B[Bell 0:15] --> C[Auction 3:00] --> D[Results 0:15] --> A
+A[Shop time 2:30] --> B[Bell 0:15] --> C[Auction about 3:15] --> D[Results 0:15] --> A
 ```
 1. **Shop time (2:30).** Serve customers, or walk to the market stalls and choose items yourself. One place there holds a rarer item each day. Put good items on your shelves.
 2. **Bell (0:15).** Last chance to send one of your own items to the auction (it works the whole shop time too). Then go to the stage.
-3. **Auction (3:00).** 5 lots, 36 seconds each: 4 from players, then the special item from the game. Skipping it is fine, your shop stays open, but customers come five times slower.
+3. **Auction (about 3:15).** 5 lots, 39 seconds each: 4 from players, then the special item from the game. Late bids make it a little longer. It is shorter when everybody at the stage wants to go on, and when nobody comes it is over after 30 seconds. Skipping it is fine, your shop stays open, but customers come five times slower.
 4. **Results (0:15).** Best Eyes, Best Bluff, Best Bargain.
 
 ---
@@ -156,12 +156,12 @@ A server sees a Mythic about every 40 minutes, and half of them are fake. All My
 - Never a Factory Error. Robux can never change what comes up.
 - The chances stand in `Config.AUCTION.special`. The same item does not come again for three days.
 
-Each lot, 36 seconds:
-1. **Inspect (16s).** Everyone sees the item in plain white light. Each player gets **two tool tests** (three with popcorn, 60 coins at the SNACKS stall), with any tool, even one they do not own yet. Only they see the result.
+Each lot, 39 seconds:
+1. **Inspect (16s).** Everyone sees the item in plain white light. Each player gets **two tool tests** (three with popcorn, 60 coins at the SNACKS stall), with any tool, even one they do not own yet. Only they see the result. In the small auction of the lesson and in your first real one the tools are not there yet, so there is less to learn at once.
 2. The seller picks one of three ready-made lines, for example "My grandma swears it is real!", "I found it in my attic!" or "Trust me. I own a shop!" No typing, so it works for players without chat.
 3. Everyone secretly calls **REAL** or **FAKE**. Right calls earn Eye Points, even if you don't bid. Right calls in a row also bring coins: 10, 20, 40, 80, 150.
 4. **Bid (12s).** Who bids says REAL. A bid in the last 3 seconds adds 3 seconds, at most 6 for one item.
-5. **Reveal (8s).** Drum roll, stamp, crowd reaction.
+5. **Reveal (11s).** Drum roll, after 3 seconds the stamp, crowd reaction, then a paper that says what it means for you. The rest is time to read it.
 
 | Result | What happens |
 |---|---|
@@ -266,9 +266,9 @@ So on paper a sharp player earns about 4 times more per customer than a guesser.
 - **Cheaters** can still compare the visible parts with the Guidebook. The bid limit keeps the damage small. A small check looks for players who are never wrong (40 calls on one visit, at most one of them wrong). It only sends a number to the statistics (Creator Hub, event `NeverWrong`) and punishes nobody.
 - **Every item has its own ID.** It remembers where it came from, what you paid, what you tested and how many people it fooled. Earlier owners are not kept.
 - **Auction safety:** an item that is sent in is locked, and it stays in the seller's save until it is paid. If the server crashes, it is in the back room again on the next visit (or the coins are there, if the sale was already written down). No copies, no losses.
-- **Roblox systems in use:** Input Action System for keys and controller, PreferredInput for button hints, the new Audio API, player IDs in save keys, PolicyService (who may trade), AnalyticsService (the first five minutes, coins, calls, offers).
+- **Roblox systems in use:** Input Action System for keys and controller, PreferredInput for button hints, the new Audio API, player IDs in save keys, PolicyService (who may trade), AnalyticsService (the first visit step by step, coins, calls, offers).
 - **Not in use yet:** ConfigService, which changes numbers live. For now a number is changed in `Config.luau` and the game is published again.
-- **Avatars:** set to **R15 only** (Experience Settings, Avatar). Roblox pays the higher rate for US players aged 18+ only then.
+- **Avatars:** must be set to **R15 only** (Experience Settings, Avatar). Still to do, see [[Map]], section 9. Roblox pays the higher rate for US players aged 18+ only then.
 - Read the current Roblox guides before building each step. They change often.
 
 ## 11. Look and sound (all new)

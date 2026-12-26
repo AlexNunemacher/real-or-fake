@@ -295,15 +295,15 @@ Roblox version 7. The game is private: only you can open it.
 Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], section 12.
 
 ## Only you can do these
-- [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, so do it first
+- [ ] **Ask Roblox if the auction is allowed.** The text is ready in [[Monetization Plan]], section 6. Send it at [roblox.com/support](https://www.roblox.com/support). Biggest open risk, and an answer can take days, so send it before anything else
 - [ ] **Find 5 testers aged 16+.** Needed for "Is it fun?". At least 4 of them should be online at the same time for Test 2
 - [ ] **Server size to 8** (8 shops, 8 bid stands). Studio: File, Experience Settings, Places. My access was not allowed to change it
 - [ ] **Avatars on R15 only.** Studio: File, Experience Settings, Avatar
 - [ ] **Decide if the GitHub page stays public.** Everybody can read the plans and scripts there, also how the fakes are made
-- [ ] **Look at the game on your phone.** First press File, Publish to Roblox in Studio: a phone shows the last *published* version. The game stays private
+- [ ] **Look at the game on your phone.** First press File, Publish in Studio: a phone shows the last *published* version. The game stays private as long as you never press **Continue** in that window → [[Test Day]]
 - [ ] **Say yes to the 5 passes and 4 products** of the Robux shop. Roblox never lets anybody delete them, so I don't create them without you
 - [ ] **Dates for the first weekly drops,** when you know the launch day
-- [ ] Optional: a subtitle such as "Real or Fake: Auction Night", because a game "[💎] Real or Fake?" exists (0 players)
+- [ ] Optional: a subtitle such as "Real or Fake? Auction Night", because a game "[💎] Real or Fake?" exists (0 players)
 
 ## What the game can do
 | Part | Step | State |
@@ -315,7 +315,7 @@ Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], secti
 | Four shop buildings per player | 4b | works, tested, played |
 | All windows | 8 | work, tested, played |
 | Robux shop | 14 | works, tested. Nothing is on sale yet |
-| Weekly drops | 14 | ready, no date yet |
+| Weekly drops | 12, 15 | ready, no date yet |
 | Sounds | 13 | in the game, but nobody has listened to them critically |
 
 ## The plan, in this order
@@ -333,7 +333,7 @@ Rewritten 2026-12-25, at night. "Step" is the number in the [[Game Plan]], secti
 **Launch to 16+**
 - [ ] The 7 points in the [[Monetization Plan]], section 9 (step 14)
 - [ ] Have the item names and the shapes of cars, shoes and watches checked. Closest to real brands: Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag, Rollo Submarino
-- [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Left out today to be quicker. So were new pictures for these notes: many still show the look of 2026-12-24
+- [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Not made yet. New pictures for these notes are missing too: many still show the look of 2026-12-24
 - [ ] **You:** Roblox's content questionnaire, and the final yes to go public
 
 ## After launch

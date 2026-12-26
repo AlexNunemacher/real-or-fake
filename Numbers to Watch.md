@@ -10,7 +10,9 @@ Back to [[Game Plan]] · [[Change Log - Real or Fake]] · Before the launch: [[T
 _The game counts by itself how far new players get and why they leave. This page says where to look and what to do. Roblox only counts in the published game, never in Studio, and shows it about a day later._
 
 ## Where to look
-creator.roblox.com, **Creations**, the game, then **Analytics** in the menu on the left:
+🛑 Roblox shows them only after you press **Activate Analytics** on the page of the game. That needs a confirmed email and 2-step login. Some numbers only come when more than 10 people play every day, for 7 days.
+
+create.roblox.com, **Creations**, the game, then **Analytics** in the menu on the left:
 
 | Page | What it tells you |
 |---|---|
@@ -57,13 +59,13 @@ Always repair the **first big drop** before anything else. Every later step gets
 | `Call` | share of right calls: 1 = always right | under 0.5: too hard. Over 0.85: too easy, or cheats (`NeverWrong`) |
 | `Left` | minutes of a visit, the last step he reached, and if a fake had just cost him coins | many leave right after buying a fake: losing hurts too much |
 | `Back` | hours he was away, and how full his shelf was | most shelves were empty: they leave without filling them |
-| `Card` | stamps on his Fake of the Day card | nobody gets past 2: they don't find the tent |
-| `Hint` | which small tip somebody has learned | one tip is missing for most: that button is not understood |
+| `Card` | stamps on his Fake of the Day card, one for each day with a guess | hardly any at all: they don't find the tent. Nobody gets past 2: they don't come back for it |
+| `Hint` | which small tip somebody does not need any more: he has done it himself, or he has seen the tip three times | one tip is missing for most: they never get to that moment |
 | `Night` | real players at an auction | mostly 1: the server needs more people before the auction is fun |
-| `Fooled` | people who believed one of your fakes | |
-| `Talk` | how a talk with a customer ended | many `left`: customers lose patience too fast |
+| `Fooled` | how many believed one of your fakes. Computer bidders count too | |
+| `Talk` | how a talk ended, with a customer or with a keeper of a stall | many `left`: they lose patience too fast |
 | `Loaded`, `Gone` | seconds until he could play, or until he gave up | over 20 seconds |
-| `Skip`, `Rank`, `Offer` | lesson skipped, new Eye Rank, looked at something for Robux | |
+| `Skip`, `Rank`, `Offer` | lesson skipped, new Eye Rank, something for Robux: seen, opened, asked for, bought or used | |
 
 ## 4. When is a number real?
 - **200 new players:** can still be wrong by 7 in 100. 50 people say nothing at all

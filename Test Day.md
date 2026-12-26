@@ -7,19 +7,21 @@ status: ready, waiting for people
 # Real or Fake: Test Day
 Back to [[Game Plan]] · [[Change Log - Real or Fake]]
 
-_Two tests with real people decide if this game is fun. No numbers and no computer player can answer that. You need about 2 hours and 5 friends aged 16+. At least 4 of them have to be online at the same time for Test 2._
+_Two tests with real people decide if this game is fun. No numbers and no computer player can answer that. You need about 2 and a half hours and 5 friends aged 16+. At least 4 of them have to be online at the same time for Test 2._
 
 ## Let them in (10 minutes, only you can do this)
-The game stays private the whole time.
-1. Open the Roblox version in Studio. **File, Publish to Roblox.** Friends and phones always play the last *published* version
+The game stays private the whole time, as long as you never press **Continue** in step 1.
+1. Open the Roblox version in Studio, then **File, Publish.** Friends and phones always play the last *published* version, not the last saved one
+   - 🛑 A window may offer **Invite** and **Continue**. Press **Invite**. Continue asks about age-restricted content, and the button Publish after that question opens the game for everybody aged 16+. If you see something else, close the window and show me a picture of it
 2. **File, Invite early testers.** Up to 10 friends. Roblox only shows friends of about your age, for all others you become trusted friends first
 3. Try it on your own phone before anybody else does
 
 ## Test 1: is spotting fakes fun?
-One person at a time, 15 minutes each. Let them share their screen, and **don't help**. Every "what do I do now?" is a gift: write it down.
+One person at a time, 20 minutes each. Let them share their screen, and **don't help**. Every "what do I do now?" is a gift: write it down.
 
 - They play the first visit, then 20 more items: customers and stalls
 - You don't have to count: the game does it, see *Where the numbers stand* below. Watch their faces instead
+- Join their server only for the last minutes. As long as everybody there is a beginner, the bell waits for them. With you there it does not
 - Ask at the end: *What was the best moment? When was it boring? What did you not understand? Do you want to go on?*
 
 | Who | Robot caught after | First 10 right | Last 10 right | Got stuck where? | Wants more? |
@@ -48,21 +50,21 @@ One person at a time, 15 minutes each. Let them share their screen, and **don't 
 **It does not work:** don't build the plain shop version. That is the one that keeps failing.
 
 ## Where the numbers stand
-After every auction, and when somebody leaves, the game writes one line about each person. Press **F9** in the running game, then **Log** and **Server**. On a phone: the Roblox menu, **Settings**, **Developer Console**, or write `/console` into the chat. Only people who may edit the game can open that page. It looks like this:
+After every auction the game writes one line about each person, and one about the auction. When somebody leaves, it writes only his line. Press **F9** in the running game, then **Log** and **Server**. On a phone: the Roblox menu, **Settings**, **Developer Console**, or write `/console` into the chat. Only people who may edit the game can open that page. It looks like this:
 
 > TEST DAY  Ann: here 14:10 | robot 0:41 | shop open 3:20 | slowest step: lot 1:05 | right: 6 of the first 10, 8 of the last 10, 17 of all 23 | own fakes: 2 shown, 1 sold
 > TEST DAY  auction of day 3: 2 fakes of players shown, 1 sold | 9 of 14 calls were right
 
-- **Right** is: bought something real, stamped a fake, or the right call at the auction. "No thanks" is neither right nor wrong, and the lesson does not count
+- **Right** is: bought something real, stamped a fake, the right call at the auction, or the right guess at the Fake of the Day. "No thanks" is neither right nor wrong. The lesson and the two customers after it do not count
 - **Slowest step** tells you where they got stuck: `serve` find the first customer, `pointed` find the third eye, `robot` stamp it, `shelf` put a price on the card, `buy` sell it, `lot` and `auction` the small auction, `open` close the last window, `guest1` and `guest2` the two customers after that
-- 🛑 **Copy the lines before everybody leaves.** When the server is empty they are gone
+- 🛑 **Be on the same server, let the tester leave first, then copy his line.** When the server is empty the lines are gone
 
 ## Listen (10 minutes, only you, on your phone)
 I can measure how loud a sound is, but only a person can hear if it is good. Play one market day with headphones and one without. Then answer yes or no:
 
 1. Close your eyes when an item gets its stamp in the auction. Is that the biggest moment of the whole day?
 2. A customer talks. Would you still like that little voice after 20 customers?
-3. Press WRONG! on something that is fine. Does the "oh no" sound friendly?
+3. Press WRONG! on something that is fine: a heart cracks, and three notes go up with the price. Make a wrong call in the auction: a small "oh no". Do both sound friendly?
 4. Something from your shelf is sold while you are busy. Is the sound nice, also the tenth time?
 5. Somebody bids more than you. Did you notice it without looking?
 6. The crowd claps, laughs and sighs. Does that fit to animals made of bricks?

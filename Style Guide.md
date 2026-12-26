@@ -40,7 +40,7 @@ This covers the **map, the models and the UI**. Everything is our own: textures,
 | `Fit` (old name `Smooth`) | Trims, cloth tips, small and odd sizes. The kit picks the stud size of which only whole studs fit on the part |
 | `StudItem...`, `StudExact...` | Made by the kit for `Fit` parts and for words made of blocks: the same stud in other sizes |
 | `Flat` | Really smooth. Only for the shadow behind a word or a glint on a window |
-| `Neon` | Lamps and screens only |
+| `Neon` | Only things that shine: lamps, lit windows, screens, the OPEN sign, the two big stamps, the two buttons at the Fake of the Day, the glow of the moon |
 | `Glass` | Windows, used sparingly |
 
 Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
@@ -99,7 +99,7 @@ Texture source: `Art/Stud Textures/make_studs.ps1` draws all of them.
 |---|---|---|
 | **Day** | Shop time | Bright and saturated, soft shadows with a hint of violet |
 | **Bell** | 15 seconds before the auction | Golden light |
-| **Night** | Auction | Deep blue sky with a moon, warm lamps, light beams on the stage |
+| **Night** | Auction and results | Deep blue sky with a moon, warm lamps, light beams on the stage |
 
 - Sun comes from the south-west, so shop fronts and the stage face the light.
 - Lamps glow in every look, but only light the ground at Night.

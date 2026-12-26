@@ -53,13 +53,13 @@ I compared about 900 items from 14 games.
 ## 4. When each offer shows up
 | Moment | What appears |
 |---|---|
-| First visit | The button **EXTRAS**, with the Grand Opening Kit inside. Nothing pops up |
-| After the first auction | Crowd Throws, Host a Show and the Gold Card join the window **EXTRAS**. The stand **THROW STUFF!** beside the yard opens its page SHOW (see [[Map]]). Everyone gets 3 free throws to try |
+| First visit | Nothing pops up, and the button **EXTRAS** is not there yet. Only the stand **THROW STUFF!** beside the yard opens the window (see [[Map]]). The Grand Opening Kit is already in it |
+| After the first auction | The button **EXTRAS** appears. Crowd Throws, Host a Show and the Gold Card join the window. The stand **THROW STUFF!** leads straight to its page SHOW. Everyone gets 3 free throws to try |
 | After your first auction sale | Reveal Effects and Seller Lines join the window |
-| Second visit | Grand Opening Kit card, shown once |
-| Third visit | Gold Card, shown once. Its free one-visit trial works as soon as you switch it on at Roblox (section 9) |
+| From the second visit on | Grand Opening Kit card, shown once |
+| From the third visit on | Gold Card, shown once. Its free one-visit trial works as soon as you switch it on at Roblox (section 9) |
 
-- Cards only appear between two customers. **Never** during a lot, or right after someone got fooled.
+- Cards only appear after an auction that you saw to the end and that went well for you, and only when no other window is open. **Never** during a lot, or right after someone got fooled.
 - Host a Show is only on sale with 4 or more real players in the server. One host per auction, and you see your turn before you pay.
 
 ---
@@ -119,14 +119,14 @@ The auction is already built, and you can test it while you wait. The game isn't
 ---
 
 ## 7. What it could earn
-Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
+Your share after Roblox's cut, at $38 per 10,000 Robux. Players online: with visits of 13 minutes. **These are estimates.**
 
 | Size | Visits a month | Players online on average | Bad (0.15) | Plan (0.3) | Good (0.6) |
 |---|---|---|---|---|---|
-| Launch | 10,000 | about 5 | $6 | $11 | $23 |
-| Small | 100,000 | about 45 | $57 | $114 | $228 |
-| Medium | 1 million | about 450 | $570 | $1,140 | $2,280 |
-| Big | 10 million | about 4,500 | $5,700 | $11,400 | $22,800 |
+| Launch | 10,000 | about 3 | $6 | $11 | $23 |
+| Small | 100,000 | about 30 | $57 | $114 | $228 |
+| Medium | 1 million | about 300 | $570 | $1,140 | $2,280 |
+| Big | 10 million | about 3,000 | $5,700 | $11,400 | $22,800 |
 
 - **Start by expecting the launch row.** That is less than one full server, and only players aged 16+ can join at first.
 - **Where the numbers come from:** Statroblox puts tycoons in the Top Earning chart at 1.19 Robux per visit, and other games at about half. I halved it again because we skip coins. That last step is a guess.
@@ -147,7 +147,7 @@ Your share after Roblox's cut, at $38 per 10,000 Robux. **These are estimates.**
 | Real items among the lots | About half | Under a third: raise the bonus for selling a real one ([[Game Plan]], section 6) |
 | Players who quit after buying a fake | Same as everyone else | Clearly higher: make losing softer |
 | Robux per visit | 0.3 | Under 0.15 after 10,000 visits: change the offers |
-| Buys per offer | 3 in 100 who open Throws or Host, 1 in 100 for the rest | No buys after 500 views: replace it |
+| Buys per offer | Of 100 who open the window EXTRAS: 3 buy Throws or a show, 1 buys something else | No buys after it was opened 500 times: replace it |
 
 The first visit and coming back have their own page: [[Numbers to Watch]].
 

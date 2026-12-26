@@ -121,7 +121,7 @@ A board in front of levels 1 to 3 shows a drawing of the next building. The map 
 |---|---|---|
 | **Day** | shop time | bright, blue sky, soft shadows |
 | **Bell** | 15 seconds before the auction | golden light, purple arrows on the floor lead to the stage |
-| **Night** | auction | deep blue sky, warm lamps, stage beams, the fake moon |
+| **Night** | auction and results. The lights go out 2 seconds before it begins | deep blue sky, warm lamps, stage beams, the fake moon |
 
 ![[03 Bell time.jpg|400]] ![[04 Night from the arrival.jpg|400]]
 ![[05 Auction at night.jpg|400]]
@@ -221,7 +221,7 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 | `Look` | `Day`, `Bell` or `Night` |
 | `Phase` | `Shop`, `Bell`, `Auction` or `Results` |
 | `NextAuction` | server time when the next auction starts: `workspace:GetServerTimeNow()` plus the seconds until then |
-| `DayLength` | length of one market day in seconds, 360 now |
+| `DayLength` | planned length of one market day in seconds, 375 now. The big clock turns once in this time. The auction takes as long as its items take, so a real day can be a little longer or shorter |
 | `Day` | number of the market day: 1, 2, 3 and so on |
 | `Host` | name of the player who hosts, or empty (then the rooster hosts) |
 | `HostLights` | the light colors this host has picked (a name from `Config.SHOW.lights`), or empty |
@@ -264,10 +264,10 @@ Draw calls and triangles in one picture, shadows included. **Our limits are 500 
 WINKLO, BLEEPO and SNAPPO gave no results in a quick web search. BOLTBOT only turned up a [dead 2015 US trademark for batteries](https://markinton.com/trademark/boltbot-86744722). This was a quick look, not a legal check.
 
 ## 9. Still open
-- [ ] Look at it on your own phone. First press File, Publish to Roblox in Studio: a phone shows the last published version, not the last saved one. The game stays private
+- [ ] Look at it on your own phone. First press File, Publish in Studio: a phone shows the last published version, not the last saved one. The game stays private as long as you never press **Continue** in that window → [[Test Day]]
 - [ ] **Server size: 50 now, must be 8,** because there are 8 shops and 8 bid stands. Only you can change it: Studio, File, Experience Settings, Places
 - [ ] **Avatars: R15 only** (File, Experience Settings, Avatar). The [[Monetization Plan]] needs it for the higher 18+ rate
-- [ ] Sounds: the water at the fountain and the waterfall, a quiet murmur of the crowd (step 13 of the [[Game Plan]]). The bell, the cheer and the groan are in the game already
+- [ ] The waterfall has no sound yet. You can hear the fountain, people and birds by day, crickets and a murmur at the stage during the auction, the bell, and the crowd after the stamp: it cheers, laughs, says "oh!" or is sad with you (step 13 of the [[Game Plan]]). Nobody has listened to all of it critically yet → [[Test Day]]
 - [x] Shop levels 3 and 4 (Boutique, Gallery)
 - [ ] Try SLIM on the houses and the bell tower. Weak phones then still see far buildings ([Roblox page](https://create.roblox.com/docs/workspace/streaming/slim)). It only works in the Roblox version, not in the local file
 - [ ] A Christmas version, if you want one

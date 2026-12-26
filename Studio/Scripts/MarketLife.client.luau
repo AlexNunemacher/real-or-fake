@@ -133,7 +133,7 @@ local function tickClock()
 	local over = open and workspace:GetAttribute("Phase") == "Results" -- still night, but all items are sold (Server/Clock)
 	local clock = string.format("%d:%02d", math.max(left, 0) // 60, math.max(left, 0) % 60)
 	local now = over and "OVER!" or open and "OPEN!" or clock
-	write(titles, over and "AUCTION IS" or open and "AUCTION" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
+	write(titles, over and "SEE YOU SOON!" or open and "COME IN!" or "TO GO") -- stands below the time. During the auction the game writes here (Client/Stage)
 	write(countdown, now)
 	write(times, now)
 	write(words, open and "AUCTION IS" or "AUCTION IN")

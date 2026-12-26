@@ -3,6 +3,7 @@
 	the camera while the stamp falls, the bought effect of the seller, and the signs with everybody's call. Shows State.lot of the big auction. Decides nothing.
 
 	Stage.start()
+	Stage.words(lot, hit, left) -> big, small, big, small      what stands on the left and on the right screen. hit = the stamp has fallen, left = seconds
 	The truth comes from the server, then it takes Config.LOT.FALL seconds until the stamp hits the table. AuctionScreen waits just as long with its words.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -36,7 +37,7 @@ local function stage(...) return at("Stage", "Auction stage", ...) end
 local function near() return (workspace.CurrentCamera.CFrame.Position - TABLE).Magnitude < FAR end
 local function smooth(k) k = clamp(k, 0, 1); return k * k * (3 - 2 * k) end
 
----------------------------------------------------------------- the two screens. The big word has room for about 7 letters
+---------------------------------------------------------------- the two screens. The big word has room for about 7 letters, and the small line stands BELOW it: "$75 / SOLD!", never "FAKE! / IT IS"
 local own = false -- we wrote on them
 local function write(screen, part, text)
 	local x = stage(screen, part)
@@ -47,26 +48,28 @@ local function short(name) -- the first 12 letters of a name. Some letters are m
 	local n = utf8.len(name)
 	return n and n > 12 and string.sub(name, 1, utf8.offset(name, 13) - 1) or name
 end
+function Stage.words(lot, hit, left)
+	local item, top = lot.special and "SPECIAL!" or "ITEM " .. lot.n .. "/" .. lot.of, lot.top and Rules.money(lot.top) or "$ ?"
+	if lot.stage == "wait" then return left, "TAKE PART!", "$ ?", "WHO IS IN?" -- it begins with the first player who comes. When the time is over and nobody is there it is cancelled
+	elseif lot.stage == "inspect" then return left, item, lot.calls .. "/" .. lot.callers, "CALLS"
+	elseif lot.stage == "bid" then return left, item, top, lot.topName and (type(lot.topId) == "string" and "BOT " or "") .. string.upper(short(lot.topName)) or "FIRST BID" -- a computer has a text as id
+	elseif lot.ran then return "NO SALE", item, "BYE!", lot.ran == "bidder" and "BIDDER LEFT" or "SELLER LEFT"
+	elseif not hit then return "REAL?", "OR FAKE?", top, "TOP BID" end
+	local truth = lot.truth == "fake" and "FAKE!" or "REAL!"
+	if lot.busted then return truth, "SAYS THE STAMP", "BUSTED", "NOBODY PAYS" end
+	return truth, "SAYS THE STAMP", lot.price and Rules.money(lot.price) or "$0", lot.price and "SOLD!" or "NO BIDS"
+end
 local function screens()
 	if not lot then
 		if own then -- the show is over. From the next day on the left one belongs to MarketLife again
 			own = false
-			write("LotScreen", "Title", "AUCTION IS"); write("LotScreen", "Body", "OVER!"); write("BidScreen", "Title", "TOP BID"); write("BidScreen", "Body", "$ ?")
+			write("LotScreen", "Body", "OVER!"); write("LotScreen", "Title", "SEE YOU SOON!"); write("BidScreen", "Body", "$ ?"); write("BidScreen", "Title", "TOP BID")
 		end
 		return
 	end
 	own = true
-	local left = tostring(math.ceil(math.max(lot.ends - State.now(), 0)))
-	local a, b, c, d = lot.special and "SPECIAL!" or "ITEM " .. lot.n .. "/" .. lot.of, left, "TOP BID", lot.top and Rules.money(lot.top) or "$ ?"
-	if lot.stage == "wait" then a, c, d = "TAKE PART!", "WHO IS IN?", "$ ?" -- it begins with the first player who comes. When the time is over and nobody is there it is cancelled
-	elseif lot.stage == "inspect" then c, d = "CALLS", lot.calls .. "/" .. lot.callers
-	elseif lot.stage == "bid" then c = lot.topName and (type(lot.topId) == "string" and "BOT " or "") .. string.upper(short(lot.topName)) or "FIRST BID" -- a computer has a text as id
-	elseif lot.ran then a, b, c, d = "NO", "SALE!", "SELLER", "LEFT"; if lot.ran == "bidder" then c = "BIDDER" end
-	elseif felt then
-		a, b = "IT IS", lot.truth == "fake" and "FAKE!" or "REAL!"
-		if lot.busted then c, d = "NOBODY PAYS", "BUSTED" elseif lot.price then c, d = "SOLD FOR", Rules.money(lot.price) else c, d = "NO BIDS", "$0" end
-	else a, b = "REAL OR", "FAKE?" end
-	write("LotScreen", "Title", a); write("LotScreen", "Body", b); write("BidScreen", "Title", c); write("BidScreen", "Body", d)
+	local a, b, c, d = Stage.words(lot, felt, tostring(math.ceil(math.max(lot.ends - State.now(), 0))))
+	write("LotScreen", "Body", a); write("LotScreen", "Title", b); write("BidScreen", "Body", c); write("BidScreen", "Title", d)
 end
 
 local covered
