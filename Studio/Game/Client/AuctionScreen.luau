@@ -256,7 +256,11 @@ local function result()
 	end
 	gui.overtitle.Text, gui.overtext.Text = title, text
 	Ui.clear(gui.gains)
-	if (m.coins or 0) ~= 0 then gain("coin", (m.coins > 0 and "+" or "-") .. Rules.money(math.abs(m.coins)), m.coins > 0) end
+	local pays = m.won and lot.price and lot.price - (m.refund or 0) or 0
+	local got = (m.coins or 0) + pays
+	if pays <= 0 or got <= 0 or pays >= 10000 then pays, got = 0, m.coins or 0 end -- (five digits: there is no room for two)
+	if pays > 0 then gain("coin", "-" .. Rules.money(pays), false) end -- what it has cost him, and what his right call has brought: two numbers. One number for both does not fit to "You paid $25"
+	if got ~= 0 then gain(pays > 0 and "check" or "coin", (got > 0 and "+" or "-") .. Rules.money(math.abs(got)), got > 0) end
 	if (m.eye or 0) > 0 then gain("eye", "+" .. m.eye, true) end
 	gui.row.Text = last()
 	-- how it went for me, as a sound. After the stamp and the first of the crowd
@@ -317,6 +321,7 @@ function Auction.render()
 		layout(stage)
 		choose()
 		if stage == "reveal" then if not lot.ran and not lot.truth then Ui.sound("drums") end elseif new then Ui.sound(lot.special and "magic" or "lot") elseif stage == "bid" then Ui.sound("gavel") end
+		if stage == "bid" and not new and bench.look and bench:idle() > 2 then bench.look:home() end -- for the bids he sees the whole thing again, unless he is just looking at it
 	end
 	local looking = stage == "inspect" or stage == "bid"
 	-- the item, or the stage

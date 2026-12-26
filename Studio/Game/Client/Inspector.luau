@@ -8,8 +8,9 @@
 		free = function() return x0, y0, x1, y1 end       the part of the screen that no panel covers, 0..1. All of the item stays in there, however it is turned
 		glass = GuiObject,             catches the finger, the mouse and the wheel. Has to lie under the buttons
 		fill = 0.8,                    how much of the free part the item fills
+		deep = 8,                      no further back than so many studs, because then comes a wall. The picture gets wider instead, so the item stays as big. nothing = there is room
 	})
-	Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill)      how far away the camera has to stand for that -> distance, and where the middle of the item is seen then (Look:step)
+	Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill, deep)      how far away the camera has to stand for that -> distance, where the middle of the item is seen then, and how wide the picture is (Look:step)
 	look:spot(point, normal, zoom)     turns this place of the item to the player and comes closer. point, normal = in the space of the item (Shared/Spots)
 	look:home(round)                   the whole item again. round = true: and then slowly once around, so he sees every side of it. It stops as soon as he takes it into his own hands
 	look:turn(yaw, pitch, zoom)        degrees
@@ -34,7 +35,7 @@ Look.__index = Look
 local FOV, NEAREST, SMOOTH = 40, 3.6, 13 -- degrees, biggest zoom, how fast everything follows
 local FILL = 0.92
 local ROUND = 6 -- seconds: once around
-Inspector.FOV = FOV
+Inspector.FOV = FOV -- as long as there is room behind him (deep)
 local PLACE = "LookingAt" -- folder in workspace
 local BOX = CFrame.new(0, 900, 0) -- the photo box stands high above the market
 local SUN, MOON = 2.4, 1 -- Lighting.Brightness by day and during the auction (Builder/Light)
@@ -73,16 +74,22 @@ end
 	A point x to the right, y up and z in front of the middle is seen at the slope (x + u * D) / (D - z). u, v = the slope of the middle of the item, D = the distance.
 	The furthest point of a rim comes from sqrt(a * a + b * b), nothing has to be tried out.
 ]]
-function Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill)
+function Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, fill, deep)
 	local t, s, c = math.tan(rad(FOV / 2)), math.sin(pitch), math.cos(pitch)
 	local r, h = Vector2.new(size.X, size.Z).Magnitude / 2, size.Y / 2
-	local u, v = (x0 + x1 - 1) * t * aspect, (1 - y0 - y1) * t -- the middle of the free part
-	local w, q = (x1 - x0) * t * aspect * (fill or FILL), (y1 - y0) * t * (fill or FILL) -- half of it
 	local function side(a) return r * math.sqrt(1 + (a * c) ^ 2) + h * math.abs(a * s) end
 	local function top(b) return h * math.abs(c - b * s) + r * math.abs(s + b * c) end
-	local right, left, up, down = side(u + w), side(u - w), top(v + q), top(v - q) -- so much room it needs on every side
-	local D = math.max((right + left) / (2 * w), (up + down) / (2 * q))
-	return D, u + (left - right) / (2 * D), v + (down - up) / (2 * D)
+	local D, u, v
+	for _ = 1, deep and 8 or 1 do
+		u, v = (x0 + x1 - 1) * t * aspect, (1 - y0 - y1) * t -- the middle of the free part
+		local w, q = (x1 - x0) * t * aspect * (fill or FILL), (y1 - y0) * t * (fill or FILL) -- half of it
+		local right, left, up, down = side(u + w), side(u - w), top(v + q), top(v - q) -- so much room it needs on every side
+		D = math.max((right + left) / (2 * w), (up + down) / (2 * q))
+		u, v = u + (left - right) / (2 * D), v + (down - up) / (2 * D)
+		if not deep or D <= deep * 1.002 then break end
+		t *= D / deep -- a wall is behind him: a wider picture instead. After some rounds it is right
+	end
+	return D, u, v, t
 end
 
 ---------------------------------------------------------------- one look
@@ -201,23 +208,26 @@ function Look:step(dt)
 	is.focus += (to.focus - is.focus) * k
 
 	local cam = workspace.CurrentCamera
+	if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
 	local view = cam.ViewportSize
 	local goal = self.o.free and { self.o.free() } or { 0, 0, 1, 1 }
 	self.free = self.free or goal
 	for i, a in self.free do self.free[i] = a + (goal[i] - a) * k end -- when a button comes, the item moves aside, it does not jump
 	local x0, y0, x1, y1 = table.unpack(self.free)
 	-- how far away: the whole item fits into the free part of the screen
-	local aspect, t0 = view.X / view.Y, math.tan(rad(FOV / 2))
-	local D, u, v = Inspector.fit(self.size, is.pitch, x0, y0, x1, y1, aspect, self.o.fill)
+	local aspect, deep = view.X / view.Y, self.o.deep
+	local D, u, v, t = Inspector.fit(self.size, is.pitch, x0, y0, x1, y1, aspect, self.o.fill, deep)
 	local near = clamp((is.zoom - 1) / 0.6, 0, 1)
 	if near > 0 then -- he looks at one place of it: that one belongs into the middle, seen from the distance that Tools/MakeSpots has made the zoom numbers for
-		local flat = Vector2.new(self.size.X, self.size.Z).Magnitude / 2
-		D += (math.max(self.size.Y / 2 / (y1 - y0), flat * 0.92 / (x1 - x0) / aspect) / (t0 * 0.92) + flat * 0.4 - D) * near
-		u += ((x0 + x1 - 1) * t0 * aspect - u) * near
-		v += ((1 - y0 - y1) * t0 - v) * near
+		local flat, wide = Vector2.new(self.size.X, self.size.Z).Magnitude / 2, math.tan(rad(FOV / 2))
+		local far = math.max(self.size.Y / 2 / (y1 - y0), flat * 0.92 / (x1 - x0) / aspect) / (wide * 0.92) + flat * 0.4
+		if deep and far > deep then wide *= far / deep; far = deep end
+		D += (far - D) * near
+		t += (wide - t) * near
+		u += ((x0 + x1 - 1) * wide * aspect - u) * near
+		v += ((1 - y0 - y1) * wide - v) * near
 	end
-	local t = t0 / is.zoom
-	cam.FieldOfView = clamp(math.deg(math.atan(t)) * 2, 5, 90)
+	cam.FieldOfView = clamp(math.deg(math.atan(t / is.zoom)) * 2, 5, 90)
 
 	self.evening.Brightness = clamp((SUN - Lighting.Brightness) / (SUN - MOON), 0, 1)
 

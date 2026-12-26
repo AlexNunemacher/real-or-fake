@@ -8,6 +8,7 @@
 	View.at(head, front, side, down, far) -> CFrame      where the camera stands. front = where the body looks, side = degrees to its left, down = degrees from above, far = studs
 	View.beside(head, look, point, far) -> direction     where it has to look so that his own head does not hide the point. The shorter way from look, and nothing changes when it is good already
 	View.soft(part, cam, walks)      one picture of the soft turn
+	View.step(part, cam, walks, busy)      everything above, once in every picture. The camera is ours only as long as it turns
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -23,6 +24,7 @@ local LEAST, MOST = math.rad(35), math.rad(45) -- so far the point stands beside
 local HAND = math.cos(math.rad(2)) -- the camera looks somewhere else than we have left it: he turns it himself
 local jumped = true -- the camera has to be turned. True from the start: he may be at home already
 local point, turning -- View.show, and the turn that is on its way
+local held -- the place we have given the camera while we turn it
 
 function View.again() jumped = true end
 function View.show(at) point, turning = at, nil end
@@ -41,6 +43,20 @@ function View.beside(head, look, at, far)
 	if far >= EYES then want += (off < 0 and -1 or 1) * math.clamp(math.abs(off), LEAST, MOST) end
 	return CFrame.Angles(0, want, 0).LookVector
 end
+--[[
+	On a phone the camera of Roblox follows him: it remembers its own last place and turns back to it at once, whatever a script says.
+	So it has to wait (Scriptable) as long as we turn it. One step after the last turn it is his again, and then it goes on from our direction.
+]]
+local function take(cam, place, head)
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame, cam.Focus = place, CFrame.new(head)
+	held = cam.CFrame
+end
+local function ours(cam) return held ~= nil and cam.CameraType == Enum.CameraType.Scriptable and cam.CFrame == held end
+local function give(cam) -- has somebody else taken it meanwhile, he gives it back himself
+	if ours(cam) then cam.CameraType = Enum.CameraType.Custom end
+	held = nil
+end
 function View.soft(part, cam, walks)
 	local look, head = cam.CFrame.LookVector, part.Position + HEAD
 	if not point or walks or turning and look:Dot(turning.look) < HAND then point, turning = nil, nil return end
@@ -51,17 +67,27 @@ function View.soft(part, cam, walks)
 	end
 	local q, k = turning, math.min((os.clock() - turning.since) / SOFT, 1)
 	k = k * k * (3 - 2 * k) -- begins and ends softly
-	cam.CFrame = View.at(head, CFrame.Angles(0, q.from + q.by * k, 0).LookVector, 0, math.deg(q.down + (q.low - q.down) * k), q.far) -- the camera of Roblox goes on from there
+	take(cam, View.at(head, CFrame.Angles(0, q.from + q.by * k, 0).LookVector, 0, math.deg(q.down + (q.low - q.down) * k), q.far), head)
 	q.look = cam.CFrame.LookVector
 	if k == 1 then point, turning = nil, nil end
 end
 
-local function turn(part)
-	local cam, plot = workspace.CurrentCamera, Players.LocalPlayer:GetAttribute("Plot")
+local function turn(part, cam)
+	local me = Players.LocalPlayer
+	local plot = me and me:GetAttribute("Plot")
 	local home = plot and Hud.home(plot)
 	local far = (cam.CFrame.Position - cam.Focus.Position).Magnitude
 	local q = far < EYES and OWN or home and (part.Position - home).Magnitude < COUNTER and HOME or BACK
-	cam.CFrame = View.at(part.Position + HEAD, part.CFrame.LookVector, q[1], q[2], far)
+	take(cam, View.at(part.Position + HEAD, part.CFrame.LookVector, q[1], q[2], far), part.Position + HEAD)
+end
+function View.step(part, cam, walks, busy) -- once in every picture. busy = a window is open
+	if held and not ours(cam) then held, turning = nil, nil end -- the counter or the stage has taken it
+	if busy or cam.CameraType ~= Enum.CameraType.Custom and not held then turning = nil; give(cam) return end -- they have their own camera, so it waits for them
+	if jumped then
+		jumped = false
+		turn(part, cam)
+	elseif point then View.soft(part, cam, walks)
+	else give(cam) end
 end
 function View.start()
 	local last
@@ -74,15 +100,8 @@ function View.start()
 			Ui.sound("whoosh")
 		end
 		last = part.Position
-		local cam = workspace.CurrentCamera
-		if cam.CameraType ~= Enum.CameraType.Custom or Screens.busy() then turning = nil return end -- the counter and the stage have their own camera, so it waits for them
-		if jumped then
-			jumped = false
-			turn(part)
-		else
-			local man = body:FindFirstChildOfClass("Humanoid")
-			View.soft(part, cam, man ~= nil and man.MoveDirection.Magnitude > 0)
-		end
+		local man = body:FindFirstChildOfClass("Humanoid")
+		View.step(part, workspace.CurrentCamera, man ~= nil and man.MoveDirection.Magnitude > 0, Screens.busy())
 	end)
 end
 

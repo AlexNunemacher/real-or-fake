@@ -17,7 +17,7 @@ local Game = game:GetService("ReplicatedStorage"):WaitForChild("Game")
 local Config, Rules, Lines = require(Game:WaitForChild("Config")), require(Game:WaitForChild("Rules")), require(Game:WaitForChild("Lines"))
 local Ui, State, Screens, Bench, Inspector = require(script.Parent.Ui), require(script.Parent.State), require(script.Parent.Screens), require(script.Parent.Bench), require(script.Parent.Inspector)
 local Folk, Toasts, Hud = require(script.Parent.Folk), require(script.Parent.Toasts), require(script.Parent.Hud)
-local Counter = { name = "Counter", mode = true, parts = {} }
+local Counter = { name = "Counter", mode = true, parts = {}, DEEP = 8 } -- DEEP = studs: no camera further behind the item. In the first small shop a beam lies over the open back, 9.7 behind it
 local parts = Counter.parts
 local LEFT, RIGHT = Bench.LEFT, Bench.RIGHT
 local gui = {}
@@ -216,7 +216,8 @@ local function bring() -- the model of this talk. It can take a moment until it 
 		local model = drawer and drawer:FindFirstChild(key)
 		if model and Inspector.ready(model) and mine() then
 			mat(true)
-			bench:open({ key = key, id = view.id, model = model, at = place(), room = view.kind == "counter" and 40 or 0 })
+			local at = place()
+			bench:open({ key = key, id = view.id, model = model, at = at, deep = at and Counter.DEEP, room = view.kind == "counter" and 40 or 0 })
 			Ui.sound("lay")
 			seen = true
 			render()
@@ -287,6 +288,7 @@ local function finish()
 	else title, text = OVER[o.how](o.truth == "real" or o.truth == "odd") end
 	local first = view.only ~= nil and o.how == "bought" -- the card of the lesson: he knows that it is real, and he shall sell it
 	if first then text = "You paid " .. Rules.money(o.price) .. "." end
+	if view.tip == "worn" and o.how == "bought" then text = "You paid " .. Rules.money(o.price) .. ". Real, but old!" end -- the help has said it already, so no question about it now
 	gui.overtitle.Text, gui.overtext.Text = title, text
 	Ui.clear(gui.gains)
 	if (o.coins or 0) ~= 0 then gain("coin", (o.coins > 0 and "+" or "-") .. Rules.money(math.abs(o.coins)), o.coins > 0) end

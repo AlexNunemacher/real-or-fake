@@ -7,7 +7,8 @@ local Game = game:GetService("ReplicatedStorage").Game
 return function(t)
 	local Ui, Inspector, Bench, Catalog, Spots = require(Client.Ui), require(Client.Inspector), require(Client.Bench), require(Game.Catalog), require(Game.Spots)
 	local SCREENS = { { "small phone", 667, 375 }, { "phone", 844, 390 }, { "big phone", 956, 440 }, { "tablet", 1024, 768 }, { "small window", 960, 560 }, { "laptop", 1366, 700 }, { "computer", 1920, 1080 }, { "wide", 2560, 1080 } }
-	local ROOMS = { { "counter", { room = 40 } }, { "sentence below", { room = 40, low = 96 } }, { "auction", { low = 100, top = 138 } }, { "my item", { top = 88 } } }
+	local DEEP = require(Client.CounterScreen).DEEP
+	local ROOMS = { { "counter", { room = 40, deep = DEEP } }, { "sentence below", { room = 40, low = 96, deep = DEEP } }, { "auction", { low = 100, top = 138 } }, { "my item", { top = 88 } } }
 	local TILTS = { -0.115, 0, -0.5, 0.5, -1, 1, -1.55, 1.55 } -- the first one: nobody has touched it
 
 	local sizes, n = {}, 0 -- of the finished models, in studs
@@ -31,8 +32,8 @@ return function(t)
 	local bench = Bench.new(root, Ui.box(root, { box = UDim2.new(0, Bench.RIGHT - 14, 1, -24) }), {})
 
 	-- where the corners of a box are seen: left, top, right, bottom in parts of the screen. The camera stands where Look:step puts it
-	local function seen(size, yaw, pitch, D, u, v, aspect)
-		local tan, eye = math.tan(math.rad(Inspector.FOV / 2)), Vector3.new(0, 0, -1)
+	local function seen(size, yaw, pitch, D, u, v, aspect, tan)
+		local eye = Vector3.new(0, 0, -1)
 		local cam = CFrame.lookAt(eye * D, Vector3.zero) * CFrame.new(-u * D, -v * D, 0)
 		local turn = CFrame.lookAt(Vector3.zero, eye) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, yaw, 0)
 		local a, b, c, d = 9, 9, -9, -9
@@ -60,10 +61,12 @@ return function(t)
 				t.ok(x1 - x0 > 0.3 and y1 - y0 > 0.5, screen[1] .. ", " .. room[1] .. ": the panels leave nearly nothing for the item")
 				for id, size in sizes do
 					for _, pitch in TILTS do
-						local D, u, v = Inspector.fit(size, pitch, x0, y0, x1, y1, aspect)
+						local D, u, v, wide = Inspector.fit(size, pitch, x0, y0, x1, y1, aspect, nil, now.deep)
+						if now.deep and D > now.deep * 1.01 then table.insert(out, `{id} on a {screen[1]}, {room[1]}: the camera is {D} studs away, there is the wall`) end
+						if not now.deep then t.near(wide, math.tan(math.rad(Inspector.FOV / 2)), 1e-6) end
 						local most = 0 -- so much of the free part it needs, at the side where it needs most
 						for yaw = 0, 355, 5 do
-							local a, b, c, d = seen(size, math.rad(yaw), pitch, D, u, v, aspect)
+							local a, b, c, d = seen(size, math.rad(yaw), pitch, D, u, v, aspect, wide)
 							if a < x0 or b < y0 or c > x1 or d > y1 then table.insert(out, `{id} on a {screen[1]}, {room[1]}, {yaw} / {pitch}`) break end
 							most = math.max(most, (c - a) / (x1 - x0), (d - b) / (y1 - y0))
 						end
@@ -75,6 +78,33 @@ return function(t)
 		end
 		t.equal({ #out, out[1] }, { 0 })
 		t.equal({ #small, small[1] }, { 0 })
+	end)
+	t.test("in all shops there is room for the camera behind the counter", function()
+		local houses, bad, n = {}, {}, 0
+		for _, root in { workspace.Map.Shops, ServerStorage.ShopLevels } do for _, h in root:GetChildren() do if h.Name == "Shop 2" or h.Name == "Shop 7" then table.insert(houses, h) end end end
+		for _, h in houses do
+			local mat, mine, his = h:FindFirstChild("InspectSpot", true), h:FindFirstChild("OwnerSpot", true), h:FindFirstChild("CustomerSpot", true)
+			local back = ((mine.Position - his.Position) * Vector3.new(1, 0, 1)).Unit
+			local item = mat.Position + Vector3.new(0, 2.3, 0)
+			local cam = CFrame.lookAt(item + back + Vector3.yAxis * 0.26, item)
+			local eye = -cam.LookVector -- from the item to the camera
+			for _, p in h:GetDescendants() do
+				if not p:IsA("BasePart") or p.Transparency > 0.9 then continue end
+				n += 1
+				local half, d = p.Size / 2, p.CFrame:VectorToObjectSpace(eye)
+				for x = -3, 3 do for y = -2, 2 do -- it stands a little higher or beside him, when he looks at an edge of the thing
+					local o = p.CFrame:PointToObjectSpace(item + cam.RightVector * x + cam.UpVector * y)
+					local from, to = 2.5, DEEP + 0.5
+					for _, k in { "X", "Y", "Z" } do
+						local a, b = (-half[k] - o[k]) / d[k], (half[k] - o[k]) / d[k] -- d = 0: plus or minus endless, and that is right
+						from, to = math.max(from, math.min(a, b)), math.min(to, math.max(a, b))
+					end
+					if from < to then bad[`{h.Name}, level {h:GetAttribute("Level")}: {p.Parent.Name}.{p.Name}`] = math.round(from * 10) / 10 end
+				end end
+				if n % 400 == 0 then t.breathe() end
+			end
+		end
+		t.ok(#houses == 8 and n > 500, #houses .. " houses, " .. n .. " parts"); t.equal(bad, {})
 	end)
 	t.test("the windows around the item are smaller on a computer, never on a phone", function()
 		Ui.measure(Vector2.new(844, 390))
@@ -107,6 +137,32 @@ return function(t)
 	t.test("the space below the thing: the largest one counts", function()
 		local low = bench.low
 		bench:room("bell", 92); bench:room("coach", 150); t.equal(bench.low, 150); bench:room("coach", nil); t.equal(bench.low, 92); bench:room("bell", nil); t.equal(bench.low, low)
+	end)
+	t.test("a wall behind him: the camera stays before it, and what he looks at is as big as without the wall", function()
+		local cam = workspace.CurrentCamera
+		local before = { cam.CameraType, cam.CFrame, cam.FieldOfView }
+		local model = Instance.new("Model", workspace.GameTest)
+		Ui.make("Part", model, { Anchored = true, Size = Vector3.new(3, 5, 2) })
+		local point, seen = Vector3.new(0.4, 1.9, -1), {}
+		local ok, err = pcall(function()
+			for i, deep in { false, DEEP } do
+				local look = open({ model = model, at = CFrame.new(300, 60, 300), up = 0.26, deep = deep or nil, free = function() return 0.35, 0.12, 0.69, 0.7 end })
+				look.is.yaw = look.to.yaw
+				for _, zoom in { 0, 1.8, 3.4 } do -- 0 = the whole thing
+					if zoom == 0 then look:home() else look:spot(point, -Vector3.zAxis, zoom) end
+					for _ = 1, 60 do look:step(1 / 30) end
+					local far = (cam.CFrame.Position - look.at.Position):Dot(look.eye)
+					if deep then t.ok(far < deep * 1.01, "so far away: " .. far) else t.ok(far > DEEP + 1, "the wall counts here: " .. far) end
+					local a, b = cam:WorldToViewportPoint(look.model:GetPivot() * Vector3.new(0.4, 2.4, -1)), cam:WorldToViewportPoint(look.model:GetPivot() * Vector3.new(0.4, 1.4, -1))
+					local tall = (Vector2.new(a.X, a.Y) - Vector2.new(b.X, b.Y)).Magnitude
+					if i == 1 then seen[zoom] = tall else t.ok(tall > seen[zoom] * 0.94 and tall < seen[zoom] * 1.2, `{zoom} times: {tall} instead of {seen[zoom]}`) end -- a little smaller: from close by its front corners need more room
+				end
+				look:close()
+			end
+		end)
+		if Inspector.now then Inspector.now:close() end
+		cam.CameraType, cam.CFrame, cam.FieldOfView = table.unpack(before)
+		if not ok then error(err, 0) end
 	end)
 	t.test("once around: slowly, one time, and never against his hand", function()
 		local cam = workspace.CurrentCamera

@@ -8,7 +8,8 @@
 		local P = require(game:GetService("ReplicatedStorage").PlayLab)
 
 	return P.see("Counter")     what can be read now, from above: x,y of the middle, width x height, words. CUT = the words do not fit, OUT = outside of the screen,
-	                            UNDER X = something else lies over it. Nothing: all layers. Pixels as user_mouse_input wants them: y counts from below the bar of Roblox
+	                            UNDER X = something else lies over it. Nothing: all layers. Pixels as user_mouse_input wants them: y counts from below the bar of Roblox, and on a phone
+	                            x and y count from the corner of the glass (on a simulated iPhone 17 Pro that is 62 and 20 more than AbsolutePosition)
 	return P.buttons()          what can be pressed: x,y and the words in it
 	return P.help(10)           what the plate of the lesson says and where the hand points: x,y of the button to click. Waits up to so many seconds until the hand comes
 	P.diary()   return P.diary(true)   writes down by itself, ten times a second, when the plate, the hand, the window, a message or the part of the day changes. true gives it back
@@ -27,6 +28,9 @@ local function screen() -- as big as the picture, without the bar of Roblox
 	local bar = GuiService:GetGuiInset()
 	local v = workspace.CurrentCamera.ViewportSize
 	return v.X, v.Y - bar.Y, bar.Y
+end
+local function slip() -- the mouse tool counts from the corner of the glass, the screens only from where no hole for the camera and no round corner is
+	return GuiService:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets).Min - GuiService:GetInsetArea(Enum.ScreenInsets.None).Min
 end
 local function shown(x) -- can it be seen? what cuts it off counts too
 	if x.AbsoluteSize.X < 1 or x.AbsoluteSize.Y < 1 then return false end
@@ -66,6 +70,7 @@ local function clean(s) return (string.gsub(string.gsub(s, "<[^>]->", ""), "\n",
 
 function P.see(name)
 	local w, h, bar = screen()
+	local k = slip()
 	local out = { string.format("picture %d x %d, below the bar %d x %d", w, h + bar, w, h) }
 	for _, g in layers(name) do
 		local list = {}
@@ -77,7 +82,7 @@ function P.see(name)
 				if p.X < -1 or p.Y < -bar - 1 or p.X + s.X > w + 1 or p.Y + s.Y > h + 1 then table.insert(note, "OUT") end
 				local q = over(x)
 				if q then table.insert(note, "UNDER " .. q.Name) end
-				table.insert(list, { p.Y + s.Y / 2, p.X, string.format("  %d,%d  %dx%d  %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, clean(x.Text), #note > 0 and "   <<< " .. table.concat(note, ", ") or "") })
+				table.insert(list, { p.Y + s.Y / 2, p.X, string.format("  %d,%d  %dx%d  %s%s", p.X + s.X / 2 + k.X, p.Y + s.Y / 2 + k.Y, s.X, s.Y, clean(x.Text), #note > 0 and "   <<< " .. table.concat(note, ", ") or "") })
 			end
 		end
 		if #list > 0 then
@@ -90,7 +95,7 @@ function P.see(name)
 end
 
 function P.buttons(name)
-	local out = {}
+	local out, k = {}, slip()
 	for _, g in layers(name) do
 		for _, x in g:GetDescendants() do
 			if x:IsA("GuiButton") and x.Active and x.Interactable and shown(x) then
@@ -98,7 +103,7 @@ function P.buttons(name)
 				for _, t in x:GetDescendants() do if t:IsA("TextLabel") and t.Text ~= "" and shown(t) then table.insert(words, clean(t.Text)) end end
 				local p, s = x.AbsolutePosition, x.AbsoluteSize
 				local q = over(x)
-				table.insert(out, string.format("%d,%d  %dx%d  %s / %s  %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | "), q and "   <<< UNDER " .. q.Name or ""))
+				table.insert(out, string.format("%d,%d  %dx%d  %s / %s  %s%s", p.X + s.X / 2 + k.X, p.Y + s.Y / 2 + k.Y, s.X, s.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | "), q and "   <<< UNDER " .. q.Name or ""))
 			end
 		end
 	end
@@ -113,17 +118,17 @@ function P.help(seconds)
 		return x and shown(x) and x or nil
 	end
 	while not find("Arrow", "Hand") and os.clock() < till do task.wait(0.1) end
-	local out = {}
+	local out, k = {}, slip()
 	local plate, hand, ring = find("Coach", "Hint"), find("Arrow", "Hand"), find("Arrow", "Ring")
 	if plate then
 		local words, tab = plate:FindFirstChild("Words"), plate:FindFirstChild("Tab")
 		local n = tab and tab.Visible and tab:FindFirstChildWhichIsA("TextLabel", true)
 		local p, s = plate.AbsolutePosition, plate.AbsoluteSize
-		table.insert(out, string.format("plate %d,%d  %dx%d  [%s] %s%s", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y, n and n.Text or "", words and clean(words.Text) or "?", words and not words.TextFits and "   <<< CUT" or ""))
+		table.insert(out, string.format("plate %d,%d  %dx%d  [%s] %s%s", p.X + s.X / 2 + k.X, p.Y + s.Y / 2 + k.Y, s.X, s.Y, n and n.Text or "", words and clean(words.Text) or "?", words and not words.TextFits and "   <<< CUT" or ""))
 	else table.insert(out, "no plate") end
 	if ring then
 		local p, s = ring.AbsolutePosition, ring.AbsoluteSize
-		table.insert(out, string.format("hand at %d,%d  %dx%d", p.X + s.X / 2, p.Y + s.Y / 2, s.X, s.Y))
+		table.insert(out, string.format("hand at %d,%d  %dx%d", p.X + s.X / 2 + k.X, p.Y + s.Y / 2 + k.Y, s.X, s.Y))
 		for _, g in layers() do -- which buttons lie in the ring
 			for _, x in g:GetDescendants() do
 				if x:IsA("GuiButton") and x.Active and shown(x) then
@@ -131,14 +136,14 @@ function P.help(seconds)
 					if m.X > p.X and m.Y > p.Y and m.X < p.X + s.X and m.Y < p.Y + s.Y then
 						local words = {}
 						for _, t in x:GetDescendants() do if t:IsA("TextLabel") and t.Text ~= "" and shown(t) then table.insert(words, clean(t.Text)) end end
-						table.insert(out, string.format("  click %d,%d  %s / %s  %s", m.X, m.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | ")))
+						table.insert(out, string.format("  click %d,%d  %s / %s  %s", m.X + k.X, m.Y + k.Y, g.Name, x.Name == "Tap" and x.Parent.Name or x.Name, table.concat(words, " | ")))
 					end
 				end
 			end
 		end
 	elseif hand then
 		local p, s = hand.AbsolutePosition, hand.AbsoluteSize
-		table.insert(out, string.format("the hand slides, now at %d,%d", p.X + s.X / 2, p.Y + s.Y / 2))
+		table.insert(out, string.format("the hand slides, now at %d,%d", p.X + s.X / 2 + k.X, p.Y + s.Y / 2 + k.Y))
 	else table.insert(out, "no hand") end
 	local arrow = workspace:FindFirstChild("GameArrow")
 	local a = arrow and arrow:FindFirstChild("Arrow")

@@ -47,5 +47,20 @@ One person at a time, 15 minutes each. Let them share their screen, and **don't 
 **It works when** 30 to 60% of the fakes get sold, and most people want another round.
 **It does not work:** don't build the plain shop version. That is the one that keeps failing.
 
+## Listen (10 minutes, only you, on your phone)
+I can measure how loud a sound is, but only a person can hear if it is good. Play one market day with headphones and one without. Then answer yes or no:
+
+1. Close your eyes when an item gets its stamp in the auction. Is that the biggest moment of the whole day?
+2. A customer talks. Would you still like that little voice after 20 customers?
+3. Press WRONG! on something that is fine. Does the "oh no" sound friendly?
+4. Something from your shelf is sold while you are busy. Is the sound nice, also the tenth time?
+5. Somebody bids more than you. Did you notice it without looking?
+6. The crowd claps, laughs and sighs. Does that fit to animals made of bricks?
+7. The phone shakes at the big stamp. Good, or too much?
+8. Open another Roblox game, same phone, same volume. Is ours quieter? How loud everything is together is one number, so just tell me "louder" or "quieter"
+9. Is there a song you never want to hear again? Tell me when it played: during the day, in the auction, or at the winners
+
+Music, sounds, voices and the shaking can also be changed by every player in the settings.
+
 ## Afterwards
 Give me both tables and everything they said, also the rude parts. Then we change prices, fakes and the first visit with real numbers. The rest of the list waits until then.

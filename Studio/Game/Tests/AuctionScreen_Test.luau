@@ -229,6 +229,30 @@ return function(t)
 		after("no call", false, first(), { row = 0, next = 10 }, "IT WAS REAL!", "The other 3 said FAKE!", "Look at every line!")
 		after("his duck", true, { run = "practice", of = 2, n = 2, truth = "fake", price = 80, fooled = 3, callers = 3, said = crowd(3, 3) }, { coins = 90, row = 1, next = 20 }, "YOU FOOLED ALL 3 BOTS!", "Sold for $80.", "Real people look closer!")
 	end)
+	t.test("what he has paid and what his right call has brought are two numbers", function()
+		local function chips(want, own, o, mine)
+			for k, x in { stage = "reveal", said = {}, fooled = 0, caught = 0, callers = 6, worth = 100 } do if o[k] == nil then o[k] = x end end
+			for _, x in paper() do x.Text = "" end
+			new("inspect", own); item("reveal", own, o, mine)
+			soon(function() return paper()[1].Text ~= "" end, want, 5)
+			local out, list, room = {}, nil, 0
+			for _, x in part("Result"):GetDescendants() do if x:IsA("TextLabel") and string.find(x.Text, "^[%+%-]") then table.insert(out, x.Text); list = x.Parent.Parent; room += x.Parent.Size.X.Offset + 8 end end
+			t.equal(table.concat(out, " "), want); t.ok(not list or room - 8 <= 320, want .. " needs " .. room)
+		end
+		chips("-$25 +$10", false, { truth = "real", price = 25 }, { call = "real", right = true, won = true, coins = -15 }); chips("-$25", false, { truth = "real", price = 25 }, { call = "fake", right = false, won = true, coins = -25 })
+		chips("-$9,990 +$150 +10", false, { truth = "real", price = 9990 }, { call = "real", right = true, won = true, coins = -9840, eye = 10 }); chips("-$39,850 +10", false, { truth = "real", price = 40000 }, { call = "real", right = true, won = true, coins = -39850, eye = 10 })
+		chips("-$40", false, { truth = "fake", price = 340 }, { call = "real", right = false, won = true, coins = -40, refund = 300 }); chips("+$10 +5", false, { truth = "fake", busted = true }, { call = "fake", right = true, won = true, coins = 10, eye = 5 })
+		chips("", false, { truth = "fake", price = 40 }, { call = "real", right = false, won = true, coins = 0, refund = 40 }); chips("+$90", true, { truth = "fake", price = 80, fooled = 1 }, { coins = 90 })
+	end)
+	t.test("when the bids begin he sees the whole thing again, unless he is just looking at it", function()
+		local home = 0
+		local function thing(idle) -- it lies there, and so long ago he has looked at a place of it
+			new("inspect", false)
+			Auction.bench.look, Auction.bench.busy = setmetatable({ moved = false, home = function() home += 1 end }, { __index = function() return function() end end }), os.clock() - idle
+			item("bid", false)
+		end
+		thing(5); t.equal(home, 1); item("bid", false, { top = 40, topId = 77, topName = "Ben" }); t.equal(home, 1, "only once"); thing(0.5); t.equal(home, 1); Auction.bench.look = nil
+	end)
 	t.test("nobody cheers when he has lost coins", function()
 		local function hears(want, own, o, mine)
 			for k, x in { stage = "reveal", said = {}, fooled = 0, caught = 0, callers = 6 } do if o[k] == nil then o[k] = x end end

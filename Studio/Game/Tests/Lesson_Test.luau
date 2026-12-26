@@ -288,5 +288,19 @@ return function(t)
 		cam.CFrame = CFrame.lookAlong(head, Vector3.xAxis); cam.Focus = CFrame.new(head + Vector3.xAxis * 0.5); show(at)
 		for _ = 1, 4 do View.soft(part, cam, false); task.wait(0.2) end
 		t.near(side(at), 0, 0.5, "through his own eyes he looks straight at it"); show(nil)
+
+		-- on a phone the camera of Roblox follows him (ClassicCamera, isFollowCamera): it looks from its own last place to him, whatever a script has set
+		local last, asked = nil, 0
+		local function roblox()
+			if cam.CameraType ~= Enum.CameraType.Custom then last = nil return end
+			local way = last and (head - last) or cam.CFrame.LookVector
+			cam.CFrame = View.at(head, way * Vector3.new(1, 0, 1), 0, 14, 12.5); cam.Focus = CFrame.new(head); last = cam.CFrame.Position
+		end
+		local function run(seconds, busy) local from = os.clock(); while os.clock() - from < seconds do task.wait(); asked += 1; roblox(); View.step(part, cam, false, busy == true) end end
+		cam.CameraType = Enum.CameraType.Custom; cam.CFrame = View.at(head, Vector3.xAxis, 0, 14, 12.5)
+		View.again(); run(0.2); t.near(cam.CFrame.LookVector:Dot(part.CFrame.LookVector), math.cos(math.rad(14)), 0.001, "after a jump: from behind his back"); t.equal(cam.CameraType, Enum.CameraType.Custom, "and the camera is his again")
+		show(at); run(1); t.ok(side(at) > 9 and side(at) < 40, "beside his head: " .. side(at)); t.equal(cam.CameraType, Enum.CameraType.Custom)
+		show(part.Position + Vector3.new(-9, 5, -16)); run(0.2); t.equal(cam.CameraType, Enum.CameraType.Scriptable); run(0.1, true); t.equal(cam.CameraType, Enum.CameraType.Custom, "a window opens: he gets it back at once")
+		show(at); run(0.2); cam.CFrame = CFrame.new(1, 2, 3); View.step(part, cam, false, false); View.step(part, cam, false, false); t.equal({ cam.CameraType, cam.CFrame.Position }, { Enum.CameraType.Scriptable, Vector3.new(1, 2, 3) }, "the stage has taken it: that one gives it back"); show(nil)
 	end)
 end

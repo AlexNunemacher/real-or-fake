@@ -87,7 +87,12 @@ local function show(name, seconds)
 	moon(p.sky == "Night", seconds > 0)
 	fade(Lighting, seconds > 0 and 1.6 or 0, { ExposureCompensation = p.Lighting.ExposureCompensation }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 end
-local function look() return not Players.LocalPlayer:GetAttribute("Learning") and workspace:GetAttribute("Look") or "Day" end -- in his first lesson it stays day for him, whatever the others do
+local BLINK = 2.3 -- seconds: so long that blink takes. The lights go out while the bell counts its last seconds, and with the first item they are on again
+local function look()
+	if Players.LocalPlayer:GetAttribute("Learning") then return "Day" end -- in his first lesson it stays day for him, whatever the others do
+	local now, starts = workspace:GetAttribute("Look") or "Day", workspace:GetAttribute("NextAuction")
+	return now == "Bell" and starts and starts - workspace:GetServerTimeNow() < BLINK and "Night" or now
+end
 task.spawn(function() ContentProvider:PreloadAsync(skies:GetChildren()) end)
 
 ------------------------------------------------------------------ the market clock turns once per market day, 12 = the bell
@@ -405,7 +410,11 @@ RunService.Heartbeat:Connect(function()
 	local eye = workspace.CurrentCamera.CFrame.Position
 	if t >= nextSecond then nextSecond = t + 1; tickClock() end
 	if t >= nextBulb then nextBulb = t + (look() == "Day" and 0.9 or 0.22); runBulbs() end
-	if t >= nextWatch then nextWatch = t + 0.2; watchPigeons(t); watchArrows(t) end
+	if t >= nextWatch then
+		nextWatch = t + 0.2
+		watchPigeons(t); watchArrows(t)
+		if look() ~= seen then task.spawn(changed) end -- the night begins a little before the server says so
+	end
 	for p, w in water do
 		if (w.home.Position - eye).Magnitude < NEAR then
 			moves.part(p, w.home - Vector3.new(0, (t * w.speed + w.off) % 1, 0)) -- one stud down, then back: looks endless

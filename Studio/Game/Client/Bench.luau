@@ -112,7 +112,7 @@ function Bench:open(o)
 	if not o.model then return end
 	local room = o.room or 0
 	self.top, self.busy = o.top or TOP, os.clock()
-	self.look = Inspector.open({ model = o.model, at = o.at, glass = self.glass, up = 0.26, color = o.color, free = function()
+	self.look = Inspector.open({ model = o.model, at = o.at, deep = o.deep, glass = self.glass, up = 0.26, color = o.color, free = function()
 		local all = Ui.size / Ui.small
 		return (Bench.LEFT + 8) / all.X, self.top / all.Y, (all.X - Bench.RIGHT - 6 - room) / all.X, 1 - self.low / all.Y
 	end })

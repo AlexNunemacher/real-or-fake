@@ -325,14 +325,16 @@ function Lab.run(files, name, seconds, want)
 	return table.concat(out, "\n")
 end
 
-function Lab.serve()
-	local me = { jobs = 0, alive = os.clock() }
-	shared.lab = me -- a newer bench stops the older one
+function Lab.serve(waiting) -- waiting = { id, id, ... }: jobs in the line that nobody has done yet (somebody has started a newer bench meanwhile). Without it all old jobs count as done
+	local me, older = { jobs = 0, alive = os.clock() }, shared.lab
+	shared.lab = me -- a newer bench stops the older one, after the test that it is doing
+	while older and older.busy do task.wait(0.2) end -- never two tests at once
 	local undo = game:GetService("ChangeHistoryService")
 	undo:SetEnabled(false) -- Studio would remember every little step of every test, to undo it
 	post("now.txt", "idle")
 	local done = {}
 	for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do done[id] = true end -- old jobs
+	for _, id in waiting or {} do done[id] = nil end
 	while shared.lab == me do
 		me.alive = os.clock()
 		for id in string.gmatch(get("Export/lab/queue.txt") or "", "[^%s]+") do
@@ -346,6 +348,7 @@ function Lab.serve()
 					for _, l in lines do if l ~= "" then table.insert(files, l) end end
 					local _, answer
 					post("now.txt", os.date("%H:%M:%S ") .. id .. " " .. head)
+					me.busy = true
 					local taken, free = 0, math.huge
 					if head ~= "check" then taken, free = Lab.pc() end
 					if game:GetService("RunService"):IsRunning() then answer = "Studio is playing, try again later"
@@ -363,9 +366,11 @@ function Lab.serve()
 						_, answer = pcall(Lab.run, files, name, tonumber(seconds) or 60, want)
 					end
 					me.jobs += 1
+					me.busy = false
 					post("now.txt", "idle")
 					post(id .. ".out.txt", tostring(answer))
 				end
+				break -- read the line anew: somebody may have put a short test to the front of it
 			end
 		end
 		task.wait(0.5)

@@ -179,6 +179,11 @@ return function(t)
 		comes(REAL, { only = { "buy" }, ask = 70, low = 70 }); press(parts.buy); soon(on, "no free place on the shelf: he can still go on"); t.equal(has("fast", "normal", "slow", "next"), "next")
 		for id in Stock.items(me) do Stock.remove(me, id) end
 	end)
+	t.test("the guest with the old shoe: the receipt does not ask what the help has just told him", function()
+		comes(OLD, WORN); press(parts.buy); soon(on); t.ok(d.reads("Counter", "You paid $80. Real, but old!")); t.no(d.reads("Counter", "Time will tell"))
+		comes(OLD); press(parts.buy); soon(on); t.ok(d.reads("Counter", "Time will tell"), "from anybody else it stays a secret"); t.no(d.reads("Counter", "Real, but old"))
+		for id in Stock.items(me) do Stock.remove(me, id) end
+	end)
 	t.test("SEND TO AUCTION! on the receipt of a fake that he has kept", function()
 		local uid = keeps(); t.equal(has("tonight", "next"), "tonight next"); t.equal(chosen, parts.tonight); t.equal(parts.tonight.label.Text, "SEND TO AUCTION!")
 		quiet(); press(parts.tonight); t.equal(#d.asked, 0, "KEEP lay near by"); task.wait(CALM)
