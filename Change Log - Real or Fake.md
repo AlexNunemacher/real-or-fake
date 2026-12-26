@@ -459,6 +459,11 @@ Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 | Sounds | 13 | all measured and mixed, but no human has heard them yet |
 
 ## The plan, in this order
+**Paused in the middle (2026-12-26, 16:50).** The game itself is complete, tested and saved. Only these three extras are half done:
+- [ ] **Icon and five pictures for the page.** The first round is made, and three judges have looked at it. The best icon is the robot face, half real and half fake. *The question* and *The stamp* are good and need small repairs. *Spot it*, *Your shop* and *The market* need a second round: nothing that looks like a famous brand, not more visitors than the market really has, and a mistake that you see at once. After that come new pictures for these notes, many still show the look of 2026-12-24
+- [ ] **The second stamp at the auction.** While one stamp falls, the other one still hangs in the picture. It should fly up and make room. Written, but not tried and not in the game yet
+- [ ] **One more reading of the code that never runs in Studio:** real saving, Roblox's text filter, real phones and slow networks. Only just begun. It is worth finishing before the first test with people
+
 **Next: is it fun?** Tutorial, reasons to come back and sound are built. Nothing big is added before both tests with real people → [[Test Day]].
 - [ ] 🚦 **Test 1: spotting fakes.** 5 people. First they play the first visit: watch and say nothing. Where do they stop and look around? Do they catch the robot within 60 seconds? Then customers, stalls and the auction until 20 minutes are over. Goal: all together catch clearly more fakes in the last half than in the first, and 4 of 5 want more. If not, change items and tools once and test again. Still not fun? Then stop
 - [ ] 🚦 **Test 2: fooling people.** 4 or more people. Goal: they laugh, argue or accuse each other, and most want another round. If not, don't build the plain shop version
@@ -468,7 +473,7 @@ Rewritten 2026-12-26. "Step" is the number in the [[Game Plan]], section 12.
 **Launch to 16+**
 - [ ] The 7 points in the [[Monetization Plan]], section 9 (step 14)
 - [ ] Have the item names and the shapes of cars, shoes and watches checked. Closest to real brands: Tamagotcha, Mustank, Timberlog, Rolls-Choice Zero, Hasselblast, Rolliflip, Nite Mag, Rollo Submarino
-- [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Not made yet. New pictures for these notes are missing too: many still show the look of 2026-12-24
+- [ ] **Icon and five pictures** for the page → [[Roblox Page]]. Half done, see *Paused in the middle* above
 - [ ] **You:** all switches, five templates that delete a player's data when they ask for it, genre and second half of the name → [[Launch Plan]], part 1
 - [ ] **You:** Roblox's content questionnaire, and the final yes to go public. On the launch day it is only one question. The long form for younger players comes later, and there the question about gambling still waits for Roblox. The answers are ready in [[Roblox Page]]
 

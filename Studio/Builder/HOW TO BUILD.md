@@ -209,7 +209,7 @@ print(Check.fakes())                            -- builds every item with every 
 | `photos.pl` | Looked for the reference photos. The photos stay on the PC |
 | `MakeSpots.luau`, `merge_spots.pl` | Find the places of the mistakes on every collectible and put them into `Studio/Game/Shared/Spots.luau`. Needed after every change of a shape. See `HOW TO BUILD ITEMS.md` |
 | `PagePictures.luau` | Builds the things and scenes for the pictures of the Roblox page. With a simulated screen of 1920 x 1080 Studio captures them in full size, how that goes stands in its first lines. Never save the place while one stands there |
-| `page_stitch.py`, `page_words.ps1` | The first one puts a page picture together from single things, like stickers: rays behind, white lines, shadows (`icon_a`, `icon_b`, `icon_c`, `question`, `spot`). The second one writes the big words in the letters of the game. How to: first lines of both files |
+| `page_stitch.py`, `page_words.ps1` | The first one puts a page picture together from single things, like stickers: rays behind, white lines, shadows (`icon_a`, `icon_b`, `icon_c`, `question`, `spot`, `stamp`, `shop`, `market`). The second one writes the big words in the letters of the game. How to: first lines of both files |
 | `PlayLab.luau` | Eyes for a playtest through the tools: reads the screen as text, says where the hand of the lesson points (`P.help`), writes down what a player sees and when (`P.diary`), measures loudness, triangles and speed. `P.tour()` measures the seven places of `Map.md`, chapter 5 |
 | `TypeTest.luau` | Finds the file on which the type checker of Studio never ends. Only for the day when Studio suddenly takes gigabytes. Never in the game itself, see its head |
 

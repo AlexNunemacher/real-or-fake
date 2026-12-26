@@ -1,12 +1,16 @@
 # REAL OR FAKE - puts the pictures for the Roblox page together from layers, like stickers. PagePictures.luau builds every thing of a picture alone, Studio captures it, and here it is
 # cut out, placed, gets its white line and its shadow and stands before rays with big studs.
 #
-#   python page_stitch.py icon_a | icon_b | icon_c | question | spot  FOLDER  out.png  [words.png]
+#   python page_stitch.py icon_a | icon_b | icon_c | question | spot | stamp | shop | market  FOLDER  out.png  [words.png]
 #          FOLDER = the captures (1920 x 1080), two for every thing: <name>_b.jpg before the black wall and <name>_w.jpg before the white one. PagePictures.luau gives back the names and cameras.
 #          It writes out.png and out_small.png, as small as on the page. Look at the small one first
 #          words.png = only the words: powershell -NoProfile -ExecutionPolicy Bypass -File page_words.ps1 -In none:1920x1080 -Out words.png and
 #             question   -Text "REAL|OR|FAKE?" -Color "4BD15B|FFFFFF|FF4B4B" -Size 0.2 -Y 0.13
-#             spot       -Text "SPOT IT!" -Size 0.26 -X 0.40 -Y 0.17 -Tilt -4
+#             spot       -Text "SPOT IT!" -Size 0.25 -X 0.505 -Y 0.158 -Tilt -4
+#             stamp      -Text "BUSTED!" -Size 0.25 -Y 0.135 -Tilt -4 -Color FF4B4B        and one more capture, stage.jpg: the scene "stage"
+#             shop       -Text "YOUR SHOP!" -Size 0.22 -Y 0.13 -Tilt -3                    and one more capture, shelves.jpg: the scene "shelves"
+#             market     has no words. Five captures with the same camera: market.jpg (the scene "market"), then with the scene "wall", at = "sky" and at = "stage", black and white:
+#                        market_sky_b.jpg, market_sky_w.jpg, market_stage_b.jpg, market_stage_w.jpg
 #   python page_stitch.py cut  black.jpg  white.jpg  out.png          one thing alone on nothing (transparent), for any other picture
 #
 # A NEW PICTURE is a function under THE PICTURES: rays and studs first, then sticker(...) for every thing from the back to the front. Its layers: a new list in SETS of PagePictures.luau.
@@ -418,28 +422,133 @@ def question(get):  # REAL OR FAKE? The robot between the two stamps, a cat and 
 	for name, x in (("cat", 330), ("panda", 1590)): img = sticker(img, place(get(name), W, H, x, 908, 0.77, 0, mid=(970, 440)), 5, 16, 8, 14, 16)
 	return img
 
-def spot(get):  # SPOT IT! The same teddy twice, real and fake, the glass on the mistake
+def solid(img, lo=0.06, hi=0.40):  # a thing with parts of glass (lamps): nothing shines through it any more
+	out = img.copy()
+	out[..., 3] = smooth(img[..., 3], lo, hi)
+	return out
+def spot(get):  # SPOT IT! The same robot twice, real and fake, the glass in the middle shows the mistake: one ear lamp is white
 	W, H = 1920, 1080
 	img = light(burst(W, H, 960, 600, 22, rgb(0, 158, 190), rgb(24, 200, 214), 0.25, rgb(190, 255, 246), 700), studs(W, H, 160, 0, 60, power=0.55))
-	for name, x in (("flyer_real", 482), ("flyer_fake", 1282)): img = sticker(img, place(get(name), W, H, x, 712, 1.08, 0, mid=(952, 500)), 5, 18, 9, 14, 20)
-	gx, gy, gk = 1568, 452, 0.96
+	for name, x in (("machino_real", 325), ("machino_fake", 1595)): img = sticker(img, solid(place(get(name), W, H, x, 286, 1.12, 0, mid=(960, 62))), 8, 18, 9, 14, 20)
+	gx, gy, gk = 960, 632, 0.87
 	R = 226 * gk  # the opening of the glass
 	Y, X = np.mgrid[0:H, 0:W].astype(F) + 0.5
 	r = np.hypot(X - gx, Y - gy)
-	view = over(np.full((H, W, 3), rgb(150, 236, 240), F), place(get("flyer_near"), W, H, gx, gy, 0.70, 0, mid=(945, 548)))
+	view = over(burst(W, H, gx + 40, gy, 16, rgb(0, 66, 134), rgb(0, 88, 160), 0.1, rgb(0, 150, 214), 230), solid(place(get("machino_near"), W, H, gx, gy, 1.14, 0, mid=(944, 522))))
 	view = view * (1 - 0.30 * smooth(r, R * 0.74, R)[..., None])
-	shine = blur(np.clip(np.clip(R * 0.90 - r, 0, 1) - np.clip(R * 1.02 - np.hypot(X - gx - R * 0.22, Y - gy - R * 0.22), 0, 1), 0, 1), 2)[..., None] * 0.55
+	shine = blur(np.clip(np.clip(R * 0.90 - r, 0, 1) - np.clip(R * 1.02 - np.hypot(X - gx - R * 0.22, Y - gy - R * 0.22), 0, 1), 0, 1), 2)[..., None] * 0.42
 	lens = np.dstack([view * (1 - shine) + shine, np.clip(R - r + 0.5, 0, 1)]).astype(F)
-	return sticker(img, stack(lens, place(get("glass"), W, H, gx, gy, gk, 7, mid=(843, 363))), 5, 18, 9, 18, 22, 0.5)
+	return sticker(img, stack(lens, place(get("glass"), W, H, gx, gy, gk, -37, mid=(843, 363))), 5, 18, 9, 18, 22, 0.5)
 
-PICTURES = {"icon_a": icon_a, "icon_b": icon_b, "icon_c": icon_c, "question": question, "spot": spot}
+def star(w, h, cx, cy, far, near, low=None, n=17, wide=1.3, high=0.86, seed=7):  # a comic star. low = how far it goes below the middle, there it has no points
+	pts, rnd = [], np.random.default_rng(seed)
+	for i in range(n * 2):
+		a = math.pi * i / n + 0.2
+		r = far * (1 + 0.24 * (rnd.random() - 0.5)) if i % 2 == 0 else near * (1 + 0.05 * (rnd.random() - 0.5))
+		if low and math.sin(a) > 0.42: r = low
+		pts.append((cx + math.cos(a) * r * wide, cy + math.sin(a) * r * high))
+	return poly(w, h, pts)
+def stamp(get):  # BUSTED! The stamp hits the fake buggy, a dog and a bear cannot believe it. Behind them the real stage at night
+	W, H = 1920, 1080
+	Y, X = np.mgrid[0:H, 0:W].astype(F) + 0.5
+	img = blur(place(get("stage", True), W, H, 960, 548, 1.12, 0, mid=(960, 540)), 2.2) * np.array([0.84, 0.78, 0.92], F)  # a little out of focus and darker, so that the things in front stand out
+	img = img * (1 - 0.35 * smooth(np.hypot((X - 960) / 1150, (Y - 560) / 760), 0.6, 1.15)[..., None])
+	dark = np.clip(blur(np.clip(1 - np.hypot((X - 985) / 470, (Y - 950) / 92), 0, 1) * 1.6, 14), 0, 0.72)[..., None]
+	img = img * (1 - dark) + np.array(SHADOW, F) * dark
+	out = star(W, H, 960, 560, 600, 400, 330)
+	for mask, col in ((grow(out, 10), INK), (out, rgb(255, 78, 32)), (star(W, H, 960, 560, 515, 350, 300), rgb(255, 210, 40)), (star(W, H, 960, 560, 430, 300, 270), rgb(255, 250, 214))): img = over(img, flat(mask, col))
+	cols, rnd, bits = (rgb(255, 64, 72), rgb(70, 214, 92), rgb(60, 170, 255), rgb(255, 96, 190), rgb(255, 200, 40), WHITE), np.random.default_rng(11), []
+	for i in range(54):  # confetti where nothing important is
+		for _ in range(80):
+			x, y = rnd.uniform(16, W - 16), rnd.uniform(16, 800)
+			busy = (600 < x < 1340 and y > 230) or (x < 420 and y > 372) or (x > 1500 and y > 372) or (400 < x < 1520 and y < 300) or (420 < x < 600 and y > 480) or (1330 < x < 1500 and y > 480)
+			if not busy and all(math.hypot(x - q[0], y - q[1]) > 112 for q in bits): break
+		else: continue
+		k = rnd.uniform(0.8, 1.3)
+		bits.append((x, y, 62 * k, 37 * k, rnd.uniform(-1.3, 1.3), cols[i % 6]))
+	img = confetti(img, bits, 6)
+	img = sticker(img, place(get("buggy"), W, H, 960, 982, 0.80, 0, mid=(925, 941)), 5, 18, 9, 12, 16, 0.5)
+	s = place(noblock(get("stamp_fake")), W, H, 985, 544, 0.67, 5, mid=(945, 900))
+	s[..., :3] = np.clip(s[..., :3] * 1.07, 0, 1)
+	img = sticker(img, s, 5, 18, 9, 18, 18, 0.55)
+	img = over(img, flat(poly(W, H, [(1046, 236), (1096, 236), (1096, 272), (1046, 276)]), WHITE))  # here the white line of the stamp meets the white edge of the word, no dark crumb between them
+	for name, x, m in (("dog", 205, 975), ("bear", 1715, 965)): img = sticker(img, place(get(name), W, H, x, 392, 0.90, 0, mid=(m, 100)), 5, 18, 9, 14, 18, 0.5)
+	c = place(get("crowd"), W, H, 960, 912, 0.66, 0, mid=(965, 440))  # the audience from behind: violet, the light of the stage on heads and arms
+	g, m = smooth(c[..., :3].mean(-1), 0.0, 1.0)[..., None], c[..., 3]
+	full = 1 - grow(1 - grow(m, 9), 9)
+	edge = np.clip(full - shift(full, 0, 7), 0, 1)[..., None] * 0.9
+	c[..., :3] = (np.array(rgb(34, 18, 84), F) * (1 - g) + np.array(rgb(104, 62, 196), F) * g) * (1 - edge) + np.array(rgb(255, 176, 96), F) * edge
+	return over(over(img, flat(grow(m, 8), INK)), c)
+
+def glint(img, cx, cy, r):  # a white star with four points on something precious, with a soft dark edge
+	h, w = img.shape[:2]
+	g = poly(w, h, [(cx + math.cos(math.pi * i / 4) * r * (1 if i % 2 == 0 else 0.2), cy + math.sin(math.pi * i / 4) * r * (1 if i % 2 == 0 else 0.2)) for i in range(8)])
+	return over(over(img, flat(blur(grow(g, 5), 5) * 0.55, rgb(20, 40, 130))), flat(g, WHITE))
+def shop(get):  # YOUR SHOP! The wall of a big shop full of goods, the proud owner beside it, three guests from behind exactly before the price tags
+	W, H = 1920, 1080
+	Y, X = np.mgrid[0:H, 0:W].astype(F) + 0.5
+	img = get("shelves", True)
+	violet = smooth(np.minimum(img[..., 0], img[..., 2]) - img[..., 1], 0.0, 0.04) * poly(W, H, [(115, 296), (287, 296), (287, 556), (115, 556)])  # the lamps of the shop make Bleepo Grape pale: violet again, its lines ...
+	front = poly(W, H, [(131, 412), (164, 417), (198, 419), (231, 417), (266, 410), (268, 522), (260, 532), (198, 537), (139, 532), (129, 522)])  # ... and its front under the screen
+	img = img * (1 - np.maximum(blur(violet, 1.2) * 0.9, blur(front, 1.2) * 0.62)[..., None] * np.array([0.12, 0.34, 0.0], F))
+	light = np.clip(1 - np.hypot((X - 1560) / 620, (Y - 600) / 560), 0, 1)[..., None] * (X > 1182)[..., None] * 0.55  # the wall behind the owner shines
+	img = img + (1 - img) * light
+	dark = 0.55 * (1 - smooth(Y, 90, 300))[..., None]  # behind the word
+	img = img * (1 - dark) + np.array(rgb(24, 20, 90), F) * dark
+	for x, y, r in ((792, 338, 46), (300, 352, 40), (556, 402, 34), (1062, 322, 36), (560, 640, 36), (806, 676, 38), (284, 786, 32)): img = glint(img, x, y, r)
+	img = sticker(img, place(get("owner"), W, H, 1545, 640, 1.18, 0, mid=(1012, 370)), 5, 18, 9, 16, 20, 0.5)
+	return sticker(img, place(get("queue"), W, H, 424, 912, 0.74, 0, mid=(960, 402)), 4, 12, 7, 8, 12, 0.45)
+
+def ramp(d, stops):  # colors from the inside to the outside: (how far, color), (how far, color) ...
+	return np.stack([np.interp(d, [q[0] for q in stops], [q[1][c] for q in stops]) for c in range(3)], -1).astype(F)
+def market(get):  # the whole town when the bell rings: the real one, only the sky behind it gets rays of evening light and the stage a white line, so that it is the big thing of the picture
+	W, H = 1920, 1080
+	Y, X = np.mgrid[0:H, 0:W].astype(F) + 0.5
+	img = get("market", True)
+	sky, free = [np.clip((get(n + "_w", True) - get(n + "_b", True)).mean(2) * 1.02, 0, 1) for n in ("market_sky", "market_stage")]  # 1 where nothing is before the sky, where nothing is before the wall behind the stage
+	r = np.hypot(X - 960, Y - 430)
+	k = burst(W, H, 960, 430, 20, (0, 0, 0), (1, 1, 1), 0.25, soft=2.5)[..., :1]
+	new = ramp(r, [(0, rgb(255, 250, 205)), (260, rgb(255, 240, 170)), (560, rgb(255, 206, 134)), (900, rgb(255, 164, 130)), (1250, rgb(232, 124, 160))]) * (1 - k) \
+		+ ramp(r, [(0, rgb(255, 242, 176)), (260, rgb(255, 216, 124)), (560, rgb(255, 178, 104)), (900, rgb(248, 134, 116)), (1250, rgb(206, 96, 158))]) * k
+	c = smooth(img[..., 0], 0.79, 0.90) * smooth(img[..., 1], 0.76, 0.84) * (1 - smooth(Y, 212, 262)) * sky  # the clouds of the game stay
+	c = np.maximum(c, 0.72 * (1 - grow(1 - grow(c, 11), 11)))[..., None] * 0.84
+	new = new * (1 - c) + np.array(rgb(255, 245, 230), F) * c
+	s = sky[..., None]
+	old = np.clip(blur(img * s, 5) / np.maximum(blur(sky, 5)[..., None], 0.02), 0, 1)  # the color of the old sky at the edges of the things
+	img = np.where(s > 0.99, new, np.clip(img + s * (new - old), 0, 1))
+	front = 1 - free
+	front[:, :634] = 0; front[:, 1286:] = 0  # only the stage, not the trees beside it
+	low = free * (1 - smooth(Y, 575, 632))
+	g = (np.clip(blur(front * (Y < 640), 46) * 1.5, 0, 1) * low * 0.55)[..., None]  # it shines
+	img = img * (1 - g) + np.array(rgb(255, 242, 184), F) * g
+	low[160:242, 922:998] = 0  # no line around the bell
+	img = over(over(img, flat(grow(front, 13) * low, INK)), flat(grow(front, 8) * low, WHITE))
+	img = img * 0.8 + smooth(img, 0, 1) * 0.2
+	m = (img * np.array([0.3, 0.59, 0.11], F)).sum(-1, keepdims=True)
+	img = np.clip(m + (img - m) * 1.05, 0, 1)
+	return img * (1 - 0.15 * smooth(np.hypot((X - 960) / 1180, (Y - 480) / 820), 0.62, 1.15)[..., None] * np.array([1, 0.95, 0.8], F))
+
+PICTURES = {"icon_a": icon_a, "icon_b": icon_b, "icon_c": icon_c, "question": question, "spot": spot, "stamp": stamp, "shop": shop, "market": market}
+def snug(w, r=9):  # colored words: the narrow white gaps between two letters become dark, small holes in the white edge white, a word is one piece. Not for white letters, their corners would get round
+	def close(m, r):
+		p = r + 2  # beyond the edge of the picture there is nothing
+		return smooth(1 - grow(1 - grow(np.pad(m, p), r), r), 0.4, 0.7)[p:-p, p:-p]
+	d = w[..., 3] * (1 - smooth(w[..., :3].min(-1), 0.6, 0.95))
+	full = close(d, r)
+	gap = (grow(smooth(full - d, 0.04, 0.2), 9) * full)[..., None]  # 9 more points around it are dark anyway, the letters are further away
+	ink = np.median(w[(w[..., 3] > 0.99) & (w[..., :3].max(-1) < 0.35)][:, :3], axis=0)  # the dark of these letters
+	w = np.dstack([w[..., :3] * (1 - gap) + ink * gap, np.maximum(w[..., 3], gap[..., 0])]).astype(F)
+	return stack(flat(close(w[..., 3], 12), WHITE), w)
 def picture(name, folder, out, words=None):
-	def get(n): return cut(os.path.join(folder, n + "_b.jpg"), os.path.join(folder, n + "_w.jpg"))
+	def get(n, plain=False): return load(os.path.join(folder, n + ".jpg")) if plain else cut(os.path.join(folder, n + "_b.jpg"), os.path.join(folder, n + "_w.jpg"))  # plain = one whole capture, a background
 	img = PICTURES[name](get)
-	if words: img = over(img, load(words, True))
+	if words: img = over(img, load(words, True) if name == "question" else snug(load(words, True)))
 	icon = img.shape[0] == img.shape[1]
 	base, kind = os.path.splitext(out)
 	save(out, img, (512, 512) if icon else (1920, 1080)); save(base + "_small" + kind, img, (150, 150) if icon else (384, 216))
+	if kind == ".png" and os.path.getsize(out) > 2950000:  # a picture full of small things: every color goes to the next even step (of 256), nobody sees that, and the file is a sixth smaller
+		a = np.clip(img * 255 + 0.5, 0, 255).astype(int)
+		save(out, np.where(a == 255, 255, (a + 1) // 2 * 2) / 255, (512, 512) if icon else (1920, 1080))
 	kb = os.path.getsize(out) / 1024
 	print("%s: %d KB%s" % (out, kb, "" if kb < 3000 else "   TOO BIG for the page (3 MB): give it a name with .jpg"))
 

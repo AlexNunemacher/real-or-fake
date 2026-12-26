@@ -18,14 +18,18 @@
 	   A thing can be moved, turned or made bigger there without a new capture. The words alone come from page_words.ps1 -In none:1920x1080 (what to write: head of page_stitch.py).
 
 	THE PICTURES (SETS below, page_stitch.py has the same names): icon_a = the robot, half real and half fake, icon_b = the stamp hits a teddy, icon_c = the cat with the magnifying glass,
-	question = REAL OR FAKE?, spot = SPOT IT!
+	question = REAL OR FAKE?, spot = SPOT IT! (two tin robots, one lamp is wrong), stamp = BUSTED! (a car, the stamp, a dog and a bear, the audience), shop = YOUR SHOP! (the owner, three guests)
 	layers = the same with your own things: { list = { thing, thing, ... } }. What a thing can be stands at the scene "layers"
-	SCENES IN THE GAME, one capture and it is done, { words = false } leaves the words away: stamp (at night on the stage), shop, market
+	OUT OF THE GAME ITSELF, one plain capture <name>.jpg with the camera it gives back:
+	stage = the empty stage at night, the background of stamp       shelves = the wall of a big shop full of goods, the background of shop
+	market = the whole town when the bell rings, full of people. Then the same camera four times more, for the masks of the sky and of the stage:
+	require(m)("wall", { at = "sky", color = "black" }), "white", and at = "stage", "black", "white". page_stitch.py market makes the evening sky and the white line around the stage
+	ONLY THINGS THAT PLAYERS CAN GET belong into a picture for the page (Catalog: launch). The scene market hides all the others, shelves and SETS only use such things (not icon_b: its teddy comes later).
 	clip = one thing alone, for the short videos (Tools/clip_make.py), on the server of a RUNNING game, so that the thing moves:
 	{ item = "boltbot", fake = { count = true }, color = "blue", at = CFrame.new(0, 600, 0) }. No fake = the real one. Put this module into ServerStorage before Play
-	NEVER save the place while a scene stands there: some scenes change the light and hide things on the stage.
+	NEVER save the place while a scene stands there: stage and market change the light and words and hide things of the map. The next call or "clear" puts all of it back.
 ]]
-local ServerStorage, StarterGui = game:GetService("ServerStorage"), game:GetService("StarterGui")
+local ServerStorage = game:GetService("ServerStorage")
 local V, CF, rad = Vector3.new, CFrame.new, math.rad
 local function ry(d) return CFrame.Angles(0, rad(d), 0) end
 local function rz(d) return CFrame.Angles(0, 0, rad(d)) end
@@ -34,12 +38,45 @@ local X = 24000
 
 -- the things of the finished pictures. from, to = the camera, seen from the foot of the thing. Is one of them changed, its place in page_stitch.py has to change too
 local FAKE = { count = true, color = true, label = true, seams = true, eyes = true }
-local FACE, NEAR = { V(0, 22.55, 15.6), V(0, 20.8, 0) }, { V(0.16, 14, 40), V(0.16, 12.4, -0.33) }
+local FACE = { V(0, 22.55, 15.6), V(0, 20.8, 0) }
 local HEAD = { V(0, 21.35, 0), 5 }
 local REAL_STAMP = { "stamp", "REAL", name = "stamp_real", turn = 14.13, lean = -7.76, roll = -1.95, from = V(0, 3.4, 27), to = V(0, 4.6, 0), lit = { V(0, 4.5, 0), 7 } }
 local FAKE_STAMP = { "stamp", "FAKE", name = "stamp_fake", turn = -14.13, lean = -7.76, roll = 1.95, from = V(0, 3.4, 27), to = V(0, 4.6, 0), lit = { V(0, 4.5, 0), 7 } }
 local GLASS = { "glass", name = "glass", r = 6.5, handle = 9, slant = 38, from = V(2.96, -4.46, 49.95), to = V(2.96, -4.46, 0) }
 local function block(own) own:part(CF(0, 0, 0), V(3, 1, 1), Color3.fromRGB(250, 152, 66), "Plain", { solid = false, shadow = false }) end
+local function crowd(own) -- five guests from behind with their arms up
+	local Visitors = require(ServerStorage.MapBuilder.Visitors)
+	for _, q in { { -9.6, 0, "cat", 2, 150, 140, "teal" }, { -4.7, 0.6, "sheep", 4, 138, 156, "red" }, { 0.2, 0, "dog", 6, 158, 140, "yellow" }, { 5, 0.7, "pig", 1, 146, 152, "blue" }, { 9.8, 0, "bear", 8, 142, 152, "yellow" } } do
+		local s = Visitors.make(own, CF(q[1], 0, q[2]) * ry(180 + q[1] * 1.6), { kind = q[3], seed = q[4], shirt = q[7], wear = "scarf" })
+		for name, a in { ArmL = q[5], ArmR = -q[6] } do local x = s.model:FindFirstChild(name); x:PivotTo(x:GetPivot() * rz(a)) end
+	end
+end
+local function apron(own) -- what a shop owner wears
+	local C, body = require(ServerStorage.MapBuilder.Kit).C, own.model:FindFirstChild("Body")
+	for _, x in body:GetChildren() do if x.Size.X > 2.2 or x.Size.X < 0.6 then x:Destroy() end end -- without scarf and tail
+	local h, soft = require(ServerStorage.MapBuilder.Kit).new("Apron", body, body:GetPivot() * ry(180)), { solid = false, shadow = false }
+	h:box(0, -0.25, 0.56, 1.6, 1.75, 0.16, C.navy, "Smooth", soft)
+	for _, q in { -1, 1 } do h:box(q * 0.62, 1.4, 0.55, 0.26, 0.66, 0.14, C.navy, "Smooth", soft) end
+	h:box(0, 0.1, 0.68, 0.9, 0.62, 0.1, C.gold, "Smooth", soft)
+	for _, q in { -1, 1 } do h:part(CF(q * 0.36, 1.66, 0.7) * rz(q * 14), V(0.6, 0.5, 0.2), C.yellow, "Smooth", soft) end
+	h:box(0, 1.52, 0.72, 0.28, 0.3, 0.24, C.yellow, "Smooth", soft)
+end
+local function queue(own) -- three guests from behind, they look at the goods
+	local Visitors = require(ServerStorage.MapBuilder.Visitors)
+	for _, q in { { -5.66, 0, "pig", 1, 152, 146, "yellow", "cap", -16 }, { 0, 0, "bear", 4, 150, 14, "purple", "straw", 0 }, { 5.66, 0, "dog", 6, 146, 152, "teal", "cap", 16 } } do
+		local s = Visitors.make(own, CF(q[1], 0, q[2]) * ry(180 + q[9]), { kind = q[3], seed = q[4], shirt = q[7], wear = q[8] })
+		for name, a in { ArmL = q[5], ArmR = -q[6] } do local x = s.model:FindFirstChild(name); x:PivotTo(x:GetPivot() * rz(a)) end
+	end
+end
+-- the people of the scene "market": x, z, how far they are turned (0 = they look at the stage), how far the arms are up (none = they walk), what they wear
+local PEOPLE = {
+	{ -30.5, -95.6, -62, 150 }, { -24.9, -88, -46, 20 }, { -17.4, -82.1, -30, 146 }, { -8.5, -78.4, -14, 158 }, { 8.5, -78.4, 14, 150 }, { 17.4, -82.1, 30, 24 }, { 24.9, -88, 46, 154 }, { 30.5, -95.6, 62, 146 }, -- the eight stands of the auction
+	{ -3.6, -67, 0, 150 }, { 3.8, -62, 6 }, { -4, -54, -4, 140 }, { 4.4, -49, 0 }, { -8, -46, 8 }, { 8.5, -42, -6, 150, "balloon" }, { -2, -40, 0 }, { 5, -33, 4, 140 }, { -6.5, -31, -6 }, { 1, -24, 0 }, { -9, -20, 6, 150 }, { 8.5, -19, -4 }, { -3, -11, 4 }, { 5.5, -8, -6, 20 }, -- on their way to the stage
+	{ -18, 4, 150, 20 }, { 19, 6, 205, 146 }, { -21, 25, -100, 18, "balloon" }, { 21.5, 27, 96, 150 }, -- around the fountain
+	{ -13, 41, 176, -150 }, { 13.5, 41.5, 186, 148 }, { 24.5, 34, -24, 146 }, { -8.6, 45.5, 168 }, { 20, 43.5, 194, 18, "balloon" }, { -20.5, 43.5, -12, 150 }, { 8.4, 46, 184, -146, "scarf", "cat" }, { -26, 33.5, 16 }, -- in front, the biggest ones: most of them look at you
+	{ -40, 32, 0, 20 }, { -34, 33, 10, 140 }, { 35, 32, -8, 20 }, { 41, 33, 0 }, { -35, -15.5, 0, 24 }, { -28.5, -16, 8, 150 }, { 29, -16, -8, 20 }, { 35.5, -15.5, 0, 146, "balloon" }, -- at the stalls
+	{ -69, -18, 90, 18 }, { -67, -68, 90 }, { 69, -23, -90, 140 }, { 67, -69, -90, 20 }, { -54, -44, 30 }, { 54, -46, -30 }, { -57, 10, 60 }, { 56, 12, -50, 150 }, { -60, 34, 40 }, { 60, 36, -40 }, -- at the shops
+}
 local SETS = {
 	icon_a = {
 		{ "item", "boltbot", name = "face_real", from = FACE[1], to = FACE[2], lit = HEAD },
@@ -62,12 +99,33 @@ local SETS = {
 		{ "guest", "panda", name = "panda", seed = 1, wear = "camera", shirt = "yellow", look = { -0.8, 0.7 }, eyesize = 0.66, brows = { 24, -14 }, browup = { 0.16, 0 }, pose = { Head = { 10, -14, 6 }, ArmL = { 0, 0, 12 }, ArmR = { 0, 0, -160 } }, turn = -22, from = V(-0.02, 4.23, 13.47), to = V(-0.02, 3.05, -0.08) },
 	},
 	spot = {
-		{ "item", "farnelflyer", name = "flyer_real", from = NEAR[1], to = NEAR[2] },
-		{ "item", "farnelflyer", name = "flyer_fake", fake = FAKE, from = NEAR[1], to = NEAR[2] },
-		{ "item", "farnelflyer", name = "flyer_near", fake = FAKE, from = V(1.41, 15.78, 15.28), to = V(1.93, 16.52, 5) }, -- what the glass shows
+		{ "item", "machinoman", name = "machino_real", from = V(0, 21.4, 25), to = V(0, 20, 0) },
+		{ "item", "machinoman", name = "machino_fake", fake = { color = true }, from = V(0, 21.4, 25), to = V(0, 20, 0) }, -- one ear lamp is white
+		{ "item", "machinoman", name = "machino_near", fake = { color = true }, from = V(6, 23.6, 17), to = V(2.6, 23.2, -0.8) }, -- what the glass shows
 		GLASS,
 	},
+	stamp = { -- its background is one more capture, stage.jpg: the scene "stage"
+		{ "item", "manxter", name = "buggy", fake = FAKE, turn = 32, up = 12 },
+		{ "guest", "dog", name = "dog", seed = 3, wear = "scarf", shirt = "blue", turn = 14, look = { 0.75, 0.75 }, brows = { -14, -14 }, browup = { -0.05, -0.05 }, mouth = 0.5,
+			pose = { Head = { 8, -6, 4 }, ArmL = { 0, 0, 140 }, ArmR = { 0, 0, -140 } } },
+		{ "guest", "bear", name = "bear", seed = 1, wear = "scarf", shirt = "teal", turn = -14, look = { -0.75, 0.75 }, brows = { -14, -14 }, browup = { -0.05, -0.05 }, mouth = 0.45,
+			pose = { Head = { 8, 6, -4 }, ArmL = { 0, 0, 132 }, ArmR = { 0, 0, -148 } } },
+		{ "crowd", name = "crowd", key = 0, extra = crowd, from = V(0, 5.2, 30), to = V(0, 4.4, 0) },
+		FAKE_STAMP,
+	},
+	shop = { -- its background is one more capture, shelves.jpg: the scene "shelves"
+		{ "guest", "cat", name = "owner", seed = 5, wear = "scarf", shirt = "red", extra = apron, turn = -8, look = { -0.1, 0.1 }, brows = { -8, -8 }, browup = { 0.12, 0.12 }, smile = 1.4,
+			pose = { Head = { 4, 0, -5 }, ArmL = { 0, 0, 112 }, ArmR = { 0, 0, -170 } } },
+		{ "queue", name = "queue", extra = queue, from = V(0, 7.6, 30), to = V(0, 4.4, 0) },
+	},
 }
+
+local function visit(cam) -- words on the signs of the town are only drawn after the camera stood near them for a moment
+	cam.FieldOfView = 70
+	for _, x in { { V(-60, 14, -10), V(-90, 14, -46) }, { V(60, 14, -10), V(90, 14, -46) }, { V(0, 20, -60), V(0, 24, -112) }, { V(-60, 14, 45), V(-90, 14, 30) }, { V(60, 14, 45), V(90, 14, 30) }, { V(-60, 14, 96), V(-90, 14, 82) }, { V(60, 14, 96), V(90, 14, 82) }, { V(-34, 14, 50), V(-34, 8, 0) }, { V(34, 14, 50), V(34, 8, 0) }, { V(0, 14, 60), V(0, 6, 22) } } do
+		cam.CFrame = CFrame.lookAt(x[1], x[2]); task.wait(0.6)
+	end
+end
 
 return function(scene, o)
 	o = o or {}
@@ -76,16 +134,27 @@ return function(scene, o)
 		local p = workspace:FindFirstChild("Plot_page")
 		assert(p and p:FindFirstChild("Wall"), "there is no wall: build a picture first")
 		p.Wall.Color = o.color == "white" and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
+		if o.at then -- in the town: "sky" = behind everything, "stage" = right behind the stage
+			local E = game:GetService("Lighting") -- the next scene puts the light back
+			E.Bloom.Intensity, E.SunRays.Intensity, E.Atmosphere.Density, E.Atmosphere.Haze, E.Atmosphere.Glare, E.ExposureCompensation = 0, 0, 0, 0, 0, 0
+			E.Color.TintColor, E.Color.Saturation, E.Color.Contrast, E.Color.Brightness = Color3.new(1, 1, 1), 0, 0, 0
+			p.Wall.Transparency = 0
+			p.Wall.Size = o.at == "sky" and V(2048, 2048, 1) or V(150, 150, 1)
+			p.Wall.CFrame = o.at == "sky" and CF(0, 0, -1400) or CF(0, 74, -156)
+		end
 		return "the wall is " .. (o.color or "black")
 	end
-	for _, x in { workspace:FindFirstChild("Plot_page") or false, StarterGui:FindFirstChild("PageWords") or false } do if x then x:Destroy() end end
+	if workspace:FindFirstChild("Plot_page") then workspace.Plot_page:Destroy() end
 	for p, t in shared.pageHidden or {} do p[p:IsA("BasePart") and "Transparency" or "Enabled"] = t end
-	shared.pageHidden = {}
+	for i = #(shared.pageSet or {}), 1, -1 do local q = shared.pageSet[i]; q[1][q[2]] = q[3] end
+	local signs = #(shared.pageSet or {}) > 0
+	shared.pageHidden, shared.pageSet = {}, {}
 	local mb = ServerStorage.MapBuilder
 	local Light = require(mb.Light)
 	if scene ~= "clip" then Light.apply("Day") end -- the running game has its own light
 	if scene == "clear" then
 		local was = shared.pageBefore
+		if signs and cam then visit(cam) end -- the old words come back too
 		if cam then cam.FieldOfView = 70; if was then cam.CFrame = was.view end end
 		if was then for _, v in Materials:GetChildren() do if string.find(v.Name, "^StudExact") and not was.studs[v.Name] then v:Destroy() end end end -- studs in sizes that only the pictures had
 		shared.pageBefore = nil
@@ -103,7 +172,12 @@ return function(scene, o)
 	local b = Kit.new("Page", plot, o.at or CF(X, 0, 0))
 	local SOFT = { solid = false, shadow = false }
 
-	local function hide(m) for _, p in m:GetDescendants() do if p:IsA("BasePart") then shared.pageHidden[p] = p.Transparency; p.Transparency = 1 elseif p:IsA("SurfaceGui") then shared.pageHidden[p] = p.Enabled; p.Enabled = false end end end
+	local function set(x, what, value) table.insert(shared.pageSet, { x, what, x[what] }); x[what] = value end -- the next call puts it back, like everything that is hidden
+	local function gone(p) -- a thing may be hidden twice (alone and with its shop): only the first time counts
+		if shared.pageHidden[p] ~= nil then return end
+		if p:IsA("BasePart") then shared.pageHidden[p] = p.Transparency; p.Transparency = 1 elseif p:IsA("SurfaceGui") then shared.pageHidden[p] = p.Enabled; p.Enabled = false end
+	end
+	local function hide(m) for _, p in m:GetDescendants() do gone(p) end end
 	-- a wall of rays behind the subject: color(i, x) gives the color of ray number i, x = its side
 	local function burst(at, r, n, back, ray)
 		for _, s in { -1, 1 } do b:part(at * CF(s * r / 2, 0, -1), V(r, r * 2, 1), back(s), "Plain", SOFT) end
@@ -139,38 +213,6 @@ return function(scene, o)
 		m.Parent = plot
 		m:PivotTo(b.origin * at)
 		return m
-	end
-	local function guest(kind, seed, at, arms, wear) -- a visitor of the market. arms: how far they are up, in degrees
-		local s = Visitors.make(b, at, { kind = kind, seed = seed, wear = wear })
-		for name, q in { ArmL = -1, ArmR = 1 } do
-			local arm = s.model:FindFirstChild(name)
-			if arm and arms then
-				local joint = s.origin * CF(q * 1.5, 3.25, 0)
-				for _, p in arm:GetDescendants() do if p:IsA("BasePart") then p.CFrame = joint * rz(q * arms) * joint:ToObjectSpace(p.CFrame) end end
-			end
-		end
-		return s
-	end
-	local function words(text, size, y, tilt, color, x)
-		if o.words == false then return end
-		local g = Instance.new("ScreenGui")
-		g.Name, g.IgnoreGuiInset, g.ScreenInsets, g.DisplayOrder = "PageWords", true, Enum.ScreenInsets.None, 50
-		local high = workspace.CurrentCamera.ViewportSize.Y
-		local function line(col, inkCol, ink, z, dy)
-			local t = Instance.new("TextLabel")
-			t.BackgroundTransparency, t.AnchorPoint, t.Position, t.Size, t.Rotation, t.ZIndex = 1, Vector2.new(0.5, 0.5), UDim2.new(x or 0.5, 0, y, (dy or 0) * high), UDim2.fromScale(1, 0.4), tilt or 0, z
-			t.Text, t.FontFace, t.TextSize, t.TextColor3 = text, Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy), math.min(size * high, 100), col
-			-- letters stop at size 100, bigger ones are zoomed
-			local s = Instance.new("UIScale"); s.Scale = size * high / t.TextSize; s.Parent = t
-			t.Size = UDim2.fromOffset(4000, 400)
-			local st = Instance.new("UIStroke"); st.Color, st.Thickness, st.LineJoinMode, st.Parent = inkCol, ink * high / s.Scale, Enum.LineJoinMode.Round, t
-			t.Parent = g
-			return t
-		end
-		line(C.white, C.white, 0.030, 1, 0.006) -- the white edge of a sticker
-		line(C.ink, C.ink, 0.018, 2, 0.006)
-		line(color or C.white, C.ink, 0.013, 3)
-		g.Parent = StarterGui
 	end
 	-- lights for a thing of the size r around the point at: from the front (key), from behind on both sides (rim, a bright edge), all without color unless it is asked for
 	local function lamp(at, to, bright, range, angle, col, shadows)
@@ -221,6 +263,10 @@ return function(scene, o)
 	-- feelings for a visitor of the market: lids over the eyes, eyebrows. They go into its head and turn with it
 	local EYES = { cat = { 0.92, 0.52 }, dog = { 1, 0.52 }, bear = { 1, 0.52 }, pig = { 1, 0.6 }, sheep = { 0.62, 0.42, 1.5 }, panda = { 0.92, 0.5, 1.12 } } -- lower edge, how far from the middle, z of the face
 	local FUR = { cat = c3(250, 152, 66), dog = c3(240, 196, 130), bear = c3(150, 92, 56), pig = c3(255, 160, 190), sheep = c3(140, 138, 166), panda = C.navy }
+	local JAW = { -- lower edge of the snout, its z, how wide, how deep, color of the jaw
+		dog = { 0.25, 1.4, 1, 0.7, c3(255, 255, 255) }, bear = { 0.2, 1.3, 1, 0.5, c3(244, 204, 150) }, pig = { 0.3, 1.25, 1.05, 0.5, c3(240, 110, 150) },
+		cat = { 0.2, 1.2, 0.95, 0.3, c3(255, 255, 255) }, panda = { 0.28, 1.12, 0.9, 0.24, c3(255, 255, 255) }, sheep = { 0.12, 1.42, 1, 0.24, c3(140, 138, 166) },
+	}
 	local function mimic(m, q)
 		local e = EYES[m.Name] or EYES.cat
 		local head = m:FindFirstChild("Head")
@@ -254,6 +300,26 @@ return function(scene, o)
 			end
 			if brow then h:part(CF(side * (e[2] + 0.02), e[1] + (q.browhigh or q.look and 1 or 0.86) + (q.browup and q.browup[n] or 0), z + 0.02) * rz(side * brow), V(0.66, 0.17, 0.16), BLACK, "Neon", SOFT) end
 		end
+		if q.smile then -- a big laughing mouth instead of the snout: how wide (1.3)
+			local w, y, f = q.smile, q.smilehigh or 0.76, (e[3] or 1.08) - 0.06
+			for _, p in head:GetDescendants() do
+				if p:IsA("BasePart") and not p:IsDescendantOf(h.model) then
+					local at = h.origin:PointToObjectSpace(p.Position)
+					if math.abs(at.X) < 0.6 and at.Y < 0.95 and at.Z > f + 0.08 then p:Destroy() end
+				end
+			end
+			h:cylZ(0, y, f, w, 0.2, BLACK, "Neon", SOFT)
+			h:cylZ(0, y - w * 0.25, f + 0.015, w * 0.48, 0.2, c3(255, 96, 120), "Flat", SOFT)
+			h:box(0, y - w * 0.15, f + 0.03, w * 0.84, w * 0.17, 0.2, c3(255, 255, 255), "Flat", SOFT)
+			h:box(0, y, f + 0.045, w + 0.1, w / 2 + 0.02, 0.2, FUR[m.Name], "Smooth", SOFT) -- hides the upper half of the circle
+			h:box(0, y - 0.02, f + 0.14, 0.36, 0.26, 0.16, m.Name == "cat" and C.pink or C.ink, "Smooth", SOFT)
+		end
+		if q.mouth then -- wide open: how far (0.5 is a lot)
+			local j, far = JAW[m.Name], q.mouth
+			h:part(CF(0, j[1] - far / 2, j[2]), V(j[3] - 0.1, far + 0.04, j[4] - 0.06), BLACK, "Neon", SOFT)
+			h:part(CF(0, j[1] - far * 0.74, j[2] + 0.03), V(j[3] * 0.56, far * 0.5, j[4] - 0.06), c3(255, 96, 120), "Flat", SOFT)
+			h:part(CF(0, j[1] - far - 0.07, j[2]), V(j[3], 0.16, j[4]), j[5], "Smooth", SOFT)
+		end
 	end
 	-- a teddy that sees the stamp come down: hands up, huge eyes, round mouth. page_stitch.py draws clean pupils into the eyes
 	local function shocked(cf, q)
@@ -281,7 +347,7 @@ return function(scene, o)
 			All of them: name = how it is called, turn, lean, roll = how it stands, in degrees, gone = { "ArmR" } leaves parts away, pose = { Head = { x, y, z }, ArmL = { x, y, z } } turns heads and hands
 			(degrees: x to the front, y around, z to the side). A guest with both hands up: ArmL = { 0, 0, 140 }, ArmR = { 0, 0, -140 }, a hand at the chin: ArmR = { 118, 0, 24 }
 			Faces of guests: look = { right, up } gives big round eyes (eyesize), brows = { left, right } eyebrows in degrees (plus = the outer end is higher, browup), lids = { left, right } closes
-			the eyes so far (0..1), eyes = false takes them away
+			the eyes so far (0..1), eyes = false takes them away, mouth = 0.5 opens the mouth so far, smile = 1.3 is a laughing mouth, so wide
 			Light: key = from the front (0.35), rim = from behind on both sides (2), lit = { the point, how big around it }
 			Camera: up = how many degrees it stands above, fill = how much of the height the thing fills (0.88), or by hand: from, to (seen from the foot of the thing) ]]
 		cam.FieldOfView = o.fov or 30
@@ -338,52 +404,46 @@ return function(scene, o)
 		end
 		for i = #shots, 1, -1 do cam.CFrame = shots[i]; task.wait(0.6) end -- words on things are only drawn after the camera stood near them for a moment
 		return table.concat(lines, "\n")
-	elseif scene == "stamp" then
+	elseif scene == "stage" then -- the empty stage at night: the background of the picture stamp
 		Light.apply("Night")
 		local stage = workspace.Map.Stage["Auction stage"]
-		local slot = stage:FindFirstChild("ItemSlot", true)
-		local my = stage:FindFirstChild("Mystery item", true)
-		if my then hide(my) end
-		local at = slot.CFrame * ry(180)
-		local k = b.origin:Inverse() * at
-		Items.place(b, o.item or "mustank", k, 9, 5, 9, { full = true, still = true, turn = o.turn, fake = { count = true, color = true, label = true, seams = true } })
-		stamp("FAKE", k * CF(0.6, o.high or 4.4, 0.4) * rz(-9) * rx(4), 1)
-		hide(stage:FindFirstChild("Stamp_FAKE", true)) -- the real one hangs above, only its copy shall be seen
-		local r = Random.new(5)
-		local cols = { C.red, C.yellow, C.teal, C.pink, C.orange, C.white, C.lamp }
-		for i = 1, 90 do
-			local p = k * V(r:NextNumber(-16, 16), r:NextNumber(0, 15), r:NextNumber(-4, 12))
-			b:part(CF(p) * CFrame.Angles(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), V(0.55, 0.12, 0.8), cols[i % #cols + 1], "Smooth", SOFT)
-		end
-		for i, q in { { -9, 19, "bear", 1, 150 }, { -3.4, 21, "pig", 3, 130 }, { 3.2, 20.4, "panda", 5, 155 }, { 9.2, 19, "sheep", 7, 140 } } do
-			local s = guest(q[3], q[4], k * CF(q[1], -8.9, q[2]) * ry(180 + (i - 2.5) * -8), q[5])
-			s.model:ScaleTo(1.25)
-		end
-		words("BUSTED!", 0.27, 0.15, -5, C.red)
-		return eye(at * V(-3, 4.6, 27), at * V(0, 3.6, 0))
-	elseif scene == "shop" then
-		local name = "Shop " .. (o.shop or 6)
+		hide(stage["Mystery item"]); hide(stage.Stamps)
+		hide(workspace.Map.Folk.Shopkeepers.rooster) -- he would only look out half behind the star
+		for _, x in { stage.LotScreen, stage.BidScreen } do for _, g in x:GetDescendants() do if g:IsA("SurfaceGui") then set(g, "Enabled", false) end end end -- no small words
+		cam.FieldOfView = o.fov or 50
+		return eye(V(0, 15.5, -76), V(0, 16.5, -112))
+	elseif scene == "shelves" then -- the wall of a big shop, a good thing on every place: the background of the picture shop. shop = 1 to 8, level = 3 or 4, goods = { ... } from below, from the left
 		local from
-		for _, x in ServerStorage.ShopLevels:GetChildren() do if x.Name == name and x:GetAttribute("Level") == (o.level or 3) then from = x end end
+		for _, x in ServerStorage.ShopLevels:GetChildren() do if x.Name == "Shop " .. (o.shop or 5) and x:GetAttribute("Level") == (o.level or 4) then from = x end end
 		local shop = from:Clone()
 		local spot = from:FindFirstChild("OwnerSpot", true).CFrame * ry(180) * CF(-4, -1.2, -0.5) -- the middle of the shop on the ground, front +Z
 		shop:PivotTo(b.origin * spot:ToObjectSpace(from:GetPivot()))
+		for _, x in shop:GetDescendants() do -- the wall beside the shelves is empty and in the color of the picture (players can paint their shop too)
+			if x:IsA("BasePart") then
+				local q = b.origin:PointToObjectSpace(x.Position)
+				if x:HasTag("Theme_InnerWall") then x.Color = o.paint or c3(70, 196, 250) end
+				if x:IsDescendantOf(shop.Inside) and (q.X > 1.2 and q.Z < -9.8 or q.Z > -7) then x:Destroy() end -- and no counter
+			end
+		end
 		shop.Parent = plot
-		b:box(0, -1, 20, 120, 1, 90, C.sand or C.cream, "Plaza", SOFT)
-		local goods = o.goods or { "boltbot", "captainduckworth", "skyhoopster1", "grimjaw", "goldenboltbot", "aibark", "mustank", "winklo", "tamagotcha", "bleepo", "boltbot", "captainduckworth" }
+		local goods = o.goods or { "manxter", "gameandclock", "captainduckworth", "grimjaw", "bleepogrape", "skyhoopster1", "goldenboltbot", "boltbot", "bugnotticharon", "mustank", "velocari250", "seagull300", "timberlog", "aibark", "nitemag", "yeti350" } -- not tamagotcha: its name is only one letter away from a real toy
+		local more = { 1.05, 1.1, 1.15, 1, 1.1, 1.1, 1.2, 1 } -- how much the owner asks for, like in the game. Look at the numbers before you change it: $420 and $6,900 do not belong on a page for children
+		local Catalog, Config, Rules = require(game.ReplicatedStorage.Game.Catalog), require(game.ReplicatedStorage.Game.Config), require(game.ReplicatedStorage.Game.Rules)
+		local tags = {}
+		for _, x in shop:GetDescendants() do if x.Name == "PriceTag" then table.insert(tags, x) end end
 		for i, id in goods do
 			local s = shop:FindFirstChild("ShelfSlot_" .. i, true)
-			if s then pcall(Items.place, b, id, b.origin:Inverse() * s.CFrame * ry(180), 2.7, 3, 2.7, { full = true, still = true }) end
+			if not s then continue end
+			Items.place(b, id, b.origin:ToObjectSpace(s.CFrame) * ry(180), 2.7, 3, 2.7, { full = true, still = true })
+			table.sort(tags, function(p, q) return (p.Position - s.Position).Magnitude < (q.Position - s.Position).Magnitude end)
+			tags[1]:FindFirstChildWhichIsA("TextLabel", true).Text = Rules.short(Config.LEVELS[Catalog.items[id].level].price * more[(i - 1) % 8 + 1])
+			if i > 8 then tags[1]:FindFirstChildWhichIsA("TextLabel", true).Text = "" end -- the word of the picture lies there
 		end
-		local owner = shop:FindFirstChild("OwnerName", true)
-		local label = owner and owner:FindFirstChildWhichIsA("TextLabel", true)
-		if label then label.Text = "YOUR SHOP" end
-		guest("panda", 1, CF(4, 1.2, 0.2), 20)
-		guest("dog", 3, CF(4, 1, 9) * ry(180), 0)
-		guest("cat", 5, CF(3.4, 0, 16) * ry(170), 0)
-		guest("sheep", 2, CF(-8, 0, 19) * ry(150), 130)
-		words("YOUR SHOP!", 0.2, 0.12, -3, C.yellow)
-		return out(V(-14, 9.5, 41), V(1, 12.5, 0))
+		for _, x in { -9, -2.5, 5 } do lamp(V(x, 11, 9), V(x, 8, -10), o.bright or 1.2, 40, 70, c3(255, 244, 226)) end
+		cam.FieldOfView, cam.CFrame = 70, CFrame.lookAt(b.origin * V(-5.5, 8.8, 0), b.origin * V(-5.5, 8.8, -10))
+		task.wait(3) -- so that the prices are drawn and the light is settled: right after "clear" a capture is too bright
+		cam.FieldOfView = o.fov or 30
+		return out(V(-1.25, 9.03, 13.5), V(-1.25, 9.03, -10))
 	elseif scene == "clip" then
 		local col = C[o.color or "blue"]
 		burst(CF(0, 7, -16), 62, 16, function() return shade(col, 0.82) end, function() return shade(col, 1.12) end)
@@ -395,8 +455,84 @@ return function(scene, o)
 		thing:AddTag("Item") -- from here on ItemIdle moves it, like everything in the game
 		thing:SetAttribute("Parts", n)
 		return out(V(0, 7.4, 30), V(0, 5.6, 0))
-	elseif scene == "market" then
-		return eye(V(0, 38, 128), V(0, 10, -30)) -- before the first trees, the stage in the middle
+	elseif scene == "market" then -- the whole town at bell time, seen from above, with many people. One capture and it is done. light = "Day" is noon, people = false leaves them away
+		local map = workspace.Map
+		Light.apply(o.light or "Bell")
+		local E = game:GetService("Lighting") -- clearer air than in the game: from so far away everything would be pale. Light.apply puts it back
+		E.Atmosphere.Density, E.Atmosphere.Haze = 0.18, 0.5
+		-- things that players cannot get yet: hidden, on the stalls something else stands there
+		local Catalog = require(game.ReplicatedStorage.Game.Catalog)
+		local other, n = { "bleepo", "rubaduck", "boltbot", "tamagotcha", "skyhoopster1", "captainduckworth" }, 0
+		for _, m in map:GetDescendants() do
+			local id = m:IsA("Model") and m:GetAttribute("Item")
+			if id == "crown" or id and Catalog.items[id] and not Catalog.items[id].launch then
+				hide(m)
+				if m:IsDescendantOf(map.Stalls) then
+					local cf, size = m:GetBoundingBox()
+					if cf.Y < 7 and cf.Z < 60 then
+						n += 1
+						Items.place(b, other[n % #other + 1], b.origin:ToObjectSpace(CF(cf.X, cf.Y - size.Y / 2, cf.Z) * m:GetPivot().Rotation), 2.6, 2.7, 2.2, { full = true, still = true })
+					end
+				end
+			end
+		end
+		for _, g in map.Stage:GetDescendants() do if g:IsA("SurfaceGui") and g.MaxDistance > 0 then set(g, "MaxDistance", 1000) end end -- the words on the stage from far away
+		-- every shop belongs to somebody, like in a full server. The names are invented
+		for i, name in { "MIA", "LEO", "ZOE", "MAX", "SAM", "AVA", "TOM", "LILY" } do
+			local label = map.Shops["Shop " .. i]:FindFirstChild("OwnerName", true):FindFirstChildWhichIsA("TextLabel", true)
+			set(label, "Text", name .. "'S SHOP")
+		end
+		-- the shops for cameras and teddies have nothing to sell yet: the robot shop and the sneaker shop, which are out of the picture, stand there
+		for n, with in { [7] = 1, [6] = 5 } do
+			local old, copy = map.Shops["Shop " .. n], map.Shops["Shop " .. with]:Clone()
+			copy.Name = "Shop copy " .. with
+			copy.Parent = plot
+			copy:PivotTo(old:FindFirstChild("OwnerSpot", true).CFrame * copy:FindFirstChild("OwnerSpot", true).CFrame:ToObjectSpace(copy:GetPivot()))
+			hide(old)
+		end
+		-- the edges of the picture would cut these two in half
+		hide(map.Shops["Shop 2"].Winklo); hide(plot["Shop copy 5"]["Sky Hoopster 1"])
+		-- the balloons drift in the game. Here they stand left and right of the tower
+		for name, to in { ["Balloon 1"] = V(-88, 58, -200), ["Balloon 2"] = V(92, 60, -220) } do
+			local from = map.Nature:FindFirstChild(name, true)
+			local copy = from:Clone()
+			for _, tag in copy:GetTags() do copy:RemoveTag(tag) end
+			copy.Parent = plot
+			copy:PivotTo(CF(to) * from:GetPivot().Rotation)
+			hide(from)
+		end
+		if o.people ~= false then
+			local w = Kit.new("People", plot, CF())
+			local ray = RaycastParams.new()
+			ray.FilterDescendantsInstances = { plot, map.Visitors }
+			hide(map.Visitors)
+			for i, q in PEOPLE do
+				local hit = workspace:Raycast(V(q[1], 9, q[2]), V(0, -12, 0), ray)
+				local kind = q[6] or Visitors.KINDS[(i * 5) % 6 + 1]
+				local wear = q[5] or ({ "cap", "scarf", "straw", "backpack", "scarf", "bag" })[(i * 7) % 6 + 1]
+				if kind == "sheep" and wear == "straw" then wear = "cap" end -- its wool comes through the straw
+				local s = Visitors.make(w, CF(q[1], hit and hit.Position.Y or 0, q[2]) * ry(180 - q[3]), { kind = kind, seed = i, wear = wear }).model
+				if q[4] and q[4] > 0 then pose(s, "ArmL", 0, 0, q[4]); pose(s, "ArmR", 0, 0, q[4] > 100 and -q[4] or -14)
+				elseif q[4] then pose(s, "ArmL", 0, 0, 14); pose(s, "ArmR", 0, 0, q[4])
+				else for part, x in { LegL = 26, LegR = -26, ArmL = -24, ArmR = 24 } do pose(s, part, x, 0, 0) end end
+			end
+		end
+		-- the camera stands far away with a long lens, in the hills behind the arrival place: everything between it and the square is gone, also the two stalls that the lower edge would cut
+		for _, p in map:GetDescendants() do
+			if p:IsA("BasePart") and not p:IsDescendantOf(map.Ground) then
+				local cf, size = p.CFrame, p.Size
+				if cf.Z - (math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z) / 2 > (o.front or 56) then
+					gone(p)
+					for _, g in p:GetChildren() do gone(g) end
+				end
+			end
+		end
+		local wall = Instance.new("Part") -- for the masks of the sky and of the stage, not to be seen until the scene "wall" gets  at = "sky" | "stage"
+		wall.Name, wall.Anchored, wall.CanCollide, wall.CanQuery, wall.CastShadow, wall.Transparency, wall.Material = "Wall", true, false, false, false, 1, Enum.Material.Neon
+		wall.Parent = plot
+		visit(cam)
+		cam.FieldOfView = o.fov or 30
+		return eye(V(0, 62, 215), V(0, 30.2, -40))
 	end
 	error("no scene " .. tostring(scene))
 end
