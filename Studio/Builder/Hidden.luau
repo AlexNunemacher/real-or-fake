@@ -100,4 +100,73 @@ function Hidden.faces(P, F)
 	return seen, left
 end
 
+-- The quick look above misses slivers beside an edge and the bottom of deep hollows. So everything it wants to throw away is looked at once more, with a fine picture and from more sides.
+-- mine = list of booleans: only these triangles are in question, all others just cover them
+local FINE = 0.05 -- one square of the fine picture (design units)
+local LOOK = {}
+for _, q in { { 0, 12, 24 }, { 7, 40, 12 }, { 15, 66, 6 }, { 0, 89, 1 }, { 0, -20, 12 }, { 0, -55, 6 } } do -- first turn, height in degrees, how many around
+	for i = 0, q[3] - 1 do local a, b = math.rad(q[1] + 360 * i / q[3]), math.rad(q[2]); table.insert(LOOK, Vector3.new(math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b))) end
+end
+local canvas = buffer.create(4)
+function Hidden.again(P, F, seen, mine)
+	local nv, nf = #P, #F
+	local rest = {}
+	for i = 1, nf do if not seen[i] and (not mine or mine[i]) then table.insert(rest, i) end end
+	if #rest == 0 then return end
+	local A, B, C = table.create(nf, 0), table.create(nf, 0), table.create(nf, 0)
+	for i, t in F do A[i], B[i], C[i] = t[1], t[2], t[3] end
+	local X, Y, Z = table.create(nv, 0), table.create(nv, 0), table.create(nv, 0)
+	local w, h = 0, 0
+	local function draw(i, test) -- test = true: does it lie in front of everything somewhere?
+		local a, b, c = A[i], B[i], C[i]
+		local ax, ay, bx, by, cx, cy = X[a], Y[a], X[b], Y[b], X[c], Y[c]
+		local area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+		if area < 1e-3 then return false end
+		if max(ax, bx, cx) < 0 or max(ay, by, cy) < 0 or min(ax, bx, cx) > w or min(ay, by, cy) > h then return false end
+		local za, zb, zc = Z[a], Z[b], Z[c]
+		local dx, dy = ((zb - za) * (cy - ay) - (zc - za) * (by - ay)) / area, ((zc - za) * (bx - ax) - (zb - za) * (cx - ax)) / area
+		local z0 = za - dx * ax - dy * ay + (test and -0.005 or 0)
+		if ay > by then ax, ay, bx, by = bx, by, ax, ay end
+		if by > cy then bx, by, cx, cy = cx, cy, bx, by end
+		if ay > by then ax, ay, bx, by = bx, by, ax, ay end
+		for y = max(0, math.ceil(ay - 0.5)), min(h - 1, floor(cy - 0.5)) do
+			local m = y + 0.5
+			local x1 = cy > ay and ax + (cx - ax) * (m - ay) / (cy - ay) or ax
+			local x2 = m < by and (by > ay and ax + (bx - ax) * (m - ay) / (by - ay) or bx) or (cy > by and bx + (cx - bx) * (m - by) / (cy - by) or bx)
+			if x1 > x2 then x1, x2 = x2, x1 end
+			local from, to = max(0, math.ceil(x1 - 0.5)), min(w - 1, floor(x2 - 0.5))
+			local at, z = (y * w + from) * 4, z0 + dy * m + dx * (from + 0.5)
+			for _ = from, to do
+				if z > buffer.readf32(canvas, at) then if test then return true end; buffer.writef32(canvas, at, z) end
+				at += 4
+				z += dx
+			end
+		end
+		return false
+	end
+	for _, d in LOOK do
+		local right = Vector3.yAxis:Cross(d).Unit
+		local up = d:Cross(right)
+		for i, p in P do X[i], Y[i], Z[i] = p:Dot(right) / FINE, p:Dot(up) / FINE, p:Dot(d) + 1000 end
+		-- only the rectangle around the triangles in question gets drawn
+		local x0, x1, y0, y1, front = 1e9, -1e9, 1e9, -1e9, {}
+		for _, i in rest do
+			local a, b, c = A[i], B[i], C[i]
+			local ax, ay, bx, by, cx, cy = X[a], Y[a], X[b], Y[b], X[c], Y[c]
+			if (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) > 1e-3 then table.insert(front, i); x0, x1, y0, y1 = min(x0, ax, bx, cx), max(x1, ax, bx, cx), min(y0, ay, by, cy), max(y1, ay, by, cy) end
+		end
+		if #front == 0 then continue end
+		x0, y0 = floor(x0), floor(y0)
+		w, h = math.ceil(x1) - x0 + 1, math.ceil(y1) - y0 + 1
+		if buffer.len(canvas) < w * h * 4 then canvas = buffer.create(w * h * 4) end
+		buffer.fill(canvas, 0, 0, w * h * 4)
+		for i = 1, nv do X[i] -= x0; Y[i] -= y0 end
+		for i = 1, nf do if seen[i] or mine and not mine[i] then draw(i, false) end end
+		local some = false
+		for _, i in front do if draw(i, true) then seen[i] = true; some = true end end
+		if some then local new = {}; for _, i in rest do if not seen[i] then table.insert(new, i) end end; rest = new end
+		if #rest == 0 then break end
+	end
+end
+
 return Hidden

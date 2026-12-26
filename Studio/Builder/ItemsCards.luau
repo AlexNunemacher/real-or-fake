@@ -7,6 +7,8 @@
 	The case is open in front, its front edge is at z = 2.2 of the card: nothing on a card may reach further than 2.1, nothing on a back further than 0.48.
 	Tools at the top: smooth (soft closed line), puff (a cushion with that outline), patch (a colored field that lies on a puff), cap (eyes, lids),
 	letters (raised letters and numbers), small (small print, painted), encase (stand, clear case, label plate), paper and monster (what all monster cards share).
+	For even studs: chain (a frame as four bars with whole studs), rays and field (several colors in one plane, the studs run through them), layers (strewn flat pieces that never lie in one plane).
+	Fields full of words and small printed pictures are Flat.
 ]]
 return function(Items)
 	local V, CF, rx, ry, rz, c, G = Items.V, Items.CF, Items.rx, Items.ry, Items.rz, Items.c, Items.G
@@ -50,6 +52,79 @@ return function(Items)
 		for i, p in m.v do v[i] = V(p.X, p.Y, max(p.Z, 0)) end
 		return { v = v, f = f }
 	end
+	-- the flat front and back of a plate or a frame become four bars around the opening. They overlap by a hair and share no edge, so every bar gets whole studs of its own:
+	-- they run around like a chain. x, y = half the opening in front, X, Y = at the back, solid = true: nobody sees the middle, it is left out. off = the opening in front sits aside
+	local function chain(m, x, y, X, Y, solid, off)
+		local front, back, rest = {}, {}, {}
+		for _, t in m.f do
+			local a, b, d = m.v[t[1]], m.v[t[2]], m.v[t[3]]
+			local n = (b - a):Cross(d - a).Unit.Z
+			table.insert(n > 0.99 and front or n < -0.99 and back or rest, t)
+		end
+		local out = { v = m.v, f = rest }
+		local function put(poly, z)
+			local k = #out.v
+			for i, p in poly do table.insert(out.v, p + V(0, 0, z)); if i > 2 then table.insert(out.f, { k + 1, k + i - 1, k + i }) end end
+		end
+		local function cutoff(list, side, far, hair, z) -- draws what lies further out than far and gives back the rest
+			local left = {}
+			for _, poly in list do
+				local on, off = {}, {}
+				for i, p in poly do
+					local q = poly[i % #poly + 1]
+					local a, b = p:Dot(side) - far, q:Dot(side) - far
+					if a <= 0 then table.insert(off, p) end
+					if a * b < 0 then table.insert(off, p:Lerp(q, a / (a - b))) end
+					a += hair; b += hair
+					if a >= 0 then table.insert(on, p) end
+					if a * b < 0 then table.insert(on, p:Lerp(q, a / (a - b))) end
+				end
+				if #on > 2 then put(on, z) end
+				if #off > 2 then table.insert(left, off) end
+			end
+			return left
+		end
+		for s, q in { { front, x, y, off or 0 }, { back, X or x, Y or y, 0 } } do
+			local list = {}
+			for i, t in q[1] do list[i] = { m.v[t[1]], m.v[t[2]], m.v[t[3]] } end
+			for i, side in { V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0), V(0, -1, 0) } do list = cutoff(list, side, i > 2 and q[3] or q[2] + side.X * q[4], 0.01, (s == 1 and -0.004 or 0.004) * i) end
+			for _, poly in solid and {} or list do put(poly, 0) end
+		end
+		return out
+	end
+	-- a flat field with rays of light. They are only a different color of the same field, so the studs run through everything. x, y = half its size, list = where the rays go in degrees,
+	-- d = half as wide as a ray in degrees, from = height of the point they come from, r = radius of a hole around it
+	local function rays(x, y, list, d, dark, light, from, r)
+		local marks, t, tone = {}, {}, dark
+		local function at(a, far) local u, v = cos(rad(a)), sin(rad(a)); far = far or min(x / max(abs(u), 1e-6), (v > 0 and y - from or y + from) / max(abs(v), 1e-6)); return V(u * far, v * far + from, 0) end
+		for _, a in list do table.insert(marks, { (a - d) % 360, light }); table.insert(marks, { (a + d) % 360, dark }) end
+		for _, q in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do table.insert(marks, { math.deg(math.atan2(q[2] * y - from, q[1] * x)) % 360 }) end
+		table.sort(marks, function(a, b) return a[1] < b[1] end)
+		for i = 1, 2 * #marks do -- the first time around only finds the color to begin with
+			local a, b = marks[(i - 1) % #marks + 1], marks[i % #marks + 1]
+			tone = a[2] or tone
+			if i > #marks and a[1] ~= b[1] then table.insert(t, { { v = { at(a[1], r), at(a[1]), at(b[1]), at(b[1], r) }, f = r > 0 and { { 1, 2, 3 }, { 1, 3, 4 } } or { { 1, 2, 3 } } }, tone }) end
+		end
+		local edge = { v = {}, f = {} } -- and its thin edge
+		for i, q in { { -x, -y }, { x, -y }, { x, y }, { -x, y } } do
+			local a, b = 2 * i - 1, 2 * (i % 4) + 1
+			edge.v[a], edge.v[a + 1] = V(q[1], q[2], 0), V(q[1], q[2], -0.05)
+			table.insert(edge.f, { a, a + 1, b + 1 }); table.insert(edge.f, { a, b + 1, b })
+		end
+		table.insert(t, { edge, dark })
+		return t
+	end
+	-- small flat pieces that are strewn over a field: gives every piece the number of its layer, so that no two of them lie in one plane where they cover each other
+	local function layers()
+		local done = {}
+		return function(x0, y0, x1, y1)
+			local z = 0
+			for _, q in done do if x0 < q[3] and x1 > q[1] and y0 < q[4] and y1 > q[2] then z = max(z, q[5] + 1) end end
+			table.insert(done, { x0, y0, x1, y1, z })
+			return z
+		end
+	end
+	local function box(w, h, x, y) x, y = x or 0, y or 0; return { { x - w / 2, y - h / 2 }, { x + w / 2, y - h / 2 }, { x + w / 2, y + h / 2 }, { x - w / 2, y + h / 2 } } end
 	local function tile(x0, y0, x1, y1, d) -- a little block without a back
 		return { v = { V(x0, y0, 0), V(x1, y0, 0), V(x1, y1, 0), V(x0, y1, 0), V(x0, y0, d), V(x1, y0, d), V(x1, y1, d), V(x0, y1, d) },
 			f = { { 5, 6, 7 }, { 5, 7, 8 }, { 1, 2, 6 }, { 1, 6, 5 }, { 2, 3, 7 }, { 2, 7, 6 }, { 3, 4, 8 }, { 3, 8, 7 }, { 4, 1, 5 }, { 4, 5, 8 } } }
@@ -93,6 +168,52 @@ return function(Items)
 	end
 	local function oval(x, y, w, h, n, turn) local t = {}; n = few(n or 20, 10); for i = 0, n - 1 do local a = 2 * pi * i / n; local p, q = cos(a) * w / 2, sin(a) * h / 2; local k = rad(turn or 0); t[i + 1] = { x + p * cos(k) - q * sin(k), y + p * sin(k) + q * cos(k) } end; return t end
 	local function middle(line) local x, y = 0, 0; for _, p in line do x += p[1]; y += p[2] end; return x / #line, y / #line end
+	local function cover(line, z) -- only the flat front of an outline
+		local m, out = G.extrude(line, 2 * z), { v = {}, f = {} }
+		local n = #m.v / 2
+		for i = 1, n do out.v[i] = m.v[n + i] end
+		for _, t in m.f do if min(t[1], t[2], t[3]) > n then table.insert(out.f, { t[1] - n, t[2] - n, t[3] - n }) end end
+		return out
+	end
+	-- a flat field with spots that are only a different color of it, so the studs run through everything. line = its outline (counter-clockwise), z = its height, spots = { { outline, color }, ... },
+	-- they touch nothing. From every spot the field is cut open to the right, so that it is one single outline without holes. Afterwards the cuts are closed again.
+	-- In the light copy the edges get a little rougher: there the spots lie deeper and are wider than their holes, so no gap can open
+	local function field(line, z, tone, spots)
+		local function far(q) local k = 1; for i, p in q do if p[1] > q[k][1] then k = i end end; return k end
+		local function side(a, b, q) return (b[1] - a[1]) * (q[2] - a[2]) - (b[2] - a[2]) * (q[1] - a[1]) end
+		table.sort(spots, function(a, b) return a[1][far(a[1])][1] > b[1][far(b[1])][1] end)
+		local poly, list = {}, {}
+		for i, p in line do poly[i] = { p[1], p[2], p } end
+		for _, s in spots do
+			local hole = s[1]
+			local k = far(hole)
+			local from, best, near = hole[k], 0, 1e9
+			for i, p in poly do -- the nearest corner that can be seen from the spot
+				local d = (p[1] - from[1]) ^ 2 + (p[2] - from[2]) ^ 2
+				if p[1] > from[1] and d < near then
+					local free = true
+					for j, a in poly do
+						local b = poly[j % #poly + 1]
+						if a ~= p and b ~= p and side(from, p, a) * side(from, p, b) < 0 and side(a, b, from) * side(a, b, p) < 0 then free = false break end
+					end
+					if free then best, near = i, d end
+				end
+			end
+			local p, l = poly[best], sqrt(near) / 0.002
+			local x, y = (from[2] - p[2]) / l, (p[1] - from[1]) / l
+			local new = table.move(poly, 1, best, 1, {})
+			for i = 0, #hole - 1 do local q = hole[(k - 1 - i) % #hole + 1]; table.insert(new, { q[1], q[2], q }) end
+			table.insert(new, { from[1] + x, from[2] + y, from }); table.insert(new, { p[1] + x, p[2] + y, p[3] })
+			poly = table.move(poly, best + 1, #poly, #new + 1, new)
+			table.insert(list, { plain and cover(wider(hole, 0.12), z - 0.03) or cover(hole, z), s[2] })
+		end
+		local m, edge = cover(poly, z), plate(line, z)
+		for i, p in poly do m.v[i] = V(p[3][1], p[3][2], z) end
+		local walls = {}
+		for _, t in edge.f do if min(edge.v[t[1]].Z, edge.v[t[2]].Z, edge.v[t[3]].Z) < z / 2 then table.insert(walls, t) end end
+		table.insert(list, { { v = edge.v, f = walls }, tone }); table.insert(list, { m, tone })
+		return list
+	end
 	-- a cushion with this outline: back at z = 0 (open), highest point h in the middle. o = { p = 2.4 steeper edge, mid = { x, y }, rows }
 	-- gives back the mesh and z(x, y), the height of the cushion at a place
 	local function puff(line, h, o)
@@ -345,7 +466,7 @@ return function(Items)
 	local function small(k, id, x0, x1, y, h, str, o)
 		local rows = string.split(str, "\n")
 		if plain then
-			k:mesh("card.print." .. id, function()
+			k:mesh("card.wordlines." .. id, function()
 				local t, n = {}, #rows
 				for i = 1, n do table.insert(t, line(x0, x0 + (x1 - x0) * (i == n and n > 1 and 0.6 or 0.95), y + h * (0.5 - (i - 0.5) / n), min(h / n * 0.45, 0.24), 0.05)) end
 				return join(t)
@@ -363,14 +484,24 @@ return function(Items)
 		for q = 1, 4 do local n = q % 4 + 1; t[q] = { plate({ o[q], o[n], i[n], i[q] }, d, min(b, d) * 0.3), tones[q], 20 } end
 		return t
 	end
-	-- o = { border, radius, id, label, grade, note = small print, icon = function() -> list for tint, plate = color of the label plate, frame = its edge, ink, box, dim }
+	-- o = { border, wide and high = how much of it shows beside and above the paper, radius, off = the paper sits so far aside, id, label, grade, note = small print, icon = function() -> list for tint, plate = color of the label plate, frame = its edge, ink, box, dim }
 	local function encase(s, o)
 		s:mesh("card.foot", function() return G.move(G.extrude(outline(13.4, 7.2, 1.2), 1.0, { bevel = 0.14 }), CF(0, 0.5, 0.3) * rx(-90)) end, NIGHT, "Stud", { crease = 40 })
 		for _, z in { 2.75, -1.95 } do s:box(0, 0.9, z, 11.4, 1.1, 0.8, NIGHT, "Stud") end
 		local b = s:turn(CF(0, 0.92, 0.1) * rx(-6))
 		-- clear plastic: thick rim, thin sheet around card and label, white edge lines
-		b:mesh("card.rim", function() return G.frame(outline(CW, CH, 1.5), outline(CW - 2.3, CH - 2.3, 0.5), 3.5, { bevel = 0.24 }) end, c(196, 216, 236), "Paint", { at = CF(0, CH / 2, 0.45), t = 0.42 })
-		b:part(CF(0, CH / 2, -0.4), CW - 1.6, CH - 1.6, 0.3, c(206, 222, 238), "Smooth", { t = 0.66 })
+		b:mesh("card.rim", function() return chain(G.frame(outline(CW, CH, 1.5), outline(CW - 2.3, CH - 2.3, 0.5), 3.5, { bevel = 0.24 }), CW / 2 - 0.91, CH / 2 - 0.91) end, c(196, 216, 236), "Paint", { at = CF(0, CH / 2, 0.45), t = 0.42 })
+		b:mesh("card.sheet", function() -- only where one can look through it: around the card, around the label and between them
+			local xs, ys, m = { -7.4, -6.4, 6.4, 7.4 }, { 0.8, 1.7, 19.6, 20.75, 25.55, 26.4 }, { v = {}, f = {} }
+			for i = 1, 3 do for j = 1, 5 do
+				for _, z in i == 2 and j % 2 == 0 and {} or { 0.15, -0.15 } do
+					local k = #m.v
+					for _, q in { { i, j }, { i + 1, j }, { i + 1, j + 1 }, { i, j + 1 } } do table.insert(m.v, V(xs[q[1]], ys[q[2]], z)) end
+					for _, t in z > 0 and { { 1, 2, 3 }, { 1, 3, 4 } } or { { 1, 3, 2 }, { 1, 4, 3 } } do table.insert(m.f, { k + t[1], k + t[2], k + t[3] }) end
+				end
+			end end
+			return m
+		end, c(206, 222, 238), "Flat", { at = CF(0, 0, -0.4), t = 0.66 })
 		b:mesh("card.edges", function()
 			local t = {}
 			for _, z in { 2.17, -1.27 } do
@@ -381,7 +512,7 @@ return function(Items)
 			return join(t)
 		end, c(240, 245, 250), "Smooth", { at = CF(0, CH / 2, 0) })
 		-- a light that rests at the edge and glides across now and then
-		b:limb("Shine", CF(-7.1, CH / 2, 2.24), "slide x 13.7 15 hold"):mesh("card.shine", function() return join({ G.extrude({ { -0.9, -12.2 }, { -0.1, -12.2 }, { 0.9, 12.2 }, { 0.1, 12.2 } }, 0.05), G.extrude({ { 0.15, -12.2 }, { 0.4, -12.2 }, { 1.4, 12.2 }, { 1.15, 12.2 } }, 0.05) }) end, c(255, 255, 255), "Smooth", { t = 0.8 })
+		b:limb("Shine", CF(-7.1, CH / 2, 2.24), "slide x 13.7 15 hold"):mesh("card.shine", function() return join({ G.extrude({ { -0.9, -12.2 }, { -0.1, -12.2 }, { 0.9, 12.2 }, { 0.1, 12.2 } }, 0.05), G.extrude({ { 0.15, -12.2 }, { 0.4, -12.2 }, { 1.4, 12.2 }, { 1.15, 12.2 } }, 0.05) }) end, c(255, 255, 255), "Flat", { t = 0.8 })
 
 		-- label plate: sign, name, small print, grade. It sits as deep in the case as the card
 		local L = b:turn(CF(0, 23.15, -0.3))
@@ -438,7 +569,7 @@ return function(Items)
 		-- the card: border color goes through, paper sheet in front
 		local at = CF(0, 10.65, 0)
 		local r = o.radius or 0.55
-		b:mesh("card.card" .. floor(r * 100), function() return G.extrude(outline(W, H, r, 7), 0.8, { bevel = 0.1 }) end, o.border, o.bordermat or "Gloss", { at = at * CF(0, 0, -0.4) })
+		b:mesh("card.card" .. floor(r * 100) .. (o.off and "aside" or ""), function() return chain(G.extrude(outline(W, H, r, 7), 0.8, { bevel = 0.03 }), W / 2 - (o.wide or 0.575), H / 2 - (o.high or 0.575), nil, nil, true, o.off) end, o.border, o.bordermat or "Gloss", { at = at * CF(0, 0, -0.4) })
 		return b:turn(at), b:turn(at * CF(0, 0, -0.8) * ry(180))
 	end
 	Items.card = { smooth = smooth, puff = puff, patch = patch, cap = cap, band = band, letters = letters, tint = tint, plate = plate, outline = outline }
@@ -447,16 +578,16 @@ return function(Items)
 	local ART = { x = 0, y = 3.3, w = 9.8, h = 6.8 } -- the field inside the picture frame
 	-- o = { id, body, cloud = lighter spots, text, line, bar, kind = small print on the bar, about = small print in the box }
 	local function paper(k, o)
-		k:part(CF(0, 0, 0.02), W - 1.15, H - 1.15, 0.12, o.body, "Stud")
+		k:mesh("card.paper", function() return G.frame(box(W - 1.15, H - 1.15), box(ART.w + 0.6, ART.h + 0.6, ART.x, ART.y), 0.12) end, o.body, "Flat", { at = CF(0, 0, 0.02) }) -- full of words, from the top to the bottom. Open behind the picture
 		k:mesh(o.id .. ".cloud", function() -- the paper is colored like with water colors: soft spots
 			local t = {}
 			for i = 1, few(20, 7) do
 				local x, y = -5.2 + 10.4 * some(i, 31), -8.0 + 7.2 * (i - 0.5) / few(20, 7)
-				table.insert(t, { plate(inside(blob(x, y, 0.9 + 0.9 * some(i, 32), 0.3 + 0.35 * some(i, 33), i), 5.85, -8.4, -0.4), 0.02 + 0.003 * (i % 4)), o.cloud })
+				table.insert(t, { plate(inside(blob(x, y, 0.9 + 0.9 * some(i, 32), 0.3 + 0.35 * some(i, 33), i), 5.85, -8.4, -0.4), 0.02 + 0.002 * (i % 10)), o.cloud })
 			end
-			for i, x in { -4.4, -2.2, 0.3, 2.6, 4.9 } do table.insert(t, { plate(inside(blob(x, 7.75, 1.0, 0.4, 40 + i), 5.85, 7.2, 8.4), 0.02 + 0.003 * (i % 4)), o.cloud }) end
+			for i, x in { -4.4, -2.2, 0.3, 2.6, 4.9 } do table.insert(t, { plate(inside(blob(x, 7.75, 1.0, 0.4, 40 + i), 5.85, 7.2, 8.4), 0.02 + 0.002 * i), o.cloud }) end
 			return tint(t)
-		end, ALL, "Stud", { at = CF(0, 0, 0.08) })
+		end, ALL, "Flat", { at = CF(0, 0, 0.08) })
 		k:mesh("card.artframe", function() return tint(bezel(ART.w, ART.h, 0.4, 0.6, { c(170, 112, 22), c(186, 126, 28), c(212, 154, 40), c(196, 138, 32) })) end, ALL, "Gloss", { at = CF(ART.x, ART.y, 0) })
 		k:mesh("card.bar", function() return tint({ { plate(outline(9.4, 0.54, 0.08), 0.1, 0.03), ALL }, { G.move(plate(outline(0.46, 0.54, 0.08), 0.17, 0.05), CF(-4.55, 0, 0)), c(160, 156, 150) }, { G.move(plate(outline(0.46, 0.54, 0.08), 0.17, 0.05), CF(4.55, 0, 0)), c(160, 156, 150) } }) end, o.bar, "Gloss", { at = CF(0, -1.03, 0.08) })
 		small(k, "kind", -4.2, 4.2, -1.03, 0.4, o.kind, { color = c(52, 36, 14), z = 0.18, font = SLANT, align = "Center" })
@@ -468,30 +599,30 @@ return function(Items)
 			return tint(t)
 		end, ALL, "Smooth", { at = CF(0, 0, 0.08) })
 		small(k, "words", -5.4, 5.4, -6.23, 0.48, "hates                                  likes                                  rests", { color = o.text, align = "Center" })
-		k:part(CF(0, -7.61, 0.1), 10.5, 0.8, 0.04, o.cloud:Lerp(o.body, 0.5), "Smooth") -- without studs, so that the smallest words stay clear
+		k:part(CF(0, -7.61, 0.12), 10.5, 0.8, 0.04, o.cloud:Lerp(o.body, 0.5), "Flat") -- under the smallest words
 		small(k, "about", -5.25, 5.25, -7.61, 0.94, o.about, { color = o.text, font = SLANT, z = 0.13 })
 	end
 
 	---------------------------------------------------------------- the back of the series: blue, a gold star with an eye, the name of the series on both ends
 	local function seriesback(back)
-		back:part(CF(0, 0, 0.03), W - 1.15, H - 1.15, 0.12, c(28, 58, 150), "Stud")
-		back:mesh("winklo.backname", function()
-			local YOLK, t = c(248, 200, 50), {}
-			for i = 0, 15 do -- thin rays from the disc to the gold line
-				local a = rad(22.5 * i + 11.25)
-				local x, y = cos(a), sin(a)
-				local far = min(5.0 / max(abs(x), 0.01), 7.5 / max(abs(y), 0.01))
-				table.insert(t, { plate({ { x * 4.5 + y * 0.12, y * 4.5 - x * 0.12 }, { x * far + y * 0.3, y * far - x * 0.3 }, { x * far - y * 0.3, y * far + x * 0.3 }, { x * 4.5 - y * 0.12, y * 4.5 + x * 0.12 } }, 0.03), c(44, 84, 196) })
-			end
-			table.insert(t, { G.frame(outline(10.6, 15.6, 0.5), outline(10.24, 15.24, 0.34), 0.12), YOLK })
-			table.insert(t, { coin(4.6, 0.1, 0, 0, 40), YOLK }); table.insert(t, { raised(coin(4.36, 0.04, 0, 0, 40), 0.09), c(48, 98, 206) })
-			table.insert(t, { raised(gemstar(4.0, 0.16), 0.13), twotone(c(250, 206, 62), c(222, 160, 34)), 5 })
-			for _, q in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do table.insert(t, { gemstar(0.8, 0.16, 4.15 * q[1], 6.6 * q[2]), twotone(YOLK, c(214, 152, 30)), 5 }) end
-			-- the eye in the middle, flat: nothing on a back may stand out further than 0.48
-			for _, q in { { 1.3, 0.17, 0.13, INK }, { 1.18, 0.03, 0.3, c(244, 244, 238) }, { 0.74, 0.025, 0.33, c(30, 150, 176) }, { 0.42, 0.02, 0.355, INK }, { 0.15, 0.015, 0.375, c(255, 255, 255), 0.2, 0.24 } } do table.insert(t, { raised(coin(q[1], q[2], q[5], q[6], 28), q[3]), q[4] }) end
-			for _, turn in { 0, 180 } do table.insert(t, { G.move(letters("WINKLO", 1.0, { bold = 1.9, gap = 1.2, depth = 0.14 }), rz(turn) * CF(0, 6.3, 0)), YOLK }) end
-			return tint(t)
+		local YOLK, BLUE = c(248, 200, 50), c(28, 58, 150)
+		back:mesh("winklo.backedge", function() return G.frame(box(W - 1.15, H - 1.15), box(10.2, 15.2), 0.12) end, BLUE, "Flat", { at = CF(0, 0, 0.01) }) -- the narrow line outside of the gold frame
+		back:mesh("winklo.rays", function() -- thin rays from the disc to the gold line
+			local list = {}
+			for i = 0, 15 do list[i + 1] = 22.5 * i + 11.25 end
+			return tint(rays(5.18, 7.68, list, 2.6, BLUE, c(44, 84, 196), 0, 4.4))
+		end, ALL, "Gloss", { at = CF(0, 0, 0.11) })
+		back:mesh("winklo.disc", function()
+			return tint({ { G.frame(outline(10.6, 15.6, 0.5), outline(10.24, 15.24, 0.34), 0.12), YOLK }, { coin(4.6, 0.1, 0, 0, 40), YOLK }, { raised(coin(4.36, 0.04, 0, 0, 40), 0.09), c(48, 98, 206) },
+				{ raised(gemstar(4.0, 0.16), 0.13), twotone(c(250, 206, 62), c(222, 160, 34)), 5 } })
 		end, ALL, "Gloss", { at = CF(0, 0, 0.09) })
+		back:mesh("winklo.backeye", function() -- the eye in the middle, flat: nothing on a back may stand out further than 0.48
+			local t = {}
+			for i, q in { { 1.3, 0.12, 0.13, INK }, { 1.18, 0.035, 0.25, c(244, 244, 238) }, { 0.74, 0.035, 0.285, c(30, 150, 176) }, { 0.42, 0.035, 0.32, INK }, { 0.15, 0.035, 0.355, c(255, 255, 255), 0.2, 0.24 } } do t[i] = { raised(coin(q[1], q[2], q[5], q[6], 28), q[3]), q[4] } end
+			return tint(t)
+		end, ALL, "Glossy", { at = CF(0, 0, 0.09) })
+		for _, turn in { 0, 180 } do back:mesh("winklo.backname", function() return (letters("WINKLO", 1.0, { bold = 1.9, gap = 1.2, depth = 0.14 })) end, YOLK, "Gloss", { at = rz(turn) * CF(0, 6.3, 0.09) }) end
+		for _, q in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do back:mesh("winklo.backsign", function() return tint({ { gemstar(0.8, 0.16), twotone(YOLK, c(214, 152, 30)), 5 } }) end, ALL, "Gloss", { at = CF(4.15 * q[1], 6.6 * q[2], 0.1) }) end
 	end
 
 	---------------------------------------------------------------- WINKLO: our one-eyed pink monster. Stands on y = 0, about 6.6 high, looks towards +Z
@@ -546,8 +677,8 @@ return function(Items)
 		put(b, "winklo.eye" .. (o.id or ""), function()
 			local look = ry(o.look or 0) * rx(o.up or 4)
 			local t = { { cap(1.32, 100, 24, 7), c(246, 246, 240), 60 }, { G.move(cap(1.43, 90, 22, 5), rx(133)), PINK, 60 } } -- and the lower lid, it stays
-			for i, q in { { 40, c(14, 84, 112) }, { 35, c(30, 150, 176) }, { 25.5, c(84, 200, 206) }, { 21, INK } } do table.insert(t, { G.move(cap(1.32 + 0.018 * i, q[1], 22, 3), look), q[2], 60 }) end
-			table.insert(t, { G.move(cap(1.412, 7.5, 12, 1), look * ry(14) * rx(-15)), c(255, 255, 255), 60 }); table.insert(t, { G.move(cap(1.412, 3.4, 8, 1), look * ry(-13) * rx(13)), c(214, 240, 244), 60 })
+			for i, q in { { 40, c(14, 84, 112) }, { 35, c(30, 150, 176) }, { 25.5, c(84, 200, 206) }, { 21, INK } } do table.insert(t, { G.move(cap(1.32 + 0.018 * i + (i == 4 and few(0, 0.03) or 0), q[1], 22, 3), look), q[2], 60 }) end
+			table.insert(t, { G.move(cap(few(1.412, 1.445), 7.5, 12, 1), look * ry(14) * rx(-15)), c(255, 255, 255), 60 }); table.insert(t, { G.move(cap(few(1.412, 1.445), 3.4, 8, 1), look * ry(-13) * rx(13)), c(214, 240, 244), 60 })
 			return tint(t)
 		end, ALL, "Gloss", eye)
 		put(b:limb("Lid", eye, "turn x 80 " .. (o.wink or "4.5 pulse 0.2")), "winklo.lid", function() -- with a dark edge and lashes: so a closed eye does not look like a nose
@@ -578,7 +709,7 @@ return function(Items)
 		end
 	end
 
-	Items.add("winklo", { name = "Winklo", family = "Cards", level = "Common", yaw = -14 }, function(s)
+	Items.add("winklo", { name = "Winklo", family = "Cards", level = "Common", yaw = -14, row = 22 }, function(s)
 		plain = s.rec ~= nil
 		local stars = s:check("count", 3, 2)
 		local POWER = s:check("color", c(214, 28, 36), c(30, 30, 36))
@@ -589,12 +720,12 @@ return function(Items)
 		paper(k, { id = "winklo", body = c(240, 212, 104), cloud = c(248, 230, 154), text = TEXT, bar = c(206, 150, 40), kind = "One-eyed monster.  Height: 40 cm,  weight: 4 kg.", about = "It has only one eye, but it never misses a thing.\nWinks at everybody it likes.   Size 4   No. 07" })
 		k:mesh("winklo.name" .. label, function() return (letters(label, 0.84, { bold = 1.6, left = true, depth = 0.12 })) end, NAVY, "Smooth", { at = CF(-5.3, 7.72, 0.08) })
 		k:mesh("winklo.power", function() local m, wide = letters("40", 0.84, { bold = 1.6, depth = 0.12 }); return G.move(m, CF(-wide / 2, 0, 0)) end, POWER, "Smooth", { at = CF(4.4, 7.72, 0.08) })
-		k:mesh("winklo.signs", function() -- the sign of its kind: a gold coin with a star
+		k:mesh("winklo.coins", function() -- the sign of its kind: a gold coin with a star
 			local t = {}
 			for _, q in { { 5.03, 7.72, 0.45 }, { -4.95, -4.88, 0.56 }, { -3.7, -4.88, 0.56 }, { 4.35, -6.69, 0.26 } } do table.insert(t, { coin(q[3], 0.12, q[1], q[2], 20), c(250, 196, 40) }); table.insert(t, { raised(star(q[3] * 0.72, 0.05, q[1], q[2]), 0.12), c(126, 74, 12) }) end
 			table.insert(t, { coin(0.26, 0.1, -4.25, -6.69, 16), c(70, 150, 210) }); table.insert(t, { coin(0.26, 0.1, 0.05, -6.69, 16), c(226, 92, 120) })
 			return tint(t)
-		end, ALL, "Gloss", { at = CF(0, 0, 0.08) })
+		end, ALL, "Glossy", { at = CF(0, 0, 0.08) })
 		-- upper row: three gold stars that turn one after the other
 		for i = 1, stars do
 			k:limb("Star" .. i, CF(-5.0 + (i - 1) * 1.45, -2.58, 0.1), "turn z 14 4.5 pulse " .. (1 - i * 0.07)):mesh("winklo.goldstar", function() return tint({ { gemstar(0.74, 0.3), twotone(c(246, 186, 48), c(208, 138, 18)), 5 } }) end, ALL, "Gloss")
@@ -608,19 +739,14 @@ return function(Items)
 
 		-- the picture: sky with light, clouds, hills, and Winklo waves
 		local a = k:turn(CF(ART.x, ART.y, 0.08))
-		a:part(CF(0, 0, 0.02), ART.w, ART.h, 0.08, c(70, 164, 220), "Smooth")
-		a:mesh("winklo.sky", function()
-			local t, w, h = {}, ART.w / 2, ART.h / 2
-			local function rim(deg) local x, y = cos(rad(deg)), sin(rad(deg)); local far = min(w / max(abs(x), 0.001), (y > 0 and h + 0.6 or h - 0.6) / max(abs(y), 0.001)); return { x * far, y * far - 0.6 } end -- where a line from the middle meets the frame
-			for i = 0, 6 do
-				local p, q = rim(i * 30 - 5), rim(i * 30 + 5)
-				table.insert(t, { plate({ { cos(rad(i * 30)) * 0.8, sin(rad(i * 30)) * 0.8 - 0.6 }, p, q }, 0.03), c(112, 194, 234) })
-			end
+		a:mesh("winklo.sky", function() return tint(rays(ART.w / 2, ART.h / 2, { 0, 30, 60, 90, 120, 150, 180 }, 5, c(70, 164, 220), c(112, 194, 234), -0.6, 0)) end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
+		a:mesh("winklo.puffs", function() -- white clouds
+			local t = {}
 			local CLOUD = smooth({ { -1.25, -0.32 }, { -1.3, 0.02 }, { -0.85, 0.22 }, { -0.55, 0.62 }, { 0, 0.7 }, { 0.38, 0.38 }, { 0.85, 0.36 }, { 1.25, 0.02 }, { 1.15, -0.32 }, { 0, -0.36 } }, 3)
 			for _, q in { { -3.45, 2.35, 0.95 }, { 3.75, 2.55, 0.78 } } do table.insert(t, { G.move((puff(shifted(CLOUD, 0, 0, q[3]), 0.24, { p = 3.2 })), CF(q[1], q[2], 0.02)), c(238, 243, 246), 60 }) end
-			table.insert(t, { puff(inside(smooth({ { -4.9, -3.4 }, { -4.9, -0.7 }, { -3.7, -0.25 }, { -2.2, -0.75 }, { 0, -0.5 }, { 2.4, -0.2 }, { 4.0, -0.65 }, { 4.9, -0.4 }, { 4.9, -3.4 } }, 4), 4.9, -3.4), 0.22, { p = 5, mid = { 0, -2.4 } }), c(126, 190, 84), 60 }) -- far hills
 			return tint(t)
-		end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
+		end, ALL, "Flat", { at = CF(0, 0, 0.06) })
+		a:mesh("winklo.farhill", function() return (puff(inside(smooth({ { -4.9, -3.4 }, { -4.9, -0.7 }, { -3.7, -0.25 }, { -2.2, -0.75 }, { 0, -0.5 }, { 2.4, -0.2 }, { 4.0, -0.65 }, { 4.9, -0.4 }, { 4.9, -3.4 } }, 4), 4.9, -3.4), 0.22, { p = 5, mid = { 0, -2.4 } })) end, c(126, 190, 84), "Stud", { at = CF(0, 0, 0.06), crease = 60 })
 		a:mesh("winklo.hill", function() return (puff(inside(smooth({ { -4.9, -3.4 }, { -4.9, -1.55 }, { -2.6, -1.05 }, { 0, -1.3 }, { 2.5, -0.8 }, { 4.9, -1.45 }, { 4.9, -3.4 }, { 0, -3.4 } }, 4), 4.9, -3.4), 0.5, { p = 4, mid = { 0, -2.6 } })) end, c(66, 150, 56), "Stud", { at = CF(0, 0, 0.05), crease = 60 })
 		a:mesh("winklo.flowers", function() -- and tufts of grass
 			local t = {}
@@ -635,7 +761,7 @@ return function(Items)
 		local K = 0.9
 		if blurry then -- a bad print: the colors do not lie on top of each other
 			for i, q in { { -0.62, 0.2, c(40, 190, 214) }, { 0.62, -0.16, c(214, 30, 190) } } do
-				who:mesh("winklo.misprint", function() return G.scale(join({ plate(smooth(BODY, 3), 0.1), plate(ear(1), 0.1), plate(ear(-1), 0.1) }), K, K, 1) end, q[3], "Smooth", { at = CF(q[1], q[2], 0.06 - i * 0.08) })
+				who:mesh("winklo.misprint", function() return G.scale(join({ plate(smooth(BODY, 3), 0.1), plate(ear(1), 0.08), plate(ear(-1), 0.08) }), K, K, 1) end, q[3], "Flat", { at = CF(q[1], q[2], 0.2 - i * 0.16) }) -- one in front of the far hill, one behind it
 			end
 		end
 		winklo(who, { k = K })
@@ -650,14 +776,14 @@ return function(Items)
 			return G.scale(m, min(1, 5.2 / wide), 1, 1)
 		end, o.ink, "Smooth", { at = CF(-3.35, 7.72, 0.08) })
 		k:mesh("card.power" .. o.power, function() local m, wide = letters(o.power, 0.84, { bold = 1.6, depth = 0.12 }); return G.move(m, CF(-wide / 2, 0, 0)) end, o.red, "Smooth", { at = CF(4.42, 7.72, 0.08) })
-		k:mesh(o.id .. ".symbol", function() return tint(o.sign(0.45)) end, ALL, "Gloss", { at = CF(5.05, 7.72, 0.08) })
+		k:mesh(o.id .. ".symbol", function() return tint(o.sign(0.45)) end, ALL, "Glossy", { at = CF(5.05, 7.72, 0.08) })
 		k:mesh(o.id .. ".badge", function() -- a gold seal with a small silver picture
 			local t = { { plate(G.star(few(14, 9), 1.36, 1.14, 90), 0.36, 0.1), c(224, 168, 46) }, { raised(plate(G.star(few(14, 9), 1.2, 1.02, 90), 0.05, 0.03), 0.36), c(246, 204, 84) } }
 			for _, q in bezel(1.36, 1.36, 0.09, 0.1, { c(120, 124, 136), c(134, 138, 150), c(222, 226, 234), c(206, 210, 220) }) do table.insert(t, { raised(q[1], 0.4), q[2], q[3] }) end
 			table.insert(t, { raised(tile(-0.68, -0.68, 0.68, 0.68, 0.05), 0.4), c(158, 163, 175) })
 			for _, q in o.badge() do table.insert(t, { raised(q[1], 0.45), q[2], q[3] }) end
 			return tint(t)
-		end, ALL, "Gloss", { at = CF(-4.76, 7.2, 0.4) })
+		end, ALL, "Glossy", { at = CF(-4.76, 7.2, 0.4) })
 		small(k, o.id .. "1", -5.35, 5.35, -2.55, 2.2, o.first, { color = o.rows })
 		local to = #o.hit > 2 and 2.85 or 3.4
 		small(k, o.id .. "2", o.from, to, -5.25, 1.1, o.second, { color = o.rows })
@@ -669,17 +795,20 @@ return function(Items)
 			local t = { { coin(0.26, 0.1, -4.25, -6.69, 16), o.hates }, { coin(0.26, 0.1, 0.05, -6.69, 16), o.likes } }
 			for i = -1, 1 do table.insert(t, { coin(0.26, 0.1, 4.35 + 0.7 * i, -6.69, 16), c(206, 210, 216) }); table.insert(t, { raised(star(0.17, 0.03, 4.35 + 0.7 * i, -6.69), 0.1), c(60, 60, 70) }) end
 			return tint(t)
-		end, ALL, "Gloss", { at = CF(0, 0, 0.08) })
+		end, ALL, "Glossy", { at = CF(0, 0, 0.08) })
 	end
+	-- small eyes in the light copy: the thinning chews up thin layers, so there they are whole balls, each one sticks out of the one before. list = { distance from the middle, diameter, color }
+	local function eyeballs(s, at, list) for _, q in list do s:turn(at):ball(0, 0, q[1], q[2], q[3], "Glossy") end end
 	-- small stars of the shiny foil. They sink into it and come out again, one after the other. list = { x, y, radius, points, color }
 	local function sparkle(a, name, list, time)
 		for i, q in list do
-			a:limb("Foil" .. i, CF(q[1], q[2], 0.12), "slide z -0.19 " .. time .. " up " .. floor(100 * i / #list) / 100):mesh(name .. q[4] .. "." .. floor(q[3] * 100), function() return gemstar(q[3], 0.12, 0, 0, 0, q[4], 0.2) end, q[5], "Gloss", { crease = 10 })
+			local arms = plain and q[3] < 0.6 and 4 or q[4] -- thin arms do not survive the thinning of the light copy, so few and wide ones there
+			a:limb("Foil" .. i, CF(q[1], q[2], 0.12), "slide z -0.19 " .. time .. " up " .. floor(100 * i / #list) / 100):mesh(name .. q[4] .. "." .. floor(q[3] * 100), function() return gemstar(q[3], 0.12, 0, 0, 0, arms, arms == 4 and few(0.2, 0.42) or 0.2) end, q[5], "Glossy", { crease = 10 })
 		end
 	end
 
 	---------------------------------------------------------------- SPLASHTLE: water snail with a fountain on its shell
-	Items.add("splashtle", { name = "Splashtle", family = "Cards", level = "Rare", yaw = -14 }, function(s)
+	Items.add("splashtle", { name = "Splashtle", family = "Cards", level = "Rare", yaw = -14, row = 22 }, function(s)
 		plain = s.rec ~= nil
 		local drops = s:check("count", 5, 4)
 		local BORDER = s:check("color", c(240, 194, 40), c(236, 234, 226))
@@ -687,13 +816,13 @@ return function(Items)
 		local off = s:check("seams", 0, -0.37)
 		local WATER, FOAM, TURQ, SAND, CORAL = c(36, 122, 210), c(214, 240, 250), c(24, 164, 168), c(236, 196, 132), c(226, 92, 66)
 		local MINT, DARK, INKBLUE = c(140, 224, 206), c(10, 48, 66), c(18, 30, 84)
-		local function sign(r) return { { coin(r, 0.1, 0, 0, 22), c(214, 234, 244) }, { raised(coin(r * 0.84, 0.03, 0, 0, 22), 0.1), c(30, 96, 196) }, { raised(plate(dropline(r * 0.6, 0, -0.02), 0.05), 0.13), c(10, 24, 80) } } end
+		local function sign(r) return { { coin(r, 0.1, 0, 0, 22), c(214, 234, 244) }, { raised(coin(r * 0.84, 0.05, 0, 0, 22), 0.1), c(30, 96, 196) }, { raised(plate(dropline(r * 0.6, 0, -0.02), 0.06), 0.15), c(10, 24, 80) } } end
 		local function spiral(R, turns, w0, z) -- flat snail line for the badge
 			local t, n = {}, few(26, 12)
 			for i = 0, n do local q = i / n; local w = 2 * pi * turns * q; local d = R * (1 - q) + 0.02; table.insert(t, { cos(w + 3.6) * d, sin(w + 3.6) * d }) end
 			return raised(band(t, w0, 0.1), z or 0)
 		end
-		local k, back = encase(s, { border = BORDER, label = label, id = "splash", grade = "8", note = "FIRST SERIES  -  CARD 31 / 60\nTESTED AND SEALED", icon = function() return tint({ { coin(1.0, 0.08, 0, 0, 24), c(44, 128, 220) }, { raised(puff(dropline(0.72), 0.24), 0.08), c(226, 244, 252), 60 } }) end })
+		local k, back = encase(s, { border = BORDER, off = off ~= 0 and off or nil, label = label, id = "splash", grade = "8", note = "FIRST SERIES  -  CARD 31 / 60\nTESTED AND SEALED", icon = function() return tint({ { coin(1.0, 0.08, 0, 0, 24), c(44, 128, 220) }, { raised(puff(dropline(0.72), 0.24), 0.08), c(226, 244, 252), 60 } }) end })
 		k = k:turn(CF(off, 0, 0)) -- a bad print does not sit in the middle
 		paper(k, { id = "splash", body = c(80, 162, 220), cloud = c(134, 200, 238), text = c(14, 24, 70), line = NAVY, bar = c(206, 160, 50), kind = "Fountain snail.  Length: 90 cm,  weight: 31 kg.",
 			about = "Carries a fountain on its shell and always smells fresh.\nIts slime is good for flowers.   Size 52   No. 31" })
@@ -701,24 +830,24 @@ return function(Items)
 			first = '<font weight="heavy" color="#A80C1C">Power: Morning Shower</font>  Once a turn Splashtle\nmay wash one of your cards. A clean card counts\ntwice.  (Please do not try this with a real card,\nit is made of paper.)',
 			second = "Turn around once. Everybody\nnext to you gets wet." })
 		-- the price of the second attack: drops, three above and two below
-		k:mesh("splash.signdrops" .. drops, function()
+		k:mesh("splash.drops" .. drops, function()
 			local t = {}
 			for i, p in { { -5.03, -4.42 }, { -4.02, -4.42 }, { -3.01, -4.42 }, { -4.52, -5.36 }, { -3.51, -5.36 } } do if i <= drops then for _, q in sign(0.45) do table.insert(t, { G.move(q[1], CF(p[1], p[2], 0)), q[2] }) end end end
 			return tint(t)
-		end, ALL, "Gloss", { at = CF(0, 0, 0.1) })
+		end, ALL, "Glossy", { at = CF(0, 0, 0.1) })
 
 		local a = k:turn(CF(ART.x, ART.y, 0.08))
 		local w, h = ART.w / 2, ART.h / 2
 		a:part(CF(0, 0, 0.02), ART.w, ART.h, 0.08, c(24, 34, 104), "Smooth")
-		a:mesh("splash.signfoil", function() -- shiny spots of the foil
-			local t = {}
+		a:mesh("splash.foil", function() -- shiny spots of the foil
+			local t, layer = {}, layers()
 			for i = 1, few(110, 34) do
 				local x, y, d = -4.8 + 9.3 * some(i, 1), -1.9 + 5.0 * some(i, 2), 0.08 + 0.24 * some(i, 3) ^ 2
-				table.insert(t, { tile(x, y, x + d * 1.5, y + d, 0.03 + 0.002 * (i % 5)), i % 4 == 0 and c(40, 150, 150) or i % 4 == 1 and c(60, 96, 190) or i % 4 == 2 and c(38, 62, 150) or c(24, 108, 96) })
+				table.insert(t, { tile(x, y, x + d * 1.5, y + d, 0.03 + 0.02 * layer(x, y, x + d * 1.5, y + d)), i % 4 == 0 and c(40, 150, 150) or i % 4 == 1 and c(60, 96, 190) or i % 4 == 2 and c(38, 62, 150) or c(24, 108, 96) })
 			end
 			return tint(t)
-		end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
-		sparkle(a, "splash.signstar", { { -0.75, 2.75, 0.42, 4, c(150, 220, 250) }, { 4.15, 2.65, 0.62, 4, c(244, 250, 255) }, { 4.35, 0.75, 0.42, 4, c(150, 220, 250) }, { -4.35, 0.2, 0.62, 4, c(244, 250, 255) }, { 3.35, 1.75, 0.42, 8, c(150, 220, 250) }, { -0.95, 1.2, 0.42, 4, c(244, 250, 255) } }, 4)
+		end, ALL, "Flat", { at = CF(0, 0, 0.06) })
+		sparkle(a, "splash.star", { { -0.75, 2.75, 0.42, 4, c(150, 220, 250) }, { 4.15, 2.65, 0.62, 4, c(244, 250, 255) }, { 4.35, 0.75, 0.42, 4, c(150, 220, 250) }, { -4.35, 0.2, 0.62, 4, c(244, 250, 255) }, { 3.35, 1.75, 0.42, 8, c(150, 220, 250) }, { -0.95, 1.2, 0.42, 4, c(244, 250, 255) } }, 4)
 		local function crest(y, high, phase, wide) -- the top line of the water with small pointed waves
 			local t, n = {}, few(40, 20)
 			for i = 0, n do local x = -wide + 2 * wide * i / n; t[i + 1] = { x, y + high * (1 - abs(sin(x * 1.05 + phase)) ^ 0.8) } end
@@ -749,23 +878,28 @@ return function(Items)
 		local NECK = { { -1.35, 0.7 }, { -1.65, 1.8 }, { -1.62, 2.7 }, { -1.8, 3.5 }, { -2.4, 4.05 }, { -3.2, 4.12 }, { -4.05, 3.75 }, { -4.4, 3.0 }, { -4.05, 2.25 }, { -3.7, 1.55 }, { -3.8, 0.85 }, { -3.95, 0.35 }, { -2.7, 0.25 } }
 		local head = who:limb("Head", CF(-2.6, 1.0, 0.25), "turn z 3 5 sine 0.2"):turn(CF(2.6, -1.0, 0))
 		head:mesh("splash.head", function()
-			local m, z = puff(smooth(NECK, 3), 1.45, { mid = { -2.95, 2.6 }, rows = 6 })
-			local t = { { m, TURQ, 60 }, { patch(smooth({ { -3.35, 1.9 }, { -2.75, 1.95 }, { -2.3, 1.6 }, { -2.35, 0.95 }, { -2.85, 0.7 }, { -3.35, 0.9 }, { -3.5, 1.4 } }, 3), z, 0.08, 0.05), MINT, 60 } }
-			for _, y in { 1.02, 1.32, 1.62 } do table.insert(t, { stripe({ { -3.3, y + 0.04 }, { -2.9, y - 0.03 }, { -2.42, y + 0.04 } }, 0.05, z, 0.12), c(92, 188, 176) }) end
+			return (puff(smooth(NECK, 3), 1.45, { mid = { -2.95, 2.6 }, rows = 6 }))
+		end, TURQ, "Stud", soft)
+		head:mesh("splash.face", function()
+			local _, z = puff(smooth(NECK, 3), 1.45, { mid = { -2.95, 2.6 }, rows = 6 })
+			local t = { { patch(smooth({ { -3.35, 1.9 }, { -2.75, 1.95 }, { -2.3, 1.6 }, { -2.35, 0.95 }, { -2.85, 0.7 }, { -3.35, 0.9 }, { -3.5, 1.4 } }, 3), z, 0.08, 0.05), MINT, 60 } } -- a light spot on the chest
+			for _, y in plain and {} or { 1.02, 1.32, 1.62 } do table.insert(t, { stripe({ { -3.3, y + 0.04 }, { -2.9, y - 0.03 }, { -2.42, y + 0.04 } }, 0.05, z, 0.12), c(92, 188, 176) }) end
 			-- an open smile with a tongue
 			table.insert(t, { patch(smooth({ { -4.0, 3.02 }, { -3.55, 2.86 }, { -3.0, 2.8 }, { -2.3, 2.98 }, { -2.5, 2.5 }, { -3.0, 2.26 }, { -3.6, 2.4 } }, 3), z, 0.07), DARK, 60 })
 			table.insert(t, { patch(smooth({ { -3.55, 2.5 }, { -3.1, 2.64 }, { -2.7, 2.56 }, { -2.95, 2.36 }, { -3.3, 2.34 } }, 3), z, 0.12), c(240, 112, 104), 60 })
 			for _, q in { { -2.05, 3.05, 0.5, 0.32 }, { -4.2, 3.15, 0.22, 0.26 } } do table.insert(t, { patch(oval(q[1], q[2], q[3], q[4], 12), z, 0.05), c(96, 214, 200), 60 }) end -- cheeks
 			for _, q in { { V(-4.25, 2.75, 0.35), V(-4.7, 2.7, 0.5), V(-5.05, 2.95, 0.6) }, { V(-4.05, 2.4, 0.45), V(-4.45, 2.2, 0.6), V(-4.85, 2.3, 0.7) } } do table.insert(t, { G.tube(q, { 0.16, 0.12, 0.1 }, { n = few(8, 5) }), TURQ, 60 }); table.insert(t, { G.move(G.scale(G.super(2, 2, { n = few(8, 5) }), 0.34, 0.34, 0.34), CF(q[3])), CORAL, 60 }) end -- feelers
 			return tint(t)
-		end, ALL, "Stud", soft)
+		end, ALL, "Flat", soft)
 		for i, q in { { -3.4, 3.8, -0.42, 1.65 }, { -2.45, 3.9, 0.14, 1.9 } } do
-			head:limb("Eye" .. i, CF(q[1], q[2], 0.75), "turn z 6 5 sine " .. i * 0.18):mesh("splash.eye" .. i, function()
-				local top = V(q[3], q[4], 0.1)
-				local look = CF(top) * ry(-12) * rx(6)
+			local eye, top = head:limb("Eye" .. i, CF(q[1], q[2], 0.75), "turn z 6 5 sine " .. i * 0.18), V(q[3], q[4], 0.1)
+			local look = CF(top) * ry(-12) * rx(6)
+			if plain then eyeballs(eye, look, { { 0, 1.24, c(246, 248, 244) }, { 0.2, 1.0, c(24, 70, 150) }, { 0.36, 0.8, c(14, 16, 28) } }) end
+			eye:mesh("splash.eye" .. i, function()
+				local ball = plain and {} or { { G.move(cap(0.62, 180, 18, 8), CF(top)), c(246, 248, 244), 60 }, { G.move(cap(0.638, 44, 16, 3), look), c(24, 70, 150), 60 }, { G.move(cap(0.654, 33, 16, 2), look), c(14, 16, 28), 60 } }
 				return tint({ { G.tube({ V(0, -0.35, 0), V(q[3] * 0.35, q[4] * 0.45, 0.05), top }, { 0.34, 0.21, 0.24 }, { n = few(10, 6) }), TURQ, 60 },
-					{ G.move(cap(0.62, 180, 18, 8), CF(top)), c(246, 248, 244), 60 }, { G.move(cap(0.638, 44, 16, 3), look), c(24, 70, 150), 60 }, { G.move(cap(0.654, 33, 16, 2), look), c(14, 16, 28), 60 }, { G.move(cap(0.67, 12, 8, 1), look * ry(16) * rx(-18)), c(255, 255, 255), 60 },
-					{ G.move(cap(0.69, 90, 18, 4), CF(top) * rx(-120)), c(20, 142, 148), 60 }, { G.move(cap(0.69, 90, 18, 4), CF(top) * rx(140)), c(20, 142, 148), 60 } }) -- lids
+					{ G.move(cap(few(0.69, 0.78), 90, 18, 4), CF(top) * rx(-120)), c(20, 142, 148), 60 }, { G.move(cap(few(0.69, 0.78), 90, 18, 4), CF(top) * rx(140)), c(20, 142, 148), 60 }, -- lids
+					{ G.move(cap(few(0.67, 0.76), 12, 8, 1), look * ry(16) * rx(-18)), c(255, 255, 255), 60 }, unpack(ball) })
 			end, ALL, "Gloss")
 		end
 		-- the shell: one striped tube that winds inwards. Its mouth is hidden in the soft rim of the body
@@ -798,7 +932,7 @@ return function(Items)
 	end)
 
 	---------------------------------------------------------------- BLAZARD: hopping frilled lizard, its collar looks like a camp fire
-	Items.add("blazard", { name = "Blazard", family = "Cards", level = "Epic", yaw = -14 }, function(s)
+	Items.add("blazard", { name = "Blazard", family = "Cards", level = "Epic", yaw = -14, row = 22 }, function(s)
 		plain = s.rec ~= nil
 		local flames = s:check("count", 4, 3)
 		local BAR = s:check("color", c(214, 158, 40), c(166, 172, 184))
@@ -814,32 +948,32 @@ return function(Items)
 			second = "Eat two marshmallows, then\nhop over the other player." })
 		for i = 1, flames do -- the price of the second attack: flames in a square, every one flickers at its own time
 			local x, y = i % 2 == 1 and -5.03 or -3.95, i <= 2 and -4.4 or -5.42
-			k:limb("Flame" .. i, CF(x, y, 0.1), "glow 0.75 " .. (1.6 + 0.37 * i) .. " up " .. 0.21 * i):mesh("blaze.signflame", function() return tint(sign(0.49)) end, ALL, "Gloss")
+			k:limb("Flame" .. i, CF(x, y, 0.1), "glow 0.75 " .. (1.6 + 0.37 * i) .. " up " .. 0.21 * i):mesh("blaze.flame", function() return tint(sign(0.49)) end, ALL, "Glossy")
 		end
 
 		local a = k:turn(CF(ART.x, ART.y, 0.08))
 		local w, h = ART.w / 2, ART.h / 2
 		a:part(CF(0, 0, 0.02), ART.w, ART.h, 0.08, c(80, 16, 24), "Smooth")
-		a:mesh("blaze.signfoil" .. (upright and "up" or ""), function() -- short streaks of light: they always lie, only a bad print has them upright
-			local t, thick = {}, few(0.15, 0.26)
-			for i = 1, few(84, 40) do
-				local long, x, y = 0.5 + 1.1 * some(i, 1), some(i, 2), some(i, 3)
+		a:mesh("blaze.foil" .. (upright and "up" or ""), function() -- short streaks of light: they always lie, only a bad print has them upright
+			local t, thick, n, layer = {}, few(0.15, 0.26), few(84, 40), layers()
+			for i = 1, n do
+				local long, x, y = 0.5 + 1.1 * some(i, 1), upright and ((i * 13) % n + 0.5) / n or some(i, 2), some(i, 3) -- upright: each one has a column of its own, so no two edges lie in one plane
 				local tone = i % 5 == 0 and c(190, 156, 54) or i % 5 == 1 and c(232, 104, 50) or i % 5 == 2 and c(204, 60, 48) or c(150, 34, 52)
 				local X, Y = upright and thick or long, upright and long or thick
 				local px, py = -w + 0.05 + (2 * w - 0.1 - X) * x, -h + 0.05 + (2 * h - 0.1 - Y) * y
-				table.insert(t, { tile(px, py, px + X, py + Y, 0.03 + 0.002 * (i % 6)), tone })
+				table.insert(t, { tile(px, py, px + X, py + Y, 0.03 + 0.02 * layer(px, py, px + X, py + Y)), tone })
 			end
 			return tint(t)
-		end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
-		sparkle(a, "blaze.signstar", { { -4.05, 2.35, 0.62, 4, c(255, 236, 200) }, { -4.35, -0.55, 0.46, 8, c(255, 150, 90) }, { 3.95, 2.5, 0.62, 8, c(255, 236, 200) }, { 4.35, 0.9, 0.46, 4, c(255, 150, 90) }, { 2.75, 1.2, 0.46, 4, c(255, 236, 200) }, { -4.4, 1.0, 0.46, 4, c(255, 190, 120) } }, 3.6)
-		a:limb("Glint", CF(0, 0, 0.17), "slide x 3.5 5.5"):mesh("blaze.glint", function() return join({ G.extrude({ { -1.2, -h }, { -0.4, -h }, { 0.9, h }, { 0.1, h } }, 0.04), G.extrude({ { 0.0, -h }, { 0.2, -h }, { 1.5, h }, { 1.3, h } }, 0.04) }) end, c(255, 190, 120), "Smooth", { t = 0.6 })
+		end, ALL, "Flat", { at = CF(0, 0, 0.06) })
+		sparkle(a, "blaze.star", { { -4.05, 2.35, 0.62, 4, c(255, 236, 200) }, { -4.35, -0.55, 0.46, 8, c(255, 150, 90) }, { 3.95, 2.5, 0.62, 8, c(255, 236, 200) }, { 4.35, 0.9, 0.46, 4, c(255, 150, 90) }, { 2.75, 1.2, 0.46, 4, c(255, 236, 200) }, { -4.4, 1.0, 0.46, 4, c(255, 190, 120) } }, 3.6)
+		a:limb("Glint", CF(0, 0, 0.17), "slide x 3.5 5.5"):mesh("blaze.glint", function() return join({ G.extrude({ { -1.2, -h }, { -0.4, -h }, { 0.9, h }, { 0.1, h } }, 0.04), G.extrude({ { 0.0, -h }, { 0.2, -h }, { 1.5, h }, { 1.3, h } }, 0.04) }) end, c(255, 190, 120), "Flat", { t = 0.6 })
 		-- ground with glowing coals, and the shadow under the hopping lizard
 		a:mesh("blaze.ground", function()
 			local m, z = puff(inside(smooth({ { -w, -h }, { -w, -2.75 }, { -2.5, -2.4 }, { 0, -2.6 }, { 2.6, -2.35 }, { w, -2.8 }, { w, -h }, { 0, -h } }, 3), w, -h), 0.6, { p = 4, mid = { 0, -2.95 } })
-			local t = { { m, c(52, 20, 26), 60 }, { patch(oval(0.25, -3.02, 5.2, 0.46, 24), z, 0.03), c(26, 8, 12), 60 } }
+			local t = { { m, c(52, 20, 26), 60 }, { patch(oval(0.25, -3.02, 5.2, 0.46, 24), z, 0.05), c(26, 8, 12), 60 } }
 			for i = 1, 9 do
 				local x, y = -4.45 + 1.1 * (i - 1) + 0.25 * some(i, 6), -3.12 + 0.36 * some(i, 7)
-				table.insert(t, { G.move(plate(G.poly(5, 0.17 + 0.1 * some(i, 5), 70 * i), 0.12, 0.03), CF(x, y, z(x, y) - 0.03)), i % 2 == 0 and HOT or c(246, 150, 50) })
+				table.insert(t, { G.move(plate(G.poly(5, 0.17 + 0.1 * some(i, 5), 70 * i), 0.15, 0.03), CF(x, y, z(x, y) - 0.03)), i % 2 == 0 and HOT or c(246, 150, 50) })
 			end
 			return tint(t)
 		end, ALL, "Stud", { at = CF(0, 0, 0.05) })
@@ -859,13 +993,13 @@ return function(Items)
 			local t = {}
 			for i = 0, 12 do
 				local q, long = rz(-129 + 258 * i / 12 + 4), i % 2 == 0 and 2.85 or 2.45
-				local z = i % 2 == 0 and 0.16 or 0
+				local z = i % 2 == 0 and 0.21 or 0
 				table.insert(t, { G.move(plate({ { -0.3, 0.4 }, { 0.3, 0.4 }, { 0.72, 1.85 }, { 0.36, 2.2 }, { 0, long }, { -0.36, 2.2 }, { -0.72, 1.85 } }, 0.24, 0.07), q * CF(0, 0, z)), i % 2 == 0 and c(170, 30, 26) or c(140, 22, 26) })
 				table.insert(t, { G.move(plate({ { -0.24, 0.4 }, { 0.24, 0.4 }, { 0.5, 1.7 }, { 0, long - 0.42 }, { -0.5, 1.7 } }, 0.08, 0.03), q * CF(0, 0, z + 0.24)), HOT })
 				table.insert(t, { G.move(plate({ { -0.18, 0.4 }, { 0.18, 0.4 }, { 0.3, 1.45 }, { 0, long - 0.95 }, { -0.3, 1.45 } }, 0.07, 0.03), q * CF(0, 0, z + 0.32)), c(248, 164, 50) })
 			end
 			return tint(t)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local BELLY = smooth({ { -0.95, 4.0 }, { -1.22, 3.2 }, { -1.32, 2.2 }, { -1.1, 1.3 }, { -0.4, 0.85 }, { 0.35, 1.05 }, { 0.66, 1.9 }, { 0.5, 3.0 }, { 0.05, 4.0 } }, 3)
 		local function trunk() return puff(smooth({ { -0.95, 4.35 }, { -1.5, 3.3 }, { -1.65, 2.2 }, { -1.4, 1.1 }, { -0.4, 0.55 }, { 0.9, 0.6 }, { 1.6, 1.4 }, { 1.5, 2.6 }, { 0.85, 3.7 }, { 0.2, 4.45 } }, 3), 1.1, { mid = { -0.1, 2.3 }, rows = 6 }) end
 		who:mesh("blaze.body", function()
@@ -907,6 +1041,14 @@ return function(Items)
 		local function skull() return puff(smooth(mirror({ { 0, -0.42 }, { 0.8, -0.5 }, { 1.4, -0.2 }, { 1.55, 0.45 }, { 1.15, 1.1 }, { 0.5, 1.42 }, { 0, 1.45 } }), 3), 1.0, { mid = { 0, 0.25 }, p = 2.8, rows = 6 }) end
 		local function muzzle() return puff(smooth(mirror({ { 0, -0.46 }, { 0.72, -0.5 }, { 1.0, -0.22 }, { 0.72, 0.14 }, { 0, 0.26 } }), 3), 1.28, { mid = { 0, -0.12 }, p = 3 }) end
 		head:mesh("blaze.head", function() return join({ (skull()), (muzzle()) }) end, SKIN, "Stud", soft)
+		local function eyeat(q, z) return CF(q * 0.78, 0.5, z(q * 0.78, 0.5) - 0.16) * ry(q * 12) end
+		if plain then -- balls and a slit
+			local _, z = skull()
+			for _, q in { 1, -1 } do
+				eyeballs(head, eyeat(q, z), { { -0.07, 1.0, c(60, 14, 20) }, { 0, 0.95, c(252, 196, 44) } })
+				head:part(eyeat(q, z) * ry(q * -18) * CF(0, 0, 0.45), 0.2, 0.56, 0.1, INK, "Flat")
+			end
+		end
 		head:mesh("blaze.face", function()
 			local _, z = skull()
 			local _, nose = muzzle()
@@ -915,12 +1057,13 @@ return function(Items)
 			for _, q in { 1, -1 } do
 				table.insert(t, { patch(oval(q * 0.27, 0.0, 0.2, 0.13, 10, q * 20), nose, 0.03), DARK, 60 })
 				table.insert(t, { patch(smooth({ { q * 0.26, 0.72 }, { q * 0.72, 1.06 }, { q * 1.32, 1.04 }, { q * 1.36, 0.82 }, { q * 0.82, 0.8 } }, 3), z, 0.26), c(64, 12, 16), 40 }) -- brow
-				local eye = CF(q * 0.78, 0.5, z(q * 0.78, 0.5) - 0.16) * ry(q * 12)
+				local eye = eyeat(q, z)
+				table.insert(t, { G.move(cap(few(0.515, 0.55), few(9, 12), 8, 1), eye * ry(q * -18 + 13) * rx(-19)), c(255, 255, 255), 60 })
+				if plain then continue end -- the balls are already there
 				table.insert(t, { G.move(cap(0.46, 82, 18, 4), eye), c(60, 14, 20), 60 }) -- dark rim
 				table.insert(t, { G.move(cap(0.475, 62, 18, 4), eye), c(252, 196, 44), 60 })
 				table.insert(t, { G.move(cap(0.482, 34, 16, 2), eye * ry(q * -18)), c(246, 146, 30), 60 })
 				table.insert(t, { G.move(G.scale(cap(0.492, 33, 12, 3), 0.42, 1.04, 1.02), eye * ry(q * -18)), INK, 60 })
-				table.insert(t, { G.move(cap(0.515, 9, 8, 1), eye * ry(q * -18 + 13) * rx(-19)), c(255, 255, 255), 60 })
 			end
 			for i, y in { 0.62, 0.98 } do table.insert(t, { patch({ { -0.2, y - 0.1 }, { 0, y - 0.22 }, { 0.2, y - 0.1 }, { 0, y + 0.24 } }, z, 0.08), i == 1 and HOT or c(248, 164, 50), 20 }) end
 			return tint(t)
@@ -929,7 +1072,7 @@ return function(Items)
 	end)
 
 	---------------------------------------------------------------- MIDNIGHT LOTUS: night-blue flower on a dark pond in front of the full moon, card in a stone frame
-	Items.add("midnightlotus", { name = "Midnight Lotus", family = "Cards", level = "Legendary", yaw = -14 }, function(s)
+	Items.add("midnightlotus", { name = "Midnight Lotus", family = "Cards", level = "Legendary", yaw = -14, row = 22 }, function(s)
 		plain = s.rec ~= nil
 		local petals = s:check("count", 7, 6)
 		local BORDER = s:check("color", c(20, 20, 22), c(234, 230, 220))
@@ -937,31 +1080,38 @@ return function(Items)
 		local round = s:check("seams", 1.0, 0.12)
 		local STONE, SPOT, PALE, PAPER, WRITING = c(116, 82, 66), c(82, 58, 52), c(146, 110, 90), c(210, 198, 164), c(206, 210, 214)
 		local PETAL, EDGE, MOON = c(38, 40, 104), c(96, 142, 206), c(226, 216, 172)
-		local function moon(r, z, p) -- full moon with craters. Nearly flat with a narrow rim (p = 14, more = narrower): where a surface leans to the side its studs are smeared
-			local t = { { puff(oval(0, 0, r * 2, r * 2, 32), z, { p = p or 14 }), MOON, 40 } }
-			for _, q in { { -0.35, 0.35, 0.26 }, { 0.3, 0.48, 0.17 }, { 0.42, -0.05, 0.24 }, { -0.1, -0.35, 0.3 }, { -0.55, -0.12, 0.14 }, { 0.1, 0.1, 0.1 }, { 0.45, -0.5, 0.13 } } do
-				table.insert(t, { raised(plate(oval(q[1] * r, q[2] * r, q[3] * r * 1.7, q[3] * r * 1.55, 14), 0.05), z * 0.97), c(182, 168, 124) })
+		local function moon(r, z) -- full moon with craters
+			local spots = {}
+			for i, q in { { -0.35, 0.35, 0.26 }, { 0.3, 0.48, 0.17 }, { 0.42, -0.05, 0.24 }, { -0.1, -0.35, 0.3 }, { -0.55, -0.12, 0.14 }, { 0.1, 0.1, 0.1 }, { 0.45, -0.5, 0.13 } } do
+				spots[i] = { oval(q[1] * r, q[2] * r, q[3] * r * 1.7, q[3] * r * 1.55, 14), c(182, 168, 124) }
 			end
-			return t
+			return field(oval(0, 0, r * 2, r * 2, 32), z, MOON, spots)
 		end
-		local k, back = encase(s, { border = BORDER, bordermat = "Smooth", radius = round, label = label, id = "lotus", grade = "9", note = "FIRST PRINTING  -  CARD 01 / 01", frame = c(26, 26, 36), plate = c(222, 216, 200), box = c(40, 42, 104), ink = c(30, 32, 78), icon = function()
+		local k, back = encase(s, { border = BORDER, wide = 0.675, high = 0.8, bordermat = "Smooth", radius = round, label = label, id = "lotus", grade = "9", note = "FIRST PRINTING  -  CARD 01 / 01", frame = c(26, 26, 36), plate = c(222, 216, 200), box = c(40, 42, 104), ink = c(30, 32, 78), icon = function()
 			local t = { { coin(1.0, 0.08, 0, 0, 26), c(28, 32, 88) } }
 			for _, q in moon(0.72, 0.14) do table.insert(t, { raised(q[1], 0.08), q[2], q[3] }) end
 			return tint(t)
 		end })
-		-- stone frame with spots
-		k:part(CF(0, 0, 0.02), W - 1.35, H - 1.6, 0.12, STONE, "Stud")
-		k:mesh("lotus.marble", function() -- small chips like in a polished stone
+		-- the stone frame: left, right, above the picture, under it, at the bottom. A polished stone with single small chips, all in one plane, so the studs run through them.
+		-- Few enough that the studs stay the stronger pattern
+		k:mesh("lotus.stone", function()
 			local t = {}
-			for i = 1, few(150, 44) do
-				local q, u, v = i % 10, some(i, 1), some(i, 2)
-				local x, y -- left and right of the picture, under it, over it, at the bottom
-				if q < 6 then x, y = (i % 2 == 0 and 1 or -1) * (5.3 + 0.36 * u), -7.9 + 15.8 * v elseif q == 6 then x, y = -4.9 + 9.8 * u, -1.5 + 0.34 * v elseif q == 7 then x, y = -5.4 + 10.8 * u, 7.55 + 0.6 * v else x, y = -5.4 + 10.8 * u, -8.05 + 0.75 * v end
-				local d = few(0.1, 0.2) + 0.2 * some(i, 3) ^ 2
-				table.insert(t, { plate(inside(shifted(G.poly(5 + i % 2, 1, 40 * i), x, y, d), 5.8, -8.2, 8.2), 0.025 + 0.002 * (i % 5)), i % 3 == 0 and PALE or i % 3 == 1 and SPOT or c(98, 66, 56) })
+			for i, q in { { -5.825, -8.25, -5.05, 8.25, 0 }, { 5.05, -8.25, 5.825, 8.25, 0 }, { -5.06, 7.3, 5.06, 8.25, 0.004 }, { -5.06, -1.75, 5.06, -0.82, 0.004 }, { -5.06, -8.25, 5.06, -7.08, 0.004 } } do
+				local size, spots = few(0.39, 0.6), {}
+				local n, m = max(1, floor((q[3] - q[1]) / size + 0.5)), max(1, floor((q[4] - q[2]) / size + 0.5))
+				local w, h = (q[3] - q[1]) / n, (q[4] - q[2]) / m
+				for x = 0, n - 1 do for y = 0, m - 1 do -- every chip stays in a square of its own, so they never touch
+					local j = x * 53 + y
+					if some(j, i) < 0.34 then
+						local r = few(0.06, 0.11) + 0.1 * some(j, i + 5) ^ 2
+						local u, v = (w / 2 - r - few(0.02, 0.07)) * (2 * some(j, i + 9) - 1), (h / 2 - r - few(0.02, 0.07)) * (2 * some(j, i + 14) - 1)
+						table.insert(spots, { shifted(G.poly(5 + j % 2, 1, 40 * j), q[1] + w * (x + 0.5) + u, q[2] + h * (y + 0.5) + v, r), j % 3 == 0 and PALE or j % 3 == 1 and SPOT or c(98, 66, 56) })
+					end
+				end end
+				for _, p in field({ { q[1], q[2] }, { q[3], q[2] }, { q[3], q[4] }, { q[1], q[4] } }, 0.12 - q[5], STONE, spots) do table.insert(t, p) end
 			end
 			return tint(t)
-		end, ALL, "Smooth", { at = CF(0, 0, 0.08) })
+		end, ALL, "Stud")
 		-- picture and text box are pressed into the stone: light edges top and left, dark ones bottom and right
 		local PW, PH = 9.7, 7.7
 		k:mesh("lotus.edges", function()
@@ -970,10 +1120,10 @@ return function(Items)
 			return tint(t)
 		end, ALL, "Smooth", { at = CF(0, 0, 0.06) })
 		k:mesh("lotus.title" .. string.gsub(label, " ", "_"), function() return (letters(label, 0.7, { bold = 1.7, left = true, depth = 0.1 })) end, WRITING, "Smooth", { at = CF(-5.1, 7.83, 0.1) })
-		k:mesh("lotus.cost", function() return tint(moon(0.42, 0.16)) end, ALL, "Smooth", { at = CF(4.95, 7.83, 0.1) })
+		k:mesh("lotus.costsign", function() return tint(moon(0.42, 0.16)) end, ALL, "Smooth", { at = CF(4.95, 7.83, 0.1) })
 		k:mesh("lotus.kindname", function() return (letters("NIGHT BLOOM", 0.58, { bold = 1.7, left = true, depth = 0.1 })) end, WRITING, "Smooth", { at = CF(-5.05, -1.32, 0.1) })
 		small(k, "lotus3", -5.05, 3.0, -7.6, 0.5, "Painted by moonlight, W. Moon", { color = WRITING, font = SERIF })
-		k:part(CF(0, -4.42, 0.1), 9.6, 4.9, 0.1, PAPER, "Stud")
+		k:part(CF(0, -4.42, 0.1), 9.6, 4.9, 0.1, PAPER, "Flat") -- the last words stand on it
 		k:mesh("lotus.parchment", function() -- old paper: lighter and darker patches, a small moon at the end
 			local t = {}
 			local nx, ny = few(11, 5), few(6, 3)
@@ -981,30 +1131,43 @@ return function(Items)
 				local tone = some(i, 10)
 				local x, y, p = -4.7 + 9.4 * (i % nx + 0.5) / nx, -2.35 + 4.7 * (floor(i / nx) + 0.5) / ny, {}
 				for j = 0, 5 do local a, d = 2 * pi * j / 6, 0.42 + 0.3 * some(i * 6 + j, 8); p[j + 1] = { x + cos(a) * 9.4 / nx * d, y + sin(a) * 4.7 / ny * d } end
-				if tone < 0.34 or tone > 0.6 then table.insert(t, { plate(inside(p, 4.75, -2.4, 2.4), 0.02 + 0.002 * (i % 5)), tone < 0.34 and c(224, 214, 184) or c(196, 183, 148) }) end
+				if tone < 0.34 or tone > 0.6 then table.insert(t, { cover(inside(p, 4.75, -2.4, 2.4), 0.02 + 0.013 * (i % nx % 2 + floor(i / nx) % 2 * 2)), tone < 0.34 and c(224, 214, 184) or c(196, 183, 148) }) end -- without an edge, or dark lines would run around them
 			end
-			for x = -1, 1, 2 do table.insert(t, { line(x * 1.9 - 1.1, x * 1.9 + 1.1, -1.76, 0.07, 0.07), c(120, 92, 80) }) end
+			for x = -1, 1, 2 do table.insert(t, { line(x * 1.9 - 1.1, x * 1.9 + 1.1, -1.76, few(0.07, 0.16), 0.07), c(120, 92, 80) }) end
 			for _, q in moon(0.42, 0.14) do table.insert(t, { G.move(q[1], CF(0, -1.76, 0)), q[2], q[3] }) end
 			return tint(t)
-		end, ALL, "Stud", { at = CF(0, -4.42, 0.15) })
+		end, ALL, "Flat", { at = CF(0, -4.42, 0.15) })
 		small(k, "lotus1", -4.3, 4.4, -3.9, 2.3, "Opens only when the moon is full.\nWhoever finds it may make a wish.\nThe wish comes true at midnight\nand is gone when the sun comes up.", { color = c(34, 28, 34), z = 0.19, font = SERIF })
 
 		-- the picture: night sky, soft light around the moon, black pond
 		local a = k:turn(CF(0, 3.24, 0.08))
-		a:mesh("lotus.night", function()
-			local t = { { tile(-PW / 2, -1.7, PW / 2, PH / 2, 0.06), c(24, 34, 92) }, { tile(-PW / 2, -PH / 2, PW / 2, -1.7, 0.06), c(14, 26, 62) } }
-			local function ring(r, z, col) local p = {}; for i = 0, few(40, 20) do local w = rad(-34 + 248 * i / few(40, 20)); local x, y = cos(w) * r, sin(w) * r + 0.7; p[i + 1] = { clamp(x, -PW / 2, PW / 2), clamp(y, -1.7, PH / 2) } end; table.insert(t, { plate(p, z), col }) end
-			ring(4.1, 0.08, c(34, 50, 120)); ring(3.45, 0.1, c(52, 74, 150))
+		a:mesh("lotus.night", function() -- the sky is one field in three tones, so the studs run through the soft light
+			local x, low, high, mid, marks = PW / 2, -1.7, PH / 2, 0.7, {} -- marks = directions from the moon, and the four corners
+			for i = 1, few(40, 20) do marks[i] = 2 * pi * i / few(40, 20) end
+			for _, q in { { x, high }, { -x, high }, { -x, low }, { x, low } } do table.insert(marks, math.atan2(q[2] - mid, q[1]) % (2 * pi)) end
+			table.sort(marks)
+			local function at(w, r) local u, v = cos(w), sin(w); r = min(r, x / max(abs(u), 1e-6), (v > 0 and high - mid or mid - low) / max(abs(v), 1e-6)); return V(u * r, v * r + mid, 0.06) end
+			local t = { { tile(-x, -PH / 2, x, low, 0.06), c(14, 26, 62) } }
+			for k, q in { { 0, 3.45, c(52, 74, 150) }, { 3.45, 4.1, c(34, 50, 120) }, { 4.1, 99, c(24, 34, 92) } } do
+				local m = { v = {}, f = {} }
+				for i, w in marks do
+					local e, s = marks[i % #marks + 1], #m.v
+					for j, p in { at(w, q[1]), at(w, q[2]), at(e, q[2]), at(e, q[1]) } do m.v[s + j] = p end
+					table.insert(m.f, { s + 1, s + 2, s + 3 }); table.insert(m.f, { s + 1, s + 3, s + 4 })
+				end
+				t[k + 1] = { m, q[3] }
+			end
 			return tint(t)
 		end, ALL, "Stud")
 		a:mesh("lotus.water", function() -- the moon and small waves on the water
 			local t = {}
-			for _, q in { { 1.9, -2.0 }, { 2.4, -2.45 }, { 1.7, -2.9 }, { 2.2, -3.35 } } do table.insert(t, { line(-q[1], q[1] * 0.8, q[2], 0.16, 0.09), c(120, 134, 170) }) end
-			for i = 1, few(22, 8) do local x, y = -4.65 + 8.5 * some(i, 11), -3.7 + 1.85 * some(i, 12); table.insert(t, { tile(x, y, x + 0.4 + 0.4 * some(i, 13), y + 0.07, 0.08), c(46, 70, 134) }) end
+			for _, q in { { 1.9, -2.0 }, { 2.4, -2.45 }, { 1.7, -2.9 }, { 2.2, -3.35 } } do table.insert(t, { line(-q[1], q[1] * 0.8, q[2], 0.16, 0.11), c(120, 134, 170) }) end
+			local n = few(22, 8)
+			for i = 1, n do local x, y = -4.65 + 8.5 * some(i, 11), -3.7 + 1.85 * ((i * 15) % n) / n; table.insert(t, { tile(x, y, x + 0.4 + 0.4 * some(i, 13), y + 0.07, 0.085), c(46, 70, 134) }) end
 			return tint(t)
 		end, ALL, "Smooth")
-		a:limb("Moon", nil, "glow 0.86 8 up"):mesh("lotus.moon", function() return tint(moon(2.75, 0.3, 80)) end, ALL, "Stud", { at = CF(0, 0.75, 0.08) })
-		a:limb("Mist", nil, "slide x 0.35 9"):mesh("lotus.mist", function() local t = {}; for _, q in { { -3.1, 2.3, 1.5 }, { 3.0, 1.2, 1.3 }, { -3.2, -0.5, 1.2 }, { 2.9, 2.75, 0.9 } } do table.insert(t, plate(shifted(outline(2, 0.26, 0.125, 4), q[1], q[2], 1), 0.05)); table.insert(t, plate(shifted(outline(1.2 * q[3], 0.2, 0.095, 4), q[1] + 0.5, q[2] - 0.28, 1), 0.05)) end; return join(t) end, c(92, 112, 176), "Smooth", { at = CF(0, 0, 0.36) })
+		a:limb("Moon", nil, "glow 0.86 8 up"):mesh("lotus.moon", function() return tint(moon(2.75, 0.3)) end, ALL, "Stud", { at = CF(0, 0.75, 0.08) })
+		a:limb("Mist", nil, "slide x 0.35 9"):mesh("lotus.mist", function() local t = {}; for _, q in { { -3.1, 2.3, 1.5 }, { 3.0, 1.2, 1.3 }, { -3.2, -0.5, 1.2 }, { 2.9, 2.75, 0.9 } } do table.insert(t, plate(shifted(outline(2, few(0.26, 0.3), 0.125, 4), q[1], q[2], 1), 0.05)); table.insert(t, plate(shifted(outline(1.2 * q[3], few(0.2, 0.28), 0.095, 4), q[1] + 0.5, q[2] - few(0.28, 0.36), 1), 0.05)) end; return join(t) end, c(92, 112, 176), "Smooth", { at = CF(0, 0, 0.36) })
 		a:mesh("lotus.reeds", function() -- grass and cattails left and right
 			local t = {}
 			for i, q in { { -4.45, 3.3, 5 }, { -4.1, 2.4, -4 }, { -3.75, 1.5, -10 }, { 4.45, 2.9, -5 }, { 4.1, 3.6, 3 }, { 3.7, 1.7, 10 }, { -4.6, 1.9, -8 }, { 4.62, 1.8, 8 } } do
@@ -1044,7 +1207,9 @@ return function(Items)
 			local side = q == 0 and 0 or q / abs(q)
 			a:limb("Petal" .. i, base * CF(q * 0.12, 0.06 * abs(q), (3 - abs(q)) * 0.17) * rz(-step * q), "turn z " .. -side * (2 + abs(q) * 1.6) .. " 6 up; turn x " .. (4 - abs(q)) .. " 6 up"):mesh("lotus.petal", function()
 				local m, z = puff(petal(1), 0.42, { mid = { 0, 1.5 }, p = 1.7 })
-				local t = { { m, EDGE, 30 }, { patch(petal(0.76), z, 0.05, 0.03), PETAL, 40 }, { stripe({ { 0, 0.4 }, { 0, 1.1 }, { 0, 1.8 }, { 0, 2.4 }, { 0, 2.95 } }, { 0.09, 0.08, 0.07, 0.05, 0.02 }, z, 0.1), c(92, 104, 190) } }
+				local t = { { m, EDGE, 30 }, { patch(petal(0.76), z, 0.05, 0.03), PETAL, 40 } }
+				if plain then return tint(t) end -- the veins are too thin for the light copy
+				table.insert(t, { stripe({ { 0, 0.4 }, { 0, 1.1 }, { 0, 1.8 }, { 0, 2.4 }, { 0, 2.95 } }, { 0.09, 0.08, 0.07, 0.05, 0.02 }, z, 0.1), c(92, 104, 190) })
 				for _, x in { -1, 1 } do table.insert(t, { stripe({ { x * 0.12, 0.5 }, { x * 0.26, 1.1 }, { x * 0.3, 1.7 }, { x * 0.2, 2.3 } }, { 0.05, 0.05, 0.04, 0.015 }, z, 0.085), c(64, 72, 150) }) end
 				return tint(t)
 			end, ALL, "Smooth")
@@ -1077,7 +1242,7 @@ return function(Items)
 	end)
 
 	---------------------------------------------------------------- WINKLO PAINTER: silver prize card, Winklo with a big brush and a pencil
-	Items.add("winklopainter", { name = "Winklo Painter", family = "Cards", level = "Mythic", yaw = -14 }, function(s)
+	Items.add("winklopainter", { name = "Winklo Painter", family = "Cards", level = "Mythic", yaw = -14, row = 22 }, function(s)
 		plain = s.rec ~= nil
 		local screws = s:check("count", 4, 3)
 		local gold = s:check("color", true, false)
@@ -1090,15 +1255,15 @@ return function(Items)
 		end
 		local k, back = encase(s, { border = c(226, 172, 50), label = "WINKLO PAINTER", id = "painter", grade = "10", note = "PRIZE CARD  -  NO. 001", frame = c(214, 158, 40), plate = c(30, 32, 44), ink = c(246, 214, 120), dim = c(214, 206, 180), box = c(196, 140, 34), stars = c(36, 38, 46), icon = function() local t = { { coin(1.0, 0.08, 0, 0, 26), c(238, 232, 214) } }; for _, q in brushsign(0.08) do table.insert(t, q) end; return tint(t) end })
 		-- brushed silver: fine lines across the whole card
-		k:part(CF(0, 0, 0.02), W - 0.85, H - 0.85, 0.12, BRUSHED, "Paint")
+		k:mesh("painter.silver", function() return G.frame(box(W - 1.15, H - 1.15), box(PW + 0.3, PH + 0.3, 0, PY), 0.12) end, BRUSHED, "Glossy", { at = CF(0, 0, 0.02) }) -- words and narrow strips only. Open behind the picture
 		k:mesh("painter.brushed", function() -- and the line of the artist with two small stars
 			local t = { { join({ line(-5.3, -2.4, -8.32, 0.12), star(0.18, 0.06, 4.7, -8.32), star(0.18, 0.06, 5.2, -8.32) }), c(30, 30, 38) } }
 			for i = 1, few(46, 12) do
 				local y = -8.5 + 17 * (i - some(i, 1)) / few(46, 12)
-				if abs(y - 5.52) > 0.45 and abs(y + 8.32) > 0.2 then table.insert(t, { line(-6.0, 6.0, y, 0.05 + 0.04 * some(i, 2), 0.02 + 0.002 * (i % 3)), i % 2 == 0 and c(142, 145, 152) or c(114, 117, 124) }) end
+				if abs(y - 5.52) > 0.45 and abs(y + 8.32) > 0.2 then table.insert(t, { line(-5.9, 5.9, y, 0.05 + 0.04 * some(i, 2), 0.02 + 0.002 * (i % 3)), i % 2 == 0 and c(142, 145, 152) or c(114, 117, 124) }) end
 			end
 			return tint(t)
-		end, ALL, "Smooth", { at = CF(0, 0, 0.08) })
+		end, ALL, "Flat", { at = CF(0, 0, 0.08) })
 		-- title plate. A light band comes out of it, runs over the letters and sinks in again
 		local plateat = CF(0, 7.05, 0.08)
 		k:mesh("painter.title" .. (gold and "" or "flat"), function()
@@ -1114,7 +1279,7 @@ return function(Items)
 			return tint(t, 20)
 		end, ALL, "Gloss", { at = plateat })
 		k:mesh("painter.words", function() local m, wide = letters("WINKLO PAINTER", 0.95, { bold = 1.8, gap = 0.95, depth = 0.16 }); return G.scale(m, min(1, 9.9 / wide), 1, 1) end, c(22, 20, 24), "Gloss", { at = plateat * CF(0, 0, gold and 0.38 or 0.2) })
-		if gold then k:limb("Gleam", plateat * CF(-4.72, 0, 0.3), "slide x 9.44 7 hold; slide z 0.32 7 pulse"):mesh("painter.gleam", function() return G.extrude({ { -0.6, -0.92 }, { 0.1, -0.92 }, { 0.6, 0.92 }, { -0.1, 0.92 } }, 0.03) end, c(255, 250, 220), "Smooth", { t = 0.55 }) end
+		if gold then k:limb("Gleam", plateat * CF(-4.72, 0, 0.3), "slide x 9.44 7 hold; slide z 0.32 7 pulse"):mesh("painter.gleam", function() return G.extrude({ { -0.6, -0.92 }, { 0.1, -0.92 }, { 0.6, 0.92 }, { -0.1, 0.92 } }, 0.03) end, c(255, 250, 220), "Flat", { t = 0.55 }) end
 		k:mesh("painter.subwords", function() return (letters("NO. 001", 0.64, { bold = 1.7, left = true, depth = 0.1 })) end, c(30, 30, 38), "Smooth", { at = CF(-5.25, 5.52, 0.1) })
 		small(k, "painter2", -1.3, 5.25, 5.52, 0.52, "First prize, big drawing contest", { color = c(34, 34, 42), align = "Right" })
 
@@ -1136,7 +1301,7 @@ return function(Items)
 				local t = { { plate(outline(2.25, 2.55, 0.1), 0.1), c(252, 250, 244) }, { raised(plate(outline(1.97, 2.27, 0.05, 2), 0.03), 0.1), tone } }
 				for _, q in draw() do table.insert(t, { raised(G.scale(q[1], 0.86, 0.86, 1), 0.13), q[2], q[3] }) end
 				return tint(t)
-			end, ALL, "Smooth")
+			end, ALL, "Flat")
 		end
 		sheet(1, -3.85, 1.32, 13, c(196, 226, 236), function() -- a rubber duck
 			return { { puff(smooth({ { -0.85, 0.0 }, { -0.75, -0.65 }, { 0, -0.85 }, { 0.75, -0.6 }, { 0.98, 0.15 }, { 0.6, -0.02 }, { 0.1, 0.05 } }, 3), 0.2, { p = 4 }), c(250, 200, 40), 60 }, { G.move(puff(G.circle(0.5, 16), 0.26, { p = 3 }), CF(-0.4, 0.42, 0)), c(252, 206, 52), 60 }, { plate({ { -1.15, 0.38 }, { -0.8, 0.2 }, { -0.8, 0.52 } }, 0.12), c(236, 110, 40) }, { coin(0.09, 0.28, -0.5, 0.55, 10), INK }, { stripe(curve({ { 0.05, -0.25 }, { 0.35, -0.42 }, { 0.68, -0.22 } }, 4), 0.07, function() return 0.18 end, 0.04), c(220, 150, 20) }, { line(-1.0, 1.0, -0.95, 0.12, 0.08), c(90, 160, 200) } }
@@ -1155,7 +1320,7 @@ return function(Items)
 			local t = {}
 			for i, q in { smooth(BODY, 3), ear(1), ear(-1), foot(1), foot(-1) } do t[i] = plate(wider(q, 0.18), 0.08 - 0.004 * i) end
 			return G.scale(join(t), K, K, 1)
-		end, WHITE, "Smooth", { at = CF(0, 0, -0.04) })
+		end, WHITE, "Flat", { at = CF(0, 0, -0.04) })
 		winklo(who, { k = K, noarms = true, hat = true, id = "look", look = 16, up = -8, wink = "5.2 pulse 0.4" })
 		who:mesh("painter.beret", function()
 			local m, z = puff(smooth({ { -1.45, 0.05 }, { -1.1, -0.28 }, { 0, -0.4 }, { 1.15, -0.2 }, { 1.7, 0.25 }, { 1.45, 0.75 }, { 0.4, 0.95 }, { -0.9, 0.62 } }, 3), 0.85, { p = 2.8 })
@@ -1168,33 +1333,38 @@ return function(Items)
 		local tip = V(2.85, PH / 2 - FEET - 1.75 + 0.04, 0.45) -- of the brush, in the field of the arm: it touches the frame
 		local far = Vector2.new(tip.X - handR.X, tip.Y - handR.Y)
 		local L, stick = far.Magnitude, CF(handR) * rz(-math.deg(math.atan2(far.X, far.Y)))
+		local armR = smooth({ { -0.4, 0.3 }, { 0.3, 0.55 }, { 0.75, 1.2 }, { 1.25, 1.25 }, { 1.35, 0.75 }, { 0.85, 0.05 }, { 0.1, -0.35 }, { -0.4, -0.3 } }, 3)
 		arm:mesh("painter.armR", function()
-			local shape = smooth({ { -0.4, 0.3 }, { 0.3, 0.55 }, { 0.75, 1.2 }, { 1.25, 1.25 }, { 1.35, 0.75 }, { 0.85, 0.05 }, { 0.1, -0.35 }, { -0.4, -0.3 } }, 3)
-			local t = { { puff(shape, 0.8, { p = 2.6, mid = { 0.45, 0.4 } }), PINK, 60 }, { raised(plate(wider(shape, 0.13), 0.06), -0.05), WHITE } }
+			local t = { { puff(armR, 0.8, { p = 2.6, mid = { 0.45, 0.4 } }), PINK, 60 } }
 			fingers(t, stick * CF(0, 0, 0.14))
 			return tint(t)
 		end, ALL, "Stud", { crease = 60 })
+		arm:mesh("painter.haloR", function()
+			local line = mirror({ { 0, -2.12 }, { 0.24, -2.05 }, { 0.38, L - 2.15 }, { 0.5, L - 1.62 }, { 0.68, L - 1.27 }, { 0.68, L - 0.85 }, { 0.5, L - 0.42 }, { 0.16, L + 0.02 } })
+			return join({ raised(plate(wider(armR, 0.13), 0.06), -0.05), G.move(plate(line, 0.05), stick * CF(0, 0, -0.42)) })
+		end, WHITE, "Flat")
 		arm:mesh("painter.brush", function()
 			local function part(pts, col, cr) return { G.move(G.lathe(pts, { n = few(12, 7) }), stick), col, cr or 40 } end
-			local hair, line = {}, {}
+			local hair = {}
 			for i, q in { { 0.36, 0 }, { 0.54, 0.35 }, { 0.55, 0.75 }, { 0.36, 1.2 }, { 0.0, 1.62 } } do hair[i] = { q[1], L - 1.62 + q[2] } end
-			for i, q in { { 0, -2.12 }, { 0.24, -2.05 }, { 0.38, L - 2.15 }, { 0.5, L - 1.62 }, { 0.68, L - 1.27 }, { 0.68, L - 0.85 }, { 0.5, L - 0.42 }, { 0.16, L + 0.02 } } do line[i] = q end
-			return tint({ part({ { 0, -2.0 }, { 0.12, -1.95 }, { 0.2, -1.2 }, { 0.26, 0.2 }, { 0.22, L - 2.1 } }, c(34, 116, 62)), part({ { 0.22, L - 2.15 }, { 0.27, L - 2.1 }, { 0.27, L - 1.95 }, { 0.3, L - 1.9 }, { 0.38, L - 1.56 } }, c(234, 188, 76)), part(hair, function(i, n) return i > n * 0.5 and c(40, 160, 226) or c(246, 236, 212) end, 60),
-				{ G.move(plate(mirror(line), 0.05), stick * CF(0, 0, -0.42)), WHITE } })
+			return tint({ part({ { 0, -2.0 }, { 0.12, -1.95 }, { 0.2, -1.2 }, { 0.26, 0.2 }, { 0.22, L - 2.1 } }, c(34, 116, 62)), part({ { 0.22, L - 2.15 }, { 0.27, L - 2.1 }, { 0.27, L - 1.95 }, { 0.3, L - 1.9 }, { 0.38, L - 1.56 } }, c(234, 188, 76)), part(hair, function(i, n) return i > n * 0.5 and c(40, 160, 226) or c(246, 236, 212) end, 60) })
 		end, ALL, "Gloss")
 		-- the other hand holds a pencil that is longer than Winklo
 		local rest = who:limb("Pencil", CF(-1.7, 1.75, 0.45), "turn z 4 3.7 sine 0.35")
 		local pen = CF(-0.6, 0.65, 0.62) * rz(-36)
+		local armL = smooth({ { 0.4, 0.35 }, { -0.4, 0.4 }, { -1.05, 0.15 }, { -1.45, -0.2 }, { -1.15, -0.6 }, { -0.4, -0.5 }, { 0.4, -0.35 } }, 3)
 		rest:mesh("painter.armL", function()
-			local shape = smooth({ { 0.4, 0.35 }, { -0.4, 0.4 }, { -1.05, 0.15 }, { -1.45, -0.2 }, { -1.15, -0.6 }, { -0.4, -0.5 }, { 0.4, -0.35 } }, 3)
-			local t = { { puff(shape, 0.8, { p = 2.6 }), PINK, 60 }, { raised(plate(wider(shape, 0.13), 0.06), -0.05), WHITE } }
+			local t = { { puff(armL, 0.8, { p = 2.6 }), PINK, 60 } }
 			fingers(t, pen * CF(0, -1.12, 0.14))
 			return tint(t)
 		end, ALL, "Stud", { crease = 60 })
+		rest:mesh("painter.haloL", function()
+			local line = mirror({ { 0, -3.18 }, { 0.28, -2.62 }, { 0.51, -1.95 }, { 0.51, 3.0 }, { 0.34, 3.24 }, { 0, 3.26 } })
+			return join({ raised(plate(wider(armL, 0.13), 0.06), -0.05), G.move(G.scale(plate(line, 0.05), 0.86, 0.86, 0.86), pen * CF(0, 0, -0.36)) })
+		end, WHITE, "Flat")
 		rest:mesh("painter.pencil", function()
 			local function part(pts, col, cr) return { raised(G.lathe(pts, { n = 6 }), 0.42), col, cr or 20 } end
-			return tint({ part({ { 0.34, -1.9 }, { 0.34, 2.3 } }, function(i) return floor((i - 1) / 2) % 2 == 0 and c(246, 178, 40) or c(222, 144, 26) end), part({ { 0.36, 2.3 }, { 0.36, 2.62 } }, SILVER), part({ { 0.33, 2.62 }, { 0.33, 2.95 }, { 0.2, 3.08 }, { 0, 3.1 } }, c(238, 120, 130)), part({ { 0.12, -2.6 }, { 0.34, -1.9 } }, c(240, 212, 164)), part({ { 0, -2.95 }, { 0.12, -2.6 } }, INK),
-				{ plate(mirror({ { 0, -3.18 }, { 0.28, -2.62 }, { 0.51, -1.95 }, { 0.51, 3.0 }, { 0.34, 3.24 }, { 0, 3.26 } }), 0.05), WHITE } })
+			return tint({ part({ { 0.34, -1.9 }, { 0.34, 2.3 } }, function(i) return floor((i - 1) / 2) % 2 == 0 and c(246, 178, 40) or c(222, 144, 26) end), part({ { 0.36, 2.3 }, { 0.36, 2.62 } }, SILVER), part({ { 0.33, 2.62 }, { 0.33, 2.95 }, { 0.2, 3.08 }, { 0, 3.1 } }, c(238, 120, 130)), part({ { 0.12, -2.6 }, { 0.34, -1.9 } }, c(240, 212, 164)), part({ { 0, -2.95 }, { 0.12, -2.6 } }, INK) })
 		end, ALL, "Gloss", { at = pen * CF(0, 0, -0.36), size = V(0.86, 0.86, 0.86) })
 
 		-- gray panel, screwed on
@@ -1210,7 +1380,7 @@ return function(Items)
 			for i, q in { { -4.68, 2.5, 20 }, { 4.68, 2.5, -35 }, { -4.68, -2.5, 60 }, { 4.68, -2.5, 5 } } do
 				if i <= screws then
 					local at = CF(q[1], q[2], 0)
-					table.insert(t, { G.move(coin(0.56, 0.03, 0, 0, 20), at), c(120, 124, 132) })
+					table.insert(t, { G.move(coin(0.56, 0.07, 0, 0, 20), at), c(120, 124, 132) })
 					table.insert(t, { G.move(G.lathe({ { 0.48, 0 }, { 0.47, 0.06 }, { 0.41, 0.16 }, { 0.26, 0.26 }, { 0, 0.31 } }, { n = few(20, 9) }), at * rx(90)), c(142, 146, 154), 60 })
 					table.insert(t, { G.move(G.cube(0.66, 0.13, 0.1), at * CF(0, 0, 0.29) * rz(q[3])), c(30, 31, 38) })
 				end
@@ -1224,7 +1394,7 @@ return function(Items)
 			for _, q in { first, { { 2.45, 0.85 }, { 2.75, 0.95 }, { 2.72, 0.2 }, { 2.95, 0.02 }, { 3.3, 0.4 }, { 3.5, 0.95 }, { 3.55, 0.05 }, { 3.6, 0.6 }, { 3.95, 0.98 }, { 4.12, 0.7 }, { 4.12, 0.05 }, { 4.2, 0.6 }, { 4.55, 0.98 }, { 4.75, 0.7 }, { 4.72, 0.2 }, { 4.95, 0.02 }, { 5.4, 0.35 } } } do table.insert(t, band(curve(q, 5), 0.2, 0.1)) end
 			table.insert(t, coin(0.15, 0.1, 2.88, 1.4, 10))
 			table.insert(t, band(curve({ { -0.5, -0.45 }, { 1.6, -0.28 }, { 4.2, -0.36 }, { 5.9, -0.18 }, { 4.6, -0.55 } }, 5), 0.13, 0.09))
-			return tint({ { G.move(G.scale(join(t), 1.05, 1.05, 1), CF(-2.75, -1.12, 0)), c(24, 28, 84) }, { line(-3.85, 3.85, -2.2, 0.15), INK },
+			return tint({ { G.move(G.scale(join(t), 1.05, 1.05, 1), CF(-2.75, -1.12, 0)), c(24, 28, 84) }, { line(-3.85, 3.85, -2.2, 0.15, 0.1), INK },
 				{ G.move(join({ plate(outline(0.62, 0.2, 0.04, 2), 0.06), G.move(plate({ { 0, -0.1 }, { 0.36, 0 }, { 0, 0.1 } }, 0.06), CF(0.36, 0, 0)), G.move(plate(outline(0.1, 0.24, 0.04, 2), 0.06), CF(-0.42, 0, 0)) }), CF(3.3, -2.66, 0) * rz(215)), INK } })
 		end, ALL, "Gloss", { at = CF(0, 0, 0.25) })
 		seriesback(back)

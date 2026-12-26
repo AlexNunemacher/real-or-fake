@@ -111,7 +111,7 @@ return function(Items)
 			return (odd and 1 or -1) * sqrt(best)
 		end
 
-		------------------------------ paint. Three pieces: nose, doors, back. The door gap and the C hide the joints, so every piece starts its studs where they end in full rows
+		------------------------------ paint. Three pieces: nose, doors, back. The door gap and the C hide the joints
 		local nose = CF(-14.05, 2.4, 0) * ry(-90) * rx(-8) -- place of the horseshoe
 		local shoeW = G.curve({ { -1.09, 0.8 }, { -0.84, 0.91 }, { -0.47, 1.02 }, { 0.11, 1.08 } })
 		local function shoeIn(p, more) -- how far inside the horseshoe
@@ -132,38 +132,24 @@ return function(Items)
 			cuts = { tip = tip, door = door, rear = rear, band = band }
 			return cuts
 		end
-		local function speck(p, d) return { v = { p, p + V(d, 0, 0), p + V(0, d, 0) }, f = { { 1, 2, 3 } } } end -- holds the box of a piece open, too small to see
-		local function piece(name, lo, hi, draw)
-			s:studded(name, function()
-				local list = draw()
-				table.insert(list, { speck(lo, 0.004), NAVY }); table.insert(list, { speck(hi, -0.004), NAVY })
-				return G.tint(list)
-			end, WHITE, "Paint")
-		end
-		piece("charon.nose", V(-14, 0.31, -6.375), V(-4.25, 7.06, 6.375), function()
-			local tip, hood = G.split(body3().tip, function(p) return -9.4 - p.X end)
-			local chin, face = G.split(tip, function(p) return chinY(abs(p.Z)) - p.Y end)
-			local inn, middle = G.split(face, function(p) return abs(p.Z) - 1.9 end)
-			local list = { { hood, SKY } }
-			for _, q in { { middle, SKY }, { chin, BLACK } } do -- the hole of the horseshoe, left and right half on their own: the big triangles in the middle have to be cut first
-				for _, half in { G.split(q[1], function(p) return p.Z end) } do table.insert(list, { select(2, G.split(half, function(p) return shoeIn(p, 0.05) end)), q[2] }) end
-			end
-			for _, fn in { function(p) return 5.1 - abs(p.Z) end, function(p) return p.Y - (low2(abs(p.Z))) end, function(p) return select(2, low2(abs(p.Z))) - p.Y end } do -- the openings in the bumper
-				local out
-				inn, out = G.split(inn, fn)
-				table.insert(list, { out, SKY })
-			end
-			return list
+		local function piece(name, draw, limb) (limb or s):mesh(name, function() return G.tint(draw()) end, WHITE, "Paint") end
+		piece("charon.nose", function() -- one sheet with holes for the horseshoe and for the openings in the bumper, so the rows of studs run through
+			local function cut(m, fn) local a, b = G.split(m, fn); return (G.split(G.tint({ { a, SKY }, { b, SKY } }), function() return 1 end)) end -- gives the sheet an edge where fn is 0
+			local m, _ = body3().tip, nil
+			for _, fn in { function(p) return p.Z end, function(p) return abs(p.Z) - 1.9 end, function(p) return 5.1 - abs(p.Z) end, function(p) return p.X < -9.4 and p.Y - chinY(abs(p.Z)) or 1 end } do m = cut(m, fn) end
+			_, m = G.split(m, function(p) return p.X < -9.4 and shoeIn(p, 0.05) or -1 end)
+			_, m = G.split(m, function(p) local z = abs(p.Z); local a, b = low2(z); return min(z - 1.9, 5.1 - z, p.Y - a, b - p.Y, -9.4 - p.X) end)
+			return { { m, function(p) return p.X < -9.4 and p.Y < chinY(abs(p.Z)) and BLACK or SKY end } }
 		end)
 		-- the fake: dark blue runs over the line onto the door
 		local spilled = s:check("seams", false, true)
-		piece(spilled and "charon.doors.fake" or "charon.doors", V(-4.25, 0.55, -6.375), V(6.25, 7.3, 6.375), function()
+		piece(spilled and "charon.doors.fake" or "charon.doors", function()
 			local door = G.split(body3().door, function(p) return backOfC(p.Y) - scoop(p.Y) - p.X end)
 			if not spilled then return { { door, SKY } } end
 			local clean, over = G.split(door, function(p) return p.X < 1 and 1 or backOfC(p.Y) - 2.7 - 0.5 * sin(p.Y * 3.1) - 0.45 * sin(p.Y * 2.2) - p.X end)
 			return { { clean, SKY }, { over, NAVY } }
 		end)
-		piece("charon.rear", V(-5.1, 0.08, -6.375), V(12.9, 6.83, 6.375), function() return { { body3().rear, NAVY } } end)
+		piece("charon.rear", function() return { { body3().rear, NAVY } } end)
 		s:mesh("charon.scoop", function() -- the door curves inwards, then comes the dark opening in front of the C
 			local depth = { 0.02, 0.2, 0.42, 0.6, 0.66, -0.04 }
 			local function at(p, t)
@@ -207,7 +193,7 @@ return function(Items)
 			return V(p.X, p.Y, t < 0 and -p.Z or p.Z)
 		end
 		local function hatch(x, z) return min(x - 5.5, 9.9 - x, abs(z) - 0.5, lerp(2.6, 1.7, (x - 5.5) / 4.4) - abs(z)) end -- the two openings over the engine
-		piece("charon.roof", V(-2.1, 0.2, -5.625), V(12.9, 7.7, 5.625), function()
+		piece("charon.roof", function()
 			local skin = warp(G.skin(function(p, t)
 				local q = 2 * t - 1
 				return over(lerp(-1.95, 12.88, p) + 0.42 * q * q * max(0, 1 - p * 8), q)
@@ -215,8 +201,8 @@ return function(Items)
 			local _, rest = G.split(skin, function(p) return hatch(p.X, p.Z) end, 80)
 			local _, roof = G.split(rest, inside)
 			return { { roof, NAVY } }
-		end)
-		s:mesh("charon.spine", function() return G.skin(function(p, t) return cabin.top(lerp(-1.8, 12.5, p), lerp(-0.3, 0.3, t)) + V(0, 0.2 * min(1, p * 5, (1 - p) * 4) * (1 - (2 * t - 1) ^ 2 * 0.55), 0) end, { nu = 18, nv = 4, out = 0.02, mid = cabin.mid }) end, NAVY, "Smooth")
+		end, s:limb("Roof", CF())) -- a limb of its own, or the kit takes its lower side for hidden and one sees the sky through the windows
+		s:mesh("charon.spine", function() return G.skin(function(p, t) return cabin.top(lerp(-1.8, 12.5, p), lerp(-0.3, 0.3, t)) + V(0, 0.2 * min(1, p * 5, (1 - p) * 4) * (1 - (2 * t - 1) ^ 2 * 0.55), 0) end, { nu = 18, nv = 4, out = 0.02, mid = cabin.mid }) end, NAVY, "Paint")
 		s:mesh("charon.engine", function() -- a dark well, in it the silver intake pipes and blue covers
 			local list = { { G.both(G.skin(function(p, t) return cabin.top(lerp(5.2, 10.1, p), lerp(0.1, 2.9, t)) - V(0, 0.92, 0) end, { nu = 5, nv = 3, out = 0, deep = 0.1, mid = V(7, 0, 1) })), BLACK } }
 			local main = {}
@@ -255,12 +241,12 @@ return function(Items)
 			local at = a + V(-d.Z, 0, d.X).Unit * lerp(0, lerp(0.4, 0.2, q ^ 4), p)
 			return V(at.X, body.top(at.X, clamp(at.Z, -4.85, 4.85)).Y, at.Z)
 		end
-		s:mesh("charon.windshield", function() return G.skin(function(p, t) return visor(lerp(0.05, 1, p), 2 * t - 1) end, { nu = 8, nv = 18, out = -0.04, deep = 0.05, mid = mid }) end, GLASS, "Gloss", { t = 0.5 })
-		s:mesh("charon.windows", function() return G.both(G.skin(function(p, t) local x = lerp(-3.95, 3.35, p); return cabin.side(x, lerp(5.12, max(5.2, overC(x) - 0.02), t)) end, { nu = 12, nv = 4, out = -0.05, deep = 0.05, mid = mid })) end, GLASS, "Gloss", { t = 0.5 })
+		s:mesh("charon.windshield", function() return G.skin(function(p, t) return visor(lerp(0.05, 1, p), 2 * t - 1) end, { nu = 8, nv = 18, out = -0.04, deep = 0.05, mid = mid }) end, GLASS, "Glossy", { t = 0.5 })
+		s:mesh("charon.windows", function() return G.both(G.skin(function(p, t) local x = lerp(-3.95, 3.35, p); return cabin.side(x, lerp(5.12, max(5.2, overC(x) - 0.02), t)) end, { nu = 12, nv = 4, out = -0.05, deep = 0.05, mid = mid })) end, GLASS, "Glossy", { t = 0.5 })
 		s:mesh("charon.blackglass", function() -- the rear windows, the edge of the windshield and the wipers are black
 			local rear = G.both(G.skin(function(p, t) local x = lerp(3.3, 5.66, p); return cabin.side(x, lerp(5.1, max(5.2, overC(x) - 0.02), t)) end, { nu = 8, nv = 4, out = 0, deep = 0.12, mid = mid }))
-			local cowl = G.skin(function(p, t) if p < 0.5 then return ledge(1 - 2 * p, t) end return visor((p - 0.5) * 0.24, 2 * t - 1) end, { nu = 4, nv = 24, out = 0.05, deep = 0.12, mid = mid })
-			local top = G.skin(function(p, t) return visor(lerp(0.94, 1.03, p), 2 * t - 1) end, { nu = 1, nv = 16, out = 0.02, deep = 0.08, mid = mid })
+			local cowl = G.skin(function(p, t) if p < 0.5 then return ledge(1 - 2 * p, t) end return visor((p - 0.5) * 0.24, 2 * t - 1) end, { nu = 4, nv = 24, out = 0.07, deep = 0.12, mid = mid })
+			local top = G.skin(function(p, t) return visor(lerp(0.94, 1.03, p), 2 * t - 1) end, { nu = 1, nv = 16, out = 0.06, deep = 0.12, mid = mid })
 			local pillar = G.both(G.skin(function(p, t) local y = lerp(5.1, 6.86, t); return cabin.side(lerp(3.2, 3.55, p) - (y - 5.1) * 0.12, y) end, { nu = 1, nv = 4, out = 0.05, deep = 0.15, mid = mid }))
 			local arms = {}
 			for _, w in { { 0.46, 0.17 }, { 0.6, 0.88 } } do
@@ -269,7 +255,7 @@ return function(Items)
 				table.insert(arms, G.tube(pts, 0.06, { n = 5 }))
 			end
 			return G.tint({ { rear, GLASS }, { cowl, BLACK }, { top, BLACK }, { pillar, BLACK }, { G.join(arms[1], arms[2]), c(40, 42, 50) } })
-		end, WHITE, "Gloss")
+		end, WHITE, "Glossy")
 		s:mesh("charon.seal", function() -- black rubber under the C, round the windows and along the doors
 			local up, belt = {}, {}
 			for _, p in cee do if p.Y > 5.3 and p.X < 5.8 then table.insert(up, p + V(0, -0.05, -0.12)) end end
@@ -281,8 +267,9 @@ return function(Items)
 		s:mesh("charon.cockpit", function()
 			local list = {}
 			local function put(m, col) table.insert(list, { m, col }) end
-			local function half(x) return x < -4.6 and 4.5 * clamp((x + 8.95) / 4.35, 0, 1) ^ (1 / 2.1) or cabin.side(x, 5.35).Z - 0.12 end
-			put(G.skin(function(p, t) local x = lerp(-8.8, 3.6, p); return V(x, body.top(x, (2 * t - 1) * 3.6).Y + 0.03, (2 * t - 1) * half(x)) end, { nu = 16, nv = 8, out = 0, deep = 0.05, mid = V(-1, 0, 0) }), c(24, 26, 33)) -- floor
+			local function half(x) return x < -4.6 and 4.5 * clamp((x + 8.95) / 4.35, 0, 1) ^ (1 / 2.1) or cabin.side(x, 5.35).Z end
+			local function lift(x, q) return 0.03 + 0.1 * clamp((x + 8) / 1.2, 0, 1) * lerp(1 - q ^ 4, 1, clamp((x + 6) / 1.4, 0, 1)) end -- how far the floor lies above the body. Its edge along the windshield stays low, or it would come out through the glass
+			put(G.skin(function(p, t) local x, q = lerp(-8.8, 3.6, p), 2 * t - 1; return V(x, body.top(x, q * 3.6).Y + lift(x, q), q * half(x)) end, { nu = 16, nv = 8, out = 0, deep = 0.16, mid = V(-1, 0, 0) }), c(24, 26, 33)) -- floor
 			local wall, z0 = {}, cabin.side(3.4, 5.2).Z - 0.12
 			for _, q in { -1, -0.9, -0.7, -0.4, 0, 0.4, 0.7, 0.9, 1 } do local p = over(3.4, q, K.edge(3.4) - 0.04); table.insert(wall, { p.Z, p.Y - 0.18 }) end
 			table.insert(wall, { z0, 5.1 }); table.insert(wall, 1, { -z0, 5.1 })
@@ -297,8 +284,8 @@ return function(Items)
 				for i, q in shape do small[i] = { q[1] * 0.78, 0.1 + q[2] * 0.87 } end
 				put(G.move(G.extrude(shape, 0.5, { bevel = 0.14 }), at), c(32, 34, 42))
 				put(G.move(G.extrude(small, 0.14, { bevel = 0.05 }), at * CF(0, 0, 0.29)), Items.shade(SKY, 0.95))
-				net(quilt, function(x, y) return at * V(x, y, 0.37), at.LookVector * -1 end, -0.8, 0.8, 0.2, 1.95, 1, 0.42, 0.045, function(x, y) return y > 0.2 and y < 1.45 and abs(x) < 0.76 end)
-				for _, k in { -1, 1 } do put(G.move(G.extrude(G.roundRect(0.17, 0.52, 0.08, 4), 0.06), at * CF(k * 0.6, 1.66, 0.37) * rz(k * 30)), BLACK) end -- the two slots beside the head
+				net(quilt, function(x, y) return at * V(x, y, 0.4), at.LookVector * -1 end, -0.8, 0.8, 0.2, 1.95, 1, 0.42, 0.045, function(x, y) return y > 0.2 and y < 1.45 and abs(x) < 0.76 end)
+				for _, k in { -1, 1 } do put(G.move(G.extrude(G.roundRect(0.17, 0.52, 0.08, 4), 0.06), at * CF(k * 0.6, 1.66, 0.4) * rz(k * 30)), BLACK) end -- the two slots beside the head
 			end
 			put(quilt, Items.shade(SKY, 0.6))
 			put(G.move(G.lathe(G.circle(0.07, 6, 0.62, 0), { n = 22, closed = true }), CF(-2.35, 5.95, 2) * rz(68)), c(48, 50, 60)) -- steering wheel
@@ -355,7 +342,7 @@ return function(Items)
 		s:mesh("charon.lamps", function() -- dark lamp housings, a pointed shadow runs from them towards the nose
 			return G.tint({ { body.pair(function(p, t) return body.front(lerp(2.95, 5.28, p), lampY(p, t)) end, { nu = 14, nv = 3, out = 0.05 }), c(34, 38, 48) },
 				{ body.pair(function(p, t) local z = lerp(1.8, 2.96, p); return body.front(z, lerp(3.8, 3.83, p) - (1 - t) * 0.6 * p ^ 1.2) end, { nu = 6, nv = 2, out = 0.04 }), c(12, 14, 20) } })
-		end, WHITE, "Gloss")
+		end, WHITE, "Glossy")
 		local eyes = s:check("count", 4, 3)
 		local light = s:limb("Lamps", CF(), "glow 0.4 5 up")
 		light:mesh(eyes == 4 and "charon.leds" or "charon.leds.fake", function()
@@ -432,12 +419,12 @@ return function(Items)
 			return G.tint({ { body3().band, NAVY }, { ring, NAVY }, { lid, NAVY } })
 		end, WHITE, "Gloss")
 		s:mesh("charon.tail", function() -- dark panel with nets, place for the name, black bumper with fins and a fine silver line
-			local panel = G.skin(function(p, t) local x = (W - 0.02) * sin((p - 0.5) * math.pi); local a, b = capY(x); return V(x, lerp(b, a, t), 0.02 - bow(x)) end, { nu = 18, nv = 3, out = 0, deep = 0.1, mid = V(0, 3.8, -6) })
+			local panel = G.skin(function(p, t) local x = (W - 0.02) * sin((p - 0.5) * math.pi); local a, b = capY(x); return V(x, lerp(b, a, t), 0.07 - bow(x)) end, { nu = 18, nv = 3, out = 0, deep = 0.1, mid = V(0, 3.8, -6) })
 			local r = bars()
 			local function inner(y) return lerp(2.85, 2.35, (y - 2.6) / 2.4) end -- the nets reach further in at the top
 			for _, q in { 1, -1 } do
-				net(r, function(x, y) return V(x * q, y, 0.09 - bow(x)), V(q * 0.25, 0, 1) end, 2.3, 5.75, 2.4, 5.3, 0.5, 0.27, 0.05, function(x, y) local a, b = capY(x); return y < a - 0.16 and y > b + 0.16 and x > inner(y) and x < W - 0.2 and abs(y - 4.24) > 0.24 end)
-				for _, y in { { 2.45, 3.98 }, { 4.5, 5.2 } } do bar(r, V(inner(y[1]) * q, y[1], 0.1), V(inner(y[2]) * q, y[2], 0.1), 0.06, V(0, 0, 1)) end
+				net(r, function(x, y) return V(x * q, y, 0.13 - bow(x)), V(q * 0.25, 0, 1) end, 2.3, 5.75, 2.4, 5.3, 0.5, 0.27, 0.05, function(x, y) local a, b = capY(x); return y < a - 0.16 and y > b + 0.16 and x > inner(y) and x < W - 0.2 and abs(y - 4.24) > 0.24 end)
+				for _, y in { { 2.45, 3.98 }, { 4.5, 5.2 } } do bar(r, V(inner(y[1]) * q, y[1], 0.14), V(inner(y[2]) * q, y[2], 0.14), 0.06, V(0, 0, 1)) end
 			end
 			local rows = {} -- the black bumper below, bowed as well
 			for i = 0, 14 do local x = 5.98 * sin((i / 14 - 0.5) * math.pi); local a = abs(x); local low = a < 4.4 and 0.85 or lerp(0.85, 1.75, ((a - 4.4) / 1.58) ^ 2); rows[i + 1] = { V(x, low, -1.65 - bow(x) * 0.6), V(x, 2.35, -1.65 - bow(x) * 0.6), V(x, 2.35, -0.02 - bow(x)), V(x, 2.05, 0.2 - bow(x)), V(x, low, 0.02 - bow(x)) } end
@@ -454,7 +441,7 @@ return function(Items)
 		red:mesh("charon.redline", function() return across(-5.56, 5.56, 4.24, 0.1, 0.16, 0.24, true) end, c(255, 30, 38), "Neon", { at = tail })
 		local function hexa(w, h, k) return { { -w, 0 }, { -w + k, h }, { w - k, h }, { w, 0 }, { w - k, -h }, { -w + k, -h } } end
 		s:mesh("charon.exhaust", function() return G.extrude(hexa(1.86, 0.5, 0.52), 0.5, { bevel = 0.07 }) end, CHROME, "Chrome", { at = CF(13.72, 1.46, 0) * ry(90) })
-		s:mesh("charon.pipes", function() local m = G.extrude(hexa(0.72, 0.34, 0.27), 0.12); local bar1 = G.cube(0.07, 0.62, 0.14); return G.tint({ { twice(G.move(m, CF(0.86, 0, 0))), c(12, 12, 15) }, { twice(G.move(bar1, CF(0.86, 0, 0.02))), CHROME } }) end, WHITE, "Smooth", { at = CF(13.93, 1.46, 0) * ry(90) })
+		s:mesh("charon.pipes", function() local m = G.extrude(hexa(0.72, 0.34, 0.27), 0.12); local bar1 = G.cube(0.07, 0.62, 0.14); return G.tint({ { twice(G.move(m, CF(0.86, 0, 0))), c(12, 12, 15) }, { twice(G.move(bar1, CF(0.86, 0, 0.02))), CHROME } }) end, WHITE, "Smooth", { at = CF(13.98, 1.46, 0) * ry(90) })
 		-- wing on two silver posts, rises and lowers
 		local wing = s:limb("Wing", CF(12.1, 5.72, 0), "slide y 0.8 9 hold")
 		wing:mesh("charon.wing", function() -- the front edge runs back at the tips
@@ -472,7 +459,7 @@ return function(Items)
 		------------------------------ wheels: thin tire, five Y spokes, dark with polished edges, light blue brakes. The front wheels steer a little
 		local function wheel(name, x, z, r, w, idle)
 			local k = s:limb(name, CF(x, r, z) * (z < 0 and ry(180) or CF()), idle)
-			k:mesh("charon.tire", function() return G.lathe({ { 0.78, 0.1 }, { 0.84, 0 }, { 0.95, 0.02 }, { 1, 0.2 }, { 1, 0.8 }, { 0.95, 0.98 }, { 0.84, 1 }, { 0.78, 0.9 } }, { n = 32, closed = true }) end, RUBBER, "Smooth", { at = CF(0, 0, -w / 2) * rx(90), size = V(r, w, r) })
+			k:mesh("charon.tire", function() return G.lathe({ { 0.8, 0.1 }, { 0.84, 0 }, { 0.95, 0.02 }, { 1, 0.2 }, { 1, 0.8 }, { 0.95, 0.98 }, { 0.84, 1 }, { 0.8, 0.9 } }, { n = 32, closed = true }) end, RUBBER, "Smooth", { at = CF(0, 0, -w / 2) * rx(90), size = V(r, w, r) })
 			k:mesh("charon.brake", function() -- drawn for a radius of 1: dark inside of the rim, brake disc, blue caliper
 				local out, inn = G.arc(0, 0, 0.66, 118, 196, 8), G.arc(0, 0, 0.44, 196, 118, 8)
 				for _, q in inn do table.insert(out, q) end
@@ -491,7 +478,7 @@ return function(Items)
 				for i = 0, 4 do for _, a in { 1, -1 } do for _, q in { 1, -1 } do -- polished edges on both sides of every arm
 					local turn, last = CFrame.Angles(0, 0, -2 * math.pi * i / 5), nil
 					for _, y in (q == 1 and { 0.17, 0.38, 0.45, 0.52, 0.63, 0.755 } or { 0.455, 0.52, 0.63, 0.755 }) do
-						local p = V(a * (off(y) + q * (wide(y) - 0.014)), y, face(y) + 0.008)
+						local p = V(a * (off(y) + q * (wide(y) - 0.014)), y, face(y) + 0.014)
 						if last then bar(edge, turn * last, turn * p, 0.034, turn * V(0, 0, 1)) end
 						last = p
 					end

@@ -4,9 +4,9 @@
 	REAL OR FAKE - lays the studs of the market on the light copies of the collectibles (Bake.luau).
 	A material starts its pattern at the middle of a part and runs straight through it, so on a melted shape it cuts through the studs at every edge.
 	Here every surface gets its own piece of the stud picture (Art/Stud Textures/StudItem_color.png) instead:
-		a flat face      whole studs, as many as fit, and the painted shadow falls down (on a flat top towards the viewer)
+		a flat face      whole studs, as many as fit, and the painted shadow falls down (on a flat top towards the viewer). The rows turn with a turned plate
 		a round body     the rows run around it like a belt (cylinder), or it gets six fields of whole studs like a ball made of plates
-		anything else    one even grid from each of the six sides. Where two sides meet the surface is cut along a clean line
+		anything else    one even grid from each of the six sides, whole studs up to the clean line where two sides meet
 		thin edges, wires, letters and the plates behind words stay plain
 
 	Studs.lay(points, faces, colors, o)   -> points, faces, colors, places in the picture (three Vector2 per face, 1 = the whole picture)
@@ -18,7 +18,7 @@
 		o.plain         true = no studs at all
 		o.words         list of { at = CFrame, w =, h = } in the space of the part, the words look to +Z of the CFrame: the studs under words are left out, whole studs only
 		o.clear         true = one can look through it, so words BEHIND it count too
-	There may be more faces than before, because round surfaces are cut where one field ends and flat ones around words.
+	There may be more faces than before, because round surfaces are cut where one field ends and flat ones around words. No gaps: the next face gets the new corners too (stitch).
 ]]
 local Studs = {}
 local V2, V3 = Vector2.new, Vector3.new
@@ -28,6 +28,7 @@ local TOP = V2(0.46 / CELLS, 0.46 / CELLS) -- the top of a stud: one even color
 Studs.PLAIN = { TOP, TOP, TOP }
 Studs.SLIM = 0.42 -- narrower than this share of a stud: plain
 Studs.SMALL = 0.8 -- narrower than this share: smaller studs that fill it
+Studs.watch = nil -- for Tools/ItemAudit.luau: function(places in the picture of all faces of one field)
 local AXES = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
 local BELT = 0.79 -- a round surface turns into its end where it looks 38 degrees out of the belt
 
@@ -65,6 +66,7 @@ end
 local function side(g, a) -- a = axis of the belt or nil
 	if a then return abs(g[a]) > strength(7, g, a) and a * 2 - (g[a] < 0 and 1 or 0) or 7 end
 	local x, y, z = abs(g[1]), abs(g[2]), abs(g[3])
+	x, y = x * 1.0002, y * 1.0001 -- a face that looks exactly between two sides must not be torn into its two triangles
 	local k = x >= y and x >= z and 1 or y >= z and 2 or 3
 	return k * 2 - (g[k] < 0 and 1 or 0)
 end
@@ -113,6 +115,120 @@ local function form(v, f, q, mid, H) -- what kind of body is this piece? "ball",
 		if s > best and belt[k][1] > 0.35 * total and max(H[x], H[y]) < 1.35 * min(H[x], H[y]) then best, axis = s, k end
 	end
 	return axis
+end
+
+local function arc(a, k) -- how long is a quarter of an oval, 45 degrees to both sides of its tip? k = from the middle to this tip, a = across
+	local s = 0
+	for i = 0, 15 do local r = ((i + 0.5) / 16 - 0.5) * pi / 2; s += sqrt((a * math.cos(r)) ^ 2 + (k * math.sin(r)) ^ 2) end
+	return s / 16 * pi / 2
+end
+
+-- A flat plate that is turned in its own plane: the studs turn with it, or its edges would cut through them. border = { from, to, from, to ... }
+local function along(border, A, B, area)
+	local function box(x, y) -- area of the box around it, when the rows run along x
+		local a0, a1, b0, b1 = 1e9, -1e9, 1e9, -1e9
+		for _, p in border do local s, t = p:Dot(x), p:Dot(y); a0, a1, b0, b1 = min(a0, s), max(a1, s), min(b0, t), max(b1, t) end
+		return max((a1 - a0) * (b1 - b0), 1e-9)
+	end
+	local straight = box(A, B)
+	if area / straight > 0.86 then return A, B end -- it fills its box well already
+	local dirs = {}
+	for i = 1, #border, 2 do
+		local d = border[i + 1] - border[i]
+		local s, t = d:Dot(A), d:Dot(B)
+		local l = sqrt(s * s + t * t)
+		if l > 1e-4 then
+			local r = atan2(t, s) % (pi / 2) -- a quarter turn changes nothing
+			local slot = floor(r / (pi / 2) * 90 + 0.5) % 90
+			dirs[slot] = dirs[slot] or { 0, 0 }
+			local q = dirs[slot]
+			if slot == 0 and r > pi / 4 then r -= pi / 2 end
+			q[1] += l; q[2] += r * l
+		end
+	end
+	local list = {}
+	for _, q in dirs do table.insert(list, q) end
+	table.sort(list, function(m, n) return m[1] > n[1] end)
+	local best, x, y = straight, A, B
+	for i = 1, min(#list, 6) do
+		local r = list[i][2] / list[i][1]
+		if r > pi / 4 then r -= pi / 2 end -- never more than half a quarter turn, so up stays up
+		local p, q = A * math.cos(r) + B * math.sin(r), B * math.cos(r) - A * math.sin(r)
+		local s = box(p, q)
+		if s < best * 0.995 then best, x, y = s, p, q end
+	end
+	if best > straight * 0.88 then return A, B end -- not worth it. A round plate always lands here
+	return x, y
+end
+
+-- Where a field ends its faces were cut. The next face is often not cut there, so a corner ends in the middle of its edge and the sky shines through in single dots.
+-- This gives that edge the same corner. from = the first face to look at
+local function stitch(V, F, C, U, from)
+	local names, once = {}, {} -- once: edges that only one face has
+	local function name(i) local k = names[i]; if not k then k = key(V[i]); names[i] = k end return k end
+	for i = from, #F do
+		local t = F[i]
+		for k = 1, 3 do
+			local a, b = name(t[k]), name(t[k % 3 + 1])
+			if a ~= b then local e = pair(a, b); if once[e] == nil then once[e] = { i, k } else once[e] = false end end
+		end
+	end
+	local ends, seen = {}, {}
+	for _, q in once do
+		if q then
+			local t = F[q[1]]
+			for _, i in { t[q[2]], t[q[2] % 3 + 1] } do if not seen[name(i)] then seen[name(i)] = true; table.insert(ends, { V[i], i }) end end
+		end
+	end
+	table.sort(ends, function(a, b) return a[1].X < b[1].X end)
+	local more = {} -- [face] = the new corners on its three edges
+	for _, q in once do
+		if not q then continue end
+		local t, k = F[q[1]], q[2]
+		local a, b = V[t[k]], V[t[k % 3 + 1]]
+		local l = (b - a).Magnitude
+		if l < 0.006 then continue end
+		local u, x0, x1, list = (b - a) / l, min(a.X, b.X) - 0.002, max(a.X, b.X) + 0.002, {}
+		local lo, hi = 1, #ends + 1
+		while lo < hi do local m = (lo + hi) // 2; if ends[m][1].X < x0 then lo = m + 1 else hi = m end end
+		for j = lo, #ends do
+			local p = ends[j]
+			if p[1].X > x1 then break end
+			local r = p[1] - a
+			local s = r:Dot(u)
+			if s > 0.003 and s < l - 0.003 and (r - u * s).Magnitude < 0.0015 then table.insert(list, { p[2], s / l }) end
+		end
+		if #list > 0 then
+			table.sort(list, function(m, n) return m[2] < n[2] end)
+			for j = #list, 2, -1 do if (list[j][2] - list[j - 1][2]) * l < 0.003 then table.remove(list, j) end end
+			more[q[1]] = more[q[1]] or {}
+			more[q[1]][k] = list
+		end
+	end
+	for i, lists in more do
+		local t, u, color, first = F[i], U[i], C and C[i], true
+		local function put(a, b, d) -- corner = { number of the point, normal, place in the picture }
+			local face, uv = { a[1], b[1], d[1], a[2], b[2], d[2] }, u == Studs.PLAIN and u or { a[3], b[3], d[3] }
+			if first then first = false; F[i], U[i] = face, uv else table.insert(F, face); table.insert(U, uv); if C then table.insert(C, color) end end
+		end
+		local function cut(a, b, d, one, two, three) -- one = the new corners between a and b, two = between b and d, three = between d and a
+			if not one then
+				if two then cut(b, d, a, two, three) elseif three then cut(d, a, b, three) else put(a, b, d) end
+				return
+			end
+			local last = a
+			for j = 1, #one + 1 do
+				local q, here = one[j], b
+				if q then
+					local n = a[2]:Lerp(b[2], q[2])
+					here = { q[1], n.Magnitude > 1e-6 and n.Unit or a[2], a[3]:Lerp(b[3], q[2]) }
+				end
+				cut(last, here, d, nil, not q and two or nil, j == 1 and three or nil)
+				last = here
+			end
+		end
+		cut({ t[1], t[4], u[1] }, { t[2], t[5], u[2] }, { t[3], t[6], u[3] }, lists[1], lists[2], lists[3])
+	end
 end
 
 function Studs.lay(v, f, c, o)
@@ -221,7 +337,7 @@ function Studs.lay(v, f, c, o)
 		for i, t in out do
 			local r = top(i)
 			local w = fields[r]
-			if not w then w = { code = t.code, area = 0, sum = Vector3.zero, border = 0, seen = {}, faces = {} }; fields[r] = w end
+			if not w then w = { code = t.code, area = 0, sum = Vector3.zero, border = 0, seen = {}, twice = {}, faces = {} }; fields[r] = w end
 			table.insert(w.faces, i)
 			w.area += area[i].Magnitude
 			w.sum += area[i]
@@ -229,14 +345,16 @@ function Studs.lay(v, f, c, o)
 				local e = keys[i][k]
 				local l = (t[k][3] - t[k % 3 + 1][3]).Magnitude
 				w.border += w.seen[e] and -l or l
+				if w.seen[e] then w.twice[e] = true end
 				w.seen[e] = true
 			end
 		end
 		local function plain(w) for _, i in w.faces do local t = out[i]; put(t[1], t[2], t[3], t.color, Studs.PLAIN) end end
+		local function tell(from) if Studs.watch then Studs.watch(table.move(U, from + 1, #U, 1, {})) end end
 
 		for _, w in fields do
 			local rim = max(w.border, 0) / 2
-			local strip = (rim - sqrt(max(rim * rim - 4 * w.area, 0))) / 2 -- how wide a strip with this area and this border would be
+			local strip, first = (rim - sqrt(max(rim * rim - 4 * w.area, 0))) / 2, #U -- how wide a strip with this area and this border would be
 			if w.area < 1e-6 or (w.border > 1e-3 and strip < Studs.SLIM * bump * 0.9) then plain(w) continue end
 			if w.code == 7 then
 				-- the belt
@@ -277,6 +395,7 @@ function Studs.lay(v, f, c, o)
 					end
 					put(t[1], t[2], t[3], t.color, uv)
 				end
+				tell(first)
 				continue
 			end
 			local k = (w.code + 1) // 2
@@ -285,9 +404,12 @@ function Studs.lay(v, f, c, o)
 			local flat = not ball and w.sum.Magnitude / w.area > 0.988
 			if flat then -- the rows of a slope run along the slope
 				N = w.sum.Unit
-				local along = abs(N:Dot(A)) < abs(N:Dot(B)) and A or B
-				A = (along - N * N:Dot(along)).Unit
+				local way = abs(N:Dot(A)) < abs(N:Dot(B)) and A or B
+				A = (way - N * N:Dot(way)).Unit
 				B = N:Cross(A)
+				local border = {}
+				for _, i in w.faces do for e = 1, 3 do if not w.twice[keys[i][e]] then table.insert(border, out[i][e][3]); table.insert(border, out[i][e % 3 + 1][3]) end end end
+				A, B = along(border, A, B, w.area)
 			end
 			-- b runs up and down in the picture, a from side to side
 			local wn, wa, wb = turn:VectorToWorldSpace(N), turn:VectorToWorldSpace(A), turn:VectorToWorldSpace(B)
@@ -297,28 +419,26 @@ function Studs.lay(v, f, c, o)
 			local sa = wa:Dot((-sb * wb):Cross(wn)) < 0 and -1 or 1
 			local la, lb, place, stud
 			if ball then
-				la, lb = pi / 2 * sqrt((H[a] * H[a] + H[k] * H[k]) / 2), pi / 2 * sqrt((H[b] * H[b] + H[k] * H[k]) / 2) -- a quarter of the way around
+				la, lb = arc(H[a], H[k]), arc(H[b], H[k])
 				place = function(p)
 					local g = p[4]
 					local d = max(abs(g[k]), 1e-6)
 					return 0.5 + atan2(g[a], d) * 2 / pi, 0.5 + atan2(g[b], d) * 2 / pi
 				end
 			else
-				local a0, a1, b0, b1 = 1e9, -1e9, 1e9, -1e9
+				local a0, a1, b0, b1 = 1e9, -1e9, 1e9, -1e9 -- the box around this field, not around the whole piece: whole studs up to the line where it turns into the next side
+				for _, i in w.faces do for j = 1, 3 do
+					local p = out[i][j][3]
+					local x, y = p:Dot(A), p:Dot(B)
+					a0, a1, b0, b1 = min(a0, x), max(a1, x), min(b0, y), max(b1, y)
+				end end
 				if flat then
-					for _, i in w.faces do for j = 1, 3 do
-						local p = out[i][j][3]
-						local x, y = p:Dot(A), p:Dot(B)
-						a0, a1, b0, b1 = min(a0, x), max(a1, x), min(b0, y), max(b1, y)
-					end end
 					local share = w.area / max((a1 - a0) * (b1 - b0), 1e-6)
 					if share > 0.72 and share < 0.81 and max(a1 - a0, b1 - b0) < 1.15 * min(a1 - a0, b1 - b0) and min(a1 - a0, b1 - b0) > 1.5 * bump then -- a round plate: a bit smaller, so the studs at the corners stay inside
 						local e = min(a1 - a0, b1 - b0) < 2.5 * bump and 0.06 or 0.04
 						local da, db = (a1 - a0) * e, (b1 - b0) * e
 						a0, a1, b0, b1 = a0 + da, a1 - da, b0 + db, b1 - db
 					end
-				else
-					a0, a1, b0, b1 = lo[a], lo[a] + size[a], lo[b], lo[b] + size[b]
 				end
 				la, lb = a1 - a0, b1 - b0
 				place = function(p) return (p[3]:Dot(A) - a0) / la, (p[3]:Dot(B) - b0) / lb end
@@ -397,6 +517,7 @@ function Studs.lay(v, f, c, o)
 				end
 				for _, poly in rest do lay(poly, false) end
 			end
+			tell(first)
 		end
 
 		local some = false
@@ -405,7 +526,7 @@ function Studs.lay(v, f, c, o)
 			for i = #F, laid + 1, -1 do F[i], U[i] = nil, nil; if C then C[i] = nil end end
 			for i = #V, points + 1, -1 do V[i] = nil end
 			for _, i in q.faces do local t = f[i]; put({ t[1], t[4] }, { t[2], t[5] }, { t[3], t[6] }, c and c[i], Studs.PLAIN) end
-		end
+		else stitch(V, F, C, U, laid + 1) end
 	end
 	return V, F, C, U
 end

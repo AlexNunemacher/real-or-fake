@@ -437,8 +437,9 @@ function G.split(m, fn, crease)
 		if not cuts[key] then
 			local k0, k1, d0 = 0, 1, d[a]
 			local k = d[a] / (d[a] - d[b])
-			for _ = 1, 5 do
+			for _ = 1, 6 do
 				local e = fn(v[a]:Lerp(v[b], k))
+				if abs(e) < 1e-4 then break end -- a straight cut: the first guess is right already
 				if (e > 0) == (d0 > 0) then k0 = k else k1 = k end
 				k = (k0 + k1) / 2
 			end
@@ -612,7 +613,7 @@ LIB.elbow = function() local pts = {}; for i = 0, 14 do local a = rad(90 * i / 1
 LIB.tire = function() return unit(G.lathe({ { 0.66, 0.08 }, { 0.74, 0 }, { 0.9, 0 }, { 0.97, 0.07 }, { 1, 0.2 }, { 1, 0.8 }, { 0.97, 0.93 }, { 0.9, 1 }, { 0.74, 1 }, { 0.66, 0.92 } }, { n = 40, closed = true })) end -- car tire, stands on Y, hole 66 %
 
 ---------------------------------------------------------------- from points to a Roblox mesh
-local function prepare(m, crease) -- weld, turn outwards, normals for every corner
+local function prepare(m, crease, from) -- weld, turn outwards, normals for every corner. from = an empty list: it gets the number every triangle had before, because triangles without a surface fall out
 	local key, ids, v = {}, {}, {}
 	for i, p in m.v do
 		local k = string.format("%d,%d,%d", floor(p.X * 5000 + 0.5), floor(p.Y * 5000 + 0.5), floor(p.Z * 5000 + 0.5))
@@ -620,10 +621,11 @@ local function prepare(m, crease) -- weld, turn outwards, normals for every corn
 		ids[i] = key[k]
 	end
 	local f, vol = {}, 0
-	for _, t in m.f do
+	for i, t in m.f do
 		local a, b, c = ids[t[1]], ids[t[2]], ids[t[3]]
 		if a ~= b and b ~= c and a ~= c and (v[b] - v[a]):Cross(v[c] - v[a]).Magnitude > 1e-9 then
 			table.insert(f, { a, b, c })
+			if from then table.insert(from, i) end
 			vol += v[a]:Dot(v[b]:Cross(v[c]))
 		end
 	end

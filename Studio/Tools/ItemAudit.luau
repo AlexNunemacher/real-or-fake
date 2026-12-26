@@ -10,7 +10,9 @@
 	STUDS    how much of what one can see carries studs, and the largest parts without: name [material] share. Flat, Glossy, Neon and see-through ones are plain on purpose
 	DOUBLE   two faces in one plane on top of each other. They flicker, and their studs run through each other. Move one by 0.05 or more, or take the hidden one away
 	BAD      studs that are pulled long, pressed together or much too big or small
+	CUT      studs that an edge cuts through. Under 15 % looks clean. More: draw the part in simpler pieces, each one with room for whole studs
 	CLASH    one name for two drawings: the fake would look like the real one
+	PAPER    a finished piece without any thickness. Roblox makes nothing out of it, so it cannot be seen
 ]]
 local abs, floor, max, min, sqrt = math.abs, math.floor, math.max, math.min, math.sqrt
 local CELLS = 4
@@ -32,14 +34,43 @@ local function size(poly) local s = 0; for i = 1, #poly, 2 do local j = i + 2 > 
 return function(lab)
 	local Items, Bake, Studs, Shapes, Kit = require(lab.ItemKit), require(lab.Bake), require(lab.Studs), require(lab.Shapes), require(lab.Kit)
 	Bake.trace = true
+	local whole, cut = 0, 0
+	local function count(list) -- places in the picture of one field. Looks at 16 points on the top of every stud
+		local cells = {}
+		for _, uv in list do
+			local ax, ay, bx, by, cx, cy = uv[1].X * CELLS, uv[1].Y * CELLS, uv[2].X * CELLS, uv[2].Y * CELLS, uv[3].X * CELLS, uv[3].Y * CELLS
+			local d = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+			if abs(d) < 1e-9 then continue end
+			for i = floor(min(ax, bx, cx) * 8), floor(max(ax, bx, cx) * 8) do for j = floor(min(ay, by, cy) * 8), floor(max(ay, by, cy) * 8) do
+				local x, y = (i + 0.5) / 8, (j + 0.5) / 8
+				local fx, fy = x % 1 - 0.5, y % 1 - 0.5
+				if fx * fx + fy * fy < 0.085 then
+					local s, t = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / d, ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / d
+					if s >= -1e-6 and t >= -1e-6 and s + t <= 1 + 1e-6 then
+						local n = floor(x) * 100003 + floor(y)
+						cells[n] = cells[n] or {}
+						cells[n][i * 100003 + j] = true
+					end
+				end
+			end end
+		end
+		for _, c in cells do
+			local n = 0
+			for _ in c do n += 1 end
+			if n >= 15 then whole += 1 elseif n > 1 then cut += 1 end
+		end
+	end
 	return function(id, o)
 		o = o or {}
 		local out, sum = {}, { double = 0, bad = 0, plain = 0, area = 0, clash = 0 }
 		local bump = Bake.bump(id)
+		Bake.release(id) -- otherwise the finished copy from before comes back and nobody counts its studs. (Of the big copy real and fake are one, so only the real one gets a line CUT)
 		for _, version in { "real", "fake" } do
 			local r, T
+			whole, cut, Studs.watch = 0, 0, count
 			if o.low then r = Bake.recipe(id, version == "fake" and { color = true } or nil, true)
 			else r = Bake.big(id, true); T = version == "real" and 1 or 2 ^ (2 ^ #r.kinds - 1) end
+			Studs.watch = nil
 			local at = { [0] = CFrame.new() }
 			for i, l in r.limbs do at[i] = at[l.up] * l.rel end
 			-- all faces that this version shows
@@ -59,6 +90,12 @@ return function(lab)
 				end
 			end
 			local head = version .. (o.low and " (light)" or "")
+			for _, b in r.pieces do
+				local lo, hi = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
+				for _, p in b.v do lo, hi = lo:Min(p), hi:Max(p) end
+				local s = hi - lo
+				if #b.v > 0 and min(s.X, s.Y, s.Z) < 0.002 then sum.paper = (sum.paper or 0) + 1; table.insert(out, "  " .. head .. ": PAPER, nothing will be seen of " .. tostring(b.name)) end
+			end
 			---- how much carries studs
 			local all, with, plain, bad = 0, 0, {}, {}
 			for _, t in tris do
@@ -90,7 +127,8 @@ return function(lab)
 			table.insert(out, string.format("  %s: STUDS on %s of the surface. Plain: %s", head, share(1 - p), names))
 			local w, where = list(bad, 0.004, 8)
 			if w > 0.004 then table.insert(out, string.format("  %s: BAD studs on %s: %s", head, share(w), where)) end
-			if version == "real" then sum.plain, sum.area = p, all end
+			if whole + cut > 0 then table.insert(out, string.format("  %s: CUT %s of %d studs", head, share(cut / (whole + cut)), whole + cut)) end
+			if version == "real" then sum.plain, sum.area, sum.cut = p, all, cut / max(whole + cut, 1) end
 			sum.bad = max(sum.bad, w)
 			---- two faces in one plane
 			local planes = {}

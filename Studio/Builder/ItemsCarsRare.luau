@@ -188,7 +188,8 @@ return function(Items)
 	end
 	-- goes on from the edge of a body with more rings { inwards, deep } and closes the last one. ids = the edge, counter-clockwise seen from outside
 	-- bent = function(p): the edge counts as flat (x = 0) and every new point is moved by it, for an end that is round seen from above
-	local function dent(m, ids, steps, bent)
+	-- upright = closes it with strips from the lower to the upper edge instead of a star of triangles: follows an end that is round seen from above, and the studs on it stay in one piece
+	local function dent(m, ids, steps, bent, upright)
 		local n, mid, axis, flat = #ids, Vector3.zero, Vector3.zero, {}
 		for k, i in ids do flat[k] = bent and V(0, m.v[i].Y, m.v[i].Z) or m.v[i]; mid += flat[k] / n end
 		for k, p in flat do axis += (p - mid):Cross(flat[k % n + 1] - mid) end
@@ -205,6 +206,17 @@ return function(Items)
 			end
 			for k = 1, n do local j = k % n + 1; table.insert(m.f, { last[k], last[j], now[j] }); table.insert(m.f, { last[k], now[j], now[k] }) end
 			last = now
+		end
+		if upright then
+			local function z(k) return m.v[last[k]].Z end
+			local from, to = 1, 1
+			for k = 2, n do if z(k) < z(from) then from = k end; if z(k) > z(to) then to = k end end
+			local a, b = from % n + 1, from -- a walks forward along the edge, b backward
+			for _ = 3, n do
+				local c, d = a % n + 1, (b - 2) % n + 1
+				if b == to or a ~= to and z(c) <= z(d) then table.insert(m.f, { last[a], last[c], last[b] }); a = c else table.insert(m.f, { last[d], last[b], last[a] }); b = d end
+			end
+			return m
 		end
 		mid -= axis * steps[#steps][2]
 		table.insert(m.v, bent and bent(mid) or mid)
@@ -461,7 +473,7 @@ return function(Items)
 		local function straight(u, y, d) return V(TAIL - bow(u) * (1 - 0.3 * clamp(d / 0.6, 0, 1)) + d, y, -u) end -- for things that stand straight out of the back
 
 		------------------------------ outlines of the openings: lamps on the fenders, nets left and right of the grille, scoops behind the front wheels, windows
-		local LAMP, OUT = V(-0.42, 0.8, 0.42).Unit, V(-0.85, 0, 0.5).Unit
+		local LAMP = V(-0.42, 0.8, 0.42).Unit
 		local function lamp(p, t, d) -- on the edge of the fender: p = 0 the slanting front end, 1 the end over the wheel. t = 0 inside, 1 outside, d = how deep
 			local x = lerp(-12.4 + 0.8 * t * t, -8.35 - 0.8 * t, p)
 			local w, far = body.line.wide(x), abs(x - FX)
@@ -476,7 +488,7 @@ return function(Items)
 		end
 		local function intake(p, t) return body.front(lerp(2, 5, p), lerp(lerp(1.12, 1.5, p), lerp(2.26, 2.6, p), t)) end
 		local function scoop(p, t) local y = lerp(1.15, 3.75, t); return body.side(lerp(FX + sqrt((FR + 0.8) ^ 2 - (y - FR) ^ 2), lerp(-4.55, -5.35, clamp(t * 2.2 - 1.2, 0, 1) ^ 2), p), y) end
-		local function lens(p, t) local k = sin(math.pi * clamp(p, 0.003, 0.997)) ^ 0.7; return body.side(lerp(-3.7, 5.6, p), 1.78 + lerp(-0.4, 0.55, t) * k), 1.3 * t * (1 - t) * clamp(k * 2.2 - 1.2, 0, 1) end -- the long bowl above the sill and how deep it is there
+		local function lens(p, t) local k = sin(math.pi * clamp(p, 0.003, 0.997)) ^ 0.7; return body.side(lerp(-3.7, 5.6, p), 1.78 + lerp(-0.4, 0.55, t) * k), 0.85 * t * (1 - t) * clamp(k * 2.2 - 1.2, 0, 1) end -- the long bowl above the sill and how deep it is there. Steeper and its edges would have no studs
 		local function shield(p, t) local k = 2 * t - 1; local x = lerp(-5.95 + 0.7 * k * k, -1.35 + 0.5 * abs(k) ^ 1.5, p); return cabin.top(x, k * (cabin.line.wide(x) - 0.42)) end
 		local function window(p, t)
 			local x = lerp(-4.2, 4.05, p)
@@ -501,21 +513,24 @@ return function(Items)
 			return skin
 		end
 		local function drawRoof() if not top2 then top2 = table.pack(roof.mesh({ from = -6.2, to = 13.2, step = 0.62, k = 0.42, deep = 0.12, holes = { panes[1], panes[2], across(panes[2]) } })) end return top2 end
-		s:studded("noir2.body", function()
+		local FAR = CF(0, 12, 0) -- the kit turns a drawing round when most of it looks to its middle. So what looks down is drawn far below and lifted to its place
+		s:mesh("noir2.body", function()
 			local m = draw()
 			local whole = dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.05, -0.05 }, { 0.17, -0.05 }, { 0.22, 0.22 } }, function(p) return V(TAIL - bow(p.Z) + p.X, p.Y, p.Z) end)
 			return shaded(whole)
 		end, PAINT, "Paint")
-		s:studded("noir2.roof", function() return shaded(drawRoof()[1]) end, PAINT, "Paint")
-		s:mesh("noir2.under", function() return shaded(sum(draw()[5], wells({ { FX, FR, FR + 0.23, 3.99 }, { RX, RR, RR + 0.24, 3.74 } }))) end, BLACK, "Smooth")
+		local lid = s:limb("Roof", CF()) -- a limb of its own, or the kit takes its lower side and parts of the seats for hidden and cuts holes into them
+		lid:mesh("noir2.roof", function() return shaded(drawRoof()[1]) end, PAINT, "Paint")
+		lid:mesh("noir2.lining", function() return G.move(drawRoof()[2], FAR:Inverse()) end, SATIN, "Paint", { at = FAR })
+		s:mesh("noir2.under", function() return G.move(sum(draw()[5], wells({ { FX, FR, FR + 0.23, 3.99 }, { RX, RR, RR + 0.24, 3.74 } })), FAR:Inverse()) end, BLACK, "Smooth", { at = FAR })
 		s:box(0.2, 0.86, 0, 24.4, 1.9, 7.2, BLACK, "Smooth") -- floor
 
 		------------------------------ glass and the inside: two brown seats, dashboard, steering wheel
-		s:mesh("noir2.glass", function() return bare(G.join(one(cabin, shield, { nu = 9, nv = 16, out = -0.04, deep = 0.02 }), pair(cabin, window, { nu = 14, nv = 4, out = -0.04, deep = 0.02 }))) end, c(20, 19, 20), "Smooth", { t = 0.36 })
+		s:mesh("noir2.glass", function() return bare(G.join(one(cabin, shield, { nu = 9, nv = 16, out = -0.04, deep = 0.02 }), pair(cabin, window, { nu = 14, nv = 4, out = -0.04, deep = 0.02 }))) end, c(20, 19, 20), "Glossy", { t = 0.36 })
 		s:mesh("noir2.cockpit", function()
-			local list = { { shaded(drawRoof()[2]), SATIN } }
+			local list = {}
 			local function put(m, col) table.insert(list, { m, col }) end
-			put(bare(G.skin(function(p, t) local x = lerp(-5.6, 5, p); local w = cabin.side(x, 5).Z; for _ = 1, 5 do w = cabin.side(x, body.top(x, w).Y + 0.1).Z end; local z = (2 * t - 1) * (w - 0.08); return V(x, body.top(x, z).Y, z) end, { nu = 12, nv = 8, out = 0.04, mid = V(0, -20, 0) })), c(22, 22, 26))
+			put(bare(G.skin(function(p, t) local x = lerp(-5.6, 5, p); local w = cabin.side(x, 5).Z; for _ = 1, 5 do w = cabin.side(x, body.top(x, w).Y + 0.1).Z end; local z = (2 * t - 1) * (w - 0.08); return V(x, body.top(x, z).Y, z) end, { nu = 12, nv = 8, out = 0.12, mid = V(0, -20, 0) })), c(22, 22, 26))
 			local seat = CF(1.5, 5.15, 1.55) * rz(-20) * ry(-90)
 			put(G.both(G.join(G.move(G.extrude(G.roundRect(1.7, 1.3, 0.4, 4), 0.4, { bevel = 0.12 }), seat), G.move(G.extrude(G.roundRect(0.8, 0.5, 0.2, 4), 0.34, { bevel = 0.1 }), seat * CF(0, 0.86, 0.04)))), c(112, 70, 44))
 			put(G.both(G.move(G.extrude(G.roundRect(1.05, 1.1, 0.3, 3), 0.1), seat * CF(0, -0.05, 0.2))), c(140, 92, 60))
@@ -533,6 +548,7 @@ return function(Items)
 		s:mesh("noir2.trim", function()
 			local list = {}
 			local function put(m, col) table.insert(list, { m, col }) end
+			put(draw()[6], HOLE) -- the edges of the openings, so nobody can look in under the paint
 			-- grille: the front edge of the body is its frame
 			local edge = {}
 			for i, k in flipped(draw()[3]) do edge[i] = draw()[1].v[k] end
@@ -540,7 +556,6 @@ return function(Items)
 			put(G.tube(edge, 0.065, { n = 5, closed = true }), c(74, 72, 74))
 			put(G.move(G.cube(0.07, 1.4, 0.08), CF(-13.9, 1.46, 0) * ry(-90)), SHINE)
 			-- nets beside it with a bright edge on top, scoops
-			put(shaded(twice(pit(sunk(mouth, OUT, { { 1, 0.02 }, { 0.97, 0.1 }, { 0.95, 0.34 } }), OUT))), HOLE)
 			local brow = {}
 			for i = 0, 10 do brow[i + 1] = intake(lerp(0, 1, i / 10), 1.04) + V(-0.03, 0.02, 0.02) end
 			put(G.both(G.tube(brow, { 0.03, 0.05, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.05, 0.04, 0.02 }, { n = 5 })), LINE)
@@ -554,7 +569,7 @@ return function(Items)
 			put(bare(G.both(G.skin(function(p, t) return lamp(lerp(0.045, 0.1, p), lerp(0.42, 0.78, t), 0.12) end, { nu = 2, nv = 3, out = 0, deep = 0.08, mid = body.mid }))), c(112, 114, 120)) -- small marker lens in the dark front end
 			-- black posts between windshield and side window, seals of the glass
 			put(bare(G.both(G.skin(function(p, t) return roof.at(lerp(-5.9, -0.75, p), lerp(7.55, 9.3, t)) end, { nu = 13, nv = 3, out = 0.035, deep = 0.02, mid = cabin.mid }))), c(20, 20, 24))
-			put(G.join(G.tube(panes[1], 0.06, { n = 5, closed = true }), G.both(G.tube(panes[2], 0.06, { n = 5, closed = true }))), c(20, 20, 24))
+			put(G.join(G.tube(panes[1], 0.06, { n = 4, closed = true }), G.both(G.tube(panes[2], 0.06, { n = 4, closed = true }))), c(20, 20, 24))
 			-- the line over the window that curls round its end and runs down as the edge of the door
 			local pts = {}
 			for _, q in { { -4.75, 5.02 }, { -4.1, 5.24 }, { -3, 5.62 }, { -1.8, 5.96 }, { -0.4, 6.24 }, { 1.2, 6.32 }, { 2.7, 6.18 }, { 3.85, 5.82 }, { 4.4, 5.32 }, { 4.3, 4.84 }, { 3.75, 4.44 }, { 3, 4.1 }, { 2.3, 3.5 }, { 1.7, 2.5 }, { 1.2, 1.3 } } do table.insert(pts, V(q[1], q[2], 0)) end
@@ -562,7 +577,7 @@ return function(Items)
 			local thick = {}
 			for i, p in pts do pts[i] = V(p.X, p.Y, onCar(body, cabin, p.X, p.Y) + 0.02); thick[i] = lerp(0.07, 0.032, clamp((i / #pts - 0.58) * 6, 0, 1)) * clamp(i / 5, 0.3, 1) end
 			put(G.both(G.tube(pts, thick, { n = 5 })), LINE)
-			local function along(a, b, n, r, fn) local t, w = {}, {}; for i = 0, n do local k = i / n; t[i + 1] = fn(lerp(a, b, k), k); w[i + 1] = r * clamp(min(k, 1 - k) * 8, 0.25, 1) end return G.both(G.tube(t, w, { n = 5 })) end
+			local function along(a, b, n, r, fn) local t, w = {}, {}; for i = 0, n do local k = i / n; t[i + 1] = fn(lerp(a, b, k), k); w[i + 1] = r * clamp(min(k, 1 - k) * 8, 0.25, 1) end return G.both(G.tube(t, w, { n = 4 })) end
 			put(along(4.3, 1.25, 8, 0.045, function(y) return body.side(lerp(-4.22, -3.92, (4.7 - y) / 3.45), y) + V(0, 0, 0.02) end), HOLE) -- front edge of the door
 			put(along(-12.3, -10.32, 8, 0.045, function(x) return body.side(x, 2.35) + V(0, 0, 0.01) end), HOLE) -- seam from the net to the wheel
 			put(along(-13.2, -5.5, 14, 0.05, function(x, k) return body.top(x, lerp(1.2, 3.3, k ^ 0.85)) + V(0, 0.015, 0) end), LINE) -- creases of the hood
@@ -599,18 +614,14 @@ return function(Items)
 			put(G.both(G.move(G.extrude(G.circle(0.43, 18), 0.14), cap)), HOLE)
 			return G.tint(list)
 		end, ALL, "Smooth")
-		s:mesh("noir2.netsx", function() -- all nets are very small studs
+		s:mesh("noir2.netsx", function() -- nets: behind the grille and beside it, on the hood and behind the roof
 			local list = {}
 			local face = {}
-			for i, k in flipped(draw()[3]) do local p = draw()[1].v[k]; face[i] = { p.Z * 0.95, 1.86 + (p.Y - 1.86) * 0.95 } end
+			for i, k in flipped(draw()[3]) do local p = draw()[1].v[k]; face[i] = { p.Z * 0.98, 1.86 + (p.Y - 1.86) * 0.98 } end
 			table.insert(list, { G.move(G.extrude(face, 0.05), CF(-13.8, 0, 0) * ry(-90)), NET })
-			table.insert(list, { bare(G.both(G.skin(function(p, t)
-				local a = p < 0.17 and p * 0.24 or p > 0.83 and 1 - (1 - p) * 0.24 or lerp(0.04, 0.96, (p - 0.17) / 0.66)
-				local k = 0.49 - 0.14 * clamp(1 - min(a, 1 - a) / 0.04, 0, 1) ^ 2
-				return lifted(intake, clamp(a, 0.015, 0.985), 0.5 + (2 * t - 1) * k, -0.16, V(-9, 2, 0))
-			end, { nu = 12, nv = 2, out = 0, deep = 0.04, mid = V(-9, 2, 0) }))), NET })
-			table.insert(list, { bare(pair(body, function(p, t) local x = lerp(-9.5 + 0.9 * (2 * t - 1) ^ 2, -6.4 + 0.3 * t, p); return body.top(x, lerp(0.42, lerp(1.7, 2.7, p), t)) end, { nu = 7, nv = 5, out = 0.035 })), c(34, 33, 35) })
-			table.insert(list, { bare(pair(cabin, function(p, t) local x = lerp(4, 10.8, p); return cabin.top(x, lerp(0.42, lerp(2.05, 1.45, p), t)) end, { nu = 10, nv = 4, out = 0.035 })), c(34, 33, 35) })
+			table.insert(list, { bare(G.both(G.skin(function(p, t) return lifted(intake, lerp(-0.015, 1.015, p), lerp(-0.04, 1.04, t), -0.11, V(-9, 2, 0)) end, { nu = 12, nv = 2, out = 0, deep = 0.04, mid = V(-9, 2, 0) }))), NET }) -- a little wider than the opening, it closes it
+			table.insert(list, { bare(pair(body, function(p, t) local x = lerp(-9.5 + 0.9 * (2 * t - 1) ^ 2, -6.4 + 0.3 * t, p); return body.top(x, lerp(0.42, lerp(1.7, 2.7, p), t)) end, { nu = 7, nv = 5, out = 0.08 })), c(34, 33, 35) })
+			table.insert(list, { bare(pair(cabin, function(p, t) local x = lerp(4, 10.8, p); return cabin.top(x, lerp(0.42, lerp(2.05, 1.45, p), t)) end, { nu = 10, nv = 4, out = 0.08 })), c(34, 33, 35) })
 			return G.tint(list)
 		end, ALL, "Stud")
 		s:mesh("noir2.shine", function() -- silver: spine over hood, glass, roof and tail, owls, rings of the caps
@@ -648,7 +659,7 @@ return function(Items)
 				return G.both(G.join(table.unpack(list)))
 			end, c(150, 160, 186), "Neon")
 		end
-		s:mesh("noir2.covers", function() return bare(G.both(G.skin(lamp, { nu = 12, nv = 6, out = 0.01, deep = 0.02, mid = body.mid }))) end, c(170, 184, 206), "Gloss", { t = 0.86 })
+		s:mesh("noir2.covers", function() return bare(G.both(G.skin(lamp, { nu = 12, nv = 6, out = 0.01, deep = 0.02, mid = body.mid }))) end, c(170, 184, 206), "Glossy", { t = 0.86 })
 
 		------------------------------ back: black net of six-sided plates, one red band over the whole width, glowing letters
 		local BAND, WIDE = {}, {}
@@ -682,8 +693,8 @@ return function(Items)
 		for i = 1, 5 do -- the light runs from the middle to both ends
 			local light = s:limb("Band" .. i, nil, "glow 0.5 5 sine " .. (0.95 - i * 0.07))
 			local k, name = i == 1 and not whole and 0.1 or (i - 1) / 5, i == 1 and not whole and "1fake" or tostring(i)
-			light:mesh("noir2.bandc" .. name, function() return bandPart(k, i / 5, 0.24, 0.32, 0.1, 0.15) end, c(255, 40, 50), "Neon")
-			light:mesh("noir2.coreb" .. name, function() return bandPart(k, i / 5, 0.08, 0.1, 0.13, 0.17) end, c(255, 206, 200), "Neon")
+			light:mesh("noir2.bandc" .. name, function() return bandPart(k, i / 5, 0.24, 0.32, 0.1, 0.18) end, c(255, 40, 50), "Neon")
+			light:mesh("noir2.coreb" .. name, function() return bandPart(k, i / 5, 0.08, 0.1, 0.13, 0.23) end, c(255, 206, 200), "Neon")
 		end
 		s:mesh("noir2.backbx", function()
 			local list = {}
@@ -725,7 +736,7 @@ return function(Items)
 				local u = (i - (pipes + 1) / 2) * 1.06
 				local at = CF(straight(u, 1.5, -0.52)) * rz(-90)
 				put(G.move(G.lathe({ { 0.31, 0.5 }, { 0.37, 0.5 }, { 0.37, 0.86 }, { 0.31, 0.86 } }, { n = 16, closed = true }), at), c(66, 66, 71))
-				put(G.move(G.lathe({ { 0.31, 0.8 }, { 0.4, 0.82 }, { 0.41, 0.92 }, { 0.37, 0.95 }, { 0.31, 0.93 } }, { n = 16, closed = true }), at), c(158, 158, 162))
+				put(G.move(G.lathe({ { 0.29, 0.8 }, { 0.4, 0.82 }, { 0.41, 0.92 }, { 0.37, 0.95 }, { 0.29, 0.93 } }, { n = 16, closed = true }), at), c(158, 158, 162))
 				put(G.move(G.lathe({ { 0.33, 0.5 }, { 0.33, 0.6 }, { 0, 0.6 } }, { n = 12 }), at), HOLE)
 			end
 			for _, u in { -1, 1 } do put(G.move(G.cube(0.8, 0.72, 0.09), CF(straight(u * (pipes == 6 and 2.12 or 1.59), 0.7, 0.16))), c(46, 46, 51)) end -- below the pipes, so that all of them can be counted from every side
@@ -741,7 +752,7 @@ return function(Items)
 			for i = 0, 14 do
 				local z = lerp(-3, 3, i / 14)
 				local thin = clamp((1 - abs(i / 7 - 1)) * 3.5, 0.06, 1) -- it grows out of the tail at both ends
-				local function p(x, h) return bend(V(x, top(min(x, 13.4), z) + (h > 0 and h * thin or h), z)) - V(12, 5.3, 0) end
+				local function p(x, h) return bend(V(x, top(min(x, 13.4), z) + (h > 0 and h * thin or h) - 0.05 * (1 - thin), z)) - V(12, 5.3, 0) end
 				rows[i + 1] = { p(11.5, 0.05), p(12.6, 0.16), p(13.75, 0.3), p(13.75, 0.02), p(12.6, 0), p(11.5, -0.02) }
 			end
 			return G.loft(rows)
@@ -773,7 +784,7 @@ return function(Items)
 		local function wheel(name, x, z, r, w, idle)
 			local out = z > 0
 			local k = s:limb(name, CF(x, r, z) * (out and CF() or ry(180)), idle)
-			k:mesh("noir2.tireb", function() return G.lathe({ { 0.86, 0.06 }, { 0.9, 0 }, { 0.955, 0.012 }, { 0.988, 0.08 }, { 1, 0.2 }, { 1, 0.8 }, { 0.988, 0.92 }, { 0.955, 0.988 }, { 0.9, 1 }, { 0.86, 0.94 } }, { n = 32, closed = true }) end, RUBBER, "Smooth", { at = CF(0, 0, -w / 2) * rx(90), size = V(r, w, r) })
+			k:mesh("noir2.tireb", function() return G.lathe({ { 0.86, 0.06 }, { 0.9, 0 }, { 0.955, 0.012 }, { 0.988, 0.08 }, { 1, 0.2 }, { 1, 0.8 }, { 0.988, 0.92 }, { 0.955, 0.988 }, { 0.9, 1 }, { 0.86, 0.94 } }, { n = 28, closed = true }) end, RUBBER, "Smooth", { at = CF(0, 0, -w / 2) * rx(90), size = V(r, w, r) })
 			k:mesh(out and "noir2.wheelb" or "noir2.wheelrightb", rimmed(out and 1 or -1), STEEL, "Smooth", { at = CF(0, 0, w / 2 - 0.05), size = V(r, r, r) })
 			k:mesh("noir2.brake", function() local t = G.arc(0, 0, 0.7, -40, 40, 10); for _, p in G.arc(0, 0, 0.44, 36, -36, 8) do table.insert(t, p) end return G.extrude(t, 0.16, { bevel = 0.03 }) end, BRAKE, "Smooth", { size = V(r, r, r), at = CF(0, 0, w / 2 - 0.05 - r * 0.33) * (out and CF() or rz(180)) })
 		end
@@ -808,11 +819,12 @@ return function(Items)
 			return V(x, wavy(x, abs(z) < r and max(0, abs(z) - flat) * r / (r - flat) or z).Y, z)
 		end
 		local cabin = shell({
-			from = -2.35, to = 13, low = 4.2, bulge = 1.2, round = { { -2.35, 0.5 }, { -1, 1.3 }, { 0.5, 1.5 }, { 3, 1.4 }, { 7, 1.6 }, { 10, 1.4 }, { 13, 0.7 } },
+			low = { { -2.35, 4.2 }, { 5.9, 4.2 }, { 6.5, 4.5 }, { 7, 4.68 }, { 7.6, 4.75 }, { 8.2, 4.68 }, { 8.7, 4.5 }, { 9.3, 4.2 }, { 11, 4.2 }, { 12, 4.55 }, { 13, 4.9 } }, -- goes round the rear wheel, or red paint shows above the tire
+			from = -2.35, to = 13, bulge = 1.2, round = { { -2.35, 0.5 }, { -1, 1.3 }, { 0.5, 1.5 }, { 3, 1.4 }, { 7, 1.6 }, { 10, 1.4 }, { 13, 0.7 } },
 			mid = { { -2.35, 5.34 }, { -1.95, 5.62 }, { -1, 6.24 }, { 0, 6.9 }, { 0.8, 7.4 }, { 1.2, 7.61 }, { 1.8, 7.78 }, { 3, 7.86 }, { 4.3, 7.8 }, { 5.65, 7.64 }, { 7, 7.38 }, { 8.3, 7.04 }, { 9.65, 6.64 }, { 11, 6.14 }, { 12.2, 5.64 }, { 13, 5.3 } },
 			edge = { { -2.35, 5.1 }, { -1.95, 5.32 }, { -1, 5.94 }, { 0, 6.62 }, { 0.8, 7.16 }, { 1.2, 7.38 }, { 1.8, 7.56 }, { 3, 7.66 }, { 4.5, 7.58 }, { 6, 7.36 }, { 7.5, 7.02 }, { 9, 6.6 }, { 10.5, 6.1 }, { 12, 5.5 }, { 13, 5.1 } },
 			wide = { { -2.35, 1.6 }, { -2.1, 2.6 }, { -1.6, 3.5 }, { -1, 4 }, { -0.35, 4.25 }, { 0.5, 4.2 }, { 1.5, 3.95 }, { 2.5, 3.8 }, { 4, 3.66 }, { 6, 3.5 }, { 8, 3.45 }, { 10, 3.3 }, { 12, 2.9 }, { 13, 2.6 } },
-			foot = { { -2.35, 1.8 }, { -1.9, 3 }, { -1.2, 3.9 }, { -0.35, 4.35 }, { 1, 4.5 }, { 3, 4.45 }, { 5, 4.5 }, { 8, 4.6 }, { 10, 4.3 }, { 12, 3.6 }, { 13, 3.1 } },
+			foot = { { -2.35, 1.8 }, { -1.9, 3 }, { -1.2, 3.9 }, { -0.35, 4.35 }, { 1, 4.5 }, { 3, 4.45 }, { 5, 4.5 }, { 8, 4.6 }, { 10, 4.3 }, { 11, 3.95 }, { 12, 3.41 }, { 13, 2.71 } },
 		})
 		local LEAN = 0.25 -- the tail is cut off slanted: the lip stands out at the top. Its lower edge and corners get round towards the end
 		local function bow(z) return 0.95 * (abs(z) / 4.1) ^ 2.2 end -- seen from above the back edge is an arc
@@ -821,6 +833,10 @@ return function(Items)
 			if x < -13.3 then -- the mouth is a flat oval
 				local k = lerp(1, 1 / max(0.05, sqrt((z / 1.86) ^ 2 + ((y - 2.3) / 0.56) ^ 2)), min(1, (-13.3 - x) / 0.65))
 				y, z = 2.3 + (y - 2.3) * k, z * k
+			elseif x > -9.5 and x < -5.5 then -- hump over the engine
+				local p = (x + 9.5) / 4
+				local k = z / (1.2 * sin(math.pi * clamp(p, 0.02, 0.98)) ^ 0.5 * lerp(1.1, 0.75, p))
+				y += 0.32 * max(0, 1 - k * k) * sin(math.pi * p ^ 0.8)
 			end
 			local q = 1.05 * clamp((x - 10.4) / 2.6, 0, 1)
 			local cy = body.line.low(x) + q
@@ -839,9 +855,10 @@ return function(Items)
 		local moons = s:check("count", 3, 2)
 		local top = plane(body.top(-12.95, 0), V(-0.62, 1, 0), V(1, 0.5, 0))
 		local function moon(i, w, back, h, deep) -- straight edge at the back, round in front
-			local f, t = onto(body, top * CF((i - (moons + 1) / 2) * 1.54, 0, 0)), {}
-			for k = 0, 14 do local a = math.pi * (1 + k / 14); t[k + 1] = f(math.sign(cos(a)) * abs(cos(a)) ^ 0.83 * w, back - h * abs(sin(a))) - top.ZVector * deep end
-			for k = 1, 5 do table.insert(t, f(lerp(w, -w, k / 6), back) - top.ZVector * deep) end
+			local on, t = onto(body, top * CF((i - (moons + 1) / 2) * 1.54, 0, 0)), {}
+			local function f(u, v) local p = on(u, v); return (deep > 0 and lean(p) or p) - top.ZVector * deep end -- the skin is bent after it is cut, what lies below follows it
+			for k = 0, 14 do local a = math.pi * (1 + k / 14); t[k + 1] = f(math.sign(cos(a)) * abs(cos(a)) ^ 0.83 * w, back - h * abs(sin(a))) end
+			for k = 1, 5 do table.insert(t, f(lerp(w, -w, k / 6), back)) end
 			return t
 		end
 		local HOOD = plane(body.top(-11.1, 0), V(-0.3, 1, 0), V(1, 0, 0)) -- place of the big number
@@ -867,32 +884,30 @@ return function(Items)
 			if not skin then
 				local holes = { bowl, across(bowl) }
 				for i = 1, moons do table.insert(holes, moon(i, 0.61, 0.38, 0.84, 0)) end
-				skin = table.pack(car.mesh({ from = -14, to = 14, step = 0.8, fine = -11.3, k = 0.45, holes = holes, at = { -13.93, -13.82, -13.66, -13.46, -13.24, -13.02, -12.8, -12.58, -12.36, -12.12, -11.88, -11.6, -11.3, 12.6, 13.2, 13.65 } }))
+				skin = table.pack(car.mesh({ from = -14, to = 14, step = 0.8, fine = -5.4, k = 0.45, holes = holes, at = { -13.93, -13.82, -13.66, -13.46, -13.24, -13.02, -12.8, -12.58, -12.36, -12.12, -11.88, -11.6, -11.3, 12.6, 13.2, 13.65 } }))
 			end
 			return skin
 		end
 		local function drawRoof() if not top2 then top2 = table.pack(roof.mesh({ from = -2.35, to = 13, step = 0.55, k = 0.42, deep = 0.14, holes = { panes[1], panes[2], panes[3], across(panes[3]) } })) end return top2 end
-		s:studded(moons == 3 and "velo.body" or "velo.bodyfake", function()
+		s:mesh(moons == 3 and "velo.body" or "velo.bodyfake", function()
 			local m = draw()
-			return shaded(dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.07, -0.05 }, { 0.22, -0.06 }, { 0.33, 0.03 }, { 0.4, 0.36 } })) -- the tail is hollow behind its lip
+			return shaded(dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.07, -0.05 }, { 0.22, -0.06 }, { 0.33, 0.03 }, { 0.4, 0.36 } }, nil, true)) -- the tail is hollow behind its lip
 		end, RED, "Paint")
-		s:studded("velo.roof", function() return shaded(drawRoof()[1]) end, RED, "Paint")
-		s:studded("velo.bulge", function() return bare(G.skin(function(p, t) -- hump over the engine
-			local x, k = lerp(-9.5, -5.5, p), 2 * t - 1
-			local w = 1.2 * sin(math.pi * clamp(p, 0.02, 0.98)) ^ 0.5 * lerp(1.1, 0.75, p)
-			return body.top(x, k * w) + V(0, 0.32 * (1 - k * k) * sin(math.pi * p ^ 0.8), 0)
-		end, { nu = 14, nv = 8, out = 0.02, mid = body.mid })) end, RED, "Paint")
+		local FAR = CF(0, 12, 0) -- the kit turns a drawing round when most of it looks to its middle. So what looks down is drawn far below and lifted to its place
+		local lid = s:limb("Roof", CF()) -- a limb of its own, or the kit takes its lower side and parts of the seats for hidden and cuts holes into them
+		lid:mesh("velo.roof", function() return shaded(drawRoof()[1]) end, RED, "Paint")
+		lid:mesh("velo.lining", function() return G.move(drawRoof()[2], FAR:Inverse()) end, c(38, 34, 38), "Paint", { at = FAR })
 		s:mesh("velo.under", function() -- everything dark below: the bottom, discs behind the wheels
-			return shaded(sum(draw()[5], wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } }, body)))
-		end, BLACK, "Smooth")
-		s:box(-0.15, 1, 0, 20.3, 1.65, 6.4, BLACK, "Smooth") -- floor
+			return G.move(sum(draw()[5], wells({ { FX, R, R + 0.26, 3.37 }, { RX, R, R + 0.28, 3.31 } }, body)), FAR:Inverse())
+		end, BLACK, "Smooth", { at = FAR })
+		s:box(-0.15, 1, 0, 20.3, 1.65, 6.2, BLACK, "Smooth") -- floor
 
 		------------------------------ glass and the inside: two blue seats, dashboard with three dials, wooden steering wheel, roll bar
-		s:mesh("velo.glass", function() return bare(G.join(one(cabin, shield, { nu = 8, nv = 22, out = -0.05, deep = 0.02 }), one(cabin, rear, { nu = 7, nv = 12, out = -0.05, deep = 0.02 }), pair(cabin, window, { nu = 7, nv = 5, out = -0.05, deep = 0.02 }))) end, GLASS, "Gloss", { t = 0.5 })
+		s:mesh("velo.glass", function() return bare(G.join(one(cabin, shield, { nu = 8, nv = 22, out = -0.05, deep = 0.02 }), one(cabin, rear, { nu = 7, nv = 12, out = -0.05, deep = 0.02 }), pair(cabin, window, { nu = 7, nv = 5, out = -0.05, deep = 0.02 }))) end, GLASS, "Glossy", { t = 0.5 })
 		s:mesh("velo.cockpit", function()
-			local list = { { shaded(drawRoof()[2]), c(38, 34, 38) } }
+			local list = {}
 			local function put(m, col) table.insert(list, { m, col }) end
-			put(bare(G.skin(function(p, t) local x = lerp(-1.7, 11, p); local w = cabin.side(x, 5.15).Z; for _ = 1, 5 do w = cabin.side(x, body.top(x, w).Y + 0.1).Z end; local z = (2 * t - 1) * (w - 0.07); return V(x, body.top(x, z).Y, z) end, { nu = 18, nv = 8, out = 0.05, mid = V(3, -20, 0) })), c(34, 32, 38))
+			put(bare(G.skin(function(p, t) local x = lerp(-1.7, 11, p); local w = cabin.side(x, 5.15).Z; for _ = 1, 5 do w = cabin.side(x, body.top(x, w).Y + 0.1).Z end; local q = 2 * t - 1; local z = math.sign(q) * abs(q) ^ 0.6 * (w - 0.13); return V(x, body.top(x, z).Y, z) end, { nu = 18, nv = 8, out = 0.1, mid = V(3, -20, 0) })), c(34, 32, 38))
 			local seat = CF(3.15, 6, 1.6) * rz(-16) * ry(-90)
 			put(G.both(G.move(G.extrude(G.roundRect(1.9, 2, 0.5, 4), 0.5, { bevel = 0.14 }), seat)), c(42, 52, 90))
 			local folds = {}
@@ -919,7 +934,7 @@ return function(Items)
 		local small = plane(body.side(-11.1, 2.75), V(-0.35, 0.05, 1), V(0, 1, 0)) -- little round lamp before the wheel
 		local LEAD = lamp.ZVector
 		local function lens(r, base, rise, n) return G.both(G.skin(function(p, t) local a = 2 * math.pi * p; return onLamp(0.02 + cos(a) * r * t, 0.2 + sin(a) * r * t) + LEAD * (base + rise * (1 - t * t)) end, { nu = n, nv = 3, out = 0, deep = 0.05, mid = body.mid })) end
-		s:mesh("velo.covers", function() return bare(G.both(G.skin(function(p, t) local u, v = drop(2 * math.pi * p); return onLamp(u * t, v * t) end, { nu = 28, nv = 4, out = 0.03, deep = 0.02, mid = body.mid }))) end, c(206, 216, 226), "Gloss", { t = 0.87 })
+		s:mesh("velo.covers", function() return bare(G.both(G.skin(function(p, t) local u, v = drop(2 * math.pi * p); return onLamp(u * t, v * t) end, { nu = 28, nv = 4, out = 0.03, deep = 0.02, mid = body.mid }))) end, c(206, 216, 226), "Glossy", { t = 0.87 })
 		local glow = s:limb("Lamps", nil, "glow 0.72 5 up")
 		glow:mesh("velo.light", function() -- the fluted glass is lit from behind: seven thin bright lines
 			local list = {}
@@ -941,7 +956,7 @@ return function(Items)
 			put(G.both(G.move(G.lathe({ { 0.21, 0 }, { 0.17, 0.1 }, { 0, 0.14 } }, { n = 14 }), small * rx(90))), c(150, 156, 168))
 			put(bare(G.both(spot(body, plane(body.side(-11.05, 3.72), V(-0.2, 0.1, 1), V(0, 1, 0)), 0.38, 0.14, 0.1, 14))), c(226, 120, 28))
 			return G.tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local tight = s:check("seams", true, false) -- a fake has a wide gap around the door
 		s:mesh("velo.trim", function() -- all the small painted and black things
 			local list = {}
@@ -966,12 +981,12 @@ return function(Items)
 			put(G.both(outline(body, plane(body.front(3.74, 2.2), V(-1, 0, 0.9), V(0, 1, 0)), function(a) return cos(a) * 0.43, sin(a) * 0.39 end, 0.055, 16)), SHADE)
 			-- lines of the hood, the trunk and round the wheels
 			local function along(q, n, y) local t = {}; for i, p in q do t[i] = V(p[1], 0, p[2]) end; t = smooth(t, 3); for i, p in t do t[i] = y(p) end; return G.both(G.tube(t, 0.05, { n = 4 })) end
-			put(along({ { -3.2, 0 }, { -3.3, 1.6 }, { -3.6, 2.75 }, { -4.6, 2.95 }, { -6.5, 2.85 }, { -8.4, 2.7 }, { -9.3, 2.3 }, { -9.62, 1.2 }, { -9.7, 0 } }, 3, function(p) return body.top(p.X, p.Z) - V(0, 0.02, 0) end), SHADE)
-			put(along({ { 11, 0 }, { 11.05, 1.6 }, { 11.2, 2.5 }, { 11.7, 2.85 }, { 12.8, 2.9 }, { 13.35, 2.7 }, { 13.5, 1.5 }, { 13.5, 0 } }, 3, function(p) return V(p.X, max(body.top(p.X, p.Z).Y, p.X < 13 and cabin.top(p.X, p.Z).Y or 0) - 0.02, p.Z) end), SHADE)
+			put(along({ { -3.2, 0 }, { -3.3, 1.6 }, { -3.6, 2.75 }, { -4.6, 2.95 }, { -6.5, 2.85 }, { -8.4, 2.7 }, { -9.3, 2.3 }, { -9.62, 1.2 }, { -9.7, 0 } }, 3, function(p) return body.top(p.X, p.Z) end), SHADE)
+			put(along({ { 11, 0 }, { 11.05, 1.6 }, { 11.2, 2.5 }, { 11.7, 2.85 }, { 12.8, 2.9 }, { 13.35, 2.7 }, { 13.5, 1.5 }, { 13.5, 0 } }, 3, function(p) return V(p.X, max(body.top(p.X, p.Z).Y, p.X < 13 and cabin.top(p.X, p.Z).Y or 0), p.Z) end), SHADE)
 			put(lips(body, arches, 0.08), SHADE)
 			-- white circles, three slots, scoop behind the wheel, slot behind the window, cream shield with V
-			put(bare(spot(body, HOOD, 1.46, 1.46, 0.05)), CREAM)
-			put(bare(G.both(spot(body, plane(body.side(2.2, 3.46), V(0, 0.05, 1), V(0, 1, 0)), 1.25, 1.25, 0.05))), CREAM)
+			put(bare(spot(body, HOOD, 1.46, 1.46, 0.09)), CREAM)
+			put(bare(G.both(spot(body, plane(body.side(2.2, 3.46), V(0, 0.05, 1), V(0, 1, 0)), 1.25, 1.25, 0.09))), CREAM)
 			for i = 0, 2 do put(bare(body.pair(function(p, t) local q = sin(math.pi * clamp(t, 0.03, 0.97)) ^ 0.25; return body.side(-3.45 + i * 0.76 + (1 - t) * 0.42 + (p - 0.5) * 0.44 * q, lerp(2.45, 4.25, t)) end, { nu = 2, nv = 8, out = s.rec and 0.12 or 0.035 })), HOLE) end -- the small copy for the shelf is coarser, there they lie higher
 			put(bare(body.pair(function(p, t) -- runs along the wheel arch, wide at the top, a point at the bottom
 				local y = lerp(1.95, 4.0, t)
@@ -984,7 +999,7 @@ return function(Items)
 			for _, z in { -1, 1 } do for _, q in { 1.95, 2.5 } do -- holes of the pipes
 				local a, b = V(10.4, 1.2, z * (q - 0.2)), V(13.75, 1.3, z * (q + 0.08))
 				local l = (b - a).Magnitude
-				put(G.move(G.lathe({ { 0.19, l - 0.02 }, { 0.19, l + 0.012 }, { 0, l + 0.012 } }, { n = 12 }), CFrame.lookAt(a, b) * rx(-90)), HOLE)
+				put(G.move(G.lathe({ { 0.19, l - 0.02 }, { 0.19, l + 0.05 }, { 0, l + 0.05 } }, { n = 12 }), CFrame.lookAt(a, b) * rx(-90)), HOLE)
 			end end
 			-- two raised vents in front of the windshield, open to the front, wipers
 			local function hump(k) return G.skin(function(p, t)
@@ -1005,9 +1020,8 @@ return function(Items)
 		s:mesh(moons == 3 and "velo.moons" or "velo.moonsfake", function() -- half-moon openings: a red slope, then black
 			local a, b, n = {}, {}, top.ZVector
 			for i = 1, moons do
-				local r1, r2, r3, r4 = moon(i, 0.74, 0.5, 0.99, 0.1), moon(i, 0.55, 0.34, 0.66, 0.13), -- the outer ring reaches far under the skin, whose openings have fewer corners
-					 moon(i, 0.54, 0.33, 0.64, 0.2), moon(i, 0.5, 0.28, 0.56, 0.55)
-				a[i], b[i] = pit({ r1, r2 }, n, true), pit({ r2, r3, r4 }, n)
+				a[i] = pit({ moon(i, 0.74, 0.5, 0.99, 0.1), moon(i, 0.55, 0.34, 0.66, 0.13) }, n, true) -- the outer ring reaches far under the skin, whose openings have fewer corners
+				b[i] = pit({ moon(i, 0.6, 0.39, 0.74, 0.17), moon(i, 0.54, 0.33, 0.64, 0.2), moon(i, 0.5, 0.28, 0.56, 0.55) }, n) -- the black begins under the slope
 			end
 			table.insert(a, draw()[6])
 			return G.tint({ { shaded(sum(table.unpack(a))), DARK }, { shaded(sum(table.unpack(b))), HOLE } })
@@ -1082,7 +1096,7 @@ return function(Items)
 				table.insert(list, { G.move(G.cube(0.6, 0.26, 0.14), tailAt(x, 2.93) * CF(0, 0, 0.05)), c(196, 66, 26) })
 			end
 			return G.tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local number = { color = c(26, 26, 32), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold) }
 		local year = s:check("label", "250", "205")
 		s:part(tail * CF(0, onTail(3.7), 0.04), 4.2, 0.98, 0.14, c(26, 26, 32), "Smooth")
@@ -1090,11 +1104,11 @@ return function(Items)
 		s:text(tail * CF(0, onTail(3.7), 0.23), 3.7, 0.6, "VELOCARI " .. year, number)
 		s:part(CF(-13.86, 1.4, 0) * ry(-90) * rx(-6), 2, 0.6, 0.14, c(28, 28, 34), "Smooth")
 		s:text(CF(-13.95, 1.41, 0) * ry(-90) * rx(-6), 1.7, 0.46, "V " .. year, { color = CREAM, stroke = false, pad = 0, font = number.font })
-		s:text(HOOD * CF(0, 0, 0.12), 2.2, 1.7, "62", number)
+		s:text(HOOD * CF(0, 0, 0.16), 2.2, 1.7, "62", number)
 		local side = onSide(body, 2.2, 3.46)
 		local r, u, n = side.RightVector, side.UpVector, -side.LookVector
 		local other = CFrame.fromMatrix(V(side.X, side.Y, -side.Z), V(-r.X, -r.Y, r.Z), V(u.X, u.Y, -u.Z), V(n.X, n.Y, -n.Z)) -- the same place on the right side, as in a mirror
-		for _, at in { side, other } do s:text(at * CF(0, 0, 0.12), 1.95, 1.5, "62", number) end
+		for _, at in { side, other } do s:text(at * CF(0, 0, 0.16), 1.95, 1.5, "62", number) end
 
 		------------------------------ wire wheels: fat tire, wide polished rim, crossed spokes, nut with three wings. They turn slowly, as if the car was driving
 		local METAL = s:check("color", c(158, 156, 152), c(206, 134, 32))
@@ -1133,7 +1147,6 @@ return function(Items)
 		local NIGHT, SILVER, INK, LINE = c(37, 29, 39), c(122, 118, 118), c(28, 24, 30), c(214, 203, 186)
 		local VIOLET, PLUM = real and c(126, 86, 198) or c(40, 112, 208), real and c(64, 48, 104) or c(24, 54, 108)
 		local function wood(k) return c(100, 86, 76):Lerp(k < 0 and c(62, 53, 48) or c(134, 118, 104), abs(k)) end -- k = -1 dark grain, 1 light grain
-		local GRAIN = { -0.35, 0.2, -0.6, 0.45, -0.1, 0.25, -0.55, 0, -0.4, 0.3, 0.55, -0.2, -0.5, 0.1, -0.25, 0.4 }
 		local FX, RX, R = -9.8, 6.45, 2.1
 		local arches = { { FX, R, R + 0.3 }, { RX, R, R + 0.3 } }
 		local body = shell({ -- the first section is the dark block of the grille, the painted face beside it bends back a little
@@ -1151,21 +1164,15 @@ return function(Items)
 		local function top(x) return body.top(x, 0).Y end
 		local function base(z) return -5.15 + 1.05 * (abs(z) / 3.8) ^ 2.2 end -- foot of the windshield
 
-		local function tub(rings) -- hollow without a back side. The light copy gets one: there a shape is turned by its volume, and an open hollow would lie inside out
-			local m = pit(rings, V(0, 1, 0))
-			if not s.rec then return shaded(m) end
-			local n, r = {}, { v = {}, f = {} }
-			for _, t in m.f do local a = m.v[t[1]]; local k = (m.v[t[2]] - a):Cross(m.v[t[3]] - a); for _, i in t do n[i] = (n[i] or Vector3.zero) + k end end
-			for i, p in m.v do r.v[i] = p - n[i].Unit * 0.12 end
-			for i, t in m.f do r.f[i] = { t[1], t[3], t[2] } end
-			return sum(m, r)
-		end
+		-- the kit turns a drawing round when most of it looks to its middle. So what looks down is drawn far below and lifted to its place, and the hollows (cabin, trunk) are drawn far above
+		local FAR = CF(0, 12, 0)
+		local UP = V(0, 1, 0)
 
 		------------------------------ outlines of all openings: hood middle, cabin, trunk, light strips, round lamps, low air intake
 		local FRONT = V(-1, 0, 0.34).Unit
 		local function strip2(p, t) return body.front(lerp(2.475 + 0.62 * (1 - t) ^ 1.3, 4.6 - 0.14 * (1 - t), p), lerp(3.5, 3.92, t)) end
 		local function low(p, t) return body.front(lerp(2.3, 4.36, p), lerp(lerp(0.56, 0.68, p), lerp(1.3, 1.1, p), t)) end
-		local function cab(p, t) local z = lerp(-HALF, HALF, t); return body.top(lerp(base(z) + 0.12, C1, p), z) end
+		local function cab(p, t) local z = lerp(-HALF, HALF, t); return body.top(lerp(base(z) + 0.07, C1, p), z) end
 		local function box(p, t) local x = lerp(D0 + 0.12, D1 - 0.28, p); return body.top(x, (2 * t - 1) * (deckHalf(x) - 0.14)) end
 		local slit, vent, room, trunk, hood, lamp = rim(strip2, 0.05, 0.24, 12, 1), rim(low, 0.05, 0.12, 9, 1), rim(cab, 0.07, 0.07, 14, 10), rim(box, 0.05, 0.08, 14, 8), {}, {}
 		local eye = plane(body.front(3.54, 2.84), FRONT, V(0, 1, 0))
@@ -1215,10 +1222,10 @@ return function(Items)
 		paint:studded("rolls2.body" .. tag, function()
 			local m = draw()
 			m = dent({ v = table.clone(m[1].v), f = table.clone(m[1].f) }, m[4], { { 0.5, 0 } }) -- closed at the back
-			return shaded(sum(m, G.join(G.skin(function(p, t) local a = t * 100 - 10; return rail(p, 0.55 * cos(rad(a)) - 0.05, 2.12 - 1.05 * sin(rad(a))) end, { nu = 26, nv = 5, out = 0.03, deep = 0.3, mid = V(8, 1.8, 0) }))))
-		end, ALL, "Paint", { paint = pearl }) -- gaps at z 4.125 and 4.875, x -13.1: only whole studs on the front corner
-		s:mesh("rolls2.under", function() return shaded(sum(draw()[5], wells({ { FX, R, R + 0.28, 3.41 }, { RX, R, R + 0.28, 3.29 } }))) end, BLACK, "Smooth")
-		s:box(-1.7, 0.62, 0, 21.5, 1.5, 6.6, BLACK, "Smooth") -- floor
+			return shaded(sum(m, G.join(G.skin(function(p, t) local a = t * 96 - 6; return rail(p, 0.55 * cos(rad(a)) - 0.05, 2.12 - 1.05 * sin(rad(a))) end, { nu = 26, nv = 5, out = 0.03, deep = 0.3, mid = V(8, 1.8, 0) }))))
+		end, ALL, "Paint", { paint = pearl })
+		s:mesh("rolls2.under", function() return G.move(sum(draw()[5], wells({ { FX, R, R + 0.28, 3.41 }, { RX, R, R + 0.28, 3.29 } })), FAR:Inverse()) end, BLACK, "Smooth", { at = FAR })
+		s:box(-1.7, 0.85, 0, 21.5, 1.27, 6.2, BLACK, "Smooth") -- floor
 
 		------------------------------ nose
 		local nose = CF(-14, 0, 0) * ry(-90) -- x = to the car's left, z = forwards
@@ -1235,10 +1242,10 @@ return function(Items)
 		end
 		s:mesh("rolls2.night", function() -- glossy dark: middle of the hood, block of the grille, panel at the back
 			return G.join(
-				bare(one(body, function(p, t) local k = 2 * t - 1; local e = p ^ 1.8; local h = lerp(2.48, 3.28, e); return body.top(lerp(-14, base(k * h) - 0.02, e), k * h) end, { nu = 18, nv = 10, out = 0.03, deep = 0.05 })),
-				G.move(G.cube(4.94, 2.72, 0.44), nose * CF(0, 2.68, -0.08)),
-				G.move(G.cube(4.94, 0.76, 0.3), nose * CF(0, 0.98, -0.15)),
-				bare(one(body, function(p, t) return body.back((2 * p - 1) * lerp(2.35, 2.95, t), lerp(2.45, 4.16, t)) end, { nu = 14, nv = 4, out = 0.05 })))
+				bare(one(body, function(p, t) local k = 2 * t - 1; local e = p ^ 1.8; local h = lerp(2.48, 3.28, e); return body.top(lerp(-14, base(k * h) - 0.02, e), k * h) end, { nu = 18, nv = 10, out = 0.06, deep = 0.05 })),
+				G.move(G.cube(4.94, 2.72, 0.44), nose * CF(0, 2.68, -0.11)),
+				G.move(G.cube(4.94, 0.71, 0.3), nose * CF(0, 1.005, -0.18)),
+				bare(one(body, function(p, t) return body.back((2 * p - 1) * lerp(2.35, 2.95, t), lerp(2.45, 4.2, t)) end, { nu = 14, nv = 4, out = 0.05 })))
 		end, NIGHT, "Smooth")
 		s:mesh(bars == 12 and "rolls2.bars" or "rolls2.barsfake", function()
 			local list = {}
@@ -1247,7 +1254,7 @@ return function(Items)
 		end, c(136, 131, 130), "Gloss", { at = nose })
 		local name = { color = c(214, 217, 224), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold) }
 		local label = s:check("label", "ROLLS-CHOICE 0/1", "ROLLS-CHOICE 1/1")
-		s:text(nose * CF(0, 1.62, 0.16), 4.3, 0.46, label, name)
+		s:text(nose * CF(0, 1.62, 0.13), 4.3, 0.46, label, name)
 		s:text(tail * CF(0, 2.98, 0.08), 4.4, 0.5, label, name)
 		local light = s:limb("Lights", nil, "glow 0.6 6 up 0.5")
 		light:mesh("rolls2.strips", function() -- a line of light along the lower edge of the strip and up its outer end
@@ -1257,7 +1264,7 @@ return function(Items)
 		end, c(232, 226, 240), "Neon")
 		s:mesh("rolls2.covers", function() -- clear glass over the lights
 			return G.both(G.join(bare(G.skin(strip2, { nu = 9, nv = 2, out = -0.02, deep = 0.02, mid = V(-9, 3, 2) })), G.move(G.lathe({ { 0.37, 0.03 }, { 0.29, 0.09 }, { 0.16, 0.13 }, { 0, 0.14 } }, { n = 20 }), eye * rx(90))))
-		end, c(206, 206, 226), "Gloss", { t = 0.84 })
+		end, c(206, 206, 226), "Glossy", { t = 0.84 })
 
 		------------------------------ windshield: leans far back, dark frame, small corner windows, silver posts. A drop of glass on the hood
 		local function glass(p, t)
@@ -1270,18 +1277,18 @@ return function(Items)
 		local PA, PB, PC = glass(0.02, 1), V(-2.55, 5.66, 4.12), glass(0.97, 1)
 		s:mesh("rolls2.glass", function()
 			return G.join(G.skin(glass, { nu = 6, nv = 14, out = 0.02, deep = 0.02, mid = inner }), G.both(G.skin(function(p, t) return PA:Lerp(PB, p):Lerp(PC, t) end, { nu = 3, nv = 4, out = 0.02, deep = 0.02, mid = inner })))
-		end, c(178, 166, 212), "Gloss", { t = 0.62 })
+		end, c(178, 166, 212), "Glossy", { t = 0.62 })
 		local stand = body.top(-12.75, 0)
-		s:mesh("rolls2.drop", function() return G.lathe({ { 0, 0 }, { 0.17, 0.05 }, { 0.26, 0.18 }, { 0.27, 0.32 }, { 0.2, 0.52 }, { 0.09, 0.78 }, { 0, 1.1 } }, { n = 14 }) end, c(206, 184, 240), "Gloss", { at = CF(-12.75, stand.Y + 0.12, 0), t = 0.35 })
+		s:mesh("rolls2.drop", function() return G.lathe({ { 0, 0 }, { 0.17, 0.05 }, { 0.26, 0.18 }, { 0.27, 0.32 }, { 0.2, 0.52 }, { 0.09, 0.78 }, { 0, 1.1 } }, { n = 14 }) end, c(206, 184, 240), "Glossy", { at = CF(-12.75, stand.Y + 0.12, 0), t = 0.35 })
 
 		------------------------------ cabin: dashboard, four seats, steering wheel, wood
 		s:mesh("rolls2.cabin" .. dye, function()
 			local list = {}
-			local function put(m, col) table.insert(list, { m, col }) end
-			local floorRing, carpet = {}, {}
-			for i, p in room do floorRing[i] = V(p.X, FLOOR, p.Z); carpet[i] = { p.X, p.Z } end
-			put(tub({ room, floorRing }), PLUM)
-			put(G.move(G.extrude(carpet, 0.05, { up = true }), CF(0, FLOOR, 0)), PLUM:Lerp(BLACK, 0.45))
+			local function put(m, col) table.insert(list, { G.move(m, FAR), col }) end
+			local floorRing = {}
+			for i, p in room do floorRing[i] = V(p.X, FLOOR, p.Z) end
+			table.insert(list, { shaded(G.move(pit({ room, floorRing }, UP, true), FAR)), PLUM }) -- the walls look inwards
+			put(pit({ floorRing }, UP), PLUM:Lerp(BLACK, 0.45)) -- carpet
 			local rows = {}
 			for i = 0, 16 do -- dashboard: soft top from the windshield to a round edge, then down to the floor
 				local z = lerp(-3.84, 3.84, i / 16)
@@ -1290,9 +1297,9 @@ return function(Items)
 				rows[i + 1] = { V(b, body.top(b, abs(z)).Y - 0.02, z), V(lerp(b, C0, 0.55), h + 0.08, z), V(C0 + 0.2, h + 0.12, z), V(C0 + 0.46, h + 0.04, z), V(C0 + 0.56, h - 0.14, z), V(C0 + 0.5, h - 0.34, z), V(C0 + 0.42, 4.65, z), V(C0 + 0.16, 4.15, z), V(C0 - 0.3, 3.6, z), V(C0 - 0.5, 2.5, z), V(b + 0.2, 2.5, z) }
 			end
 			put(G.loft(rows), PLUM)
-			local face = CF(C0 + 0.47, 4.95, 0) * rz(-7) -- wooden band with three dials
+			local face = CF(C0 + (s.rec and 0.55 or 0.47), 4.95, 0) * rz(-7) -- wooden band with three dials. The dashboard of the small copy for the shelf is coarser and would swallow it
 			put(G.move(G.cube(0.08, 0.52, 7.2), face), wood(-0.1))
-			put(G.move(G.join(G.move(G.cube(0.1, 0.035, 7.2), CF(0, 0.26, 0)), G.move(G.cube(0.1, 0.035, 7.2), CF(0, -0.26, 0))), face), c(168, 171, 180))
+			put(G.move(G.join(G.move(G.cube(0.18, 0.035, 7.2), CF(0, 0.26, 0)), G.move(G.cube(0.18, 0.035, 7.2), CF(0, -0.26, 0))), face), c(168, 171, 180))
 			for _, q in { { 1.5, 0.24, 40 }, { 2.4, 0.24, -30 }, { 0, 0.2, 80 } } do
 				local at = face * CF(0.05, 0, q[1]) * rz(-90)
 				put(G.move(G.lathe({ { q[2] - 0.05, 0 }, { q[2], 0 }, { q[2], 0.07 }, { q[2] - 0.05, 0.07 } }, { n = 16, closed = true }), at), c(166, 162, 162))
@@ -1321,24 +1328,25 @@ return function(Items)
 			put(G.both(G.move(G.cube(0.7, 0.08, 0.1), CF(-0.7, 4.72, HALF - 0.05))), c(166, 162, 162))
 			put(G.move(G.scale(G.super(5, 4, { n = 10 }), 0.72, 0.6, 7.7), CF(C1 + 0.12, 5.72, 0)), VIOLET) -- soft edge behind the seats
 			return G.tint(list)
-		end, ALL, "Smooth")
+		end, ALL, "Smooth", { at = FAR:Inverse() })
 
 		------------------------------ trunk: dark tub, trays with the silver, two wooden panels
 		local tray = CF(6.9, top(6.9) - DEEP + 0.24, 0) * rz(-5)
 		local function low2(x, z) return CF(x, top(x) - DEEP + 0.14, z) * rz(-9.5) end
 		s:mesh("rolls2.trunk", function()
 			local list = {}
-			local function put(m, col) table.insert(list, { m, col }) end
+			local function put(m, col) table.insert(list, { G.move(m, FAR), col }) end
 			local ground = {}
-			for i, p in trunk do ground[i] = V(p.X, top(p.X) - DEEP, p.Z * 0.985) end
-			put(tub({ trunk, ground }), INK)
-			for _, z in { -1.62, 1.62 } do for i = 1, 10 do put(G.move(G.cube(3.6, 0.08, 0.25), low2(10.9, z) * CF(0, 0, (i - 5.5) * 0.25)), wood(GRAIN[i])) end end
+			for i, p in trunk do ground[i] = V(p.X, top(p.X) - DEEP + 0.06, p.Z * 0.985) end
+			table.insert(list, { shaded(G.move(pit({ trunk, ground }, UP, true), FAR)), INK })
+			put(bare(G.skin(function(p, t) local x = lerp(D0 + 0.12, D1 - 0.28, p); return V(x, top(x) - DEEP + 0.06, (2 * t - 1) * (deckHalf(x) - 0.14)) end, { nu = 8, nv = 2, out = 0, deep = 0.05, mid = V(9, -20, 0) })), INK)
+			for _, z in { -1.62, 1.62 } do put(G.move(G.cube(3.6, 0.08, 2.5), low2(10.9, z)), wood(z > 0 and 0.2 or -0.1)) end -- two wooden panels
 			put(G.move(G.lathe({ { 0.45, 0 }, { 0.62, 0.03 }, { 0.95, 0.16 }, { 0.98, 0.2 }, { 0.6, 0.1 }, { 0, 0.08 } }, { n = 26 }), tray * CF(0.62, 0.02, 1.9)), c(232, 230, 236)) -- plate
 			for _, z in { -1.9, 1.9 } do put(G.move(G.extrude(G.roundRect(3.24, 2.64, 0.2, 3), 0.06, { up = true }), tray * CF(0, -0.03, z)), z > 0 and c(52, 40, 80) or c(44, 34, 68)) end
 			put(G.move(G.lathe({ { 0.3, -1.1 }, { 0.32, -1 }, { 0.32, 0.1 }, { 0.14, 0.6 }, { 0.12, 1 }, { 0.16, 1.05 }, { 0.16, 1.2 }, { 0, 1.2 } }, { n = 14 }), tray * CF(0.2, 0.36, -2.6) * rz(90)), c(70, 46, 112)) -- bottle
-			put(G.move(G.lathe({ { 0.31, -0.78 }, { 0.332, -0.78 }, { 0.332, -0.2 }, { 0.31, -0.2 } }, { n = 14, closed = true }), tray * CF(0.2, 0.36, -2.6) * rz(90)), c(222, 212, 194))
+			put(G.move(G.lathe({ { 0.31, -0.78 }, { 0.36, -0.78 }, { 0.36, -0.2 }, { 0.31, -0.2 } }, { n = 14, closed = true }), tray * CF(0.2, 0.36, -2.6) * rz(90)), c(222, 212, 194))
 			return G.tint(list)
-		end, ALL, "Smooth")
+		end, ALL, "Smooth", { at = FAR:Inverse() })
 
 		------------------------------ everything of polished metal in one piece
 		s:mesh("rolls2.metal", function()
@@ -1351,7 +1359,7 @@ return function(Items)
 				for i = 0, 15 do local z = lerp(0, 4.34, i / 15); half[i + 1] = V(body.front(z, 0.64).X - 0.08 - 0.14 * clamp(3.05 - z, 0, 1), 0.64, z + 0.03) end
 				for _, q in { { -13.12, 0.06 }, { -12.95, 0.06 }, { -12.7, 0.05 }, { -12.4, 0.02 }, { -12.1, -0.1 } } do local p = body.side(q[1], 0.64); table.insert(half, V(q[1], 0.64, p.Z + q[2])) end -- the end dives under the body
 				local floor2 = {} -- a flat bottom between lip and body, or one could look through there from above
-				for i = 0, 15 do local z, p = lerp(0, 4.34, i / 15), half[i + 1]; local x = body.front(z, 0.64).X + 0.2; floor2[i + 1] = { p + V(0, 0.03, 0), p - V(0, 0.05, 0), V(x, 0.59, z * 0.97), V(x, 0.67, z * 0.97) } end
+				for i = 0, 15 do local z, p = lerp(0, 4.34, i / 15), half[i + 1]; local x = body.front(z, 0.64).X + 0.2; floor2[i + 1] = { p + V(0, 0.07, 0), p - V(0, 0.1, 0), V(x, 0.54, z * 0.97), V(x, 0.71, z * 0.97) } end
 				put(G.both(G.loft(floor2)), c(132, 128, 128))
 				local pts, r, n = {}, {}, #half
 				for i = n, 2, -1 do table.insert(pts, V(half[i].X, half[i].Y, -half[i].Z)) end
@@ -1382,7 +1390,7 @@ return function(Items)
 			for i = -16, 16 do local k = i / 16; local z = 3.62 * sin(k * math.pi / 2); local p = body.back(abs(z), 4.2 + 0.03 * k * k); lip[i + 17] = V(p.X + 0.08, p.Y + 0.06 + 0.07 * max(0, 1 - abs(k) * 9), z * 1.015); thick[i + 17] = 0.14 * clamp((16 - abs(i)) / 5, 0.2, 1) end
 			put(G.tube(lip, thick, { n = 7, flat = 0.75 }), c(134, 130, 130))
 			local edge = {}
-			for i = 0, 30 do edge[i + 1] = rail(i / 30, 0.54, 2.24) end
+			for i = 0, 30 do edge[i + 1] = rail(i / 30, 0.54, 2.28) end
 			put(G.tube(edge, 0.075, { n = 6 }))
 			-- handles, badges with the zero, glass of the mirrors
 			put(G.both(G.move(G.extrude(G.roundRect(2.4, 0.2, 0.09, 3), 0.2, { bevel = 0.04 }), onSide(body, -1.75, 4.72) * CF(0, 0, 0.06))), c(156, 152, 152))
@@ -1390,7 +1398,7 @@ return function(Items)
 			put(G.both(G.move(G.extrude(G.roundRect(1.02, 0.52, 0.2, 4), 0.06), CF(-1.9, 6.2, 5.06) * ry(90))), c(120, 130, 150))
 			-- trunk: frames of the trays and panels, forks and knives, two cups
 			for _, z in { -1.9, 1.9 } do put(G.move(G.frame(G.roundRect(3.5, 2.9, 0.3, 3), G.roundRect(3.2, 2.6, 0.2, 3), 0.2), tray * CF(0, 0, z) * rx(-90)), c(152, 148, 148)) end
-			for _, z in { -1.62, 1.62 } do put(G.move(G.frame(G.roundRect(3.76, 2.66, 0.2, 3), G.roundRect(3.54, 2.44, 0.12, 3), 0.14), low2(10.9, z) * CF(0, 0.06, 0) * rx(-90)), c(152, 148, 148)) end
+			for _, z in { -1.62, 1.62 } do put(G.move(G.frame(G.roundRect(3.76, 2.66, 0.2, 3), G.roundRect(3.54, 2.44, 0.12, 3), 0.24), low2(10.9, z) * CF(0, 0.01, 0) * rx(-90)), c(152, 148, 148)) end
 			for i = 0, 4 do put(G.move(G.join(G.cube(0.08, 0.06, 1.5), G.move(G.cube(0.17, 0.06, 0.44), CF(0, 0, 0.74))), tray * CF(-1.4 + i * 0.225, 0.06, 1.85)), c(160, 156, 156)) end
 			for i = 0, 1 do put(G.move(G.lathe({ { 0.26, 0 }, { 0.26, 0.05 }, { 0.05, 0.1 }, { 0.05, 0.28 }, { 0.28, 0.36 }, { 0.33, 0.64 }, { 0.27, 0.62 }, { 0, 0.42 } }, { n = 14 }), tray * CF(-0.9 + i * 1.0, 0, -1.2)), c(166, 162, 162)) end
 			return G.tint(list)
@@ -1400,8 +1408,8 @@ return function(Items)
 		s:mesh("rolls2.trim" .. tag, function()
 			local list = {}
 			local function put(m, col) table.insert(list, { m, col }) end
-			put(G.move(G.cube(4.4, 1.94, 0.04), nose * CF(0, 2.92, 0.15)), c(12, 11, 16)) -- behind the bars
-			put(G.move(G.cube(4.7, 0.6, 0.04), nose * CF(0, 0.98, 0.01)), c(12, 11, 16))
+			put(G.move(G.cube(4.4, 1.94, 0.1), nose * CF(0, 2.92, 0.16)), c(12, 11, 16)) -- behind the bars
+			put(G.move(G.cube(4.7, 0.6, 0.1), nose * CF(0, 0.98, 0.02)), c(12, 11, 16))
 			put(shaded(twice(pit(sunk(slit, FRONT, { { 1, 0 }, { 0.97, 0.22 } }), FRONT))), c(26, 23, 36))
 			put(shaded(twice(pit(sunk(vent, FRONT, { { 1, 0 }, { 0.95, 0.4 } }), FRONT))), c(14, 13, 18))
 			local bowl = {}
@@ -1417,7 +1425,7 @@ return function(Items)
 			put(G.tube(pts, r, { n = 7 }), BLACK)
 			local foot = {}
 			for i = 0, 14 do local z = lerp(-3.8, 3.8, i / 14); foot[i + 1] = body.top(base(z), z) + V(0, 0.02, 0) end
-			put(G.tube(foot, 0.09, { n = 5 }), BLACK)
+			put(G.tube(foot, 0.12, { n = 6 }), BLACK)
 			-- dark band above the ground, edges of the doors, mirrors
 			put(pair(body, function(p, t) return body.side(lerp(-7.25, 4.0, p), lerp(0.74, 1.42, t)) end, { nu = 10, nv = 3, out = 0.09 }), c(92, 80, 86))
 			local a, b = {}, {}
@@ -1426,7 +1434,7 @@ return function(Items)
 			for _, t in { smooth(a, 3), smooth(b, 3) } do for i, p in t do t[i] = body.side(p.X, p.Y) end; put(G.both(G.tube(t, 0.045, { n = 5 })), SHADE) end
 			put(G.both(G.join(G.move(G.scale(G.super(4, 3, { n = 9 }), 1, 0.74, 1.3), CF(-2.4, 6.2, 5.06)), G.tube({ V(-2.25, 5.4, 4.5), V(-2.3, 5.75, 4.72), V(-2.4, 6.05, 5) }, { 0.26, 0.2, 0.2 }, { n = 7 }))), shimmer and c(206, 196, 226) or c(214, 213, 211))
 			-- wooden step on the bumper, tail lamps, two red strips below
-			put(G.skin(function(p, t) return rail(p, lerp(-0.35, 0.46, t), lerp(2.44, 2.24, t)) end, { nu = 30, nv = 8, out = 0.05, deep = 0.12, mid = V(9, 0, 0) }), function(p) return wood(GRAIN[floor(clamp((2.49 - p.Y) / 0.2, 0, 0.999) * 8) + 1]) end)
+			put(bare(G.skin(function(p, t) return rail(p, lerp(-0.35, 0.5, t), lerp(2.44, 2.24, t)) end, { nu = 30, nv = 3, out = 0.05, deep = 0.12, mid = V(9, 0, 0) })), wood(-0.15))
 			put(pair(body, function(p, t) return body.back(lerp(1.26 + 0.06 * (1 - t), 3.4 - 0.1 * (1 - t), p), lerp(3.6, 4.14, t)) end, { nu = 12, nv = 3, out = 0.1 }), c(70, 12, 20))
 			for _, q in { { 0.34, 0.43 }, { 0.57, 0.66 } } do local t = {}; for i = 0, 6 do t[i + 1] = rail(lerp(q[1], q[2], i / 6), 0.52, 1.5) end; put(G.tube(t, 0.075, { n = 6 }), c(170, 24, 30)) end
 			return G.tint(list)
@@ -1443,38 +1451,32 @@ return function(Items)
 		local ax = (h1 - h0).Unit
 		local hinge = CFrame.fromMatrix(h0, ax, V(0, 0, 1):Cross(ax), V(0, 0, 1))
 		local home = hinge:Inverse()
+		local EDGE, INLAY, ROWS = s.rec and 0.05 or 0.034, s.rec and 0.056 or 0.026, s.rec and 6 or 10 -- the small copy for the shelf gets wider lines
+		local PLANK = (1 - 2 * EDGE - 4 * INLAY) / 5
+		local cuts = { 0, EDGE }
+		for i = 1, 4 do local t = EDGE + i * PLANK + (i - 1) * INLAY; table.insert(cuts, t); table.insert(cuts, t + INLAY) end
+		table.insert(cuts, 1 - EDGE); table.insert(cuts, 1)
+		local TONES = { -0.2, 0.25, -0.4, 0.1, -0.3 } -- every plank has its own brown
+		local function deckWide(x) -- straight from one row of points to the next, like the sheet itself
+			local q = clamp((x - D0) / (D1 - D0), 0, 1) * ROWS
+			local i = min(floor(q), ROWS - 1)
+			return lerp(deckHalf(lerp(D0, D1, i / ROWS)), deckHalf(lerp(D0, D1, (i + 1) / ROWS)), q - i) - 0.13
+		end
 		for _, z in { 1, -1 } do
 			local k = z > 0 and "L" or "R"
 			local lid = s:limb("Deck" .. k, hinge, "turn x " .. -34 * z .. " 8 hold")
 			local function at(p, t) local x = lerp(D0, D1, p); return body.top(x, z * lerp(0.1, deckHalf(x) - 0.03, t)) end
-			local cuts = { 0, 0.05, 0.172, 0.228, 0.377, 0.433, 0.582, 0.638, 0.787, 0.843, 0.95, 1 }
-			lid:mesh("rolls2.deck" .. k, function() -- five planks, each with its grain
-				if s.rec then -- small on the shelf: light lines painted into the wood
-					return G.tint({ { G.move(G.skin(function(p, t) local q = min(floor(t * 11 + 1e-6), 10); return at(p, lerp(cuts[q + 1], cuts[q + 2], t * 11 - q)) end, { nu = 6, nv = 11, out = 0.12, deep = 0.17, mid = body.mid }), home), function(p)
-						local m = hinge * p
-						local t, line = (abs(m.Z) - 0.1) / (deckHalf(clamp(m.X, D0, D1)) - 0.13), false
-						for i = 1, 11, 2 do line = line or t > cuts[i] - 0.004 and t < cuts[i + 1] + 0.004 end
-						return line and LINE or wood(-0.15)
-					end, 30 } })
-				end
-				return G.tint({ { G.move(G.skin(at, { nu = 9, nv = 15, out = 0.07, deep = 0.12, mid = body.mid }), home), function(p)
+			lid:mesh("rolls2.deck" .. k, function() -- one sheet: five planks with light inlays between them, they come together at the tail
+				return G.tint({ { G.move(G.skin(function(p, t) local q = min(floor(t * 11 + 1e-6), 10); return at(p, lerp(cuts[q + 1], cuts[q + 2], t * 11 - q)) end, { nu = ROWS, nv = 11, out = s.rec and 0.12 or 0.07, deep = s.rec and 0.17 or 0.12, mid = body.mid }), home), function(p)
 					local m = hinge * p
-					local t = (abs(m.Z) - 0.1) / (deckHalf(clamp(m.X, D0, D1)) - 0.13)
-					return wood(GRAIN[floor(clamp(t, 0, 0.999) * 15) + 1])
+					local t = (abs(m.Z) - 0.1) / deckWide(m.X)
+					for i = 1, 5 do if t > cuts[2 * i] and t < cuts[2 * i + 1] then return wood(TONES[i]) end end
+					return LINE
 				end, 30 } })
 			end, ALL, "Smooth")
-			if not s.rec then lid:mesh("rolls2.lines" .. k, function() -- light inlays between the planks, they come together at the tail
-				local list = {}
-				for i = 0, 5 do
-					local pts, t = {}, i / 5
-					for j = 0, 8 do pts[j + 1] = at(lerp(0.01, 0.99, j / 8), clamp(t, 0.015, 0.985)) + V(0, 0.07, 0) end
-					list[i + 1] = G.tube(pts, (i == 0 or i == 5) and 0.07 or 0.045, { n = 4 })
-				end
-				return G.move(G.join(table.unpack(list)), home)
-			end, LINE, "Smooth") end
 			lid:mesh("rolls2.inside" .. k, function() -- black and glossy inside, with a silver line
-				local frame = rim(function(p, t) return at(lerp(0.09, 0.91, p), lerp(0.12, 0.86, t)) + V(0, -0.2, 0) end, 0.08, 0.14, 8, 3)
-				return G.tint({ { G.move(G.skin(function(p, t) return at(lerp(0.03, 0.97, p), lerp(0.04, 0.95, t)) + V(0, -0.15, 0) end, { nu = 7, nv = 3, out = 0.02, deep = 0.03, mid = V(9, 20, 0) }), home), INK }, { G.move(G.tube(frame, 0.035, { n = 4, closed = true }), home), c(144, 140, 140) } })
+				local frame = rim(function(p, t) return at(lerp(0.09, 0.91, p), lerp(0.12, 0.86, t)) + V(0, s.rec and -0.3 or -0.2, 0) end, 0.08, 0.14, 8, 3)
+				return G.tint({ { G.move(G.skin(function(p, t) return at(lerp(0.03, 0.97, p), lerp(0.04, 0.95, t)) + V(0, s.rec and -0.25 or -0.15, 0) end, { nu = 7, nv = 3, out = 0.02, deep = 0.03, mid = V(9, 20, 0) }), home), INK }, { G.move(G.tube(frame, 0.035, { n = 4, closed = true }), home), c(144, 140, 140) } })
 			end, ALL, "Gloss")
 		end
 
@@ -1489,15 +1491,15 @@ return function(Items)
 				local function lies(m, y) return G.move(m, CF(0, 0, y) * rx(90)) end
 				if s.rec then -- small on the shelf: fewer and bigger pieces. "sign" in the name = Bake.luau keeps the outline
 					return G.tint({
-						{ lies(G.lathe({ { 0.8, -0.4 }, { 0.8, 0 }, { 0, 0 } }, { n = 20 }), 0), NIGHT }, { lies(G.lathe({ { 0.78, -0.05 }, { 0.875, -0.05 }, { 0.875, 0.05 }, { 0.78, 0.05 } }, { n = 20, closed = true }), 0), c(232, 228, 222) },
+						{ lies(G.lathe({ { 0.8, -0.1 }, { 0.8, 0 }, { 0, 0 } }, { n = 20 }), 0), NIGHT }, { lies(G.lathe({ { 0.78, -0.05 }, { 0.875, -0.05 }, { 0.875, 0.07 }, { 0.78, 0.07 } }, { n = 20, closed = true }), 0), c(232, 228, 222) },
 						{ G.spin(G.extrude({ { -0.03, 0.29 }, { 0.03, 0.29 }, { 0.095, 0.72 }, { -0.095, 0.72 } }, 0.06), 14, "z"), c(132, 124, 172) }, { G.spin(G.extrude({ { -0.01, 0.36 }, { 0.01, 0.36 }, { 0.055, 0.65 }, { -0.055, 0.65 } }, 0.11), 14, "z"), c(10, 9, 13) },
 					})
 				end
 				local slots = G.frame({ { -0.022, 0.275 }, { 0.022, 0.275 }, { 0.05, 0.34 }, { 0.094, 0.68 }, { 0.078, 0.735 }, { -0.078, 0.735 }, { -0.094, 0.68 }, { -0.05, 0.34 } }, { { -0.01, 0.31 }, { 0.01, 0.31 }, { 0.029, 0.355 }, { 0.066, 0.63 }, { 0.054, 0.665 }, { -0.054, 0.665 }, { -0.066, 0.63 }, { -0.029, 0.355 } }, 0.07)
 				local holes = G.extrude({ { -0.015, 0.3 }, { 0.015, 0.3 }, { 0.035, 0.35 }, { 0.073, 0.64 }, { 0.06, 0.68 }, { -0.06, 0.68 }, { -0.073, 0.64 }, { -0.035, 0.35 } }, 0.03)
 				return G.tint({
-					{ lies(G.lathe({ { 0.8, -0.5 }, { 0.8, -0.02 }, { 0.77, 0 }, { 0, 0 } }, { n = 30 }), 0), NIGHT },
-					{ lies(G.lathe({ { 0.79, -0.05 }, { 0.868, -0.05 }, { 0.868, 0.036 }, { 0.855, 0.045 }, { 0.8, 0.045 }, { 0.79, 0.036 } }, { n = 32, closed = true }), 0), c(232, 228, 222) },
+					{ lies(G.lathe({ { 0.8, -0.1 }, { 0.8, -0.02 }, { 0.77, 0 }, { 0, 0 } }, { n = 30 }), 0), NIGHT },
+					{ lies(G.lathe({ { 0.77, -0.04 }, { 0.87, -0.04 }, { 0.87, 0.03 }, { 0.852, 0.054 }, { 0.8, 0.054 }, { 0.79, 0.04 } }, { n = 32, closed = true }), 0), c(232, 228, 222) },
 					{ G.spin(slots, 14, "z"), c(132, 124, 172) }, { G.spin(holes, 14, "z"), c(10, 9, 13) },
 				})
 			end, ALL, "Gloss", { size = V(R, R, R), at = CF(0, 0, w / 2 - 0.09) })
@@ -1507,7 +1509,7 @@ return function(Items)
 		wheel("FrontRight", FX, -4.12, 1.42)
 		wheel("RearLeft", RX, 4.02, 1.46)
 		wheel("RearRight", RX, -4.02, 1.46)
-		s:mesh("rolls2.capsigns", function()
+		s:mesh(s.rec and "rolls2.capsigns" or "rolls2.caps", function() -- "sign" for the small copy as with the wheels
 			local list = {}
 			for _, q in caps do
 				table.insert(list, { G.move(G.lathe({ { 0.5, -0.1 }, { 0.5, 0.02 }, { 0.44, 0.08 }, { 0.36, 0.1 }, { 0, 0.12 } }, { n = 24 }), q[1] * rx(90)), c(44, 38, 56) })
@@ -1515,6 +1517,6 @@ return function(Items)
 				table.insert(list, { G.move(G.frame(oval(0.21, 0.27, 16), oval(0.12, 0.18, 16), 0.08), q[1] * CF(0, 0, 0.14)), c(236, 236, 244) })
 			end
 			return G.tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 	end)
 end

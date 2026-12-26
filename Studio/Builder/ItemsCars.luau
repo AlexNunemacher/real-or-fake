@@ -267,12 +267,6 @@ return function(Items)
 		for _, q in list do local k = #m.v; for _, p in q do table.insert(m.v, p) end; table.insert(m.f, { k + 1, k + 2, k + 3 }); table.insert(m.f, { k + 1, k + 3, k + 4 }) end
 		return m
 	end
-	-- keeps the studs of flat shapes in form. The game decides in the box around a shape from which side it lays the studs on, in a low wide box they get smeared over slopes.
-	-- spots = hidden places (inside a tire, under the roof): tiny triangles there make the box higher
-	local function steady(m, ...)
-		for _, p in { ... } do local k = #m.v; for _, d in { V(0, 0, 0), V(0.003, 0, 0), V(0, 0, 0.003) } do table.insert(m.v, p + d) end; table.insert(m.f, { k + 1, k + 2, k + 3 }) end
-		return m
-	end
 	-- a bar with its own cross section along flat points, for bumpers. q = { { x, y, z, size }, ... }, h = height, w = how far it bulges out, away from the point mid
 	-- zone: nil = the whole bar, "top", "line", "low" = its three stripes. Sky above, a dark horizon and the ground below make it look like polished chrome
 	local ZONES = {
@@ -344,16 +338,15 @@ return function(Items)
 
 	------------------------------------------------------------------------------------------------
 	-- MUSTANK: red muscle car with two white stripes, straight fastback, wide dark grille, three upright red bars in every tail light
-	-- The studs of all red and white panels lie in one grid (studs at x = .75, z = .5, on the sides at y = .9), so that lines and gaps run between them: see steady
 	Items.add("mustank", { name = "Mustank", family = "Cars", level = "Epic", yaw = 35, row = 22 }, function(all)
 		local RED, WHITE = c(172, 17, 29), all:check("color", c(236, 233, 226), c(238, 212, 150))
-		local LACK = c(160, 8, 16) -- the same red for smooth parts, which come out lighter
+
 		local DARK, NIGHT, SEAT = Items.shade(RED, 0.3), c(26, 27, 32), c(46, 47, 55)
 		local TRIM, METAL = c(186, 189, 195), polish(1) -- thin chrome lines, polished bigger pieces
 		local FX, RX, R = -9.1, 7.55, 1.97
 		local label, bars, over = all:check("label", "MUSTANK", "MUSTANC"), all:check("count", 3, 2), all:check("seams", true, false)
 		local s = all:limb("Body", CF(), "turn x 0.8 2; slide y 0.03 2.6") -- the engine runs: everything but the wheels rocks a little
-		local soft, chrome, lenses = pile(s, "mustank.smooth", "Smooth"), pile(s, "mustank.chrome", "Chrome"), pile(s, "mustank.lenses", "Gloss")
+		local soft, red, chrome, lenses = pile(s, "mustank.dark", "Smooth"), pile(s, "mustank.red", "Paint"), pile(s, "mustank.chrome", "Chrome"), pile(s, "mustank.lenses", "Gloss")
 		local function block(w, h, d, r, b) return G.extrude(G.roundRect(w, h, r, 3), d, { bevel = b }) end -- box with round corners, faces +Z
 		------------------------------ body, lines read off the photos
 		local LINE = G.curve({ { -12.5, 4.45 }, { -9.3, 4.6 }, { -7.8, 4.51 }, { -4.2, 4.3 }, { -1.4, 4.22 }, { 1.9, 4.19 }, { 3.4, 4.18 }, { 5.4, 4.35 }, { 8, 4.55 }, { 11, 4.6 }, { 13.9, 4.5 } }) -- the pressed line on the side
@@ -398,10 +391,13 @@ return function(Items)
 		local DOOR, QUART = door(0), quart(0)
 		local function roof(a) return function(p, t) local q = lerp(-1, 1, t); return top(lerp(lerp(-1.6 - a, -1.25 - a, q * q), lerp(4.25 + a, 4.55 + a, q * q), p), q) end end
 		local function posts(k, deep) return G.both(G.join(holed(edge(-3.85, 4.2, 5.12), door(k), side, { mid = { 0.6, 6.2 }, rings = 2, deep = deep, n = 26 }), holed(edge(4.2, 10.3, 5.2), quart(k), side, { mid = { 6, 6.02 }, rings = 3, deep = deep, n = 26 }))) end
-		s:mesh("mustank.body", function() return steady(G.join(body.mesh(NOSE, 13.9), hollow(G.skin(roof(0), { nu = 9, nv = 16, out = 0, deep = 0.22, mid = mid }))), V(-13.4, 3.36, 0), V(RX, 0.83, 4.4)) end, RED, "Paint", { crease = 24 })
-		-- studs only on the post between the two side windows, there are two whole ones above each other. The narrow posts are smooth
-		s:mesh("mustank.sides", function() return steady(hollow(G.both(G.skin(function(p, t) local x = lerp(3.75, 4.75, p); return side(x, lerp(5.12, roofY(x) - 0.002, t)) end, { nu = 2, nv = 6, out = 0, deep = 0.22, mid = mid }))), V(-4.8, 1.9, 0), V(10.29, 4, 0), V(1, 7.545, 3.5), V(RX, 0.75, 4.4)) end, RED, "Paint")
-		soft.add(function() return hollow(G.both(G.join(holed(edge(-3.85, 3.75, 5.12), DOOR, side, { mid = { 0.6, 6.2 }, rings = 2, deep = 0.22, n = 26 }), holed(edge(4.75, 10.3, 5.2), QUART, side, { mid = { 6, 6.02 }, rings = 3, deep = 0.22, n = 26 })))) end, LACK)
+		local function paint(n, p) return p.X > -3.75 and p.X < 9.3 and abs(p.Z) < 4.4 and p.Y < 5.36 and n.Y > -0.3 and NIGHT or RED end -- dark where one looks into the car
+		s:mesh("mustank.body", function() return tint({ { body.mesh(NOSE, 13.9), paint, 24 }, { hollow(G.skin(roof(0), { nu = 9, nv = 16, out = 0, deep = 0.22, mid = mid })), RED, 24 } }) end, c(255, 255, 255), "Paint")
+		s:mesh("mustank.sides", function() -- the post between the two side windows and the narrow frames around them
+			return hollow(G.both(G.join(
+				G.skin(function(p, t) local x = lerp(3.72, 4.78, p); return side(x, lerp(5.12, roofY(x) - 0.002, t)) end, { nu = 2, nv = 6, out = 0.012, deep = 0.22, mid = mid }),
+				holed(edge(-3.85, 3.75, 5.12), DOOR, side, { mid = { 0.6, 6.2 }, rings = 2, deep = 0.22, n = 26 }), holed(edge(4.75, 10.3, 5.2), QUART, side, { mid = { 6, 6.02 }, rings = 3, deep = 0.22, n = 26 }))))
+		end, RED, "Paint")
 		soft.add(function() return inner(G.join(G.skin(roof(0.06), { nu = 6, nv = 10, out = 0, deep = 0.24, mid = mid }), posts(0.05, 0.24))) end, NIGHT) -- dark lining
 		-- the big windows: outlines in x and q. x of both edges in the middle, how far they bend at the sides, radius of the corners
 		local function pane(x0, b0, x1, b1, r0, r1)
@@ -426,7 +422,7 @@ return function(Items)
 				G.skin(function(p, t) local q = lerp(-0.98, 0.98, t); return top(lerp(lerp(-4.46, -3.86, q * q), lerp(-1.55, -1.2, q * q), p), q) end, { nu = 5, nv = 12, out = -0.07, deep = 0.1, mid = mid }),
 				G.skin(function(p, t) local e = 2 * t - 1; local q = 0.975 * (e < 0 and -1 or 1) * abs(e) ^ 0.7; return top(lerp(4.2 + 0.3 * q * q, sill(q * 3.42, 0.06), p), q) end, { nu = 6, nv = 16, out = -0.07, deep = 0.1, mid = mid }),
 				G.both(G.join(plate(DOOR, side, { out = -0.1, deep = 0.03, mid = { 0.6, 6.2 }, rings = 2 }), plate(QUART, side, { out = -0.1, deep = 0.03, mid = { 6, 6.02 }, rings = 1 })))))
-		end, GLASS, "Gloss", { t = 0.45 })
+		end, GLASS, "Glossy", { t = 0.45 })
 		local function flankwire(q, r, d, o) return wire(q, function(x, y) return side(x, y, d) end, r, true, o) end
 		chrome.add(function() -- thin frames around all windows
 			local function up(x, q) return top(x, q, 0.03) end
@@ -482,32 +478,27 @@ return function(Items)
 			local g = p * (#UNDER - 1); local i = min(floor(g + 1e-6), #UNDER - 2)
 			local x = lerp(UNDER[i + 1], UNDER[i + 2], g - i)
 			local near = abs(x - FX) < 2.33 or abs(x - RX) < 2.28
-			return V(x, min(SILL(x) - 0.03, near and 1.71 or 9), lerp(-1, 1, t) * (near and 3.7 or min(4.7, body.at(x, 1).Z - 0.12)))
+			return V(x, min(SILL(x) - 0.07, near and 1.71 or 9), lerp(-1, 1, t) * (near and 3.7 or min(4.7, body.at(x, 1).Z - 0.12)))
 		end, { nu = #UNDER - 1, nv = 2, out = 0, deep = 0.05, mid = V(0, 4, 0) })) end, BLACK)
-		soft.add(function()
+		red.add(function()
 			local t = {}
-			for i, x in { FX, RX } do t[i] = body.panel(function(p, q) local a, r = rad(lerp(i == 1 and -9 or 0, i == 1 and 181 or 189, p)), lerp(2.2, 2.48, q); return body.side(x + cos(a) * r, 1.95 + sin(a) * r) end, { nu = 18, nv = 1, out = 0.08, deep = 0.14 }) end
+			for i, x in { FX, RX } do t[i] = body.panel(function(p, q) local a, r = rad(lerp(i == 1 and -9 or 0, i == 1 and 181 or 189, p)), lerp(2.2, 2.48, q); return body.side(x + cos(a) * r, 1.95 + sin(a) * r) end, { nu = 18, nv = 1, out = 0.12, deep = 0.14 }) end
 			return hollow(G.both(G.join(t[1], t[2])))
-		end, LACK)
+		end, RED)
 		------------------------------ nose: the hood hangs over the grille, every lamp sits in its own box
 		local tip, brow = G.curve({ { 0, -14.1 }, { 1.7, -14.04 }, { 3, -13.76 }, { 3.78, -13.5 } }), G.curve({ { 3.7, -13.42 }, { 4.4, -13.18 }, { 4.9, -12.95 }, { 5.2, -12.7 } })
-		s:mesh("mustank.hood", function() return steady(one(body, function(p, t) local z = lerp(-3.78, 3.78, t); return body.top(lerp(tip(abs(z)), NOSE, p), z) end, { nu = 4, nv = 16, out = 0, deep = 0.2 }), V(0.57, 1.9, 0), V(0, 7.85, 0)) end, RED, "Paint")
-		local function lip(y, z) -- the front edge of the hood: y = 0 below, 1 at the edge, 2 on top
-			local x = tip(abs(z)) + (y > 1 and 0.17 * (y - 1) or 0)
-			return V(x, body.top(x, z).Y - (y < 1 and 0.22 * (1 - y) or 0), z)
-		end
-		soft.add(function() return G.skin(function(p, t) return lip(2 * t, lerp(-3.78, 3.78, p)) end, { nu = 16, nv = 2, out = 0.02, deep = 0.05, mid = V(-12, 4, 0) }) end, LACK)
+		s:mesh("mustank.hood", function() return one(body, function(p, t) local z = lerp(-3.78, 3.78, t); return body.top(lerp(tip(abs(z)), NOSE, p), z) end, { nu = 4, nv = 16, out = 0, deep = 0.2 }) end, RED, "Paint")
 		local function face(z, y, d) return V(tip(abs(z)) + 0.16 + (4.6 - y) * 0.2 - (d or 0), y, z) end -- d = towards the viewer
-		local function box(z, y, d) return d < -0.5 and V(NOSE + 0.1, y, z) or V(brow(abs(z)) + (4.6 - y) * 0.22, y, z) end
+		local function box(z, y, d) return d < -0.5 and V(NOSE + 0.02, y, z) or V(brow(abs(z)) + (4.6 - y) * 0.22, y, z) end
 		local function mouth(w, y0, y1, r) return rounded({ { -w, y1, 0.05 }, { w, y1, 0.05 }, { w - 0.12, y0 + 0.14, r }, { 0, y0, 0.2 }, { 0.12 - w, y0 + 0.14, r } }, r, 0.9) end
 		local MOUTH, AROUND = mouth(3.28, 3.56, 4.68, 0.4), mouth(3.44, 3.42, 4.72, 0.5)
-		soft.add(function() return holed({ { -3.74, 3.3 }, { 3.74, 3.3 }, { 3.74, 4.74 }, { -3.74, 4.74 } }, AROUND, function(z, y, d) return d < -0.5 and V(NOSE + 0.1, y, z) or face(z, y) end, { mid = { 0, 4.1 }, deep = 1, rings = 1, exact = true }) end, LACK)
-		soft.add(function() -- boxes of the lamps
+		red.add(function() return holed({ { -3.74, 3.3 }, { 3.74, 3.3 }, { 3.74, 4.74 }, { -3.74, 4.74 } }, AROUND, function(z, y, d) return d < -0.5 and V(NOSE + 0.1, y, z) or face(z, y) end, { mid = { 0, 4.1 }, deep = 1, rings = 1, exact = true }) end, RED)
+		red.add(function() -- boxes of the lamps
 			local t = { { 3.7, 3.2 }, { 4.86, 3.2 }, { 5.02, 3.27 } }
 			for i = 0, 9 do local p = body.at(NOSE, lerp(3.49, 7, i / 9)); table.insert(t, { p.Z, p.Y }) end
 			t[#t] = { 3.7, t[#t][2] }
 			return G.both(holed(t, G.circle(0.6, 24, 4.43, 4.17), box, { mid = { 4.43, 4.17 }, deep = 1, rings = 1, n = 24 }))
-		end, LACK)
+		end, RED)
 		soft.add(function() return hollow(plate(MOUTH, face, { out = -0.5, deep = 0.1, mid = { 0, 4.1 }, rings = 1 })) end, NIGHT); soft.add(function() return lid(holed(AROUND, MOUTH, face, { mid = { 0, 4.1 }, out = -0.06, deep = 0.5, rings = 1, exact = true })) end, NIGHT) -- dark funnel behind the frame
 		chrome.add(function() -- the lines of the grille and the bright frame around them
 			local t = { holed(AROUND, mouth(3.33, 3.52, 4.7, 0.42), face, { mid = { 0, 4.1 }, out = 0.05, deep = 0.11, rings = 1, exact = true }) }
@@ -533,20 +524,19 @@ return function(Items)
 		local function lens(r) return 0.2 - 0.5 * r * r end -- how far the lamp glass bulges out
 		chrome.add(function() return G.both(G.move(G.lathe({ { 0.51, 0 }, { 0.61, 0 }, { 0.6, 0.14 }, { 0.56, 0.19 }, { 0.51, 0.13 } }, { n = 24, closed = true }), LENS)) end, METAL)
 		soft.add(function() return G.both(G.move(G.lathe({ { 0.44, 0.04 }, { 0.455, 0.12 }, { 0.52, 0.15 } }, { n = 24, closed = true }), LENS)) end, c(62, 66, 78)) -- dark ring between glass and chrome
-		soft.add(function() return G.both(G.move(G.lathe({ { 0.64, -0.34 }, { 0, -0.34 } }, { n = 24 }), LENS)) end, LACK) -- floor of the hole around the lamp, it hides the studs of the body
-		soft.add(function() -- closes the seam between roof and side windows from inside
+		red.add(function() -- closes the seam between roof and side windows from inside
 			local t = {}
 			for i = 0, 18 do local x = lerp(-1.5, 4.5, i / 18); t[i + 1] = V(x, roofY(x) - 0.045, roofZ(x) - 0.05) end
 			local post = {} -- and the one between the two side windows
 			for i = 0, 6 do local p = side(4.2, lerp(5.2, 7.12, i / 6)); post[i + 1] = p - V(0, 0, 0.06) end
 			return G.both(G.join(G.tube(t, 0.05, { n = 4 }), G.tube(post, 0.05, { n = 4 })))
-		end, LACK)
+		end, RED)
 		local light = s:limb("Lamps", CF(), "glow 0.72 4 up")
 		light:mesh("mustank.lamps", function() -- glass with fine lines and the cap of the bulb
 			local t = { G.lathe({ { 0.11, 0.19 }, { 0.1, 0.23 }, { 0, 0.24 } }, { n = 12 }) }
 			for i = -3, 3 do local z = i * 0.118; local h, q = sqrt(0.44 ^ 2 - z * z), {}; for k = -3, 3, 2 do local x = k / 3 * h; q[(k + 5) / 2] = V(x, lens(sqrt(x * x + z * z)) + 0.012, z) end; table.insert(t, G.tube(q, 0.017, { n = 3 })) end
 			return tint({ { G.both(G.move(G.lathe({ { 0.47, 0 }, { 0.46, lens(0.46) }, { 0.36, lens(0.36) }, { 0.24, lens(0.24) }, { 0.12, lens(0.12) }, { 0, lens(0) } }, { n = 22 }), LENS)), c(190, 196, 196) }, { G.both(G.move(G.join(table.unpack(t)), LENS)), c(128, 135, 142) } })
-		end, c(255, 255, 255), "Gloss")
+		end, c(255, 255, 255), "Glossy")
 		-- lower front with the round orange lamps, bumper with two irons
 		local pan, rear = G.curve({ { 0, -13.4 }, { 3, -13.32 }, { 4.2, -13.1 }, { 4.8, -12.8 }, { 5.08, -12.4 } }), G.curve({ { 0, 13.72 }, { 3, 13.66 }, { 4.2, 13.5 }, { 4.85, 13.1 } })
 		local function skirt(p, z) -- below the rear bumper: up the panel and then along the rising floor to the tail
@@ -559,7 +549,7 @@ return function(Items)
 			local t = {}
 			for i = 0, 20 do local z = lerp(-5.08, 5.08, i / 20); table.insert(t, { pan(abs(z)), z }) end
 			table.insert(t, { -11.9, 5 }); table.insert(t, { -11.9, -5 })
-			return steady(G.move(G.extrude(t, 1.23, { up = true, bevel = 0.06 }), CF(0, 2, 0)), V(-3.5, 3.84, 0))
+			return G.move(G.extrude(t, 1.23, { up = true, bevel = 0.06 }), CF(0, 2, 0))
 		end, RED, "Paint")
 		local BLINK = CF(-12.96, 2.42, 4.4) * ry(18) * rz(90)
 		local function bumpers()
@@ -580,66 +570,33 @@ return function(Items)
 		local function dome(r, h) return G.lathe({ { r, 0 }, { r * 0.86, h * 0.55 }, { r * 0.5, h * 0.9 }, { 0, h } }, { n = 14 }) end
 		lenses.add(function() return G.both(G.move(dome(0.28, 0.17), BLINK)) end, c(238, 128, 34))
 		------------------------------ stripes over the whole car, scoop on the hood
-		local function stripe(name, fn, nu, o, a, b) s:mesh(name, function() return steady(G.both(hollow(G.skin(function(p, t) return fn(p, lerp(0.16, 1.84, t)) end, { nu = nu, nv = 3, out = 0.05, deep = 0.06, mid = o or body.mid }))), a, b) end, WHITE, "Paint") end
-		stripe("mustank.stripes.hood", function(p, z) return body.top(lerp(tip(z) + 0.12, -4.9 + 0.035 * z * z, p), z) end, 14, nil, V(0.45, 1.9, 0), V(0, 7.85, 0))
-		stripe("mustank.stripes.trunk", function(p, z) return body.top(lerp(10.42, 13.38, p), z) end, 4, nil, V(-0.88, 1.9, 0), V(0, 7.85, 0))
-		if over then stripe("mustank.stripes.roof", function(p, z) local q = z / 3.6; return top(lerp(-1.5 + 0.3 * q * q, 4.24 + 0.3 * q * q, p), q) end, 9, mid, V(-1.83, 1.9, 0), V(0, 7.85, 0)) end
-		local function hump(p, t) local x, q = lerp(-9.6, -4.98, p), lerp(-1, 1, t); return body.top(x, q * 1.3) + V(0, 0.36 * (1 - p) ^ 0.7 * (1 - abs(q) ^ 5) + 0.03, 0) end
-		s:mesh("mustank.white", function() -- the smooth white parts: ends of the stripes, scoop, band with the name
-			local function up(f, y0, y1, o, n, d) return G.both(hollow(G.skin(function(p, t) return f(lerp(y0, y1, p), lerp(0.16, 1.84, t)) end, { nu = n or 1, nv = 3, out = d or 0.05, deep = 0.06, mid = o }))) end
-			local function strip(x0, x1, y0, y1, cut) return body.pair(function(p, t) local y = lerp(y0, y1, t); return body.side(lerp(x0 + cut * (1 - t), x1 - 0.1 * t, p), y) end, { nu = 6, nv = 1, out = 0.06, deep = 0.06 }) end
-			return G.join(
-				up(lip, 0, 2, V(-12, 4, 0), 2), up(function(y, z) return face(z, y) end, 3.33, 3.45, V(0, 4, 0)), up(function(y, z) return V(pan(z), y, z) end, 2.02, 3.2, V(0, 2.4, 0)), -- nose
-				up(function(p, z) return body.top(lerp(-4.9 + 0.035 * z * z, cowl(z) + 0.02, p), z) end, 0, 1, body.mid), up(function(p, z) return body.top(lerp(sill(z, -0.04), 10.44, p), z) end, 0, 1, body.mid), -- in front of the windows
-				up(function(p, z) return body.top(lerp(13.36, 13.94, p), z) end, 0, 1, body.mid), up(function(y, z) return V(13.9, y, z) end, 3.14, 5.42, V(0, 4, 0), 1, 0.07), up(skirt, 0, 1, V(11, 4, 0), 4), -- tail
-				hollow(G.skin(hump, { nu = 8, nv = 14, out = 0.02, deep = 0.07, mid = body.mid })),
-				strip(-6.75, 5.3, 2.4, 2.47, 0), strip(-6.75, 5.3, 1.62, 1.69, 0), strip(-3.05, 5.3, 1.79, 2.3, 0.25), strip(-6.75, -6.5, 1.69, 2.4, 0))
-		end, WHITE, "Smooth")
-		soft.add(function() return hollow(G.skin(function(p, t) return hump(p, lerp(0.439, 0.561, t)) end, { nu = 8, nv = 1, out = 0.05, deep = 0.05, mid = body.mid })) end, LACK)
+		local function stripe(name, n, fn, o) s:mesh(name, function() return G.both(hollow(G.skin(function(p, t) return fn(p * n, lerp(0.16, 1.84, t)) end, { nu = n, nv = 3, out = 0.05, deep = 0.06, mid = o or body.mid }))) end, WHITE, "Paint") end -- fn(line 0 .. n, z)
+		stripe("mustank.stripes.front", 16, function(k, z) -- around the front edge of the hood and up to the window
+			local x = -4.9 + 0.035 * z * z
+			return body.top(k < 1 and tip(z) or k < 15 and lerp(tip(z), x, (k - 1) / 14) or lerp(x, cowl(z) + 0.02, k - 15), z) - V(0, 0.22 * max(1 - k, 0), 0)
+		end)
+		stripe("mustank.stripes.rear", 9, function(k, z) -- trunk, tail, and in under the bumper
+			if k <= 5 then return body.top(lerp(sill(z, -0.04), 13.9, k / 5), z) elseif k <= 7 then return V(13.9, lerp(body.top(13.9, z).Y, 3.2, k / 2 - 2.5), z) end
+			return skirt(k <= 8 and lerp(1, 0.25, k - 7) or lerp(0.25, 0, k - 8), z)
+		end)
+		if over then stripe("mustank.stripes.roof", 9, function(k, z) local q = z / 3.6; return top(lerp(-1.5 + 0.3 * q * q, 4.24 + 0.3 * q * q, k / 9), q) end, mid) end
+		local function hump(p, t) local x, q = lerp(-9.6, -4.98, p), lerp(-1, 1, t); return body.top(x, q * 1.3) + V(0, 0.36 * (1 - p) ^ 0.7 * (1 - abs(q) ^ 5) + 0.08, 0) end
+		s:mesh("mustank.scoop", function() return lid(G.skin(hump, { nu = 8, nv = 14, out = 0.02, deep = 0.07, mid = body.mid })) end, WHITE, "Paint")
+		red.add(function() return hollow(G.skin(function(p, t) return hump(p, lerp(0.439, 0.561, t)) end, { nu = 8, nv = 1, out = 0.07, deep = 0.05, mid = body.mid })) end, RED)
 		soft.add(function() return G.move(block(1.9, 0.2, 0.3, 0.09), CF(-9.36, body.top(-9.4, 0).Y + 0.17, 0) * ry(-90)) end, BLACK)
-		------------------------------ smooth red places where the studs would be cut: in front of both windows, trunk edge, tail, around scoop, handle and name
-		soft.add(function()
-			local function top3(f0, f1, z0, z1, nu, nv) return G.both(hollow(body.panel(function(p, t) local z = lerp(z0, z1, t); return body.top(lerp(f0(z), f1(z), p), z) end, { nu = nu, nv = nv, out = 0.03, deep = 0.06 }))) end
-			local function flat(x0, x1, y0, y1, nu, nv, lean) return G.both(hollow(body.panel(function(p, t) local y = lerp(y0, y1, t); return body.side(lerp(x0, x1, p) + (lean or 0) * t, y) end, { nu = nu, nv = nv, out = 0.03, deep = 0.06 }))) end
-			local function knot(q, t) local i = min(floor(t * (#q - 1) + 1e-6), #q - 2); return q[i + 1] + (q[i + 2] - q[i + 1]) * (t * (#q - 1) - i) end -- along a list of values
-			local function open(c, k, y) return c + k * sqrt(max(2.3 ^ 2 - (y - 1.95) ^ 2, 0)) end -- edge of the wheel opening at this height
-			local function over(c, x0, x1) -- above a wheel
-				return body.panel(function(p, t)
-					local x = lerp(x0, x1, p)
-					return body.side(x, lerp(max(3.4, 1.95 + sqrt(max(2.3 ^ 2 - (x - c) ^ 2, 0))), DENT(x) > 0.02 and LINE(x) - 0.13 or 4.4, t))
-				end, { nu = 8, nv = 2, out = 0.03, deep = 0.06 })
-			end
-			local tail = {}
-			for i = 0, 14 do local p = body.at(13.9, 2 + i / 2); table.insert(tail, { p.Z * 0.99, p.Y - 0.01 }) end
-			for i = 13, 0, -1 do local p = tail[i + 1]; table.insert(tail, { -p[1], p[2] }) end
-			return G.join(
-				top3(function(z) return -4.9 + 0.035 * z * z end, function(z) return cowl(z) + 0.04 end, 1.83, 4.1, 2, 4), top3(function(z) return sill(z, -0.05) end, function() return 10.42 end, 1.83, 3.95, 2, 8), top3(function() return 13.38 end, function() return 13.92 end, 1.83, 4.6, 1, 5),
-				hollow(plate(tail, function(z, y, d) return V(13.9 + d, y, z) end, { out = 0.03, deep = 0.06, mid = { 0, 4.4 }, rings = 1 })),
-				G.both(hollow(G.join( -- foot of the rear posts and the ledge behind the front bumper
-					G.skin(function(p, t) local x = lerp(7.8, 10.34, p); return side(x, lerp(5.2, roofY(x), t)) end, { nu = 9, nv = 4, out = 0.06, deep = 0.06, mid = mid }),
-					G.skin(function(p, t) local z = lerp(0.02, 5.02, t); local x = pan(z) - 0.02; return knot({ V(x, 2.93, z), V(x, 3.25, z), V(-12.3, 3.25, z) }, p) end, { nu = 2, nv = 14, out = 0.01, deep = 0.06, mid = V(-12.2, 2.5, 0) })))),
-				flat(3.08, 5.42, 2.56, 4.12, 3, 4), flat(2.3, 3.2, 4.48, 5.24, 1, 4),
-				G.both(hollow(body.panel(function(p, t) local x = lerp(-6.52, -2.9, p); return knot({ body.side(x, 1.7), body.at(x, 1.5), body.side(x, 2.39) }, t) end, { nu = 5, nv = 2, out = 0.03, deep = 0.06 }))),
-				G.both(hollow(G.join( -- up to the next line between two studs: fender behind the headlight, corner below the bumper, around both wheels, folded lower part of the door
-					G.skin(function(p, t) return body.at(lerp(-12.52, -11.75, p), knot({ 1, 1.5, 2, 3, 4, 5, 5.2, 5.4, 5.6, 5.8, 6, 7 }, t)) end, { nu = 1, nv = 11, out = 0.03, deep = 0.06, mid = body.mid }),
-					G.skin(function(p, t) local q = knot({ 4, 4.3, 4.6, 4.85, 5.08, 5 }, p); return V(lerp(pan(q), -11.9, max(0, p * 5 - 4)), lerp(1.99, 3.22, t), q) end, { nu = 5, nv = 1, out = 0.025, deep = 0.05, mid = V(-11.5, 2.6, 3.5) }),
-					over(FX, -10.75, -6.75), over(RX, 5.25, 9.25),
-					body.panel(function(p, t) local y = lerp(1.78, 3.4, t); return body.side(lerp(-11.75, min(open(FX, -1, y), -10.75), p), y) end, { nu = 2, nv = 4, out = 0.03, deep = 0.06 }),
-					body.panel(function(p, t) local y = lerp(1.87, 3.4, t); local x = lerp(open(RX, 1, y), 10.25, p); return body.side(x, t == 0 and SILL(x) or y) end, { nu = 2, nv = 4, out = 0.03, deep = 0.06 }),
-					body.panel(function(p, t) local x = lerp(10.25, 12.2, p); return body.side(x, lerp(SILL(x), 2.4, t)) end, { nu = 3, nv = 1, out = 0.03, deep = 0.06 }),
-					body.panel(function(p, t) local x = lerp(open(FX, 1, lerp(2.41, 3.4, t)), 3.25, p); return knot({ body.side(x, 2.41), body.at(x, 2), body.at(x, 3), body.side(x, 3.4) }, t) end, { nu = 14, nv = 3, out = 0.03, deep = 0.06 })))),
-				G.both(hollow(G.join( -- rim at the rear end, lower rear corner and the panel below the bumper
-					G.skin(function(p, t) return body.at(knot({ 13.26, 13.4, 13.7, 13.93 }, p), knot({ 1, 1.5, 2, 3, 4, 5, 5.2, 5.4, 5.6, 5.8, 6 }, t)) end, { nu = 3, nv = 10, out = 0.035, deep = 0.06, mid = body.mid }),
-					body.panel(function(p, t) local x = lerp(12.1, 13.88, p); return body.side(x, lerp(SILL(x) + 0.01, 3.42, t)) end, { nu = 5, nv = 3, out = 0.03, deep = 0.06 }),
-					G.skin(function(p, t) return skirt(p, 4.86 - 4.86 * (1 - t) ^ 1.5) end, { nu = 4, nv = 10, out = 0.02, deep = 0.05, mid = V(11, 4, 0) })))))
-		end, LACK)
+		s:mesh("mustank.bands", function() -- below the grille, on the lower front, and the band with the name
+			local function low(f, y0, y1) return G.both(hollow(G.skin(function(p, t) return f(lerp(y0, y1, p), lerp(0.16, 1.84, t)) end, { nu = 1, nv = 3, out = 0.05, deep = 0.06, mid = V(0, 3, 0) }))) end
+			local function strip(x0, x1, y0, y1, cut) return body.pair(function(p, t) local y = lerp(y0, y1, t); return body.side(lerp(x0 + cut * (1 - t), x1 - 0.1 * t, p), y) end, { nu = 6, nv = 1, out = 0.06, deep = 0.06 }) end
+			return G.join(low(function(y, z) return face(z, y) end, 3.33, 3.45), low(function(y, z) return V(pan(z), y, z) end, 2.02, 3.2),
+				strip(-6.75, 5.3, 2.4, 2.47, 0), strip(-6.75, 5.3, 1.62, 1.69, 0), strip(-3.05, 5.3, 1.79, 2.3, 0.25), strip(-6.75, -6.5, 1.69, 2.4, 0))
+		end, WHITE, "Paint")
 		------------------------------ sides: name, scoop in front of the rear wheel, thin gaps, handles, mirrors
 		for _, k in { 1, -1 } do
 			local p, a = body.side(-4.85, 2.045), math.deg(math.atan2(body.side(-4.85, 2.35).Z - body.side(-4.85, 1.75).Z, 0.6))
 			s:text(CF(-4.85, 2.045, (p.Z + 0.07) * k) * ry(k > 0 and 0 or 180) * rx(a), 3.2, 0.64, label, { color = c(240, 238, 232), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic) })
 		end
 		local function ear(p, t) local y = lerp(2.62, 4.3, t); local x = lerp(3.45 + 0.42 * t, 5.35, p); return body.side(x, y) + V(0, 0, 0.44 * (1 - p) ^ 0.8 * min(1, 4 * t + 0.35) * (1 - t ^ 7)) end
-		soft.add(function() return hollow(body.pair(ear, { nu = 5, nv = 10, out = 0.05, deep = 0.1 })) end, LACK, 40)
+		red.add(function() return hollow(body.pair(ear, { nu = 5, nv = 10, out = 0.05, deep = 0.1 })) end, RED, 40)
 		soft.add(function() return hollow(body.pair(function(p, t) local y = lerp(2.7, 4.12, t); return body.side(lerp(3.02 + 0.4 * t + 0.3 * t ^ 4, 3.8 + 0.42 * t, p), y) end, { nu = 2, nv = 8, out = 0.07, deep = 0.05 })) end, BLACK)
 		soft.add(function()
 			local function flank(x, y) return body.side(x, y) + V(0, 0, y < 3.4 and 0.04 or 0.012) end
@@ -667,7 +624,7 @@ return function(Items)
 		s:mesh("mustank.valance", function()
 			local t = { { 12.4, -4.62 }, { 12.4, 4.62 } }
 			for i = 0, 12 do local z = lerp(4.62, -4.62, i / 12); table.insert(t, { rear(abs(z)), z }) end
-			return steady(G.move(G.extrude(t, 0.95, { up = true, bevel = 0.06 }), CF(0, 2.56, 0)), V(4, 4.42, 0))
+			return G.move(G.extrude(t, 0.95, { up = true, bevel = 0.06 }), CF(0, 2.56, 0))
 		end, RED, "Paint")
 		lenses.add(function() return G.both(G.move(dome(0.21, 0.1), CF(13.86, 2.95, 3.5) * rz(-90))) end, c(196, 201, 208))
 		local TAIL, w = CF(14, 4.44, 3.86) * ry(90), 1.2 / bars
@@ -689,11 +646,11 @@ return function(Items)
 		soft.add(function() return G.move(G.cube(0.92, 0.3, 0.08), CF(13.95, 4.5, -2.5) * ry(90)) end, c(34, 35, 42))
 		s:text(CF(14.02, 4.5, -2.5) * ry(90), 0.86, 0.27, label, { color = c(226, 228, 232), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
 		for _, at in { CF(13.98, 2.88, 0) * ry(90), CF(-13.58, 2.42, 0) * ry(-90) } do
-			chrome.add(function() return G.move(G.frame(G.roundRect(2.14, 0.9, 0.1, 2), G.roundRect(1.96, 0.74, 0.05, 2), 0.14), at * CF(0, 0, 0.02)) end, TRIM)
+			chrome.add(function() return G.move(G.frame(G.roundRect(2.14, 0.9, 0.1, 2), G.roundRect(1.96, 0.74, 0.05, 2), 0.1), at * CF(0, 0, 0.04)) end, TRIM)
 			soft.add(function() return G.move(G.cube(2, 0.78, 0.1), at) end, c(28, 40, 74))
 			s:text(at * CF(0, -0.01, 0.06), 1.68, 0.6, "LUCKY 7", { color = c(236, 214, 150), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
 		end
-		soft.done(); chrome.done(); lenses.done()
+		soft.done(); red.done(); chrome.done(); lenses.done()
 		------------------------------ every four seconds a small puff at the exhaust. The first one still sits in the pipe, so nothing sticks to it at rest
 		for i, q in { { 13.74, 2.28, 0.28 }, { 14.35, 2.36, 0.4 }, { 14.95, 2.6, 0.6 } } do all:limb("Puff" .. i, nil, "frame " .. i .. " 12 4"):ball(q[1], q[2], 2.72, q[3], c(206, 208, 213), "Smooth") end
 		------------------------------ wheels: deep chrome rims with five dark wedges between polished edges
@@ -717,14 +674,13 @@ return function(Items)
 
 	------------------------------------------------------------------------------------------------
 	-- MANXTER: orange beach buggy. Fenders like waves, no doors, fat tires outside the body, white soft roof, bare engine with a silver exhaust
-	-- Studs stand in rows between the lines: two fields on the hood, one row along every fender, in the dip beside the seats and on the edge at the back. Everything that bends two ways is smooth
 	Items.add("manxter", { name = "Manxter", family = "Cars", level = "Epic", yaw = 35, row = 22 }, function(all)
-		local GOLD, LACK, LINE = c(228, 144, 30), c(202, 120, 22), c(150, 84, 12) -- LACK = the same colour for smooth parts, which come out lighter
+		local GOLD, LINE = c(228, 144, 30), c(150, 84, 12)
 		local NIGHT, SEAT, TRIM, WHITE, METAL, SPUN = c(24, 25, 30), c(36, 38, 45), c(186, 189, 195), c(255, 255, 255), polish(1, false, 0.36), polish(1, true)
 		local spokes, top, label, deep = all:check("count", 5, 6), all:check("color", c(240, 132, 30), c(196, 18, 28)), all:check("label", "MANXTER", "MANXTOR"), all:check("seams", true, false)
 		local FX, RX = -9, 6.63
 		local s = all:limb("Body", CF(), "slide y 0.06 2.4; turn z 0.35 2.4 sine 0.25") -- soft springs: up and down, front and rear a little out of step
-		local soft, chrome, lenses = pile(s, "manxter.smooth", "Smooth"), pile(s, "manxter.chrome", "Chrome"), pile(s, "manxter.lenses", "Gloss")
+		local soft, gold, chrome, wood = pile(s, "manxter.soft", "Smooth"), pile(s, "manxter.gold", "Paint"), pile(s, "manxter.chrome", "Chrome"), pile(s, "manxter.wood", "Gloss")
 		local function block(w, h, d, r, b) return G.extrude(G.roundRect(w, h, r, 3), d, { bevel = b }) end -- box with round corners, faces +Z
 		local function box(x, y, z, cf) return G.move(G.cube(x, y, z), cf) end
 		local function turned(p, n, cf, closed) return G.move(G.lathe(p, { n = n, closed = closed }), cf or CF()) end -- round things, they stand on Y
@@ -784,20 +740,9 @@ return function(Items)
 			return p - V(-1.5, 3, 0.5):Lerp(V(0, 1.5, 3), math.clamp((p.X + 6) / 3, 0, 1)):Lerp(V(3, 2, 1), math.clamp(p.X - 7.5, 0, 1))
 		end
 		local onHood = finder(hood, "X", "Z", { 4, 12, 1, 7 }, mid)
-		local function sheet(i0, i1, j0, j1, out, along) return side.mesh({ from = i0, to = i1, first = j0, last = j1, along = along or 2, across = { 2, 2, 3 }, out = out, deep = 0.12, mid = under }) end
-		local function bonnet(i0, i1, j0, j1, out) return hood.mesh({ from = i0, to = i1, first = j0, last = j1, along = 2, across = 2, out = out, deep = 0.12, mid = mid }) end
-		------------------------------ paint. Left and right are shapes of their own, so that every row of studs lies in the middle of its place (z = 4.5 in front, 4.75 behind)
-		s:mesh("manxter.hood", function() return steady(hollow(bonnet(4.65, 12, 1, 7)), V(-10, 1.6, 0), V(-3.69, 8.92, 0)) end, GOLD, "Paint")
-		s:mesh("manxter.nose", function() return steady(hollow(bonnet(1, 4.65, 1, 7)), V(-7, 2.26, 3.55)) end, GOLD, "Paint")
-		for _, k in { 1, -1 } do
-			local function paint(part, draw, ...)
-				local spots = { ... }
-				s:mesh("manxter." .. part .. (k > 0 and ".left" or ".right"), function() local m = steady(hollow(draw()), table.unpack(spots)); return k > 0 and m or flip(m) end, GOLD, "Paint")
-			end
-			paint("front", function() return sheet(1, 15.5, 1, 4) end, V(4, 3.9, -3.5), V(-9, 0.5, 5), V(3.95, 7.59, 3.93))
-			paint("rear", function() return sheet(15.5, 24, 1, 4) end, V(2.38, 2.3, 3), V(9.92, 6.45, 3.82))
-		end
-		s:mesh("manxter.back", function() return steady(hollow(G.both(sheet(24, 28, 1, 4))), V(4.74, 2, 0)) end, GOLD, "Paint")
+		------------------------------ paint: the hood, and the fenders with the back in one piece, dark from below
+		s:mesh("manxter.hood", function() return hollow(hood.mesh({ along = 2, across = 2, deep = 0.12, mid = mid })) end, GOLD, "Paint")
+		s:mesh("manxter.fenders", function() local m = G.both(side.mesh({ along = 2, across = { 2, 2, 3 }, deep = 0.12, mid = under })); return tint({ { lid(m), GOLD }, { inner(m), NIGHT } }) end, WHITE, "Paint")
 		-- the pressed field on the hood: a soft bank runs around it, dark line at its foot
 		local edge = {}
 		for _, p in { { -4.72, 3.22 }, { -5.2, 3.2 }, { -6.2, 3.1 }, { -7.1, 2.9 }, { -7.65, 2.5 }, { -7.92, 1.8 }, { -8, 0.9 }, { -8.02, 0 } } do table.insert(edge, p) end
@@ -809,15 +754,9 @@ return function(Items)
 			local l = sqrt(x * x + z * z) * (x * (p[1] + 5.5) + z * p[2] < 0 and -1 or 1)
 			return onHood(p[1] + x / l * w, p[2] + z / l * w, d)
 		end
-		soft.add(function() -- the smooth parts of the body, a little above the paint: front of the fenders, folded lips, the slopes of the wave, rear corners
-			local t = {}
-			for i, q in { { 1, 3, 1, 4 }, { 3, 8, 2.8, 4 }, { 5.4, 8, 1, 1.9 }, { 8, 10, 1, 4 }, { 10, 12.9, 1, 1.55 }, { 12.9, 17.9, 1, 4 }, { 17.9, 21.15, 2.7, 4 }, { 21.15, 24, 1, 4 }, { 24, 28, 1.95, 4 } } do t[i] = sheet(q[1], q[2], q[3], q[4], 0.03) end
-			table.insert(t, bonnet(4.65, 9.35, 1, 2.4, 0.03)); table.insert(t, bonnet(9.35, 12, 1, 1.7, 0.02))
-			return hollow(G.both(G.join(table.unpack(t))))
-		end, LACK)
-		soft.add(function()
-			return hollow(G.skin(function(p, t) local q = ({ { -0.03, -0.03 }, { 0.03, 0.1 }, { 0.33, 0.08 }, { 0.68, -0.03 } })[floor(t * 3 + 1.5)]; local k = floor(p * (#edge - 1) + 1.5); return bank(k, q[1], q[2] * min(1, 0.25 + 0.25 * min(k - 1, #edge - k))) end, { nu = #edge - 1, nv = 3, out = 0, deep = 0.05, mid = V(-6, 0, 0) }))
-		end, LACK)
+		s:mesh("manxter.bank", function() -- plain, its studs would run through those of the hood
+			return hollow(G.skin(function(p, t) local q = ({ { -0.03, -0.03 }, { 0.03, 0.1 }, { 0.33, 0.08 }, { 0.56, 0.04 }, { 0.62, -0.06 } })[floor(t * 4 + 1.5)]; local k = floor(p * (#edge - 1) + 1.5); return bank(k, q[1], q[2] * min(1, 0.25 + 0.25 * min(k - 1, #edge - k))) end, { nu = #edge - 1, nv = 4, out = 0, deep = 0.05, mid = V(-6, 0, 0) }))
+		end, GOLD, "Glossy")
 		soft.add(function() -- lines: foot of the bank, crease across the nose
 			local a, b = {}, {}
 			for k = 1, #edge do a[k] = bank(k, -0.03, 0.01) end
@@ -829,33 +768,29 @@ return function(Items)
 			for i = 5, 23 do local p = hood.at(i / 2 + 0.5, 7); t[#t + 1] = V(p.X, p.Y + 0.02, -p.Z + 0.02) end
 			return G.both(G.tube(t, 0.05, { n = 4 }))
 		end, c(96, 54, 10))
-		soft.add(function() -- the fenders are dark from below, at the rear corners a little thicker (the lamp pods reach in there)
-			return behind(G.both(G.join(side.mesh({ first = 1.15, along = 2, across = 1, out = -0.03, deep = 0.08, mid = under }), side.mesh({ from = 20.5, to = 24.5, first = 1.6, last = 3.8, along = 2, across = 1, out = -0.06, deep = 0.2, mid = under }))))
-		end, NIGHT)
-		local function walls(from, to, first) -- inner walls of the open tub
+		soft.add(function() return G.both(side.mesh({ from = 20.5, to = 24.5, first = 1.6, last = 3.8, along = 2, across = { 2, 2, 3 }, out = -0.06, deep = 0.2, mid = under })) end, NIGHT) -- at the rear corners a little thicker, the lamp pods reach in there
+		local function walls() -- inner walls of the open tub
 			local q = {}
 			for i = 9, 22 do
 				local p = side.at(i, 1)
 				local low, z = i < 15 and 2.4 or i == 15 and 2.6 or i == 16 and 3.4 or 4, i < 15 and 4.02 or i == 15 and 3.8 or 3.5
-				q[#q + 1] = { { p.X, p.Y + 0.02, p.Z - 0.02 }, { p.X, lerp(p.Y, low, i < 15 and 0.17 or 0.25), z + 0.04 }, { p.X, low, z } }
+				q[#q + 1] = { { p.X, p.Y - 0.1, p.Z - 0.02 }, { p.X, lerp(p.Y, low, i < 15 and 0.17 or 0.25), z + 0.04 }, { p.X, low, z } }
 			end
-			return G.both(net(q).mesh({ from = from, to = to, first = first, along = 1, across = 2, deep = 0.12, mid = function(p) return V(p.X, p.Y, p.Z + 5) end }))
+			return G.both(net(q).mesh({ along = 1, across = 2, deep = 0.12, mid = function(p) return V(p.X, p.Y, p.Z + 5) end }))
 		end
-		soft.add(function() return lid(walls()) end, function(n) return n.X < -0.7 and NIGHT or LACK end)
-		soft.add(function() return inner(G.join(walls(1, 7, 1.1), walls(7, 14))) end, NIGHT) -- dark towards the wheels
-		soft.add(function() return G.move(block(0.9, 0.14, 7.8, 0.06), CF(8.1, 7.265, 0)) end, LACK) -- edge behind the back seat
+		s:limb("Tub", CF()):mesh("manxter.tub", function() -- limbs of their own for these walls and for the roof: seen from outside each one hides the other, and the kit would cut holes into them
+			return tint({ { walls(), function(n, p) return (n.X < -0.7 or n.Z * p.Z > 0.2) and NIGHT or GOLD end } }) -- dark towards the wheels
+		end, WHITE, "Paint")
+		gold.add(function() return G.move(block(0.9, 0.14, 7.8, 0.06), CF(8.1, 7.265, 0)) end, GOLD) -- edge behind the back seat
 		------------------------------ black parts under the body
 		s:mesh("manxter.box", function()
 			local a = { { -6.95, 4.75 }, { -6.8, 3.1 }, { -6.45, 2.5 }, { -5.2, 2.28 }, { 2.7, 2 }, { 3, 2.6 }, { 3.35, 4.2 }, { 4.2, 5.7 }, { 3, 5.6 }, { 2, 5.15 }, { -0.8, 4.65 }, { -4.6, 4.5 } }
-			return steady(G.both(G.move(G.extrude(a, 0.34, { bevel = 0.08 }), CF(0, 0, 4.34))), V(-7.9, 0.6, 4.34))
+			return G.both(G.move(G.extrude(a, 0.34, { bevel = 0.08 }), CF(0, 0, 4.34)))
 		end, c(38, 39, 46), "Stud")
-		soft.add(function() -- smooth strip above its two rows of studs
-			return G.both(G.move(G.extrude({ { -6.9, 4.75 }, { -6.84, 4.1 }, { 3.33, 4.1 }, { 4.2, 5.7 }, { 3, 5.6 }, { 2, 5.15 }, { -0.8, 4.65 }, { -4.6, 4.5 } }, 0.4), CF(0, 0, 4.34)))
-		end, c(32, 33, 39))
 		soft.add(function() -- dark inside under the hood, floor, wheel wells of the rear, axles, gearbox
 			local front = G.extrude({ { -11.1, 3.15 }, { -10.6, 2.75 }, { -6.9, 2.3 }, { -4.9, 2.3 }, { -4.9, 5.2 }, { -7.2, 4.75 }, { -9.6, 4.35 }, { -11.1, 3.8 } }, 5)
 			local rear = G.extrude({ { 2.7, 2.5 }, { 7.6, 3.1 }, { 8.6, 4.2 }, { 8.8, 5.6 }, { 8.5, 6.9 }, { 4.3, 6.75 }, { 3.5, 6.4 }, { 3, 4.6 } }, 0.16)
-			local t = { front, box(3.2, 2.6, 7.8, CF(-6.4, 3.65, 0)), G.both(G.move(G.extrude({ { -8, 4.3 }, { -4.9, 4.3 }, { -4.9, 5.08 }, { -8, 5.14 } }, 0.3), CF(0, 0, 4.1))), G.both(box(0.6, 0.35, 0.37, CF(3.85, 6.28, 4.17))), box(9.5, 0.4, 8.2, CF(-1.7, 2.3, 0)), G.both(G.move(rear, CF(0, 0, 3.72))), G.both(box(0.3, 2.4, 0.9, CF(2.9, 3.7, 3.95))), box(0.3, 1.6, 7.9, CF(2.95, 3.1, 0)), box(5.6, 0.4, 7.5, CF(5.7, 3.9, 0)), box(0.3, 3, 7.3, CF(8.3, 5.2, 0)), G.both(box(0.14, 0.6, 0.16, CF(-11.28, 2.88, 0.8))) }
+			local t = { front, box(3.2, 2.6, 7.8, CF(-6.4, 3.65, 0)), G.both(G.move(G.extrude({ { -8, 4.3 }, { -4.9, 4.3 }, { -4.9, 5.08 }, { -8, 5.14 } }, 0.3), CF(0, 0, 4.1))), G.both(box(0.6, 0.35, 0.37, CF(3.85, 6.28, 4.17))), box(9.5, 0.4, 8.2, CF(-1.7, 2.3, 0)), G.both(G.move(rear, CF(0, 0, 3.72))), G.both(box(0.3, 2.4, 0.9, CF(2.9, 3.7, 3.95))), box(0.3, 1.6, 7.9, CF(2.95, 3.1, 0)), box(5.6, 0.4, 7.5, CF(5.7, 3.9, 0)), box(0.3, 2.9, 7.3, CF(8.3, 5.25, 0)), G.both(box(0.14, 0.6, 0.16, CF(-11.28, 2.88, 0.8))) }
 			for _, y in { 1.72, 2.4 } do table.insert(t, G.tube({ V(-10, y, -3.9), V(-10, y, 3.9) }, 0.2, { n = 8 })) end
 			table.insert(t, G.both(G.join(G.move(block(0.34, 1.9, 0.4, 0.1, 0.05), CF(-10, 2.35, 3.3)), G.tube({ V(-10, 1.75, 3.95), V(-9, 2.35, 3.95) }, 0.18, { n = 6 }), G.tube({ V(-10, 2.4, 3.95), V(-9, 2.55, 3.95) }, 0.16, { n = 6 }))))
 			table.insert(t, G.tube({ V(RX, 2.55, -4.2), V(RX, 2.55, 4.2) }, 0.3, { n = 8 }))
@@ -866,9 +801,9 @@ return function(Items)
 		------------------------------ nose: lamps on short stalks, fuel cap, shield with our own sun, plate
 		local LAMP = CF(-11.12, 5.8, 3.34) * ry(-90) * rx(-4) -- looks forward
 		local onFender = finder(side, "X", "Z", { 1, 8, 1, 4 }, under)
-		soft.add(function() -- the fender rises to a small cone below every lamp
+		gold.add(function() -- the fender rises to a small cone below every lamp
 			return hollow(G.both(G.skin(function(p, t) local a, r = 2 * math.pi * p, lerp(0.62, 0.1, t); return onFender(-10.5 + cos(a) * r, 3.45 + sin(a) * r, 0.02) + V(0, 0.42 * (0.5 - 0.5 * cos(math.pi * t)), 0) end, { nu = 16, nv = 5, out = 0, deep = 0.05, mid = V(-10.5, 3, 3.45) })))
-		end, LACK)
+		end, GOLD)
 		chrome.add(function() return G.both(G.tube({ V(-10.5, 5.1, 3.45), V(-10.53, 5.25, 3.41), V(-10.56, 5.45, 3.36) }, 0.1, { n = 8 })) end, METAL)
 		chrome.add(function() return G.both(turned({ { 0, -1 }, { 0.2, -0.96 }, { 0.36, -0.8 }, { 0.47, -0.52 }, { 0.52, -0.2 }, { 0.53, -0.05 }, { 0.585, -0.02 }, { 0.58, 0.06 }, { 0.53, 0.1 }, { 0.5, 0.02 } }, 18, LAMP * rx(90))) end, METAL)
 		soft.add(function() return G.both(turned({ { 0.48, 0.03 }, { 0.495, 0.085 }, { 0.53, 0.08 }, { 0.53, 0.03 } }, 18, LAMP * rx(90), true)) end, NIGHT) -- dark ring around the glass
@@ -885,7 +820,7 @@ return function(Items)
 				table.insert(spots, turned({ { 0.1, 0 }, { 0.08, 0.035 }, { 0, 0.05 } }, 10, at * CF(0.08, -0.05, dome(0.1)) * rx(90))) -- the yellow bulb
 			end
 			return tint({ { G.both(turned({ { 0.5, 0.02 }, { 0.49, dome(0.49) }, { 0.34, dome(0.34) }, { 0.17, dome(0.17) }, { 0, dome(0) } }, 18, LAMP * rx(90))), c(172, 182, 188) }, { quads(t), c(112, 120, 128) }, { G.join(table.unpack(spots)), c(238, 186, 40) } })
-		end, WHITE, "Gloss")
+		end, WHITE, "Glossy")
 		local DIALS = { { 6, 2.05, 0.32, 8, 40 }, { 5.95, 0.95, 0.19, 4, -30 }, { 5.95, 0.3, 0.19, 4, 20 } } -- height, place, radius, marks, needle
 		chrome.add(function()
 			local p = CF(onHood(-8.5, 0)) * rz(10)
@@ -896,8 +831,8 @@ return function(Items)
 		local SIGN = CF(-12.06, 4.13, 0) * ry(-90) * rx(-24) -- on the nose, faces the front
 		local function shield(k) k *= 0.86; return G.scale(G.extrude({ { -0.5, 0.62 }, { -0.4, 0.68 }, { 0, 0.62 }, { 0.4, 0.68 }, { 0.5, 0.62 }, { 0.5, 0.05 }, { 0.44, -0.3 }, { 0.28, -0.55 }, { 0, -0.72 }, { -0.28, -0.55 }, { -0.44, -0.3 }, { -0.5, 0.05 } }, 0.16, { bevel = 0.04 }), k, k, 1) end
 		chrome.add(function() return G.move(shield(0.98), SIGN) end, TRIM)
-		soft.add(function() return G.move(shield(0.86), SIGN * CF(0, 0, 0.03)) end, NIGHT)
-		lenses.add(function() return G.move(G.scale(G.join(G.extrude(G.circle(0.17, 18), 0.1, { bevel = 0.03 }), G.spin(G.extrude({ { -0.065, 0.21 }, { 0.065, 0.21 }, { 0, 0.4 } }, 0.08), 8, "z")), 0.88, 0.88, 1), SIGN * CF(0, 0.02, 0.12)) end, c(240, 176, 48)) -- a sun with 8 rays
+		soft.add(function() return G.move(shield(0.86), SIGN * CF(0, 0, 0.06)) end, NIGHT)
+		wood.add(function() return G.move(G.scale(G.join(G.extrude(G.circle(0.17, 18), 0.1, { bevel = 0.03 }), G.spin(G.extrude({ { -0.065, 0.21 }, { 0.065, 0.21 }, { 0, 0.4 } }, 0.08), 8, "z")), 0.88, 0.88, 1), SIGN * CF(0, 0.02, 0.15)) end, c(240, 176, 48)) -- a sun with 8 rays
 		local PLATE = CF(-11.4, 2.54, 0) * ry(-90) * rx(-14)
 		soft.add(function() return box(2.3, 0.62, 0.1, PLATE) end, NIGHT)
 		s:text(PLATE * CF(0, -0.01, 0.06), 2.16, 0.52, label, { color = c(222, 224, 228), stroke = false, pad = 0, font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) })
@@ -909,7 +844,7 @@ return function(Items)
 			for i = #t, 1, -1 do local p = t[i]; table.insert(t, V(p.X, p.Y, -p.Z)) end
 			return G.join(G.tube(t, 0.115, { n = 8, flat = 1.25 }), G.move(block(7.8, 0.17, 0.16, 0.05, 0.03), CF(W(0, 0.02, 0.02)) * LEAN))
 		end, METAL, 50)
-		s:mesh("manxter.windshield", function() return G.move(G.cube(7.8, 2.5, 0.05), CF(W(0, 1.3)) * LEAN) end, c(120, 140, 156), "Gloss", { t = 0.74 })
+		s:mesh("manxter.windshield", function() return G.move(G.cube(7.8, 2.5, 0.05), CF(W(0, 1.3)) * LEAN) end, c(120, 140, 156), "Glossy", { t = 0.74 })
 		soft.add(function() -- black strip under the glass and the two wipers
 			local t = { G.move(block(7.9, 0.2, 0.14, 0.04), CF(W(0, -0.17, 0.02)) * LEAN) }
 			for _, q in { { { -5.62, 6.27, -1.21 }, { -2.7, 0.98 }, { -3.57, 2 }, { -1.87, 0.02 } }, { { -5.72, 6.25, 1.75 }, { 0, 0.27 }, { -1.37, 0.5 }, { 0.75, 0.2 } } } do
@@ -934,10 +869,7 @@ return function(Items)
 			{ { 4.88, 9.58, 0 }, { 4.88, 9.56, 1.65 }, { 4.85, 9.5, 3.05 }, { 4.8, 9.3, 3.98 }, { 4.76, 9.06, 4.1 } },
 			{ { 4.95, 9.18, 0 }, { 4.95, 9.17, 1.6 }, { 4.92, 9.14, 3 }, { 4.88, 9.1, 3.88 }, { 4.8, 9.04, 4.02 } },
 		}))
-		local function cloth(i0, i1, j0, j1, n, m, out, deep) return roof.mesh({ from = i0, to = i1, first = j0, last = j1, along = n, across = m, out = out, deep = deep or 0.12, mid = V(0.5, 8, 0) }) end
-		s:mesh("manxter.roof", function() return steady(hollow(cloth(1.97, 7.2, 1.97, 8.03, 2, 2)), V(-5, 2.3, 0), V(4.99, 2.3, 0)) end, c(228, 228, 222), "Stud")
-		soft.add(function() return hollow(G.join(cloth(1, 9, 1, 2, 2, 1, 0.015), cloth(1, 9, 8, 9, 2, 1, 0.015), cloth(1, 2, 2, 8, 1, 2, 0.015), cloth(7.05, 9, 2, 8, 2, 2, 0.015))) end, c(214, 214, 208)) -- the smooth edge that hangs down all around
-		soft.add(function() return behind(cloth(1, 9, 1, 9, 2, 1, 0.01, 0.13)) end, c(168, 168, 164)) -- from below
+		s:limb("Roof", CF()):mesh("manxter.roof", function() local m = roof.mesh({ along = 2, across = 2, deep = 0.12, mid = V(0.5, 8, 0) }); return tint({ { hollow(m), c(228, 228, 222) }, { behind(m), c(168, 168, 164) } }) end, WHITE, "Stud") -- darker from below
 		------------------------------ inside
 		local BACK, SIT = CF(1.5, 4.95, 2.3) * rz(-15) * ry(-90), CF(-0.35, 3.55, 2.3) * rz(7) * rx(-90) -- the front seats
 		local BENCH = CF(7.3, 5.75, 0) * rz(-12) * ry(-90)
@@ -970,25 +902,25 @@ return function(Items)
 			for i, p in q do t[i] = BACK * V(p[1], p[2], 0.22) end
 			return G.join(G.both(G.tube(t, 0.045, { n = 4 })), G.tube({ BENCH * V(-3.7, 1.33, 0.2), BENCH * V(3.7, 1.33, 0.2) }, 0.07, { n = 6 }))
 		end, c(118, 121, 128))
-		soft.add(function() local t = {}; for i, q in DIALS do t[i] = turned({ { q[3], 0 }, { q[3], 0.03 } }, 16, CF(-3.73, q[1], q[2]) * rz(-90)) end; return G.join(table.unpack(t)) end, c(206, 208, 206)) -- white gauges
-		soft.add(function() -- with dark marks and one needle each
-			local list = {}
-			for _, q in DIALS do
-				local o, r = V(-3.694, q[1], q[2]), q[3]
-				local function bar(a, r0, r1, w) local d, e = V(0, cos(rad(a)), sin(rad(a))), V(0, -sin(rad(a)), cos(rad(a))) * w; table.insert(list, { o + d * r0 - e, o + d * r1 - e, o + d * r1 + e, o + d * r0 + e }) end
-				for i = 1, q[4] do bar(360 * i / q[4], r * 0.7, r * 0.93, r * 0.05) end
+		s:mesh("manxter.dials", function() -- white gauges with dark marks and one needle each, drawn facing +Z
+			local discs, list = {}, {}
+			for i, q in DIALS do
+				local o, r = V(-q[2], q[1], 0.036), q[3]
+				local function bar(a, r0, r1, w) local d, e = V(-sin(rad(a)), cos(rad(a)), 0), V(-cos(rad(a)), -sin(rad(a)), 0) * w; table.insert(list, { o + d * r0 - e, o + d * r1 - e, o + d * r1 + e, o + d * r0 + e }) end
+				discs[i] = turned({ { r, 0 }, { r, 0.03 } }, 16, CF(-q[2], q[1], 0) * rx(90))
+				for k = 1, q[4] do bar(360 * k / q[4], r * 0.7, r * 0.93, r * 0.05) end
 				bar(q[5], -r * 0.15, r * 0.66, r * 0.07)
 			end
-			return quads(list)
-		end, NIGHT)
+			return tint({ { G.join(table.unpack(discs)), c(190, 192, 190) }, { quads(list), NIGHT } })
+		end, WHITE, "Flat", { at = CF(-3.69, 0, 0) * ry(90) })
 		local HELM = CF(-2.8, 6.45, 2.05) * rz(-65) -- wooden steering wheel, spokes with three holes, gear lever
-		lenses.add(function() return turned(G.circle(0.11, 6, 1.2, 0), 26, HELM, true) end, c(150, 88, 42))
+		wood.add(function() return turned(G.circle(0.11, 6, 1.2, 0), 26, HELM, true) end, c(150, 88, 42))
 		chrome.add(function() return G.join(G.move(G.spin(G.move(G.extrude({ { -0.17, 0.1 }, { 0.17, 0.1 }, { 0.11, 1.12 }, { -0.11, 1.12 } }, 0.05, { up = true }), CF(0, -0.02, 0)), 3, "y"), HELM), turned({ { 0.26, -0.06 }, { 0.26, 0.1 }, { 0.18, 0.16 }, { 0, 0.18 } }, 16, HELM), turned({ { 0.1, -1.7 }, { 0.1, 0 } }, 8, HELM), G.tube({ V(-1.7, 2.6, 0), V(-1.6, 3.6, 0), V(-1.25, 4.7, 0) }, 0.07, { n = 6 })) end, METAL)
 		soft.add(function() local t = {}; for i, r in { 0.42, 0.65, 0.86 } do t[i] = G.spin(G.move(G.lathe({ { 0.075, -0.03 }, { 0.075, 0.06 } }, { n = 6 }), CF(0, 0, r)), 3, "y") end; return G.join(G.move(G.join(table.unpack(t)), HELM), G.move(G.scale(G.super(2, 2, { n = 7 }), 0.34, 0.34, 0.34), CF(-1.23, 4.78, 0))) end, NIGHT)
 		------------------------------ back: egg shaped lamps in round pods, name, grip and plate
 		local TAIL = CF(9.62, 6.5, 3.76) * ry(76) * rx(-12) -- faces the back
 		local onBack = finder(side, "Z", "Y", { 21, 28, 1, 4 }, under)
-		soft.add(function() -- pods grow out of the fender like a drop
+		gold.add(function() -- pods grow out of the fender like a drop
 			local t = {}
 			for _, q in { { -1.9, 0.1, 1.02 }, { -1.55, 0.5, 0.86 }, { -1.1, 0.86, 0.6 }, { -0.6, 1.12, 0.32 }, { -0.15, 1.24, 0.08 }, { 0.02, 1.2, 0 }, { 0.06, 1.1, 0 } } do
 				local ring = {}
@@ -996,12 +928,12 @@ return function(Items)
 				table.insert(t, ring)
 			end
 			return G.both(G.loft(t))
-		end, function(n, p) return p.Y < 7.15 and p.X < onBack(abs(p.Z), p.Y).X - (n.Y < -0.15 and 0.06 or 0.16) and NIGHT or LACK end) -- what lies inside the fender is dark
+		end, function(n, p) return p.Y < 7.15 and p.X < onBack(abs(p.Z), p.Y).X - (n.Y < -0.15 and 0.06 or 0.16) and NIGHT or GOLD end) -- what lies inside the fender is dark
 		local function lens(y0, y1) -- part of an egg shaped glass
 			return hollow(G.both(G.move(G.skin(function(p, t) local y, a = lerp(y0, y1, p), rad(lerp(-90, 90, t)); local w = sqrt(max(1 - (y / 0.68) ^ 2, 0.0001)); return V(sin(a) * 0.41 * w, y, cos(a) * 0.3 * w ^ 0.7) end, { nu = 5, nv = 8, out = 0, deep = 0.06, mid = V(0, 0, -0.5) }), TAIL * CF(0, 0, 0.06))))
 		end
-		s:mesh("manxter.lens", function() return tint({ { lens(0, 0.6796), WHITE } }) end, top, "Gloss")
-		lenses.add(function() return lens(-0.6796, 0) end, c(196, 18, 28))
+		s:mesh("manxter.lens", function() return tint({ { lens(0, 0.6796), WHITE } }) end, top, "Glossy")
+		s:mesh("manxter.lens.red", function() return tint({ { lens(-0.6796, 0), WHITE } }) end, c(196, 18, 28), "Glossy")
 		local function egg(w, h, z) local t = {}; for i = 1, 18 do local a = 2 * math.pi * i / 18; t[i] = TAIL * V(cos(a) * w, sin(a) * h, z) end; return t end
 		chrome.add(function() return G.both(G.tube(egg(0.45, 0.725, 0.07), 0.05, { n = 5, closed = true })) end, TRIM)
 		soft.add(function() return G.both(G.tube(egg(0.52, 0.81, 0.05), 0.04, { n = 4, closed = true })) end, NIGHT) -- rubber around the chrome
@@ -1014,7 +946,7 @@ return function(Items)
 		end
 		local TAG = CF(10.02, 6.16, 0) * ry(90) * rx(-14)
 		chrome.add(function() return G.join(G.move(G.frame(G.roundRect(2.6, 1.08, 0.12, 2), G.roundRect(2.4, 0.88, 0.06, 2), 0.16), TAG), G.both(box(0.09, 0.34, 0.12, CF(9.84, 6.72, 0.4) * rz(20)))) end, TRIM)
-		soft.add(function() return box(2.44, 0.92, 0.1, TAG) end, c(226, 226, 220))
+		soft.add(function() return box(2.44, 0.92, 0.06, TAG * CF(0, 0, 0.02)) end, c(226, 226, 220))
 		s:text(TAG * CF(0, -0.01, 0.06), 2.3, 0.72, label, { color = c(24, 52, 122), stroke = false, pad = 0, font = bold })
 		soft.add(function() -- grip above the plate
 			local t = {}
@@ -1073,7 +1005,7 @@ return function(Items)
 		end, METAL, 60)
 		dull.done(); shiny.done()
 		chrome.add(function() return pipe({ { 8, 1.75, 2.9 }, { 10.4, 1.55, 3 }, { 11.4, 1.5, 2.95 }, { 11.9, 1.5, 2.5 }, { 12, 1.5, 0 } }, 0.13, 6, true) end, METAL, 60) -- low bent tube behind the engine
-		soft.done(); chrome.done(); lenses.done()
+		soft.done(); gold.done(); chrome.done(); wood.done()
 		------------------------------ fat tires with real blocks, white ring, deep polished rims with five folded spokes
 		local function brick(a0, a1, y0, y1, skew, r0, r1, low) -- one block of the tread between two angles
 			local function P(a, y, r) a = rad(a + skew * (y - y0)); return V(sin(a) * r, y, cos(a) * r) end
@@ -1126,16 +1058,15 @@ return function(Items)
 	end)
 	------------------------------------------------------------------------------------------------ SEAGULL 300: silver coupe from the fifties, its doors open upwards like wings
 	-- All lines are measured on five photos. In these numbers the front wheels stand at x = -7.84 and the middle of the car at 1, that is why everything is moved by -1 at the start.
-	-- Studs only where the body bends one way. Nose corners, tail, posts and the edges of the doors bend two ways, there they would be cut: these parts are smooth
 	Items.add("seagull300", { name = "Seagull 300", family = "Cars", level = "Legendary", yaw = 35, row = 22 }, function(all)
 		local s = all:turn(CF(-1, 0, 0))
-		local SILVER, SATIN, DARK, NIGHT = c(176, 176, 175), c(144, 147, 152), c(50, 52, 60), c(24, 25, 30)
+		local SILVER, DARK, NIGHT = c(176, 176, 175), c(50, 52, 60), c(24, 25, 30)
 		local TRIM, METAL = c(186, 189, 195), polish(1) -- thin chrome lines, polished bigger pieces
 		local bars, label, glued = s:check("count", 2, 3), s:check("label", "SEAGULL 300", "SEAGUL 300"), s:check("seams", false, true)
 		local LEATHER, LIGHT, SHADE, DEEP = s:check("color", c(134, 24, 29), c(226, 104, 24)), c(255, 255, 255), c(186, 186, 186), c(116, 116, 116) -- the leather and how dark each piece of it is
 		local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
 		local FX, RX, R = -7.84, 7.03, 2.1
-		local soft, chrome, lenses, leather = pile(s, "seagull300.smooth", "Smooth"), pile(s, "seagull300.chrome", "Chrome"), pile(s, "seagull300.lenses", "Gloss"), pile(s, "seagull300.leather", "Smooth")
+		local soft, chrome, lenses, leather = pile(s, "seagull300.smooth", "Smooth"), pile(s, "seagull300.chrome", "Chrome"), pile(s, "seagull300.lenses", "Glossy"), pile(s, "seagull300.leather", "Smooth")
 		local function box(x, y, z, cf) return G.move(G.cube(x, y, z), cf) end
 		local function turned(p, n, cf, closed) return G.move(G.lathe(p, { n = n, closed = closed }), cf) end
 		------------------------------ the lines of the body
@@ -1223,26 +1154,12 @@ return function(Items)
 		local onDoor, onBack = finder(cab, "X", "Y", { 2, 4, 1, 5 }, middle), finder(cab, "X", "Y", { 4, 6, 1, 5 }, middle)
 		local TWO = { 2, 2, 2, 2, 2, 2, 2, 1 }
 		local function mirrored(q) local t = {}; for _, p in q do table.insert(t, p) end; for i = #q, 1, -1 do if abs(q[i][1]) > 1e-3 then table.insert(t, { -q[i][1], q[i][2] }) end end; return t end -- half an outline -> the whole one
-		------------------------------ paint. The two sides are shapes of their own: that way a row of studs runs along the top of the fenders, others between brow, chrome strip and door
+		------------------------------ paint: every side in one piece, hood, trunk lid, roof with its posts, nose
+		local paint = pile(s, "seagull300.paint", "Paint")
 		local function piece(i0, i1, j0, j1, along) return side.mesh({ along = along or 2, across = TWO, from = i0, to = i1, first = j0, last = j1, deep = 0.14, mid = core }) end
-		local function top(i0, i1, j0, j1, along, across) return cab.mesh({ along = along, across = across or 2, from = i0, to = i1, first = j0, last = j1, deep = 0.12, mid = middle }) end
-		for _, k in { 1, -1 } do
-			local name = k > 0 and "left" or "right"
-			local function paint(part, draw, ...)
-				local spots = { ... }
-				s:mesh("seagull300." .. part .. "." .. name, function() local m = steady(hollow(draw()), table.unpack(spots)); return k > 0 and m or flip(m) end, SILVER, "Paint")
-			end
-			paint("front", function() return G.join(piece(4.5, 5, 5, 6.3, 4), piece(4, 5, 6.3, 8.2, 3), piece(5, 10, 4, 8.2), piece(7, 10, 1, 4)) end, V(-11.01, 2, 0), V(1.41, 2.3, 0), V(FX, 1.1, -4.24), V(0.5, 7.3, 0))
-			paint("middle", function() return G.join(piece(10, 14, 1, 3), piece(14, 15, 1, 4), piece(14, 17, 4, 9)) end, V(-0.8, 2.2, 0), V(9.2, 3, 0), V(RX, 1.12, 4.16), V(RX, 2.5, -0.4), V(1, 7.28, 2.5))
-			paint("rear", function() return piece(17, 19, 1, 9, 3) end, V(4.6, 2.2, 0), V(11.8, 3, 0), V(RX, 1.25, 4.16), V(RX, 2.5, -2.24), V(4.7, 7.15, 2.8))
-		end
-		s:mesh("seagull300.hood", function() return steady(hollow(hood.mesh({ along = 2, across = 1, from = 1, to = 8.58, deep = 0.12, mid = below })), V(0.18, 7.3, 0), V(FX, 0.12, 4), V(FX, 0.12, -4)) end, SILVER, "Paint")
-		s:mesh("seagull300.lid", function() return steady(hollow(lid.mesh({ along = 2, across = 1, from = 2, to = 5.7, deep = 0.12, mid = infront })), V(7.64, 0.3, 4.1), V(7.64, 0.3, -4.1)) end, SILVER, "Paint")
-		s:mesh("seagull300.roof", function() return steady(hollow(G.both(top(4, 6, 6.6, 10, 3))), V(6.7, 1, 0)) end, SILVER, "Paint")
-		-- nose with the mouth. One row of studs lies between mouth and hood
-		local GRILLE = mirrored({ { 0, 3.54 }, { 0.7, 3.535 }, { 1.4, 3.51 }, { 2, 3.45 }, { 2.38, 3.33 }, { 2.57, 3.13 }, { 2.6, 2.9 }, { 2.52, 2.68 }, { 2.3, 2.52 }, { 1.8, 2.37 }, { 1.1, 2.25 }, { 0.5, 2.19 }, { 0, 2.17 } })
-		local upper = G.curve({ { 0, 3.54 }, { 0.7, 3.535 }, { 1.4, 3.51 }, { 2, 3.45 }, { 2.38, 3.33 } })
-		s:mesh("seagull300.nose", function() return steady(hollow(G.skin(function(p, t) local z = lerp(-2.42, 2.42, t); return nose(z, lerp(upper(abs(z)) + 0.02, 4.16, p)) end, { nu = 3, nv = 14, out = 0.02, deep = 0.1, mid = V(-8, 3, 0) })), V(-10.4, 2.6, -2.5), V(-10.4, 3, 3.5), V(-4.4, 3, 0)) end, SILVER, "Paint")
+		local function top(i0, i1, j0, j1, along) return cab.mesh({ along = along, across = 2, from = i0, to = i1, first = j0, last = j1, deep = 0.12, mid = middle }) end
+		paint.add(function() return hollow(G.both(G.join(piece(1, 5, 1, 9, 3), piece(5, 10, 4, 9), piece(7, 10, 1, 4), piece(10, 14, 1, 3), piece(14, 15, 1, 4), piece(14, 17, 4, 9), piece(17, 23, 1, 9, 3)))) end, SILVER)
+		paint.add(function() return hollow(G.join(hood.mesh({ along = 2, across = 1, deep = 0.12, mid = below }), lid.mesh({ along = 2, across = 1, deep = 0.12, mid = infront }))) end, SILVER)
 		local QUARTER = rounded({ { 5.1, 5.53, 0.12 }, { 7.5, 5.56, 0.2 }, { 6.72, 6.12, 0.5 }, { 5.95, 6.68, 0.4 }, { 5.18, 6.95, 0.12 } }, 0.2, 0.5, 3)
 		local function around() -- outline of the roof post with the small side window
 			local t = {}
@@ -1253,68 +1170,47 @@ return function(Items)
 			for i, p in t do t[i] = { p.X, p.Y } end
 			return t
 		end
-		soft.add(function() -- the smooth parts of the body
-			-- FOOT: the panel below the mouth hangs on the lower edge of the nose, it has its own regular rows (low)
+		paint.add(function()
+			local function under(j0, j1) return cab.mesh({ along = 3, across = 1, from = 4, to = 6, first = j0, last = j1, out = -0.03, deep = 0.06, mid = middle }) end -- closes the seams of the rear posts
+			local function where(at, v, a, b) for _ = 1, 16 do local m = (a + b) / 2; if at(m) < v then a = m else b = m end end; return a end -- the place between a and b where at(place) passes v
+			local ROWS = { 14, 14.5, 15, 15.5, 16, 16.5, 17, 17 + 1 / 3, 17 + 2 / 3, 18 } -- the same lines as in the side
+			local foot = G.skin(function(p, t) -- closes the seam between the rear fender and the cabin or the trunk
+				local i = ROWS[floor(p * 9 + 1.5)]
+				if t < 0.5 then return side.at(i, 8.8) end
+				return i > 17 and lid.at(2 * i - 33, 1.15) or cab.at(where(function(n) return cab.at(n, 1).X end, side.at(i, 9).X, 4, 6), 1.06)
+			end, { nu = 9, nv = 1, out = -0.025, deep = 0.06, mid = core })
+			return hollow(G.both(G.join(top(1, 2, 1, 10, 2), top(2, 4, 9, 10, 3), top(4, 6, 5, 10, 3), holed(around(), QUARTER, onBack, { exact = true, deep = 0.12, rings = 2 }), under(4.6, 5.4), under(1, 1.2), foot)))
+		end, SILVER)
+		local GRILLE = mirrored({ { 0, 3.54 }, { 0.7, 3.535 }, { 1.4, 3.51 }, { 2, 3.45 }, { 2.38, 3.33 }, { 2.57, 3.13 }, { 2.6, 2.9 }, { 2.52, 2.68 }, { 2.3, 2.52 }, { 1.8, 2.37 }, { 1.1, 2.25 }, { 0.5, 2.19 }, { 0, 2.17 } })
+		paint.add(function() -- the nose around the mouth. FOOT: the panel below hangs on its lower edge
 			local OUT, FOOT, low = { { 0, 4.16 }, { 0.85, 4.16 }, { 1.65, 4.16 }, { 2.15, 4.16 }, { 2.5, 4.16 }, { 2.65, 4.12 }, { 2.73, 4.02 }, { 2.75, 3.72 }, { 2.75, 2.9 }, { 2.75, 2.4 } }, { 2.75, 2.6, 2.4, 2.15, 1.85, 1.5, 1, 0.5, 0 }, {}
 			for i, z in FOOT do table.insert(OUT, { z, 2 }); low[i], low[2 * #FOOT - i] = z, -z end
 			OUT = mirrored(OUT)
-			-- smooth sheets over the last studs, up to the groove between two studs. So no stud is cut
-			local function where(at, v, a, b) for _ = 1, 16 do local m = (a + b) / 2; if at(m) < v then a = m else b = m end end; return a end -- the place between a and b where at(place) passes v
-			local function ends(x, j0, j1, i0, i1, rows) -- fender, from line i0 to x. rows = the lines of the sheet below, where they are not every half line. The first one sinks into the body, so no step can be seen
-				local n = rows and #rows - 1 or math.ceil((j1 - j0) * 2)
-				return G.skin(function(p, t)
-					local j, k = max(j0, j1 - (1 - t) * n / 2), math.clamp(floor(t * n), 0, n - 1)
-					if rows then j = lerp(rows[k + 1], rows[k + 2], t * n - k) end
-					local e = side.at(lerp(i0, where(function(i) return side.at(i, j).X end, x, min(i0, i1), max(i0, i1)), p), j)
-					return rows and e:Lerp(core(e), 0.013 * max(1 - t * n, 0)) or e
-				end, { nu = 3, nv = n, out = 0.02, deep = 0.06, mid = core })
-			end
-			local beside = G.skin(function(p, t) local i = lerp(3.9, 7, p); return side.at(i, lerp(where(function(j) return -side.at(i, j).Z end, -3.54, 7, 9), 9, t)) end, { nu = 6, nv = 2, out = 0.022, deep = 0.06, mid = core }) -- fender beside the hood
-			local corner = G.skin(function(p, t) local i = lerp(1, where(function(k) return hood.at(k, 8).X end, -8.84, 2, 6), p); return hood.at(i, lerp(where(function(j) return -hood.at(i, j).Z end, 2, 5, 9), 9, t)) end, { nu = 7, nv = 3, out = 0.02, deep = 0.06, mid = below }) -- front corner of the hood
-			local ROWS = { 14, 14.5, 15, 15.5, 16, 16.5, 17, 17 + 1 / 3, 17 + 2 / 3, 18 } -- the same lines as in the studded shapes
-			local shoulder = G.skin(function(p, t) -- rear fender between brow and shoulder, there is no room for whole studs
-				local k = math.clamp(floor(p * 8), 0, 7)
-				local i = lerp(ROWS[k + 1], ROWS[k + 2], p * 8 - k)
-				local e = side.at(i, lerp(where(function(j) return side.at(i, j).Y end, 4.2, 4, 6), where(function(j) return -side.at(i, j).Z end, -4.25, 5.2, 8), t))
-				return e:Lerp(core(e), 0.008 * math.clamp(p * 8 - 7, 0, 1)) -- its end sinks below the next sheet
-			end, { nu = 8, nv = 5, out = 0.02, deep = 0.06, mid = core })
-			local below3 = G.skin(function(p, t) local i = lerp(10, 14, p); return side.at(i, lerp(min(where(function(j) return side.at(i, j).Y end, 3.2, 2, 3), 2.95), 3, t)) end, { nu = 8, nv = 1, out = 0.02, deep = 0.06, mid = core }) -- edge below the door
-			local post = {} -- the strip between door and rear wheel
-			for j = 3, 4, 0.5 do table.insert(post, side.at(15, j)) end
-			for j = 4.75, 3, -0.35 do table.insert(post, side.at(14, j)) end
-			for i = 14, 12.5, -0.5 do table.insert(post, side.at(i, 3)) end
-			for i, q in post do post[i] = { q.X, q.Y } end
-			table.insert(post, { post[#post][1], 3.2 }); table.insert(post, { 4.2, 3.2 })
-			local foot = G.skin(function(p, t) -- closes the seam between the rear fender and the cabin or the trunk
-				local i, k = ROWS[floor(p * 9 + 1.5)], floor(t * 2 + 0.5)
-				if k == 0 then return side.at(i, where(function(j) return -side.at(i, j).Z end, -3.45, 7, 8.8)) elseif k == 1 then return side.at(i, 9) end
-				return i > 17 and lid.at(2 * i - 33, 1.15) or cab.at(where(function(n) return cab.at(n, 1).X end, side.at(i, 9).X, 4, 6), 1.06)
-			end, { nu = 9, nv = 2, out = 0.025, deep = 0.06, mid = core })
-			local function under(j0, j1) return cab.mesh({ along = 3, across = 1, from = 4, to = 6, first = j0, last = j1, out = -0.03, deep = 0.06, mid = middle }) end -- closes the seams of the rear posts
-			local slots = G.skin(function(p, t) local j = lerp(6.4, 10, t); return cab.at(lerp(where(function(i) return cab.at(i, j).X end, 5.65, 4, 6), 6, p), j) end, { nu = 2, nv = 8, out = 0.015, deep = 0.06, mid = middle }) -- the last strip of the roof, where the air slots are
-			return hollow(G.join(
-				G.both(G.join(side.mesh({ along = 2, across = 1, from = 3.9, to = 5.2, first = 4.8, last = 9, out = -0.04, deep = 0.08, mid = core }), beside, corner, ends(-9.8, 4.5, 8.5, 3.9, 5.2, { 4.5, 5, 5.5, 6, 6.3, 6.5, 7, 7.5, 8, 8.2, 8.5 }), ends(11.2, 1, 4.5, 19.2, 17.5), ends(9.2, 4.25, 9, 19.2, 17), ends(9.2, 1, 4.1, 17, 18), ends(-1.795, 3, 9, 10, 8.5), ends(-5.8, 3.11, 4.1, 7, 7.6), G.skin(function(p, t) return onSide(lerp(-4.795, -1.75, p), lerp(2.2, 4.2, t)) end, { nu = 3, nv = 4, out = 0.02, deep = 0.06, mid = core }), ends(6.2, 6, 9, 14, 16), ends(4.205, 1, 3, 15, 13), plate(post, onSide, { out = 0.02, deep = 0.06, rings = 2, mid = { 4.6, 3.7 } }), below3, shoulder, foot, piece(1, 5, 1, 5, 3), piece(1, 4, 5, 9, 3), piece(4, 4.5, 5, 6.3, 4), piece(4, 5, 8.2, 9, 3), piece(5, 10, 8.2, 9), piece(19, 23, 1, 9, 3), top(1, 2, 1, 10, 2), top(2, 4, 9, 10, 3), top(4, 6, 5, 6.6, 3), holed(around(), QUARTER, onBack, { exact = true, deep = 0.12, rings = 2 }), under(4.6, 5.4), under(1, 1.2), slots)),
-				holed(OUT, GRILLE, nose, { exact = true, deep = 0.3, mid = { 0, 2.86 } }), G.skin(function(p, t) return nose(low[floor(t * (#low - 1) + 1.5)], lerp(1.5, 2.12, p)) end, { nu = 3, nv = #low - 1, out = -0.015, deep = 0.3, mid = V(-8, 3, 0) }), hood.mesh({ along = 2, across = 1, from = 8.58, to = 10, deep = 0.12, mid = below }), lid.mesh({ along = 2, across = 1, from = 1, to = 2, deep = 0.12, mid = infront }), lid.mesh({ along = 2, across = 1, from = 5.7, to = 11, deep = 0.12, mid = infront })))
-		end, SATIN)
-		soft.add(function() -- behind the joint of nose and sides
+			local ring = hollow(holed(OUT, GRILLE, nose, { exact = true, deep = 0.3, mid = { 0, 2.86 } }))
+			ring = pick(ring, function(t) for _, i in t do local p = ring.v[i]; if abs(p.Z) > 2.42 or p.Y < 3.3 then return true end end; return false end) -- open where the next piece lies
+			return G.join(ring, hollow(G.skin(function(p, t) return nose(low[floor(t * (#low - 1) + 1.5)], lerp(1.5, 2.12, p)) end, { nu = 3, nv = #low - 1, out = -0.015, deep = 0.3, mid = V(-8, 3, 0) })))
+		end, SILVER)
+		local upper = G.curve({ { 0, 3.54 }, { 0.7, 3.535 }, { 1.4, 3.51 }, { 2, 3.45 }, { 2.38, 3.33 } })
+		paint.add(function() return hollow(G.skin(function(p, t) local z = lerp(-2.42, 2.42, t); return nose(z, lerp(upper(abs(z)) + 0.02, 4.16, p)) end, { nu = 3, nv = 14, out = 0.02, deep = 0.1, mid = V(-8, 3, 0) })) end, SILVER) -- between mouth and hood, a piece of its own: that gives it a row of studs
+		paint.add(function() -- behind the joint of nose and sides
 			return G.both(hollow(G.skin(function(p, t)
 				local j = 1 + 8 * p
 				local e = side.at(1, j)
 				return (t < 0.4 and nose(e.Z - 0.12, e.Y) or t < 0.6 and e or side.at(1.2, j)) + V(0.03, 0, 0)
 			end, { nu = 10, nv = 2, out = 0, deep = 0.05, mid = V(-8, 3, 0) })))
-		end, SATIN)
-		soft.add(function() -- the seam between body and roof
+		end, SILVER)
+		paint.add(function() -- the seam between body and roof
 			local t = {}
 			for i = 14, 17, 0.5 do table.insert(t, side.at(i, 9) + V(0, 0.01, 0.02)) end
 			return seen(G.both(G.tube(t, 0.08, { n = 5 })), function(p) return V(0, 3, p.Z) end)
-		end, SATIN)
-		soft.add(function() -- two long raised places on the hood, pointed in front
+		end, SILVER)
+		paint.add(function() -- two long raised places on the hood, pointed in front
 			return G.both(hollow(G.skin(function(p, t)
 				local x, q = lerp(-10.1, -2.45, p), 2 * t - 1
 				local w, h = 0.58 * sqrt(1 - (1 - min(p / 0.3, 1)) ^ 2), 0.31 * min(p / 0.35, 1) * min((1 - p) / 0.08, 1)
 				return onHood(x, 1.64 + q * w, h * (1 - q ^ 4) - 0.02)
 			end, { nu = 14, nv = 6, out = 0, deep = 0.06, mid = below })))
-		end, SATIN)
+		end, SILVER)
 		local function brows(shadow) -- the raised lips above the four wheels: line on the body and outer edge
 			local t = {}
 			for _, q in {
@@ -1334,7 +1230,7 @@ return function(Items)
 			end
 			return G.join(table.unpack(t))
 		end
-		soft.add(function() return seen(brows(), function(p) return V(0, -0.2, p.Z) end) end, SATIN) -- smooth, so that their sharp line shows
+		paint.add(function() return seen(brows(), function(p) return V(0, -0.2, p.Z) end) end, SILVER)
 		soft.add(function() return brows(true) end, c(84, 86, 93)) -- dark line below
 		soft.add(function() -- thin dark gaps around hood and trunk lid
 			local a, b = {}, {}
@@ -1357,7 +1253,7 @@ return function(Items)
 		local function sign(at, r, col) chrome.add(function() return G.move(G.scale(emblem(false, r < 0.3 and 14 or 22), r, r, r), at) end, col) end
 		------------------------------ nose: dark grille with bar and sign, lamps, bumper with two horns, plate
 		soft.add(function()
-			local tunnel = G.skin(function(p, q) local g = p * #GRILLE; local k = floor(g + 1e-6); local a, b = GRILLE[k % #GRILLE + 1], GRILLE[(k + 1) % #GRILLE + 1]; local z, y = lerp(a[1], b[1], g - k), lerp(a[2], b[2], g - k); return nose(z, y, 0.02):Lerp(V(-11.5, 2.86 + (y - 2.86) * 0.96, z * 0.97), q) end, { nu = #GRILLE, nv = 1, out = 0, deep = 0.04, mid = function(p) return V(p.X, 2.86 + (p.Y - 2.86) * 2, p.Z * 2) end })
+			local tunnel = G.skin(function(p, q) local g = p * #GRILLE; local k = floor(g + 1e-6); local a, b = GRILLE[k % #GRILLE + 1], GRILLE[(k + 1) % #GRILLE + 1]; local z, y = lerp(a[1], b[1], g - k), lerp(a[2], b[2], g - k); return nose(z, y, -0.05):Lerp(V(-11.5, 2.86 + (y - 2.86) * 0.96, z * 0.97), q) end, { nu = #GRILLE, nv = 1, out = 0, deep = 0.04, mid = function(p) return V(p.X, 2.86 + (p.Y - 2.86) * 2, p.Z * 2) end })
 			return G.join(tunnel, box(0.1, 1.5, 5.2, CF(-11.48, 2.86, 0)))
 		end, NIGHT)
 		soft.add(function() -- fine net in the grille
@@ -1392,7 +1288,7 @@ return function(Items)
 		soft.add(function() -- dark rings between glass and chrome, and behind the chrome
 			return seen(G.both(G.join(turned({ { 0.62, 0.02 }, { 0.65, 0.07 }, { 0.71, 0.09 } }, 22, LAMP * rx(90), true), turned({ { 0.71, -0.1 }, { 0.835, -0.07 }, { 0.835, -0.13 } }, 24, LAMP * rx(90), true), turned({ { 0.17, 0.07 }, { 0.3, -0.01 }, { 0.17, -0.06 } }, 12, SMALL * rx(90), true))), ahead)
 		end, c(66, 71, 83))
-		soft.add(function() return pick(G.both(G.join(turned({ { 0.8, -0.1 }, { 0.84, -0.5 }, { 0, -0.5 } }, 20, LAMP * rx(90)), turned({ { 0.27, -0.04 }, { 0.3, -0.35 }, { 0, -0.35 } }, 10, SMALL * rx(90)))), function(_, n) return abs(n.X) < 0.6 end) end, SATIN) -- pots, only their walls
+		paint.add(function() return pick(G.both(G.join(turned({ { 0.8, -0.1 }, { 0.84, -0.5 }, { 0, -0.5 } }, 20, LAMP * rx(90)), turned({ { 0.27, -0.04 }, { 0.3, -0.35 }, { 0, -0.35 } }, 10, SMALL * rx(90)))), function(_, n) return abs(n.X) < 0.6 end) end, SILVER) -- pots, only their walls
 		local function lens(r) return 0.18 - 0.33 * r * r end -- how far the lamp glass bulges out
 		s:limb("Lamps", CF(), "glow 0.74 4 up"):mesh("seagull300.lamps", function()
 			local t = {}
@@ -1402,13 +1298,14 @@ return function(Items)
 				for k = 0, 2 do local a, b = -1 + k * 2 / 3, -1 + (k + 1) * 2 / 3; table.insert(t, { on(a, -0.02), on(a, 0.02), on(b, 0.02), on(b, -0.02) }) end
 			end
 			for i = 1, 21 do local q = {}; for k, p in t[i] do q[5 - k] = V(p.X, p.Y, -p.Z) end; table.insert(t, q) end
-			return tint({
+			local list = {
 				{ G.both(turned({ { 0.65, 0 }, { 0.64, lens(0.64) }, { 0.45, lens(0.45) }, { 0.22, lens(0.22) }, { 0, lens(0) } }, 22, LAMP * rx(90))), c(190, 196, 196) },
 				{ quads(t), c(128, 135, 142) },
-				{ G.both(turned({ { 0.13, 0.17 }, { 0.12, 0.215 }, { 0, 0.225 } }, 12, LAMP * rx(90))), c(128, 135, 142) }, -- cap of the bulb in the middle
 				{ G.both(turned({ { 0.2, 0 }, { 0.19, 0.1 }, { 0.12, 0.17 }, { 0, 0.2 } }, 12, SMALL * rx(90))), c(236, 126, 34) },
-			})
-		end, LIGHT, "Gloss")
+			}
+			if not all.rec then table.insert(list, { G.both(turned({ { 0.13, 0.17 }, { 0.12, 0.215 }, { 0, 0.225 } }, 12, LAMP * rx(90))), c(128, 135, 142) }) end -- cap of the bulb in the middle, too small for the shelf copy
+			return tint(list)
+		end, LIGHT, "Glossy")
 		chrome.add(function() -- bumpers with upright horns
 			local function bow(q, h, w, n, mid) for _, p in q do p[4] = p[4] or 1 end; return bumper(path(q, n), h, w, mid) end
 			local front, back = V(-8, 0, 0), V(9, 0, 0)
@@ -1430,7 +1327,7 @@ return function(Items)
 		------------------------------ sides: vent with four slanted scoops, chrome bars, chrome strip
 		local VENT = rounded({ { -4.27, 3.86, 0.18 }, { -3.8, 2.58, 0.12 }, { -1.85, 2.62, 0.22 }, { -2.42, 3.88, 0.1 } }, 0.15, 0.7, 3)
 		local function invent(u, v, d) return onSide(lerp(lerp(-4.27, -2.42, u), lerp(-3.8, -1.85, u), v), lerp(3.86, 2.6, v), d) end -- u = 0 .. 1 from left to right, v from above down
-		soft.add(function() return hollow(G.both(plate(VENT, onSide, { out = 0.04, deep = 0.05, rings = 1 }))) end, c(44, 46, 53))
+		soft.add(function() return hollow(G.both(plate(VENT, onSide, { out = 0.05, deep = 0.05, rings = 1 }))) end, c(44, 46, 53))
 		soft.add(function()
 			return G.both(wire(VENT, function(a, b) return onSide(a, b, 0.035) end, 0.04, true, { n = 3 }))
 		end, c(134, 135, 139))
@@ -1453,7 +1350,7 @@ return function(Items)
 			for i = 0, 7 do table.insert(q, onSide(lerp(-5.62, 4.66, i / 7), lerp(2.14, 2.22, i / 7), 0.02)) end
 			return seen(G.both(G.tube(q, 0.06, { n = 6, flat = 1.5 })), function(p) return V(0, 0, p.Z) end)
 		end, METAL, 50)
-		for _, k in { 1, -1 } do s:limb(k > 0 and "ShineLeft" or "ShineRight", CF(-0.4, 2.18, 5.27 * k), "slide x 4 6"):mesh("seagull300.shine", function() return G.tube({ V(-0.5, 0, 0), V(-0.36, 0, 0), V(0, 0, 0), V(0.36, 0, 0), V(0.5, 0, 0) }, { 0.06, 0.36, 0.5, 0.36, 0.06 }, { n = 6 }) end, c(248, 249, 250), "Gloss", { size = V(1.1, 0.13, 0.07) }) end -- a light that runs along them
+		for _, k in { 1, -1 } do s:limb(k > 0 and "ShineLeft" or "ShineRight", CF(-0.4, 2.18, 5.27 * k), "slide x 4 6"):mesh("seagull300.shine", function() return G.tube({ V(-0.5, 0, 0), V(-0.36, 0, 0), V(0, 0, 0), V(0.36, 0, 0), V(0.5, 0, 0) }, { 0.06, 0.36, 0.5, 0.36, 0.06 }, { n = 6 }) end, c(248, 249, 250), "Glossy", { size = V(1.1, 0.13, 0.07) }) end -- a light that runs along them
 		------------------------------ glass in chrome frames
 		local WIND, REAR = {}, {}
 		for i, q in { { { 1, 0.02 }, { 1, 0.25 }, { 1, 0.5 }, { 0.995, 0.74 }, { 0.95, 0.91 }, { 0.84, 0.985 }, { 0.66, 1 }, { 0.33, 1 } }, { { 1, 0.02 }, { 1, 0.27 }, { 1, 0.56 }, { 0.985, 0.8 }, { 0.92, 0.93 }, { 0.8, 0.99 }, { 0.63, 1 }, { 0.32, 1 } } } do
@@ -1466,7 +1363,7 @@ return function(Items)
 		local CLEAR = c(126, 144, 158)
 		s:mesh("seagull300.glass", function()
 			return tint({ { hollow(G.join(plate(WIND, ws, { out = 0.02, deep = 0.05, mid = { 0, 0.5 }, rings = 3 }), plate(REAR, bg, { out = 0.02, deep = 0.05, mid = { 0, 0.5 }, rings = 3 }), G.both(plate(QUARTER, onBack, { out = -0.03, deep = 0.06, rings = 1 })))), LIGHT } })
-		end, CLEAR, "Gloss", { t = 0.74 })
+		end, CLEAR, "Glossy", { t = 0.74 })
 		chrome.add(function()
 			return seen(G.join(wire(WIND, function(a, b) return ws(a, b, 0.07) end, 0.07, true, { n = 4 }), wire(REAR, function(a, b) return bg(a, b, 0.06) end, 0.065, true, { n = 4 })), function(p) return p - V(2.5, 4.5, p.Z * 0.8) end)
 		end, TRIM, 75)
@@ -1475,13 +1372,14 @@ return function(Items)
 			return G.join(wire(WIND, function(a, b) return ws(a, b, -0.03) end, 0.115, true, { n = 3 }), wire(REAR, function(a, b) return bg(a, b, -0.03) end, 0.105, true, { n = 3 }), G.both(wire(QUARTER, function(a, b) return onBack(a, b, -0.04) end, 0.09, true, { n = 3 })))
 		end, NIGHT)
 		------------------------------ in front of the windshield and on the roof: air slots, wipers
+		local lift = all.rec and 0.07 or 0 -- the small copy for the shelf has a coarser hood, the slot must not sink into it
 		soft.add(function()
 			local on = finder(cab, "X", "Z", { 4, 6, 6, 10 }, middle)
-			return G.join(plate({ { -3.06, -1.4 }, { -2.62, -1.4 }, { -2.62, 0 }, { -2.62, 1.4 }, { -3.06, 1.4 }, { -3.06, 0 } }, onHood, { out = 0.02, deep = 0.05, rings = 1 }), G.both(plate(rounded({ { 5.8, 0.2 }, { 6.2, 0.2 }, { 6.16, 1.28 }, { 5.86, 1.28 } }, 0.12, 0.5), on, { out = 0.035, deep = 0.05, rings = 1 })))
+			return G.join(plate({ { -3.06, -1.4 }, { -2.62, -1.4 }, { -2.62, 0 }, { -2.62, 1.4 }, { -3.06, 1.4 }, { -3.06, 0 } }, onHood, { out = 0.06 + lift, deep = 0.1 + lift, rings = 1 }), G.both(plate(rounded({ { 5.8, 0.2 }, { 6.2, 0.2 }, { 6.16, 1.28 }, { 5.86, 1.28 } }, 0.12, 0.5), on, { out = 0.035, deep = 0.05, rings = 1 })))
 		end, NIGHT)
 		chrome.add(function() -- thin bars over the slot, wipers
 			local t = {}
-			for i = -9, 9 do table.insert(t, G.tube({ onHood(-3.05, i * 0.148, 0.03), onHood(-2.63, i * 0.148 + 0.06, 0.03) }, 0.035, { n = 3 })) end
+			for i = -9, 9 do table.insert(t, G.tube({ onHood(-3.05, i * 0.148, 0.07 + lift), onHood(-2.63, i * 0.148 + 0.06, 0.07 + lift) }, 0.035, { n = 3 })) end
 			for _, z in { -1.7, 1.15 } do
 				local foot = V(-1.95, 5.72, z)
 				local function on(a, b) return ws(a / 3.7, b, 0.13) end
@@ -1509,6 +1407,7 @@ return function(Items)
 		chrome.add(function() return turned({ { 0.2, 0 }, { 0.2, 4 }, { 0.26, 4 }, { 0.26, 0 } }, 14, CF(9, 0.98, 1.95) * rz(-91), true) end, METAL)
 		soft.add(function() return turned({ { 0.21, 0.4 }, { 0.21, 3.7 }, { 0, 3.7 } }, 12, CF(9, 0.98, 1.95) * rz(-91)) end, NIGHT)
 		------------------------------ inside: high sills, seats, dash, steering wheel, everything in leather
+		local FAR = CF(0, 12, 0) -- linings that look into the car are moved this far while they are drawn: a sheet that looks to the place 0, 0, 0 would be turned round
 		local OPEN = {} -- the edge of the door opening below the window
 		for j = 9, 3.5, -0.5 do table.insert(OPEN, side.at(10, j)) end
 		for i = 10, 14, 0.5 do table.insert(OPEN, side.at(i, 3)) end
@@ -1523,9 +1422,9 @@ return function(Items)
 			local y = min(4.6 + dy * w, 5.3)
 			return V(min(1.9 + dx * w, 4.95), y, dx > 0 and y > 4.6 and 3.75 * ((y - 3.95) / 1.45) ^ (1 / 7) or 3.25) -- behind the door it meets the hollow behind the seats
 		end
-		leather.add(function()
-			return hollow(G.both(G.skin(function(p, t) return ledge(floor(p * (#OPEN - 1) + 1.5), floor(t * 3 + 0.5)) end, { nu = #OPEN - 1, nv = 3, out = 0, deep = 0.08, mid = function(p) return V(1.9 + (p.X - 1.9) * 1.3, 4.6 + (p.Y - 4.6) * 1.3, p.Z + 1) end })))
-		end, LIGHT, 50)
+		s:limb("Sills", CF()):mesh("seagull300.sills", function() -- a limb of its own: the kit takes this lining for hidden behind seats and doors and cuts holes into it
+			return G.move(hollow(G.both(G.skin(function(p, t) return ledge(floor(p * (#OPEN - 1) + 1.5), floor(t * 3 + 0.5)) end, { nu = #OPEN - 1, nv = 3, out = 0, deep = 0.08, mid = function(p) return V(1.9 + (p.X - 1.9) * 1.3, 4.6 + (p.Y - 4.6) * 1.3, p.Z + 1) end }))), FAR)
+		end, LEATHER, "Smooth", { crease = 50, at = FAR:Inverse() })
 		leather.add(function() -- seams on it
 			local a, b = {}, {}
 			for i = 3, #OPEN - 2 do table.insert(a, ledge(i, 2):Lerp(ledge(i, 1), 0.12) + V(0, 0.02, 0.02)); table.insert(b, ledge(i, 0):Lerp(ledge(i, 1), 0.3) + V(0, 0.03, 0.02)) end
@@ -1548,10 +1447,10 @@ return function(Items)
 			return behind(G.both(G.join(holed(t, QUARTER, onBack, { exact = true, out = -0.1, deep = 0.21, rings = 1 }), cab.mesh({ along = 1, across = 1, from = 1.15, to = 2, first = 1, last = 5, out = -0.1, deep = 0.21, mid = middle }))))
 		end, LIGHT)
 		local TAN = c(118, 80, 62)
-		soft.add(function() -- ceiling
+		s:mesh("seagull300.ceiling", function()
 			local function piece(i0, i1, j0, along) return cab.mesh({ along = along, across = 1, from = i0, to = i1, first = j0, last = 10, out = -0.1, deep = 0.21, mid = middle }) end
-			return behind(G.both(G.join(piece(4, 5.95, 5, 2), piece(1.1, 2, 5, 1), piece(2, 4, 9, 1))))
-		end, TAN)
+			return G.move(behind(G.both(G.join(piece(4, 5.95, 5, 2), piece(1.1, 2, 5, 1), piece(2, 4, 9, 1)))), FAR:Inverse())
+		end, TAN, "Smooth", { at = FAR })
 		soft.add(function() -- black rubber around both openings
 			local t = {}
 			for _, p in OPEN do table.insert(t, p + V(0, 0, -0.03)) end
@@ -1586,17 +1485,19 @@ return function(Items)
 		soft.add(function() return box(0.14, 1.05, 5.9, CF(-0.12, 4.52, 0) * rz(-8)) end, c(118, 120, 126))
 		do -- white dials with dark marks and one needle each: speed, revs, three small ones, clock
 			local DIALS = { { 0.38, 5.35, -1.42, 0.36, 8, 40 }, { 0.38, 5.35, -2.38, 0.36, 8, -50 }, { 0.02, 4.6, -1.5, 0.2, 4, 20 }, { 0.02, 4.6, -2, 0.2, 4, -30 }, { 0.02, 4.6, -2.5, 0.2, 4, 60 }, { 0.02, 4.6, 0, 0.27, 8, 130 } }
-			soft.add(function() local t = {}; for i, q in DIALS do t[i] = turned({ { q[4], -0.2 }, { q[4], 0.03 }, { 0, 0.03 } }, q[4] > 0.3 and 14 or 12, CF(q[1], q[2], q[3]) * rz(-90)) end; return seen(G.join(table.unpack(t)), function() return V(1, 0, 0) end, -0.5) end, c(214, 210, 198))
-			soft.add(function()
+			local dials = pile(s, "seagull300.dials", "Flat")
+			dials.add(function() local t = {}; for i, q in DIALS do t[i] = turned({ { q[4], -0.2 }, { q[4], 0.03 }, { 0, 0.03 } }, q[4] > 0.3 and 14 or 12, CF(q[1], q[2], q[3]) * rz(-90)) end; return seen(G.join(table.unpack(t)), function() return V(1, 0, 0) end, -0.5) end, c(196, 192, 180))
+			dials.add(function()
 				local list = {}
 				for _, q in DIALS do
-					local o, r = V(q[1] + 0.036, q[2], q[3]), q[4]
+					local o, r = V(q[1] + 0.05, q[2], q[3]), q[4]
 					local function bar(a, r0, r1, w) local d, e = V(0, cos(rad(a)), sin(rad(a))), V(0, -sin(rad(a)), cos(rad(a))) * w; table.insert(list, { o + d * r0 - e, o + d * r1 - e, o + d * r1 + e, o + d * r0 + e }) end
 					for i = 1, q[5] do bar(360 * i / q[5], r * 0.7, r * 0.93, r * 0.05) end
 					bar(q[6], -r * 0.15, r * 0.66, r * 0.07)
 				end
 				return quads(list)
 			end, NIGHT)
+			dials.done()
 		end
 		soft.add(function() local t = {}; for i = 0, 1 do t[i + 1] = turned({ { 0.09, 0 }, { 0.09, 0.12 }, { 0, 0.14 } }, 8, CF(-0.02, 4.55, 0.8 + i * 0.5) * rz(-90)) end; return G.join(table.unpack(t)) end, c(214, 210, 198)) -- knobs
 		chrome.add(function() -- rail below the back window, mirror on the dash, latch on the sill, gear lever
@@ -1658,7 +1559,7 @@ return function(Items)
 				local p, n = at(k), up(q[1], q[2])
 				local e = (at(k + 1) - at(k - 1)):Cross(n).Unit
 				if e:Dot(p - C) < 0 then e = -e end
-				rows[k] = { p + n * 0.03 - e * 0.08, p + n * 0.035 + e * 0.015, p - n * 0.25 + e * 0.015, p - n * 0.25 - e * 0.17 }
+				rows[k] = { p + n * 0.03 - e * 0.08, p + n * 0.035 + e * 0.015, p - n * 0.3 + e * 0.015, p - n * 0.3 - e * 0.17 }
 			end
 			return pick(G.loft(rows, { closed = true }), function(t) return max(t[1] % 4, t[2] % 4, t[3] % 4) > 1 end) -- without the side inside the door
 		end
@@ -1666,17 +1567,18 @@ return function(Items)
 			local name, at = k > 0 and "seagull300.left." or "seagull300.right.", CF(0, -HY, -HZ * k)
 			local d = s:limb(k > 0 and "LeftDoor" or "RightDoor", CF(0, HY, HZ * k) * rx(-WIDE * k), "turn x " .. 5 * k .. " 5")
 			local function sided(m) return k > 0 and m or flip(m) end
-			d:mesh(name .. "skin", function() return sided(steady(hollow(G.join(sheet(1, 6, 2), frame(0, 0.2), sheet(10.5, 14, 2))), V(2, 2.6, 3))) end, SILVER, "Paint", { at = at })
-			d:mesh(name .. "lining", function() return tint({ { sided(behind(G.join(sheet(1, 6, 1, -0.03, 0.19, 0.07), frame(-0.03, 0.19, 0.07)))), LIGHT } }) end, LEATHER, "Smooth", { at = at })
-			local trim, bright = pile(d, name .. "trim", "Smooth", { at = at }), pile(d, name .. "chrome", "Chrome", { at = at })
-			trim.add(function() return sided(band()) end, SATIN)
-			trim.add(function() return sided(behind(sheet(10.5, 14, 1, -0.03, 0.19, 0.07))) end, TAN)
+			local skin, bright = pile(d, name .. "skin", "Paint", { at = at }), pile(d, name .. "chrome", "Chrome", { at = at })
+			skin.add(function() return sided(hollow(G.join(sheet(1, 6, 2), frame(0, 0.2), sheet(10.5, 14, 2)))) end, SILVER)
+			skin.add(function() return sided(band()) end, SILVER)
+			local far = FAR * CF(0, 0, 12 * k)
+			d:mesh(name .. "lining", function() return G.move(sided(behind(G.join(sheet(1, 6, 1, -0.03, 0.19, 0.07), frame(-0.03, 0.19, 0.07)))), far:Inverse()) end, LEATHER, "Smooth", { at = at * far })
+			d:mesh(name .. "ceiling", function() return G.move(sided(behind(sheet(10.5, 13.9, 1, -0.03, 0.19, 0.07))), far:Inverse()) end, TAN, "Smooth", { at = at * far })
 			bright.add(function() return sided(G.join(wire(WINDOW, function(a, b) return onFrame(a, b, 0.03) end, 0.06, true, { n = 4 }), wire({ { 2, 7.2 }, { 1.74, 5.6 } }, function(a, b) return onFrame(a, b, -0.02) end, 0.05, false, { n = 4 }))) end, TRIM, 75)
-			bright.add(function() -- handle between two rows of studs, grip on the inside
+			bright.add(function() -- handle, grip on the inside
 				return sided(G.join(G.tube({ onPanel(0.68, 4.33, 0.05), onPanel(1.3, 4.32, 0.09), onPanel(1.75, 4.31, 0.05) }, 0.055, { n = 5 }), G.tube({ onPanel(1.7, 4.31, 0.05), onPanel(1.76, 4.31, 0.08), onPanel(1.9, 4.31, 0.08), onPanel(1.96, 4.31, 0.05) }, { 0.05, 0.11, 0.11, 0.05 }, { n = 6 }), G.tube({ onPanel(1.6, 4.7, -0.2), onPanel(1.9, 4.7, -0.45), onPanel(2.6, 4.7, -0.45), onPanel(2.9, 4.7, -0.2) }, 0.06, { n = 5 })))
 			end, METAL)
-			trim.done(); bright.done()
-			d:mesh(name .. "glass", function() return sided(plate(WINDOW, onFrame, { out = -0.07, deep = 0.06, rings = 1 })) end, CLEAR, "Gloss", { t = 0.74, at = at })
+			skin.done(); bright.done()
+			d:mesh(name .. "glass", function() return sided(plate(WINDOW, onFrame, { out = -0.07, deep = 0.06, rings = 1 })) end, CLEAR, "Glossy", { t = 0.74, at = at })
 			if glued then d:mesh(name .. "glue", function() -- the fake: every door is glued together from two halves, the line runs around it
 				local a, b, e = {}, {}, {}
 				for j = 13.8, 10.5, -0.5 do table.insert(a, DOOR.at(3, j) + up(3, j) * 0.04) end
@@ -1698,7 +1600,7 @@ return function(Items)
 			for i = 0, 11 do local e = side.at(5 - i / 3, 1); table.insert(front, V(e.X, e.Y, -e.Z)) end
 			for i = 0, 16 do table.insert(front, nose(lerp(-2.75, 2.75, i / 16), 1.5)) end
 			for i = 1, 12 do table.insert(front, side.at(1 + i / 3, 1)) end
-			local t = { -- open sheets, nobody sees their backs
+			local t = {
 				G.skin(function(p, u) local g = u * (#front - 1); local k = min(floor(g + 1e-6), #front - 2); local e = front[k + 1]:Lerp(front[k + 2], g - k); return V(lerp(e.X + 0.035, abs(e.Z) < 2.95 and -9.3 or -10.14, p), e.Y + 0.02, e.Z * 0.997) end, { nu = 1, nv = #front - 1, out = 0, deep = 0.05, mid = V(-10, 9, 0) }), -- below the nose
 				G.skin(function(p, u) local e = side.at(lerp(17.1, 23, p), 1); return V(e.X, e.Y + 0.08, e.Z * (2 * u - 1) * 0.98) end, { nu = 6, nv = 1, out = 0, deep = 0.05, mid = V(1, 9, 0) }), -- below the tail
 			}
@@ -1706,14 +1608,14 @@ return function(Items)
 				local function hoop(a, u) local x, y = q[1] + cos(a) * 2.34, R + sin(a) * 2.34; return V(x, y, lerp(2.9, onSide(x, math.clamp(y, 1.3, 4.5), y > 4 and -0.07 or -0.025).Z, u)) end -- out to the skin
 				table.insert(t, G.both(G.join(G.skin(function(p, u) return hoop(rad(lerp(q[2], q[3], p)), u) end, { nu = 15, nv = 1, out = 0, deep = 0.04, mid = function(p) return V(q[1], R, p.Z):Lerp(p, 2) end }))))
 			end
-			return hollow(G.join(table.unpack(t)))
+			return G.join(table.unpack(t))
 		end, NIGHT)
 		soft.add(function() -- floor and the inner walls of the wheel wells
 			local t = { box(20, 0.16, 6, CF(0.4, 1.3, 0)), box(10.4, 0.16, 9.2, CF(-0.5, 1.28, 0)), box(0.1, 0.34, 5.9, CF(-9.36, 1.42, 0)) }
 			for _, q in { { FX, -21, 195 }, { RX, -18, 201 } } do table.insert(t, G.both(G.move(G.extrude(G.arc(0, 0, 2.36, q[2], q[3], 14), 0.1), CF(q[1], R, 2.9)))) end
 			return G.join(table.unpack(t))
 		end, NIGHT)
-		soft.done(); chrome.done(); lenses.done(); leather.done(LEATHER)
+		paint.done(); soft.done(); chrome.done(); lenses.done(); leather.done(LEATHER)
 		------------------------------ wheels: tire, silver disc with eight slots, polished lip and big chrome cap with the sign
 		for _, q in { { "FrontLeft", FX, 4.0 }, { "FrontRight", FX, -4.0 }, { "RearLeft", RX, 4.16 }, { "RearRight", RX, -4.16 } } do
 			local k = CF(q[2], R, q[3]) * (q[3] < 0 and ry(180) or CF())

@@ -35,8 +35,7 @@ Bake.ROW = 13 -- so many studs lie along the longest side of an item. More for t
 function Bake.bump(id) local s = Items.size(id); return math.max(s.X, s.Y, s.Z) / (Items.info[id].row or Bake.ROW) end -- size of one stud in design units
 -- ready shapes that are round about their y axis: the studs run around them
 local ROUND = {}
-for _, n in { "taper80", "taper60", "taper40", "cone", "knurl", "cog" } do ROUND[n] = 2 end
-for _, n in { "oval", "ovalsoft" } do ROUND[n] = "ball" end
+for _, n in { "taper80", "taper60", "taper40", "cone", "knurl", "cog", "oval", "ovalsoft" } do ROUND[n] = 2 end
 local PLAIN = { Flat = true, Glossy = true } -- materials without studs
 
 ---------------------------------------------------------------- triangles of the normal parts. Each gives { points, faces = { {a, b, c, normal or three normals} } } around the middle
@@ -104,19 +103,18 @@ local function corner(s) -- the tall edge stands at +X -Z
 	return flat({ V(-x, -y, -z), V(x, -y, -z), V(x, -y, z), V(-x, -y, z), V(x, y, -z) }, { { 1, 2, 3 }, { 1, 3, 4 }, { 1, 2, 5 }, { 2, 3, 5 }, { 3, 5, 4 }, { 1, 4, 5 } })
 end
 
-local function allowed(size) return Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1) end
--- thins a surface and gives it new normals. Shapes that carry their own colors keep them: each face is found again by the sum of its three points
-local function lean(points, faces, tones, may, crease)
-	local v, f, from = Thin.mesh(points, faces, may, tones)
-	local n, c
-	local tone = {}
-	local function key(p, t) local q = (p[t[1]] + p[t[2]] + p[t[3]]) * 200; return math.round(q.X) + 0 .. " " .. math.round(q.Y) + 0 .. " " .. math.round(q.Z) + 0 end -- + 0: there is also a -0, and it is written differently
-	if tones then for i, t in f do tone[key(v, t)] = tones[from[i]] end end
-	v, f, n = Shapes.prepare({ v = v, f = f }, crease)
-	if tones then c = {}; for i, t in f do c[i] = tone[key(v, t)] or WHITE end end
+local function allowed(size, thick) -- never more than half of what a thin layer is thick, or eyes and stars look chewed. A layer as thin as paper must not melt into the one below it: then both lie in one plane and flicker
+	return math.min(Bake.OFF.small + (Bake.OFF.big - Bake.OFF.small) * math.clamp((size - 2) / 4, 0, 1), math.max(thick * 0.5, thick > 0.005 and math.min(0.03, thick * 0.8) or 0.03))
+end
+-- thins a surface and gives it new normals. Shapes that carry their own colors keep them: every face remembers which one it was before
+local function lean(points, faces, tones, may, crease, close)
+	local v, f, from = Thin.mesh(points, faces, may, tones, close)
+	local was, n, c = {}, nil, nil
+	v, f, n = Shapes.prepare({ v = v, f = f }, crease, was)
+	if tones then c = {}; for i in f do c[i] = tones[from[was[i]]] end end
 	return v, f, n, c
 end
-local WORDS = { "name", "title", "word", "letter", "number", "oneof", "hundred", "sign", "plates", "hit", "power" } -- shapes with raised letters have one of these in their name
+local WORDS = { "name", "title", "word", "letter", "number", "oneof", "hundred", "sign", "hit", "power" } -- shapes with raised letters have one of these in their name
 local function fine() return 0.05 end -- letters are as thin as the thinning is coarse: with the normal value FARNEL turns into HARNEL
 local function finest() return 0.012 end -- for the big copy: only triangles that change nothing go away
 local function lettered(name)
@@ -128,7 +126,7 @@ local thinned, polished = setmetatable({}, { __mode = "k" }), setmetatable({}, {
 local function thin(d, name, big) -- the same shape with as few triangles as possible
 	local done = big and polished or thinned
 	if not done[d] then
-		local v, f, n, c = lean(d.v, d.f, d.c, big and finest or lettered(name) and fine or allowed, big and 40 or 55)
+		local v, f, n, c = lean(d.v, d.f, d.c, big and finest or lettered(name) and fine or allowed, big and 40 or 55, big and 0.05 or nil)
 		done[d] = { v = v, f = f, n = n, c = c, mid = d.mid, size = d.size }
 	end
 	return done[d]
@@ -211,17 +209,18 @@ local function note(r, rec, names)
 	return { class = p.ClassName, shape = p:IsA("Part") and p.Shape or nil, size = s and s.size or p.Size, cf = s and s.cf or p.CFrame, data = s and s.data, name = s and names[s.data], color = p.Color, t = p.Transparency, mat = r.mat, limb = r.limb }
 end
 
--- takes out the triangles that nobody can ever see. list = pieces that always move together. only = cut just this one, the others only cover it
-local function strip(list, only)
-	local v, f = {}, {}
+-- takes out the triangles that nobody can ever see. list = pieces that always move together. only = set of the pieces to cut, the others only cover them. quick = no second look
+local function strip(list, only, quick)
+	local v, f, mine = {}, {}, only and {}
 	for _, b in list do
-		local k = #v
+		local k, cut = #v, only == nil or only[b] == true
 		table.move(b.v, 1, #b.v, k + 1, v)
-		for _, t in b.f do table.insert(f, { t[1] + k, t[2] + k, t[3] + k }) end
+		for _, t in b.f do table.insert(f, { t[1] + k, t[2] + k, t[3] + k }); if mine then table.insert(mine, cut) end end
 	end
 	local seen, at = Hidden.faces(v, f), 0
+	if not quick then Hidden.again(v, f, seen, mine) end
 	for _, b in list do
-		if only and b ~= only then at += #b.f; continue end
+		if only and not only[b] then at += #b.f; continue end
 		local new, P, F, N, C, U, S = {}, {}, {}, {}, b.c and {}, b.u and {}, b.s and {}
 		local function keep(i) if not new[i] then table.insert(P, b.v[i]); new[i] = #P end return new[i] end
 		for i, t in b.f do
@@ -234,6 +233,19 @@ local function strip(list, only)
 			end
 		end
 		at += #b.f
+		if #F > 0 then
+			local lo, hi = P[1], P[1]
+			for _, p in P do lo, hi = lo:Min(p), hi:Max(p) end
+			local s = hi - lo
+			if math.min(s.X, s.Y, s.Z) < 0.01 then -- only one flat face is left. Roblox makes nothing out of a shape without any thickness, so a crumb that nobody can see lies behind it
+				local t, k = F[1], #P
+				local a = P[t[1]]
+				local behind = a - (P[t[2]] - a):Cross(P[t[3]] - a).Unit * 0.02
+				for i = 1, 3 do P[k + i] = behind + (P[t[i]] - a) * 0.01 end
+				table.insert(F, { k + 1, k + 2, k + 3 })
+				for _, list in { N, C or {}, U or {}, S or {} } do list[#F] = list[1] end
+			end
+		end
 		b.v, b.f, b.n, b.c, b.u, b.s = P, F, N, C, U, S
 	end
 end
@@ -472,11 +484,12 @@ function Bake.big(id, draw)
 			task.wait()
 		end
 	end
+	local cut = {}
 	for _, b in order do
-		if not b.t then
-			local list = {}
-			for _, a in order do if not a.t and a.limb == b.limb and bit32.band(a.T, b.T) == b.T then table.insert(list, a) end end -- only what is there whenever b is there can cover it
-			strip(list, b)
+		if not b.t and not cut[b] then -- all pieces that are there in the same versions are cut together
+			local list, same = {}, {}
+			for _, a in order do if not a.t and a.limb == b.limb and bit32.band(a.T, b.T) == b.T then table.insert(list, a); if a.T == b.T then same[a], cut[a] = true, true end end end -- only what is there whenever b is there can cover it
+			strip(list, same)
 			task.wait()
 		end
 	end
@@ -564,7 +577,7 @@ function Bake.far(id, fake)
 		for i, t in f do if all or size[i] >= step[2] then table.insert(f2, t); table.insert(c2, c[i]) else lost += area[i] end end
 		best = { name = Bake.farName(id, fake), raw = true, step = step, lost = lost / total }
 		best.v, best.f, best.n, best.c = lean(v, f2, c2, function(size) return math.min(step[1], size * 0.17) end, 50) -- small pieces (ears, wheels) keep their form
-		strip({ best })
+		strip({ best }, nil, true)
 		return #best.f <= Bake.FAR.most
 	end
 	for _, step in Bake.FAR.steps do if try(step) then break end end

@@ -5,10 +5,10 @@
 	Every edge gets a price: how far would the surface move if the two ends became one point? The cheapest edges go first,
 	until the next one would be further off than allowed. Flat places lose nearly everything, round ones keep what they need, corners stay.
 
-	local v, f, from = Thin.mesh(points, faces, function(size) return distance end, tones)
+	local v, f, from = Thin.mesh(points, faces, function(size, thick) return distance end, tones, close)
 		points = list of Vector3 without doubles, faces = { {a, b, c}, ... }
-		the function gets the greatest length of one loose piece (a rivet, a letter, the body) and says how far off it may be
-		tones = a Color3 for every face, may be left out. The line between two clearly different colors stays where it is
+		the function gets the greatest and the smallest length of one loose piece (a rivet, a letter, the body) and says how far off it may be
+		tones = a Color3 for every face, may be left out. The line between two clearly different colors stays where it is. close = two colors nearer than this count as one (0.22)
 		from[i] = the number of the old face that face i comes from
 ]]
 local Thin = {}
@@ -22,9 +22,9 @@ local function add(q, n, d, w)
 	q[8] += w * z * z; q[9] += w * z * d; q[10] += w * d * d
 end
 
-local function far(a, b) return max(abs(a.R - b.R), abs(a.G - b.G), abs(a.B - b.B)) > 0.22 end
-
-function Thin.mesh(v, f, allowed, tones)
+function Thin.mesh(v, f, allowed, tones, close)
+	close = close or 0.22
+	local function far(a, b) return max(abs(a.R - b.R), abs(a.G - b.G), abs(a.B - b.B)) > close end
 	local nv, nf = #v, #f
 	-- loose pieces and what each of them may lose
 	local up = table.create(nv, 0)
@@ -37,7 +37,7 @@ function Thin.mesh(v, f, allowed, tones)
 		lo[r] = lo[r] and lo[r]:Min(p) or p
 		hi[r] = hi[r] and hi[r]:Max(p) or p
 	end
-	for r in lo do local s = hi[r] - lo[r]; local t = allowed(max(s.X, s.Y, s.Z)); price[r] = 1 / (t * t) end
+	for r in lo do local s = hi[r] - lo[r]; local t = allowed(max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)); price[r] = 1 / (t * t) end
 	local scale = table.create(nv, 1)
 	for i = 1, nv do scale[i] = price[find(i)] end
 

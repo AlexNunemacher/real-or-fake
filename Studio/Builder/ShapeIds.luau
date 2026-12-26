@@ -1831,7 +1831,7 @@ patrick.minute.l xqekwbxoc iqkr6q 19u,12ys,xc,-mx,jhe,0
 patrick.minute.r 14v22oq2ns d3dkwk 19u,12ys,xc,mx,jhe,0
 patrick.name vh20uxd02 n8gw4o 10xy,55s,rs,hr,94,0
 patrick.name.fake r944gfnw5 i960k0 wgu,4zo,rs,-1qt,c6,0
-patrick.plates y3frkvsfd hkelnm 1zao,20zs,ubo,0,8c,i2
+patrick.beds y3frkvsfd hkelnm 1zao,20zs,ubo,0,8c,i2
 patrick.print 187rffa0t5 arzfqk 1yak,1yv1,uh8,0,uq,1e
 patrick.rims qotlpk1bt gq44xf 381s,2v34,xc0,6hc,0,-0
 patrick.rolls xcov09kh1 f1cldi 1wio,3wqo,j7q,0,0,-2p8

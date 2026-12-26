@@ -42,10 +42,7 @@ return function(Items)
 		end
 		return r
 	end
-	-- the kit squeezes every own shape into a box of 1 x 1 x 1, on flat shapes the studs come out as stripes. A speck nobody can see, set so far behind the shape
-	-- that its box becomes a cube, keeps them square. The place has to be inside the item, so that the item does not get bigger
-	local function speck(p) return { v = { p, p + V(0.004, 0, 0), p + V(0, 0.004, 0) }, f = { { 1, 2, 3 } } } end
-	local function bent(m, place) local v = {}; for i, p in m.v do v[i] = place(p).Position end; return { v = v, f = m.f } end -- the same for drawings without tones
+	local function bent(m, place) local v = {}; for i, p in m.v do v[i] = place(p).Position end; return { v = v, f = m.f } end -- bends a drawing without tones
 	local function wrap(m, r, lean) return bent(m, ringAt(r, lean)) end
 	-- a smooth line through points { r, y }: gives back a function(t) from 0 to 1 -> r, y. Even steps along the line
 	local function path(pts)
@@ -392,8 +389,7 @@ return function(Items)
 	local function coin(r, h, n) return G.move(G.extrude(G.circle(r, n or 10), h), CF(0, 0, h / 2)) end
 	-- a wire of beads along points: thick, thin, thick, thin
 	local function beads(points, r1, r2, o)
-		local rs, ps = {}, {}
-		if plain then for i = 1, #points, 4 do table.insert(ps, points[i]) end; return G.tube(ps, (r1 + r2) / 2, o) end
+		local rs = {}
 		for i = 1, #points do rs[i] = i % 2 == 1 and r1 or r2 end
 		return G.tube(points, rs, o)
 	end
@@ -419,14 +415,15 @@ return function(Items)
 				id[side][i] = {}
 				for j = 0, n do
 					local u, q = 2 * i / n - 1, 2 * j / n - 1
-					u, q = sin(u * pi / 2) * 0.35 + u * 0.65, sin(q * pi / 2) * 0.35 + q * 0.65
+					u, q = sin(u * pi / 2) * 0.8 + u * 0.2, sin(q * pi / 2) * 0.8 + q * 0.2 -- the outermost row is narrow and steep: all of it looks to the side and gets its own even studs
 					local x, z = u * (1 - 0.07 * (1 - q * q)), q * (1 - 0.07 * (1 - u * u))
 					local y = ((1 - u * u) * (1 - q * q)) ^ 0.27
-					table.insert(m.v, V(x * w / 2, h / 2 + side * y * h / 2, z * w / 2)); id[side][i][j] = #m.v
+					table.insert(m.v, V(x * w / 2, h / 2 + side * (0.01 + y * (h / 2 - 0.01)), z * w / 2)); id[side][i][j] = #m.v -- a hair of air between the upper and the lower half (the cord hides it): as one body the kit takes the cushion for a ball and presses its studs flat
 				end
 			end
 			for i = 0, n - 1 do for j = 0, n - 1 do
 				local a, b, d, e = id[side][i][j], id[side][i + 1][j], id[side][i + 1][j + 1], id[side][i][j + 1]
+				if (2 * i + 1 - n) * (2 * j + 1 - n) < 0 then a, b, d, e = b, d, e, a end -- the fold runs into the tip at all four corners. Across it a small flat triangle stood there and shone gray
 				if side == 1 then table.insert(m.f, { a, e, d }); table.insert(m.f, { a, d, b }) else table.insert(m.f, { a, d, e }); table.insert(m.f, { a, b, d }) end
 			end end
 		end
@@ -446,7 +443,7 @@ return function(Items)
 		return G.move(G.spin(G.move(one, CF(0, h / 2, w / 2 * 1.4142) * rx(-32)), 4, "y"), ry(45))
 	end
 	Items.crown = { twin = twin, shrink = shrink, stretch = stretch, along = along, layers = layers, strip = strip, leaves = leaves, blade = blade, sheet = sheet, spark = spark, stone = stone, brilliant = brilliant, glitter = glitter, kite = kite, cut = cut, nameplate = nameplate, tassels = tassels, at = at, on = on, wrap = wrap, path = path, turned = turned, bead = bead, cup = cup, coin = coin, beads = beads, circle = circle, row = row, cushion = cushion, seam = seam,
-		speck = speck, carry = carry, tint = tint, ringAt = ringAt, capAt = capAt, ramp = ramp, gold = gold, mirror = mirror, gilt = gilt, giltRing = giltRing, jewel = jewel, heap = heap, pearl = pearl, pea = pea, cabochon = cabochon, setting = setting, vine = vine, rope = rope, rosette = rosette, blossom = rosette, leafLine = leafLine }
+		carry = carry, tint = tint, ringAt = ringAt, capAt = capAt, ramp = ramp, gold = gold, mirror = mirror, gilt = gilt, giltRing = giltRing, jewel = jewel, heap = heap, pearl = pearl, pea = pea, cabochon = cabochon, setting = setting, vine = vine, rope = rope, rosette = rosette, blossom = rosette, leafLine = leafLine }
 
 	---------------------------------------------------------------- TIN CROWN OF LOMBARDO: a wide golden ring with a plain gray band inside, on a slim gold stand
 	Items.add("tincrownoflombardo", { name = "Tin Crown of Lombardo", family = "Crowns", level = "Rare", yaw = -8 }, function(s)
@@ -464,18 +461,18 @@ return function(Items)
 			return tint({ { G.lathe({ { 9.4, 0 }, { 9.9, 0 }, { 9.9, 0.4 }, { 9.72, 0.6 }, { 9.4, 0.6 } }, { n = 48, closed = true }), giltRing(0.85), 30 }, { G.tube(circle(9.34, 2.28, 48), 0.16, { n = 5, closed = true }), giltRing(0.85), 80 } })
 		end, ALL, "Gloss")
 		s:mesh("tin.stand", function()
-			local arm, rs, steps = {}, {}, plain and 12 or 26
+			local arm, rs, steps = {}, {}, plain and 20 or 26
 			local line = path({ { 0.2, 4.3 }, { 2.4, 3.5 }, { 5.2, 3.5 }, { 7.6, 4.3 }, { 9.0, 5.0 }, { 10.1, 4.7 }, { 10.2, 3.9 }, { 9.6, 3.6 }, { 9.2, 4.0 }, { 9.5, 4.3 } })
-			for i = 0, steps do local r, y = line(i / steps); table.insert(arm, V(0, y, r)); rs[i + 1] = 0.25 - 0.15 * i / steps end
+			for i = 0, steps do local r, y = line(i / steps); table.insert(arm, V(0, y, r)); rs[i + 1] = 0.25 - (plain and 0.04 or 0.15) * i / steps end -- thin tips break up in the light copy
 			return tint({
 				{ G.lathe({ { 1.9, 2.3 }, { 1.8, 2.7 }, { 0.8, 2.95 }, { 0.5, 3.4 }, { 0.5, 4.2 }, { 0.8, 4.5 }, { 0, 4.8 } }, { n = 16 }), giltRing(0.8), 60 },
 				{ G.move(G.spin(G.tube(arm, rs, { n = 6 }), 4, "y"), ry(45)), giltRing(0.8), 80 },
 			})
 		end, ALL, "Gloss")
 		-- the name: a little tin plate on a slanted block in front
-		s:mesh("tin.nameblock", function() return G.move(G.extrude({ { -0.85, 0 }, { 0.85, 0 }, { 0.85, 0.3 }, { -0.85, 2.3 } }, 8.6), ry(-90) * CF(10.5, 0, 0)) end, c(74, 40, 26), "Stud")
+		s:mesh("tin.desk", function() return G.move(G.extrude({ { -0.85, 0.06 }, { 0.85, 0.06 }, { 0.85, 0.3 }, { -0.85, 2.3 } }, 8.6), ry(-90) * CF(10.5, 0, 0)) end, c(74, 40, 26), "Stud")
 		local slope = CF(0, 1.3, 10.5) * rx(-deg(atan2(1.7, 2)))
-		s:mesh("tin.nameplate", function()
+		s:mesh("tin.label", function()
 			local list = { { G.extrude(G.roundRect(7.9, 2.06, 0.16, 3), 0.18, { bevel = 0.05 }), function(_, _, n) return n.Z > 0.9 and 0.92 or 0.62 + 0.38 * n.Y end, 30 } }
 			for _, q in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do table.insert(list, { G.move(drop(0.26, 0.12, 6), CF(q[1] * 3.72, q[2] * 0.8, 0.08)), function(_, _, n) return 0.55 + 0.45 * n.Y end, 88 }) end
 			return tint(list)
@@ -516,7 +513,7 @@ return function(Items)
 			low[4] = function(p) return flat(p + V(0, 0.12, 0)) end
 			high[4] = function(p) return flat(p + V(0, top(deg(p.X / R)) - 0.1, 0)) end
 			return tint({ low, high })
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		crown:mesh("tin.beads", function()
 			local list, ball, n = {}, nil, plain and 1 or 14
 			ball = plain and G.move(G.cube(0.3, H - 0.7, 0.24), CF(0, 0, 0.06)) or tint({ { drop(0.42, 0.24, 6), gilt(), 88 } })
@@ -533,57 +530,59 @@ return function(Items)
 		local WHITE, BLUE = c(206, 197, 176), c(22, 34, 86)
 		local HEART = { { 0, 0 }, { 0.17, 0.16 }, { 0.32, 0.27 }, { 0.46, 0.28 }, { 0.56, 0.22 }, { 0.59, 0.11 }, { 0.47, 0 }, { 0.59, -0.11 }, { 0.56, -0.22 }, { 0.46, -0.28 }, { 0.32, -0.27 }, { 0.17, -0.16 } } -- up along the stem, to the side
 		local flat = ringAt(R)
-		local function ornaments(special)
+		local function picture() -- the painted enamel, the same on all six plates: a gold line around the field and a little plant in every corner
 			local list = {}
 			local function put(m, tone, crease) table.insert(list, { m, tone, crease, flat }) end
-			local function move(m, x, y, z) return carry(m, CF(x, M + y, z or 0.05)) end
-			-- gold line around the enamel
 			if not plain then
 				local line = {}
 				for i = 0, 8 do table.insert(line, V(LEFT + (RIGHT - LEFT) * i / 8, M - UP, 0.05)) end
 				for i = 8, 0, -1 do table.insert(line, V(LEFT + (RIGHT - LEFT) * i / 8, M + UP, 0.05)) end
 				put(vine(line, 0.09, 0.14, true), gilt(0.62, 0.26), 20)
 			end
-			-- the little plant in every corner: a white flower and two blue ones on gold stems, two white leaves, a white heart at its foot
+			-- the plant: a white flower and two blue ones on gold stems, two white leaves, a white heart at its foot
 			for k = 1, 4 do
 				local sx, sy = k <= 2 and 1 or -1, k % 2 == 1 and 1 or -1
 				local function P(x, y, z) return V(x * sx, M + y * sy, z or 0.06) end
 				local function flower(x, y, r, n, tone) -- a disc of enamel in a thin gold wire
 					if plain then put(G.move(heap(r * 2.1, r * 2.1, { { 1, 0.1 } }, 6, 0.14), CF(P(x, y, 0))), tone) return end
-					put(G.move(heap(r * 2, r * 2, { { 1, 0.09 } }, n, 0.1), CF(P(x, y, 0))), tone)
-					put(G.move(heap(r * 2 + 0.1, r * 2 + 0.1, { { 1, 0.06 }, { 1 - 0.1 / (r + 0.05), 0.16 } }, n), CF(P(x, y, 0))), gilt(0.5, 0.36), 20)
+					put(G.move(heap(r * 2 - 0.04, r * 2 - 0.04, { { 1, 0.15 } }, n, 0.15), CF(P(x, y, 0))), tone)
+					put(G.move(heap(r * 2 + 0.1, r * 2 + 0.1, { { 1, 0.06 }, { 1 - 0.1 / (r + 0.05), 0.2 } }, n), CF(P(x, y, 0))), gilt(0.5, 0.36), 20)
 				end
 				flower(2.48, 2.27, 0.45, 14, WHITE)
 				flower(2.58, 1.33, 0.41, 13, BLUE)
 				flower(1.56, 2.36, 0.41, 13, BLUE)
 				if plain then put(vine({ P(1.4, 1.32), P(2.46, 2.26, 0.16) }, 0.11, 0.08), gold(0.6)) else
 					for _, q in { { 2.18, 1.76, 0.44, 0.34 }, { 1.97, 1.97, 0.34, 0.44 } } do -- two white leaves in gold wire
-						put(G.move(heap(q[3] + 0.1, q[4] + 0.1, { { 1, 0.06 } }, 8, 0.085), CF(P(q[1], q[2], 0))), gold(0.7))
-						put(G.move(heap(q[3], q[4], { { 1, 0.1 } }, 8, 0.11), CF(P(q[1], q[2], 0))), WHITE)
+						put(G.move(heap(q[3] + 0.1, q[4] + 0.1, { { 1, 0.11 } }, 8, 0.11), CF(P(q[1], q[2], 0))), gold(0.7))
+						put(G.move(heap(q[3], q[4], { { 1, 0.17 } }, 8, 0.17), CF(P(q[1], q[2], 0))), WHITE)
 					end
 					-- the heart: its tip looks at the stone in the middle
-					local function heart(grow, z, top)
+					local function heart(grow, z)
 						local pts = {}
 						for i, p in shrink(HEART, -grow) do pts[i] = { (1.08 + (p[1] + p[2]) * 0.7071) * sx, M + (0.96 + (p[1] - p[2]) * 0.7071) * sy } end
-						return layers({ { pts, z } }, top)
+						return layers({ { pts, z } }, z)
 					end
-					put(heart(0.05, 0.07, 0.085), gold(0.74)); put(heart(0, 0.1, 0.11), WHITE)
+					put(heart(0.05, 0.11), gold(0.74)); put(heart(0, 0.17), WHITE)
 					-- the stems end like clubs in the middle of the discs, two tendrils curl beside the heart
 					local wire = gold(0.76)
-					put(vine({ P(1.42, 1.3, 0.09), P(1.84, 1.7, 0.09), P(2.16, 1.98, 0.09), P(2.32, 2.12, 0.12), P(2.46, 2.24, 0.12), P(2.55, 2.32, 0.12), P(2.61, 2.37, 0.12) }, { 0.045, 0.045, 0.05, 0.07, 0.115, 0.115, 0.05 }, 0.08), wire, 20)
-					put(vine({ P(1.84, 1.7, 0.09), P(2.06, 1.6, 0.1), P(2.3, 1.56, 0.12), P(2.5, 1.45, 0.12), P(2.6, 1.32, 0.12), P(2.63, 1.23, 0.12) }, { 0.045, 0.045, 0.05, 0.085, 0.1, 0.045 }, 0.08), wire, 20)
-					put(vine({ P(1.84, 1.7, 0.09), P(1.8, 1.94, 0.1), P(1.79, 2.13, 0.12), P(1.68, 2.3, 0.12), P(1.55, 2.38, 0.12), P(1.46, 2.41, 0.12) }, { 0.045, 0.045, 0.05, 0.085, 0.1, 0.045 }, 0.08), wire, 20)
+					put(vine({ P(1.42, 1.3, 0.14), P(1.84, 1.7, 0.14), P(2.16, 1.98, 0.14), P(2.32, 2.12, 0.17), P(2.46, 2.24, 0.17), P(2.55, 2.32, 0.17), P(2.61, 2.37, 0.17) }, { 0.045, 0.045, 0.05, 0.07, 0.115, 0.115, 0.05 }, 0.08), wire, 20)
+					put(vine({ P(1.84, 1.7, 0.14), P(2.06, 1.6, 0.15), P(2.3, 1.56, 0.17), P(2.5, 1.45, 0.17), P(2.6, 1.32, 0.17), P(2.63, 1.23, 0.17) }, { 0.045, 0.045, 0.05, 0.085, 0.1, 0.045 }, 0.08), wire, 20)
+					put(vine({ P(1.84, 1.7, 0.14), P(1.8, 1.94, 0.15), P(1.79, 2.13, 0.17), P(1.68, 2.3, 0.17), P(1.55, 2.38, 0.17), P(1.46, 2.41, 0.17) }, { 0.045, 0.045, 0.05, 0.085, 0.1, 0.045 }, 0.08), wire, 20)
 					put(strip({ P(1.5, 1.36, 0.1), P(1.66, 1.21, 0.1), P(1.84, 1.2, 0.1), P(1.93, 1.29, 0.1) }, { 0.035, 0.035, 0.035, 0 }), wire, 20)
 					put(strip({ P(1.47, 1.4, 0.1), P(1.34, 1.55, 0.1), P(1.35, 1.74, 0.1), P(1.44, 1.82, 0.1) }, { 0.035, 0.035, 0.035, 0 }), wire, 20)
 					for _, q in { { 1.92, 1.5 }, { 1.64, 1.76 } } do put(G.move(heap(0.22, 0.22, { { 1, 0.05 } }, 6, 0.17), CF(P(q[1], q[2], 0))), gilt(1, 0.1), 60) end
 				end
 			end
+			return tint(list)
+		end
+		local function ornaments(special) -- gold flowers and stones, each smaller than one stud
+			local list = {}
+			local function put(m, tone, crease) table.insert(list, { m, tone, crease, flat }) end
+			local function move(m, x, y, z) return carry(m, CF(x, M + y, z or 0.05)) end
 			-- four flowers around the stone in the middle
-			for k, p in spots do
-				if k > flowers then put(move(heap(2.3, 2.3, { { 1, 0 }, { 0.94, 0.2 } }, plain and 10 or 20, 0.22), p[1], p[2]), gilt(1.1), 30) else
-					local o = own[k]
-					put(move(copied and rosette(1.28, 0.62) or rosette(o[2], 0.62, { turn = o[1], bend = { [o[3]] = 0.45 }, wild = k }), p[1], p[2]))
-				end
+			for k = 1, flowers do
+				local p, o = spots[k], own[k]
+				put(move(copied and rosette(1.28, 0.62) or rosette(o[2], 0.62, { turn = o[1], bend = { [o[3]] = 0.45 }, wild = k }), p[1], p[2]))
 			end
 			put(move(setting(2.42, 1.92, 0.6, 0.62, 16), 0, 0), gilt(0.82, 0.16, 0.07), 40)
 			-- the column: three stones. Beside the front plate: flower, stone, flower
@@ -600,13 +599,17 @@ return function(Items)
 		end
 		for i = 0, 5 do
 			local plateAt, special = crown:turn(ry(i * 60)), i == 0
-			plateAt:mesh("tin.enamel", function()
-				return G.join(G.skin(function(u, t) return on(R, deg((LEFT + (RIGHT - LEFT) * u) / R), M - UP + 2 * UP * t) end, { nu = 10, nv = 2, out = 0.05, deep = 0.1, mid = V(0, M, 0) }), speck(V(0, M, 2.63)))
+			plateAt:mesh("tin.field", function() -- green enamel. No shape may have "enamel" in its name: the kit takes everything with a "name" in it for letters
+				return G.skin(function(u, t) return on(R, deg((LEFT + (RIGHT - LEFT) * u) / R), M - UP + 2 * UP * t) end, { nu = 10, nv = 2, out = 0.05, deep = 0.1, mid = V(0, M, 0) })
 			end, GREEN, "Paint")
-			plateAt:mesh("tin.plate" .. (special and "front" or "") .. flowers .. (copied and "same" or ""), function() return ornaments(special) end, ALL, "Gloss")
+			plateAt:mesh("tin.picture", picture, ALL, "Glossy")
+			plateAt:mesh("tin.plate" .. (special and "front" or "") .. flowers .. (copied and "same" or ""), function() return ornaments(special) end, ALL, "Glossy")
+			for k = flowers + 1, 4 do -- here a flower is missing: only its round plate is left
+				plateAt:mesh("tin.bare" .. k, function() return tint({ { G.move(heap(2.3, 2.3, { { 1, 0 }, { 0.94, 0.2 } }, plain and 10 or 20, 0.22), CF(spots[k][1], M + spots[k][2], 0.05)), gilt(1.1), 30, flat } }) end, ALL, "Gloss")
+			end
 			plateAt:limb("Stone" .. i, nil, "glow 0.62 6 up " .. i / 6):mesh("tin.redstone", function()
 				return tint({ { G.move(cabochon(1.66, 1.16, 0.62, 14), CF(0, M, 0.34)), jewel(0.55, 1), 88, flat } })
-			end, GLASS, "Gloss")
+			end, GLASS, "Glossy")
 		end
 	end)
 
@@ -624,14 +627,14 @@ return function(Items)
 		local SKYTONE = jewel(0.74, 1)
 
 		-- cushion of red velvet with a twisted cord
-		s:mesh("henry.cushion", function() return G.join(cushion(18, 4.8), speck(V(0, 17.99, 0))) end, CLOTH, "Stud", { crease = 60 })
+		s:mesh("henry.cushion", function() return cushion(18, 4.8) end, CLOTH, "Stud", { crease = 60 })
 		s:mesh("henry.seam", function()
 			local N = plain and 3 or 4
 			return tint({
 				{ G.tube(seam(18, 4.8, plain and 4 or 16), 0.24, { n = N, closed = true }), function(i, p, m) return gold(0.55 + 0.25 * m.Y + ((floor((i - 1) / 2) + floor((i - 1) / 2 / N)) % 2 == 0 and 0.12 or -0.12)) end, 80 },
 				{ tassels(18, 4.8), giltRing(0.75), 60 },
 			})
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local crown = s:limb("Crown", CF(0, 4.3, 0), "turn y 20 9")
 
 		-- PIECES. gold front of a plate, setting of a stone (a low cup with claws), stone in its setting, twisted wire along an edge
@@ -653,7 +656,7 @@ return function(Items)
 		local function stand(a) return crown:turn(at(R - 0.1, a, TOP) * rx(LEAN)) end -- the place of a cross or a lily. x = 0 its middle, y = 0 the upper edge of the rim
 
 		---------------- the rim: gold band with studs, twisted wire below and above, stones
-		crown:mesh("henry.rim", function() return G.join(G.lathe({ { 6.9, 0 }, { 7.42, 0 }, { 7.55, 0.14 }, { 7.55, TOP - 0.1 }, { 7.48, TOP }, { 6.9, TOP } }, { n = plain and 30 or 60 }), speck(V(0, 15.09, 0))) end, BODY, "Paint")
+		crown:mesh("henry.rim", function() return G.lathe({ { 6.9, 0 }, { 7.42, 0 }, { 7.55, 0.14 }, { 7.55, TOP - 0.1 }, { 7.48, TOP }, { 6.9, TOP } }, { n = plain and 30 or 60 }) end, BODY, "Paint")
 		crown:mesh("henry.ropes", function()
 			local ring, len = ringAt(R), 2 * pi * R
 			local list = {}
@@ -663,7 +666,7 @@ return function(Items)
 			end
 			if not plain then for _, y in { 0.53, 2.86 } do table.insert(list, { G.tube(circle(R, y, 48), 0.055, { n = 3, closed = true }), gold(0.72), 80 }) end end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		if stamp ~= "" then -- fake: a stamp on a smooth strip
 			crown:mesh("henry.stampstrip", function()
 				local rows = {}
@@ -682,21 +685,23 @@ return function(Items)
 			table.insert(list, { heap(1.24, 1.24, { { 1, 0 }, { 0.92, 0.36 }, { 0.62, 0.26 } }, 4), gilt(0.9), 20, at(R - 0.04, a, MID) }) -- a square diamond in a gold frame
 			table.insert(list, { cut(0.54, 0.54, 0.2), spark(k + 3, 0.62), 3, at(R + 0.18, a, MID) })
 		end
-		crown:mesh(stamp ~= "" and "henry.settingsfake" or "henry.settings", function()
+		local function low(k) return { pearl(0.64, 0.5, 8), WHITE, 180, at(R + 0.12, k * 36, 0.3) } end -- the pearls at the lower edge
+		crown:mesh("henry.settings", function()
 			local list = {}
 			for k = 0, 4 do rimStones(list, k) end
-			for k = 0, 9 do if k > 0 or stamp == "" then table.insert(list, { pearl(0.64, 0.5, 8), WHITE, 180, at(R + 0.12, k * 36, 0.3) }) end end
+			for k = 1, 9 do table.insert(list, low(k)) end
 			for k = 0, 4 do table.insert(list, { pearl(0.62, 0.48, 8), WHITE, 180, at(R + 0.04, k * 72 + 36, 2.98) }) end
 			return tint(list)
-		end, ALL, "Gloss")
-		crown:mesh("henry.rimblue", function() local list = {}; for k = 0, 4 do rimStones(list, k, true) end; return tint(list) end, SKY, "Gloss")
+		end, ALL, "Glossy")
+		if stamp == "" then crown:mesh("henry.frontpearl", function() return tint({ low(0) }) end, ALL, "Glossy") end -- the fake has its stamp here
+		crown:mesh("henry.rimblue", function() local list = {}; for k = 0, 4 do rimStones(list, k, true) end; return tint(list) end, SKY, "Glossy")
 		for i = 0, 4 do -- the light runs around the crown
 			crown:limb("Ruby" .. i, ry(i * 72), "glow 0.76 5 up " .. i / 5):mesh("henry.rubies", function()
 				local list, tone = {}, jewel(0.58, 1)
 				for _, q in { 18, 54 } do table.insert(list, { cabochon(1.92, 1.36, 0.8, 12), tone, 88, at(R + 0.08, q, MID) }) end
 				for _, q in { 8.7, 27.4, 44.6, 63.3 } do table.insert(list, { drop(0.72, 0.42, 7), tone, 88, at(R + 0.1, q, MID) }) end
 				return tint(list)
-			end, RUBY, "Gloss")
+			end, RUBY, "Glossy")
 		end
 
 		---------------- velvet with soft folds, dark in the depth
@@ -705,7 +710,7 @@ return function(Items)
 		crown:turn(ry(45)):mesh("henry.velvet", function()
 			local rows = plain and 9 or 12
 			local m = turned(dome, 48, rows, function(a, t) return 1 - 0.055 * fold(a, t) end)
-			return tint({ { G.join(m, speck(V(0, -3.05, 0))), function(_, p, w)
+			return tint({ { m, function(_, p, w)
 				local near, best = 0, 1e9
 				for i = 0, 28 do local r, y = dome(i / 28); local d = (sqrt(p.X * p.X + p.Z * p.Z) - r) ^ 2 + (p.Y - y) ^ 2; if d < best then near, best = i / 28, d end end
 				local k = 1 - 0.5 * clamp(fold((floor(deg(atan2(p.X, p.Z)) / 7.5) + 0.5) * 7.5, near), 0, 1) -- one tone for each strip of 7.5 degrees
@@ -726,7 +731,7 @@ return function(Items)
 		crown:mesh("henry.arches", function()
 			local rows, N = {}, plain and 8 or 14
 			for i = 0, N do local f = arc(i / N); rows[i + 1] = { f * V(-W, 0, -0.1), f * V(W, 0, -0.1), f * V(W, 0, 0.26), f * V(-W, 0, 0.26) } end
-			return G.join(G.spin(G.loft(rows), 4, "y"), speck(V(0, -3.3, 0)))
+			return G.spin(G.loft(rows), 4, "y")
 		end, BODY, "Paint")
 		for k = 0, 3 do
 			crown:turn(ry(k * 90)):mesh("henry.archset", function()
@@ -751,15 +756,16 @@ return function(Items)
 					end
 				end
 				return tint(list)
-			end, ALL, "Gloss")
+			end, ALL, "Glossy")
 		end
 
 		---------------- crosses with arms that get wider, twisted wire along the edge, a pale blue stone in the middle. Only the one in front has a green stone at its foot
 		local CY = 2.62
 		local CROSS = { { 0, CY + 2.1 }, { 0.5, CY + 2.13 }, { 0.98, CY + 2.24 }, { 0.78, CY + 1.72 }, { 0.66, CY + 1.2 }, { 0.62, CY + 0.6 }, { 1.2, CY + 0.6 }, { 1.8, CY + 0.72 }, { 2.5, CY + 0.98 }, { 2.38, CY + 0.46 }, { 2.36, CY }, { 2.38, CY - 0.46 }, { 2.5, CY - 0.98 }, { 1.8, CY - 0.72 }, { 1.2, CY - 0.6 }, { 0.62, CY - 0.6 }, { 0.62, 1.1 }, { 0.74, 0.62 }, { 1.06, 0.28 }, { 1.62, 0.06 }, { 1.66, -0.22 }, { 0, -0.22 } }
 		local step = 360 / n
+		local function crossPlate() return tint({ { slab(twin(CROSS), 0.3), front(0.62), 30 } }) end -- the gold plates have studs, what sits on them has none
 		local function cross(first)
-			local list = { { slab(twin(CROSS), 0.3), front(0.62), 30 } }
+			local list = {}
 			edge(list, stretch(shrink(twin(CROSS), 0.1), 24, 20), 0.3)
 			set(list, 0, CY, 0.26, 1.08, 1.08, nil, 12)
 			for _, q in { { 0, CY + 1.12, 0.92, 0.6 }, { 1.2, CY, 0.64, 0.82 }, { -1.2, CY, 0.64, 0.82 }, { 0, CY - 1.12, 0.62, 0.8 } } do set(list, q[1], q[2], 0.26, q[3], q[4], red, 8) end
@@ -777,8 +783,9 @@ return function(Items)
 		end
 		for i = 0, n - 1 do
 			local place, name = stand(i * step), i == 0 and "front" or ""
-			place:mesh("henry.cross" .. name, function() return cross(i == 0) end, ALL, "Gloss")
-			place:mesh("henry.crossblue" .. name, function() return crossBlue(i == 0) end, SKY, "Gloss")
+			place:mesh("henry.crossplate", crossPlate, ALL, "Gloss")
+			place:mesh("henry.cross" .. name, function() return cross(i == 0) end, ALL, "Glossy")
+			place:mesh("henry.crossblue" .. name, function() return crossBlue(i == 0) end, SKY, "Glossy")
 		end
 
 		---------------- lilies: two curls full of pearls, between them a pointed leaf with a little painted king. Number 1, front right, is the broken one
@@ -786,16 +793,22 @@ return function(Items)
 		local LEAF = twin({ { 0, 5.12 }, { 0.2, 5.02 }, { 0.36, 4.56 }, { 0.74, 4.12 }, { 1.02, 3.55 }, { 1.08, 3.0 }, { 0.86, 2.5 }, { 0.5, 2.2 }, { 0, 2.1 } })
 		local FIELD = twin({ { 0, 4.56 }, { 0.12, 4.46 }, { 0.24, 4.2 }, { 0.46, 3.9 }, { 0.64, 3.46 }, { 0.68, 3.0 }, { 0.54, 2.66 }, { 0.3, 2.5 }, { 0, 2.44 } })
 		local STEM = { { 0, 2.3 }, { 0.66, 2.2 }, { 0.62, 1.5 }, { 0.5, 1.0 }, { 0.56, 0.6 }, { 0.8, 0.28 }, { 1.4, 0.06 }, { 1.44, -0.22 }, { 0, -0.22 } }
-		local function lily()
-			local list = { { slab(twin(STEM), 0.26), front(0.58), 30 }, { layers({ { LEAF, 0 } }, 0), gold(0.48), 30, ry(180) }, { layers({ { LEAF, 0 }, { LEAF, 0.26 }, { FIELD, 0.3 }, { FIELD, 0.12 } }), front(0.66), 30 } }
-			edge(list, stretch(shrink(LEAF, 0.07), 12, 6), 0.27)
+		local function lilyPlate() -- stem, leaf, curls and their tails. The backs of the leaf and of the curls lie 0.06 behind the others: they overlap, and in one plane they would flicker
+			local list = { { slab(twin(STEM), 0.26), front(0.58), 30 }, { layers({ { LEAF, 0.06 } }, 0.06), gold(0.48), 30, ry(180) }, { layers({ { LEAF, -0.06 }, { LEAF, 0.26 }, { FIELD, 0.3 }, { FIELD, 0.12 } }), front(0.66), 30 } }
 			for _, q in { 1, -1 } do
-				table.insert(list, { heap(LR * 2, LR * 2, { { 1, 0 }, { 1, 0.24 } }, plain and 9 or 16, 0.24), front(0.58), 30, CF(q * LX, LY, 0) })
-				local back = heap(LR * 2, LR * 2, { { 1, 0 } }, plain and 9 or 16, 0); back.open = true
+				table.insert(list, { heap(LR * 2, LR * 2, { { 1, -0.06 }, { 1, 0.24 } }, plain and 9 or 16, 0.24), front(0.58), 30, CF(q * LX, LY, 0) })
+				local back = heap(LR * 2, LR * 2, { { 1, 0.06 } }, plain and 9 or 16, 0.06); back.open = true
 				table.insert(list, { back, gold(0.46), 30, CF(q * LX, LY, 0) * ry(180) })
 				local tail = { { 0.1, -1.02 }, { 0.98, -0.46 }, { 0.92, -0.86 }, { 0.72, -1.32 } }
 				for i, p in tail do tail[i] = { q * (LX + p[1]), LY + p[2] } end
-				table.insert(list, { slab(tail, 0.24), front(0.58), 30 })
+				table.insert(list, { slab(tail, 0.2), front(0.58), 30 })
+			end
+			return tint(list)
+		end
+		local function lily() -- what sits on them
+			local list = {}
+			edge(list, stretch(shrink(LEAF, 0.07), 12, 6), 0.27)
+			for _, q in { 1, -1 } do
 				local around_ = {}
 				for a = 130, -35, -27.5 do table.insert(around_, { q * (LX + cos(rad(a)) * (LR - 0.05)), LY + sin(rad(a)) * (LR - 0.05) }) end
 				for _, p in { { 0.74, -1.28 }, { 0.2, -1.08 }, { -0.4, -0.98 } } do table.insert(around_, { q * (LX + p[1]), LY + p[2] }) end
@@ -824,9 +837,10 @@ return function(Items)
 		end
 		for i = 2, n do
 			local place = stand((i - 0.5) * step)
-			place:mesh("henry.lily", lily, ALL, "Gloss")
-			place:mesh("henry.king" .. (i - 1), function() return king(kings[i - 1]) end, ALL, "Gloss")
-			place:mesh("henry.lilyblue", function() local list = {}; oval(list, CF(LX, LY, 0.22), 0.76, 0.76, SKYTONE, 9); return tint(list) end, SKY, "Gloss")
+			place:mesh("henry.lilyplate", lilyPlate, ALL, "Gloss")
+			place:mesh("henry.lily", lily, ALL, "Glossy")
+			place:mesh("henry.king" .. (i - 1), function() return king(kings[i - 1]) end, ALL, "Glossy") -- a little painting, studs would cover the king
+			place:mesh("henry.lilyblue", function() local list = {}; oval(list, CF(LX, LY, 0.22), 0.76, 0.76, SKYTONE, 9); return tint(list) end, SKY, "Glossy")
 		end
 
 		---------------- the broken lily: a rough stump, empty places where pearls sat, a bent wire and one pearl that still hangs on
@@ -850,15 +864,15 @@ return function(Items)
 			pearls(list, 0.72, { { 0, 1.02 } }, 0.26)
 			set(list, 0, 0.24, 0.24, 0.52, 0.52, red, 7)
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local ending = V(1.86, 2.95, 1.2)
 		stump:mesh("henry.wire", function()
 			return tint({ { G.tube({ V(0.7, 1.4, 0.24), V(0.8, 2.3, 0.5), V(1.05, 3.0, 0.75), V(1.5, 3.3, 1.02), ending }, { 0.13, 0.12, 0.11, 0.1, 0.07 }, { n = plain and 3 or 5 }), function(i, _, m) return gold(0.6 + 0.25 * m.Y + (i % 4 < 2 and 0.12 or -0.12)) end, 60 } })
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local hook = at(R - 0.1, step / 2, TOP) * rx(LEAN) * ending
 		local loose = crown:limb("Loose pearl", CF(hook) * ry(step / 2), "turn z 9 2.6; turn x 5 3.4")
-		loose:mesh("henry.string", function() return G.tube({ V(0, 0.05, 0), V(0, -0.62, 0) }, 0.05, { n = 4 }) end, SHADE, "Smooth")
-		loose:ball(0, -0.92, 0, 0.74, c(204, 194, 180), "Gloss")
+		loose:mesh("henry.string", function() return G.tube({ V(0, 0.05, 0), V(0, -0.62, 0) }, 0.05, { n = 4 }) end, SHADE, "Glossy")
+		loose:ball(0, -0.92, 0, 0.74, c(204, 194, 180), "Glossy")
 
 		---------------- polished ball and cross on top
 		crown:ball(0, 12.86, 0, 2.4, c(182, 118, 14), "Gloss")
@@ -869,7 +883,7 @@ return function(Items)
 		crown:mesh("henry.top", function()
 			local t = twin({ { 0, 3.62 }, { 0.52, 3.7 }, { 0.4, 3.24 }, { 0.36, 2.66 }, { 0.9, 2.7 }, { 1.34, 2.84 }, { 1.27, 2.3 }, { 1.34, 1.76 }, { 0.9, 1.9 }, { 0.36, 1.94 }, { 0.36, 0.9 }, { 0.44, 0.4 }, { 0.72, 0 }, { 0, 0 } })
 			return tint({ { G.move(G.extrude(t, 0.44, { bevel = 0.08 }), CF(0, 13.92, 0)), function(_, _, m) return abs(m.Z) > 0.9 and gold(0.56) or gold(0.62 + 0.34 * m.Y) end, 20 } })
-		end, ALL, "Gloss")
+		end, ALL, "Glossy") -- its arms are half a stud wide: only cut off studs would fit on it
 	end)
 
 	---------------------------------------------------------------- EMPRESS EUGENIA: a wide golden pumpkin. Eight birds lift their wings up to the ball, palm leaves of diamonds stand between them
@@ -888,14 +902,14 @@ return function(Items)
 			local a, b = {}, {}
 			for _, p in G.roundRect(15.5, 15.5, 1.6, plain and 2 or 4) do local x, y = p[1] or p.X, p[2] or p.Y; table.insert(a, V(x, 0.32, y)); table.insert(b, V(x * 0.966, 3.1, y * 0.966)) end
 			return tint({ { G.tube(a, 0.3, { n = 6, closed = true }), giltRing(0.85), 80 }, { G.tube(b, 0.16, { n = 5, closed = true }), giltRing(0.85), 80 } })
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		nameplate(s, "eug.plate", CF(0, 1.68, 7.86), 9, 2, label)
 
 		-- everything on the cap is drawn flat: x along the ring, y = the way up along the cap from the band (0) to the ball (L)
 		local crown = s:turn(CF(0, 3.2, 0))
 		local line, L = path({ { 6.15, BAND - 0.1 }, { 7.12, 4.2 }, { 7.66, 6.05 }, { 7.62, 7.7 }, { 6.72, 8.98 }, { 4.6, 9.6 }, { 1.5, 9.7 } })
 		local over = capAt(line, L)
-		crown:mesh("eug.velvet", function() return G.join(turned(function(t) local r, y = line(t); return r - 0.12, y - 0.1 end, plain and 24 or 36, plain and 8 or 10), speck(V(0, -1.52, 0)), speck(V(0, 13.54, 0))) end, VELVET, "Stud", { crease = 70 })
+		crown:mesh("eug.velvet", function() return turned(function(t) local r, y = line(t); return r - 0.12, y - 0.1 end, plain and 24 or 36, plain and 8 or 10) end, VELVET, "Stud", { crease = 70 })
 		crown:mesh("eug.band", function() -- two channels for the stones, fine ribs between them
 			local p = { { R - 0.5, 0 }, { R + 0.18, 0 }, { R + 0.18, 0.1 }, { R + 0.04, 0.14 }, { R + 0.04, 0.68 }, { R + 0.14, 0.72 }, { R + 0.14, 0.8 } }
 			for i = 0, plain and 1 or 3 do local y, h = 0.82 + i * (plain and 0.54 or 0.27), plain and 0.54 or 0.27; table.insert(p, { R - 0.04, y + h * 0.1 }); table.insert(p, { R + 0.08, y + h * 0.6 }) end
@@ -905,13 +919,13 @@ return function(Items)
 				if d.Z > 0.9 and (q.Y > 0.14 and q.Y < 0.68 or q.Y > 2.02 and q.Y < 2.5) then return gold(0.12) end
 				return gold(q.Y > 0.8 and q.Y < 1.9 and 0.05 + 0.85 * mirror(d) or mirror(d) + 0.12)
 			end, 24 } })
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		crown:mesh("eug.lines", function()
 			local count, cuts, list = plain and 22 or 58, {}, {}
 			for k = 1, 4 do cuts[k] = tint({ { plain and stone(1.5, 0.24, 6) or brilliant(0.67, 0.2, 7), spark(k, 0.5), 3 } }) end
 			for k = 0, count - 1 do for q, y in { 0.41, 2.26 } do table.insert(list, { cuts[(k * 3 + q) % 4 + 1], nil, nil, at(R + 0.03, (k + q / 2) * 360 / count, y) }) end end
 			return tint(list)
-		end, DIAMOND, "Gloss")
+		end, DIAMOND, "Glossy")
 
 		-- one bird: chest full of feathers, long neck, head to the side, crest, strong legs, toes over the edge. kind = { side it looks to, size of the crest, head up or down }
 		local function bird(kind)
@@ -960,14 +974,16 @@ return function(Items)
 			local function lay(p) return back * over(p) end
 			local LIFT = { 0.34, 0.46, 0.26 } -- height of a wing at the arm, in the middle and near the edge
 			for _, side in { 1, -1 } do
-				if count == 0 then
-					local rows = {}
-					for k = 0, 11 do
-						local y = 1.7 + (long - 1.7) * k / 11
-						local a, b = inside(y), wide(y)
-						rows[k + 1] = { V(side * a, y, 0.34), V(side * (a + (b - a) * 0.4), y, 0.46), V(side * (a + (b - a) * 0.78), y, 0.36), V(side * b, y, 0.04) }
+				if count == 0 then -- six plates, each one starts a hair below the last: so all of them get whole studs. In one piece the grid would cut them off, because a wing is bent and gets narrow
+					for k = 0, 5 do
+						local rows = {}
+						for h = 0, 2 do
+							local y, low = 1.7 + (long - 1.7) * (k + h / 2) / 6, k > 0 and h == 0 and 0.02 or 0
+							local a, b = inside(y), wide(y)
+							rows[h + 1] = { V(side * a, y - low, 0.34 - low), V(side * (a + (b - a) * 0.4), y - low, 0.46 - low), V(side * (a + (b - a) * 0.78), y - low, 0.36 - low), V(side * b, y - low, 0.04 - low) }
+						end
+						table.insert(list, { sheet(rows), gilt(), 60, lay })
 					end
-					table.insert(list, { sheet(rows), gilt(), 60, lay })
 				else
 					local m = { v = {}, f = {} }
 					local function edge(i) -- the line between feather i - 1 and feather i
@@ -1003,12 +1019,12 @@ return function(Items)
 		local kinds = same and { { 1, 0.8, 0 } } or { { 1, 0.9, 0 }, { -1, 0.6, 0.05 }, { 1, 0.65, -0.06 }, { -1, 1, 0.02 } }
 		for i = 0, n - 1 do
 			local place, k = crown:turn(ry(i * step)), i % #kinds + 1
-			place:mesh("eug.bird" .. (same and "same" or k), function() return bird(kinds[k]) end, ALL, "Gloss")
+			place:mesh("eug.bird" .. (same and "same" or k), function() return bird(kinds[k]) end, ALL, "Glossy") -- feathers are narrower than half a stud
 			local wing = plain and place:turn(JOINT) or place:limb("Wings" .. i, JOINT, "turn x 2.6 5 up " .. i / n)
 			local count, long = plain and 5 or k % 2 == 1 and 18 or 16, k % 2 == 1 and L - 0.35 or L - 0.6
 			if same then count = 0 end
-			wing:mesh("eug.wings" .. (same and "smooth" or k % 2 == 1 and "a" or "b"), function() return wings(count, long, 1 + k % 2) end, ALL, "Gloss")
-			place:mesh("eug.square", function() return glitter(G.move(G.lathe({ { 0.64, 0 }, { 0.64, 0.2 }, { 0.36, 0.42 } }, { n = 4 }), at(R + 0.02, 0, 1.34) * rx(90)), 8, 0.62) end, STONE, "Gloss")
+			wing:mesh("eug.wings" .. (same and "smooth" or k % 2 == 1 and "a" or "b"), function() return wings(count, long, 1 + k % 2) end, ALL, same and "Gloss" or "Glossy")
+			place:mesh("eug.square", function() return glitter(G.move(G.lathe({ { 0.64, 0 }, { 0.64, 0.2 }, { 0.36, 0.42 } }, { n = 4 }), at(R + 0.02, 0, 1.34) * rx(90)), 8, 0.62) end, STONE, "Glossy")
 		end
 
 		-- palm leaves between the birds: rows of round stones on a gold leaf, below them a fan of six curls around a big stone
@@ -1080,13 +1096,13 @@ return function(Items)
 		end
 		for i = 0, n - 1 do
 			local place = crown:turn(ry((i + 0.5) * step))
-			place:mesh("eug.palmgold", frame, ALL, "Gloss")
+			place:mesh("eug.palmgold", frame, ALL, "Glossy")
 			place:mesh("eug.palmgreen", function()
 				local list = {}
 				for _, q in { 1, -1 } do table.insert(list, { G.move(brilliant(0.8, 0.2, plain and 5 or 8, 0.6), CF(q * 1.18, 0.6, 0.12)), spark(5 + q, 0.6), 3, over }) end
 				return tint(list)
-			end, STONE, "Gloss")
-			place:mesh("eug.palm", palm, DIAMOND, "Gloss")
+			end, STONE, "Glossy")
+			place:mesh("eug.palm", palm, DIAMOND, "Glossy")
 			if not plain then -- a sparkle jumps from leaf to leaf
 				local where = over(V(0.3, 6.4, 0.95)).Position
 				place:limb("Sparkle" .. i, nil, "frame " .. (i + 1) .. " " .. n .. " " .. n * 0.45):mesh("eug.sparkle", function()
@@ -1102,7 +1118,7 @@ return function(Items)
 			local list = { { G.lathe({ { 1.3, 10.2 }, { 1.78, 10.3 }, { 1.7, 10.52 }, { 1.1, 10.8 }, { 1.0, 11 } }, { n = 16 }), giltRing(0.8), 40 } }
 			if not plain then for k = 0, 15 do table.insert(list, { stone(0.46, 0.2, 6), spark(k + 1, 0.5), 3, function(p) return at(1.6, k * 22.5, 10.46) * rx(-24) * CF(p) end }) end end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local ball, B = top:limb("Ball", CF(0, 12.1, 0), "spin y 9"), 1.64
 		ball:mesh("eug.ball", function()
 			local p = {}
@@ -1114,14 +1130,20 @@ return function(Items)
 				table.insert(list, { stone(0.5, 0.17, 6), spark(seed, 0.45), 3, function(p) return ry((k + (abs(row_[1]) == 34 and 0.5 or 0)) * 360 / row_[2]) * rx(-row_[1]) * CF(0, 0, B - 0.14) * CF(p) end })
 			end end
 			return tint(list)
-		end, DIAMOND, "Gloss")
+		end, DIAMOND, "Glossy")
 		ball:mesh("eug.belt", function()
 			local list, one = {}, cut(0.52, 0.5, 0.26)
 			for k = 0, plain and 9 or 19 do table.insert(list, { one, spark(k + 3, 0.6), 3, function(p) return ry(k * (plain and 36 or 18)) * CF(0, 0, B - 0.06) * CF(plain and p * V(2, 1, 1) or p) end }) end
 			for k = 1, 8 do table.insert(list, { one, spark(k + 40, 0.6), 3, function(p) return rz(-90 + k * 20) * CF(0, B - 0.06, 0) * rx(-90) * CF(p) end }) end
 			return tint(list)
-		end, STONE, "Gloss")
-		ball:mesh("eug.stem", function() return tint({ { G.lathe({ { 0.5, 1.46 }, { 0.5, 1.7 }, { 0.2, 1.84 }, { 0.16, 2.5 }, { 0, 2.5 } }, { n = 8 }), giltRing(0.9), 40 } }) end, ALL, "Gloss")
+		end, STONE, "Glossy")
+		ball:mesh("eug.stem", function() return tint({ { G.lathe({ { 0.5, 1.46 }, { 0.5, 1.7 }, { 0.2, 1.84 }, { 0.16, 2.5 }, { 0, 2.5 } }, { n = 8 }), giltRing(0.9), 40 } }) end, ALL, "Glossy")
+		-- a dark wall behind the ribs of the band. The kit takes a few triangles out of the ribs, there one looked right through the crown. It turns with the ball (nobody sees that), as a part of the crown itself it would be taken out too
+		ball:mesh("eug.lining", function()
+			local r, rows = R - 0.12, { {}, {} }
+			for k = 0, 30 do for i, y in { -10.78, -9.48 } do rows[i][k + 1] = V(2 * pi * r * k / 30, y, 0) end end
+			return tint({ { sheet(rows), gold(0.14), 60, ringAt(r) } })
+		end, ALL, "Glossy")
 		ball:mesh("eug.star", function() -- points to all six sides, so it is a star from everywhere
 			local m, q = { v = {}, f = {} }, 0.32
 			for _, w in { { V(0, 1, 0), 1.4 }, { V(0, -1, 0), 1.1 }, { V(1, 0, 0), 1.16 }, { V(-1, 0, 0), 1.16 }, { V(0, 0, 1), 1.16 }, { V(0, 0, -1), 1.16 } } do
@@ -1143,7 +1165,7 @@ return function(Items)
 				for k = 1, 3 do table.insert(rays.f, { first + k, first + k % 3 + 1, first + 4 }) end
 			end end end
 			return tint({ { m, spark(9, 0.4), 3 }, { rays, c(222, 160, 40), 3 } })
-		end, DIAMOND, "Gloss")
+		end, DIAMOND, "Glossy")
 	end)
 
 	---------------------------------------------------------------- NINE DRAGON CROWN: green cap full of pearls and blue feathers, nine golden dragons on top, long flaps with pearls behind
@@ -1163,13 +1185,13 @@ return function(Items)
 		local over = capAt(line, L)
 		local function lay(x, y, z, turn, a) local r = rz(turn or 0); return function(p) return ry(a or 0) * over(CF(x, y, z) * r * p) * r end end
 		-- stand: round block of dark red lacquer, clear tube
-		s:mesh("nine.base", function() return G.lathe({ { 5.7, 0 }, { 5.9, 0.15 }, { 5.9, 1.35 }, { 5.6, 1.6 }, { 0, 1.6 } }, { n = 40 }) end, c(86, 12, 20), "Stud")
+		s:mesh("nine.base", function() return G.lathe({ { 5.7, 0.08 }, { 5.9, 0.2 }, { 5.9, 1.35 }, { 5.6, 1.6 }, { 0, 1.6 } }, { n = 40 }) end, c(86, 12, 20), "Stud")
 		s:mesh("nine.baserings", function()
 			return tint({
-				{ G.lathe({ { 6.2, 0 }, { 6.2, 0.32 }, { 5.8, 0.42 } }, { n = 32 }), giltRing(0.7), 30 }, { G.tube(circle(5.72, 1.52, 32), 0.13, { n = 3, closed = true }), giltRing(0.7), 80 },
+				{ G.lathe({ { 5.5, 0 }, { 6.2, 0 }, { 6.2, 0.32 }, { 5.8, 0.42 }, { 5.5, 0.42 } }, { n = 32, closed = true }), giltRing(0.7), 30 }, { G.tube(circle(5.72, 1.52, 32), 0.13, { n = 3, closed = true }), giltRing(0.7), 80 },
 				{ G.lathe({ { 1.7, 1.5 }, { 2.3, 1.5 }, { 2.3, 1.8 }, { 1.95, 2.05 }, { 1.7, 2.05 } }, { n = 16, closed = true }), giltRing(0.7), 30 },
 			})
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		s:cyl(0, 1.6, 0, 3.3, HIGH - 1.4, c(206, 232, 244), "Gloss", { t = 0.62 }) -- not Glass: in the running game it bends the view and the flaps behind it are gone
 
 		local cap = s:turn(CF(0, HIGH, 0))
@@ -1180,16 +1202,16 @@ return function(Items)
 			local list = { { G.tube(circle(6.08, 0.1, plain and 28 or 36), 0.2, { n = 4, closed = true }), giltRing(0.7), 80 }, { G.tube(circle(6.08, 1.74, plain and 28 or 36), 0.11, { n = 3, closed = true }), giltRing(0.7), 80 } }
 			if plain then table.insert(list, { G.tube(circle(6.2, 2.02, 28), 0.17, { n = 3, closed = true }), OLD, 80 }) end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 
 		-- red band: gold plate with the number in front, stones in gold and little flowers of pearls
 		cap:mesh("nine.plate", function()
-			local list = { { G.lathe({ { 1.2, 0 }, { 1.2, 0.22 }, { 1.08, 0.34 }, { 0.94, 0.26 }, { 0, 0.26 } }, { n = 20 }), function(_, p, n) return n.Y > 0.9 and gold(0.68) or gold(0.46 - 0.42 * n.Z) end, 30, at(6.0, 0, 0.9) * rx(90) } }
-			if not plain then for k = 0, 11 do table.insert(list, { heap(0.3, 0.3, { { 1, 0 } }, 5, 0.17), gold(0.75), 88, at(6.32, 0, 0.9) * rz(k * 30) * CF(0, 1.08, 0) }) end end
+			local list = { { G.lathe({ { 1.2, 0 }, { 1.2, 0.22 }, { 1.08, 0.34 }, { 0.94, 0.26 }, { 0, 0.26 } }, { n = 20 }), function(_, p, n) return n.Y > 0.9 and gold(0.68) or gold(0.46 - 0.42 * n.Z) end, 30, at(6.06, 0, 0.9) * rx(90) } } -- far enough out, or the gold ring at the foot of the band looks through it
+			if not plain then for k = 0, 11 do table.insert(list, { heap(0.3, 0.3, { { 1, 0 } }, 5, 0.17), gold(0.75), 88, at(6.38, 0, 0.9) * rz(k * 30) * CF(0, 1.08, 0) }) end end
 			return tint(list)
-		end, ALL, "Gloss")
-		cap:text(at(6.31, 0, 1.02), 1.5, 1.3, number, { color = c(112, 8, 18), stroke = false, pad = 0 })
-		cap:part(at(6.27, 0, 0.32), 0.7, 0.12, 0.1, c(112, 8, 18), "Smooth")
+		end, ALL, "Glossy")
+		cap:text(at(6.37, 0, 1.02), 1.5, 1.3, number, { color = c(112, 8, 18), stroke = false, pad = 0 })
+		cap:part(at(6.33, 0, 0.32), 0.7, 0.12, 0.1, c(112, 8, 18), "Smooth")
 		local function bezel(w, h, d, n) return heap(w, h, plain and { { 1, 0 }, { 0.8, d } } or { { 1, 0 }, { 0.94, d }, { 0.72, d * 0.8 } }, n or (plain and 6 or 9)) end -- gold ring that holds a stone
 		local function gem(w, h, d) return heap(w, h, { { 1, 0 }, { 0.76, d * 0.7 } }, plain and 6 or 9, d) end
 		cap:mesh("nine.bandstones", function()
@@ -1204,12 +1226,12 @@ return function(Items)
 				table.insert(list, { pea(0.4, 0.2, 6), grain(k * 6 + i), 180, at(6.06, k * 36 + 18, 0.9) * (i == 5 and CF(0, 0, 0.04) or CF(cos(a) * 0.35, sin(a) * 0.35, 0)) })
 			end end end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		if not plain then cap:mesh("nine.pearlline", function()
 			local list = {}
 			for k = 0, 70 do table.insert(list, { pea(0.53, 0.26, 7), grain(k), 180, at(6.06, k * 360 / 71, 2.0) }) end
 			return tint(list)
-		end, ALL, "Gloss") end
+		end, ALL, "Glossy") end
 
 		-- two rows of gem flowers: a stone in gold with a ring of pearls. Between them blue feather eyes with a gold wire around them
 		local function flowers(first, second, pearls)
@@ -1234,14 +1256,14 @@ return function(Items)
 		end
 		for i = 0, 9 do
 			local odd, rear = i % 2 == 1, i > 3 and i < 7
-			cap:turn(ry(i * 36)):mesh("nine.flowers" .. (odd and "b" or "a") .. (rear and "rear" or ""), function() return flowers(odd and blue or red, odd and red or blue, plain and 5 or rear and 9 or 13) end, ALL, "Gloss")
+			cap:turn(ry(i * 36)):mesh("nine.flowers" .. (odd and "b" or "a") .. (rear and "rear" or ""), function() return flowers(odd and blue or red, odd and red or blue, plain and 5 or rear and 9 or 13) end, ALL, "Glossy")
 		end
 		cap:mesh("nine.top", function() -- one more on the very top
 			local up = CF(0, 12.0, 0) * rx(-90)
 			local list = { { bezel(1.7, 1.7, 0.4), gilt(0.74), 40, up }, { gem(1.42, 1.42, 0.5), red, 88, up * CF(0, 0, 0.24) } }
 			for i = 0, plain and 5 or 11 do local a = rad(i * (plain and 60 or 30)); table.insert(list, { pea(plain and 0.9 or 0.56, 0.28, 7), grain(i), 180, up * CF(cos(a) * 1.12, sin(a) * 1.12, 0) }) end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 		local WIRE = c(190, 136, 52) -- the thin gold edges
 		-- feather work: a flat piece, open behind, with a gold wire around it, the field in strokes of slightly different color. Its middle (0, 0) has to see every point of the outline
 		local function feather(pts, h, wire, color, vary)
@@ -1273,7 +1295,7 @@ return function(Items)
 					table.insert(list, { pea(0.3, 0.17, 6), OLD, 180, lay(0, 2.66, 0.18) })
 				end
 				return tint(list)
-			end, ALL, "Gloss")
+			end, ALL, "Glossy")
 		end
 
 		-- feather clouds in three layers: a wavy top, two gold scrolls, a small foot. Fake: flat, only painted on the cap
@@ -1304,7 +1326,7 @@ return function(Items)
 				end end
 			end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy") -- hardly wider than one stud and full of thin gold scrolls: studs would hide them
 
 		-- ten blue birds that fly down: wings like open hands with gold lines, two long dark feathers, two like antlers, the head turned aside with a big crest
 		local Y = 6.4
@@ -1378,7 +1400,7 @@ return function(Items)
 				local e, w = (plain and 1.1 or 1.12) - 0.05 * abs(k - 2.5), V(-sin(a), cos(a), 0) * (plain and 0.16 or 0.1)
 				local u = V(cos(a), sin(a), 0)
 				for _, z in plain and { 1 } or { 1, -1 } do
-					local function X(p) return V(p.X * d * z, p.Y, 0) end
+					local function X(p) return V(p.X * d * z, p.Y, k % 2 * 0.04) end -- every second one a bit higher, at the root they overlap
 					table.insert(list, { leaves({ { X(u * 0.12 - w * 0.5), X(u * 0.74 - w), X(u * 0.74 + w) }, { X(u * 0.12 - w * 0.5), X(u * 0.74 + w), X(u * 0.12 + w * 0.5) }, { X(u * 0.74 - w), X(u * e), X(u * 0.74 + w) } }), k % 2 == 0 and LIGHT or PALE, 80, H * ry(z > 0 and 0 or 180) })
 				end
 			end
@@ -1399,12 +1421,12 @@ return function(Items)
 			local place = CF(where) * ry(a)
 			local b = plain and count > 6 and cap:turn(place) or cap:limb("Drop" .. count, place, -- on the shelf only the six at the birds swing
 				"turn z 5 3 sine " .. (count * 0.13) % 1 .. "; turn x 3 4.4 sine " .. (count * 0.29) % 1)
-			b:mesh("nine.drop", cord, ALL, "Gloss")
+			b:mesh("nine.drop", cord, ALL, "Glossy")
 		end
 		local beak = over(V(1.31, Y - 1.72, 1.43)).Position
 		for _, a in { 18, -18, 54, -54, 90, -90, 126, -126, 162, -162 } do
 			local d = a > 0 and 1 or -1
-			cap:turn(ry(a)):mesh("nine.bird" .. (d > 0 and "right" or "left"), function() return bird(d) end, ALL, "Gloss")
+			cap:turn(ry(a)):mesh("nine.bird" .. (d > 0 and "right" or "left"), function() return bird(d) end, ALL, "Glossy")
 			if abs(a) < 100 then hang(ry(a) * V(beak.X * d, beak.Y, beak.Z), a) end
 		end
 
@@ -1450,7 +1472,7 @@ return function(Items)
 			local q = spots[i]
 			local place = ry(q[1]) * CF(0, q[3], q[2]) * rx(q[4])
 			local b = i == 1 and not plain and cap:limb("Dragon", place, "turn x -6 6 up") or cap:turn(place)
-			b:mesh("nine.dragon", dragon, ALL, "Gloss")
+			b:mesh("nine.dragon", dragon, ALL, "Glossy")
 			if i > 1 then hang(place * V(0, 1.34, 2.96), q[1]) end
 		end
 		hang(CF(0, 11.2, 3.5) * rx(30) * V(0, 1.34, 2.96), 0)
@@ -1483,10 +1505,14 @@ return function(Items)
 			return tint({ { vine(pts, { 0.015, 0.045, 0.06, 0.075, 0.095, 0.105, 0.1, 0.085, 0.085, 0.13, 0.05 }, 0.12), function(i, _, m) return gold(0.7 + 0.3 * m.Y + (floor((i - 1) / 4) % 2) * 0.08) end, 60, function(p) return CF(p) end }, { leaves(one), gold(0.74), 80, function(p) return CF(p) end } })
 		end
 		local SILVER = c(148, 140, 128)
-		local function flap(rich, side_) -- side_ = which face looks at a visitor who stands beside the crown
-			local cloth = shrink(rim, 0.36)
-			local list = { { G.extrude(rim, 0.2), c(74, 44, 66), 30 }, { G.extrude(cloth, 0.28), INK, 30 } }
-			if plain then table.insert(list, { beads(around(shrink(rim, 0.06), 1.6), 0.22, 0.12, { n = 3, closed = true }), OLD, 80 })
+		local cloth = shrink(rim, 0.36)
+		local function flapCloth() return carry(tint({ { G.extrude(rim, 0.2), c(74, 44, 66), 30 }, { G.extrude(cloth, 0.28), INK, 30 } }), ry(-90)) end -- the cloth has studs, what sits on it has none
+		local function flap(rich, side_) -- all that sits on it. side_ = which face looks at a visitor who stands beside the crown
+			local list = {}
+			if plain then -- the pearls as one line along the edge
+				local line_ = {}
+				for i, p in shrink(rim, 0.06) do line_[i] = V(p[1], p[2], 0) end
+				table.insert(list, { G.tube(line_, 0.2, { n = 4, closed = true }), OLD, 80 })
 			else
 				local ball = G.lathe({ { 0, 0.23 }, { 0.24, 0 }, { 0, -0.23 } }, { n = 6 })
 				for i, p in around(shrink(rim, 0.05), rich and 0.69 or 0.96) do table.insert(list, { ball, grain(i), 180, CF(p) * rx(90) }) end
@@ -1524,13 +1550,14 @@ return function(Items)
 			for k = 0, 1 do
 				local place = ry(q * (166 - k * 20)) * CF(0, 3.2, 6.5)
 				local b = cap:limb("Flap" .. q .. k, place, "turn x -2 5 up " .. (k * 0.15 + (q > 0 and 0 or 0.1)))
-				b:mesh((k == 1 and "nine.flap" or "nine.flapinside") .. (q > 0 and "right" or "left"), function() return flap(k == 1, q) end, ALL, "Gloss")
+				b:mesh("nine.flapcloth", flapCloth, ALL, "Gloss")
+				b:mesh((k == 1 and "nine.flap" or "nine.flapinside") .. (q > 0 and "right" or "left"), function() return flap(k == 1, q) end, ALL, "Glossy")
 			end
 		end
 		cap:mesh("nine.clasps", function() -- golden knots the flaps hang from
 			local list = {}
 			for i = 1, 4 do for k = -1, 1 do table.insert(list, { heap(k == 0 and 1.1 or 0.8, k == 0 and 1.0 or 0.74, { { 1, 0 }, { 0.8, 0.42 } }, plain and 5 or 7, 0.56), gilt(0.8, 0, 0.06), 60, at(6.25, 180 + (i - 2.5) * 20 + (i > 2 and 4 or -4), 3.5 + (k == 0 and 0.1 or -0.25)) * CF(k * 0.5, 0, k == 0 and 0.12 or 0) }) end end
 			return tint(list)
-		end, ALL, "Gloss")
+		end, ALL, "Glossy")
 	end)
 end
