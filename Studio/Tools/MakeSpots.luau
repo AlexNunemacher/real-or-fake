@@ -56,7 +56,7 @@ return function(MapBuilder)
 		winklopainter = { count = { part = "painter.screws4" }, label = { part = "painter.sign", box = "y 5.2 8", from = { 0, 6 } }, seams = { part = "painter.brush$", box = "y 14.6 17", from = { 0, 6 } }, uv = { 0, 11.4, -2, 180, -6 } },
 		-- sneakers, the toe looks to the left
 		skyhoopster1 = { count = { part = "hoop.laces" }, label = { part = "words" }, uv = { 1.9, 12.9, 0, -90, 41 }, uvwrong = { 13, 5, 0, 90, 5 } },
-		yeti350 = { count = { part = "yeti.flake" }, color = { part = "yeti.sole", from = { 0, 0 } }, label = { part = "yeti.name" }, seams = { part = "yeti.seams", box = "x -13 -3.5" }, uv = { -5, 0, 0.3, 0, -80 }, uvwrong = { 0.5, 11.9, 0, -90, 41 } },
+		yeti350 = { count = { part = "yeti.flake" }, color = { part = "yeti.cap yeti.rib", from = { 0, 0 } }, label = { part = "yeti.name" }, seams = { part = "yeti.seams", box = "x -13 -3.5" }, uv = { -5, 0, 0.3, 0, -80 }, uvwrong = { 0.5, 11.9, 0, -90, 41 } },
 		timberlog = { count = { part = "timber.ring", box = "z 0 9" }, color = { from = { 0, 0 } }, label = { part = "timber.name" }, seams = { part = "timber.ring", box = "y 11.5 16 z 0 9" }, uv = { 12.4, 8, 0.2, 90, 0 }, uvwrong = { -10.5, 5.2, 0.5, -50, 40 } },
 		dasherwings = { count = { part = "dasher.blade%.%d+A" }, color = { box = "z 0 9" }, label = { part = "dasher.name" }, seams = { box = "z 0 9" }, uv = { -4, 0, 0, 0, -80 } },
 		nitemag = { count = { part = "mag.lamp mag.shine" }, color = { box = "y 0 3.2 z 0 9" }, label = { part = "mag.oneof mag.hundred" }, seams = { box = "x -13 -3 y 0 3.5 z 0 9" }, uv = { 3, 1.9, 4, 0, 0 }, uvwrong = { 3, 16.5, 0, -90, 20 } },
@@ -74,8 +74,8 @@ return function(MapBuilder)
 		floaty92 = { count = { part = "floaty.leaf" }, label = { part = "floaty.name" }, seams = { part = "floaty.salt floaty.pits" }, uv = { 0, 0, 0, 0, -80 }, uvwrong = { 0, 5, -10, 180, 10 } },
 		discoducky = { count = { part = "disco.collar" }, label = { part = "disco.name" }, uv = { 0, 0, 0, 0, -80 }, uvwrong = { -5.6, 13.6, 4.9, -41, 8 } },
 		-- teddies
-		theodore1902 = { count = { part = "theodore.claws" }, label = { part = "theodore.name", box = "z 4 9" }, seams = { part = "theodore.mouth" }, uv = { -6, 2.5, 6.5, 0, 0 }, uvwrong = { 6.9, 2.1, 5.6, 24, 8 } },
-		farnelflyer = { count = { part = "farnel.badge farnel.strip" }, label = { part = "farnel.name", box = "x 0 9 z -1 9" }, seams = { part = "farnel.tape farnel.teeth farnel.puller" }, uv = { 1.8, 8, -6.5, 180, 5 }, uvwrong = { 0, 6.8, 1.5, 0, 20 } },
+		theodore1902 = { count = { part = "theodore.claws" }, label = { part = "theodore.name", box = "z 4 9" }, seams = { part = "theodore.mouth", from = { 0, 5 } }, uv = { -6, 2.5, 6.5, 0, 0 }, uvwrong = { 6.9, 2.1, 5.6, 24, 8 } },
+		farnelflyer = { count = { part = "farnel.badge farnel.strip", from = { 0, 18 } }, label = { part = "farnel.name", box = "x 0 9 z -1 9" }, seams = { part = "farnel.tape farnel.teeth farnel.puller" }, uv = { 1.8, 8, -6.5, 180, 5 }, uvwrong = { 0, 6.8, 1.5, 0, 20 } },
 		builditbear = { count = { part = "buildit.square" }, label = { part = "buildit.name", box = "z 4 9" }, seams = { part = "buildit.cross" }, uv = { -4.1, 16.8, -1.5, 0, 0 }, uvwrong = { 3.6, 17.2, -1.5, 0, 0 } },
 		beanyprincess = { count = { part = "beany.leaves" }, label = { part = "beany.name" }, seams = { part = "beany.tagedge" }, uv = { 0, 6, -5.5, 180, 5 } },
 		-- cameras
